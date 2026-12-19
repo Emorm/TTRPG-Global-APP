@@ -1,0 +1,116 @@
+/**
+ * Local SQLite storage (offline first). Characters and campaigns are stored as JSON documents
+ * with a few indexed columns; this keeps migrations cheap while the data model is still growing,
+ * and maps directly onto a sync backend later.
+ */
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+import type { Campaign, Character } from '@/rules';
+
+export const DATABASE_NAME = 'ttrpg-global.db';
+
+const MIGRATIONS: string[] = [
+  // v1
+  `
+  CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+  CREATE TABLE characters (
+    id TEXT PRIMARY KEY NOT NULL,
+    campaign_id TEXT,
+    data TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX characters_campaign ON characters (campaign_id);
+  CREATE TABLE campaigns (
+    id TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  `,
+];
+
+/** Passed to <SQLiteProvider onInit>: runs any migrations the database hasn't seen yet. */
+export async function migrate(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  let version = row?.user_version ?? 0;
+  while (version < MIGRATIONS.length) {
+    const sql = MIGRATIONS[version];
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(sql);
+    });
+    version += 1;
+    await db.execAsync(`PRAGMA user_version = ${version}`);
+  }
+}
+
+// ---- Settings ----
+
+export async function getSetting(db: SQLiteDatabase, key: string): Promise<string | undefined> {
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+  return row?.value;
+}
+
+export async function setSetting(db: SQLiteDatabase, key: string, value: string): Promise<void> {
+  await db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
+}
+
+// ---- Characters ----
+
+export async function listCharacters(db: SQLiteDatabase): Promise<Character[]> {
+  const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM characters ORDER BY updated_at DESC');
+  return rows.map((r) => JSON.parse(r.data) as Character);
+}
+
+export async function getCharacter(db: SQLiteDatabase, id: string): Promise<Character | undefined> {
+  const row = await db.getFirstAsync<{ data: string }>('SELECT data FROM characters WHERE id = ?', id);
+  return row ? (JSON.parse(row.data) as Character) : undefined;
+}
+
+export async function saveCharacter(db: SQLiteDatabase, c: Character): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO characters (id, campaign_id, data, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET campaign_id = excluded.campaign_id, data = excluded.data, updated_at = excluded.updated_at`,
+    c.id,
+    c.campaignId ?? null,
+    JSON.stringify(c),
+    c.updatedAt,
+  );
+}
+
+export async function deleteCharacter(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM characters WHERE id = ?', id);
+}
+
+// ---- Campaigns ----
+
+export async function listCampaigns(db: SQLiteDatabase): Promise<Campaign[]> {
+  const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM campaigns ORDER BY updated_at DESC');
+  return rows.map((r) => JSON.parse(r.data) as Campaign);
+}
+
+export async function getCampaign(db: SQLiteDatabase, id: string): Promise<Campaign | undefined> {
+  const row = await db.getFirstAsync<{ data: string }>('SELECT data FROM campaigns WHERE id = ?', id);
+  return row ? (JSON.parse(row.data) as Campaign) : undefined;
+}
+
+export async function saveCampaign(db: SQLiteDatabase, c: Campaign): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO campaigns (id, data, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
+    c.id,
+    JSON.stringify(c),
+    c.updatedAt,
+  );
+}
+
+/** Deletes the campaign and moves its characters back to core rules. */
+export async function deleteCampaign(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    const members = await db.getAllAsync<{ data: string }>('SELECT data FROM characters WHERE campaign_id = ?', id);
+    for (const row of members) {
+      const c = JSON.parse(row.data) as Character;
+      await saveCharacter(db, { ...c, campaignId: undefined, updatedAt: Date.now() });
+    }
+    await db.runAsync('DELETE FROM campaigns WHERE id = ?', id);
+  });
+}

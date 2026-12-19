@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+
+import en from '../en';
+import tr from '../tr';
+import { resolveLanguage, translate } from '../translate';
+
+function keys(obj: object, prefix = ''): string[] {
+  return Object.entries(obj).flatMap(([k, v]) => (typeof v === 'string' ? [prefix + k] : keys(v, `${prefix}${k}.`)));
+}
+
+function placeholders(s: string): string[] {
+  return [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+}
+
+describe('i18n', () => {
+  it('Turkish has exactly the English keys', () => {
+    expect(keys(tr).sort()).toEqual(keys(en).sort());
+  });
+
+  it('every translation keeps the same placeholders', () => {
+    for (const key of keys(en)) {
+      expect(placeholders(translate('tr', key as never)), key).toEqual(placeholders(translate('en', key as never)));
+    }
+  });
+
+  it('fills placeholders', () => {
+    expect(translate('en', 'common.level', { level: 6 })).toBe('Level 6');
+    expect(translate('tr', 'common.level', { level: 6 })).toBe('6. seviye');
+  });
+
+  it('resolves the device language', () => {
+    expect(resolveLanguage('system', ['tr-TR'])).toBe('tr');
+    expect(resolveLanguage('system', ['de-DE', 'en-US'])).toBe('en');
+    expect(resolveLanguage('system', ['fr'])).toBe('en');
+    expect(resolveLanguage('tr', ['en-US'])).toBe('tr');
+  });
+});

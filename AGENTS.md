@@ -39,3 +39,11 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## This project
+
+- Read `README.md` for the layout. Game rules belong in `src/rules/` as pure, tested functions (no React imports); screens only call them.
+- Every user-visible string goes through `t()` with keys in `src/i18n/en.ts` **and** `src/i18n/tr.ts` (Turkish keeps English game terms in brackets where the Player's Guide does).
+- House rules are rule modules (`src/rules/modules.ts`), never `if (campaign.name === ...)` checks.
+- Ship only SRD 5.2.1 (CC-BY-4.0) or original/homebrew content. Never copy text from the PHB, DMG or MM.
+- Run `npm test`, `npm run typecheck` and `npx expo lint` before declaring work done.

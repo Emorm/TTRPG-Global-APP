@@ -1,18 +1,32 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { DATABASE_NAME, migrate } from '@/db/db';
+import { I18nProvider } from '@/i18n';
+import { Colors } from '@/ui/theme';
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const c = Colors[scheme];
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: { ...base.colors, background: c.background, card: c.surface, text: c.text, border: c.border, primary: c.accent },
+  };
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
+      <I18nProvider>
+        <ThemeProvider value={navTheme}>
+          <Stack screenOptions={{ headerTintColor: c.accent, headerTitleStyle: { color: c.text } }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            {/* Blank until the screen sets the name it loaded, so the route path never flashes. */}
+            <Stack.Screen name="character/[id]" options={{ title: '' }} />
+            <Stack.Screen name="campaign/[id]" options={{ title: '' }} />
+          </Stack>
+        </ThemeProvider>
+      </I18nProvider>
+    </SQLiteProvider>
   );
 }
