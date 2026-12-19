@@ -260,5 +260,18 @@ describe('old saves', () => {
     const c = normalizeCharacter(phase1);
     expect(c).toMatchObject({ hp: { current: 5 }, exhaustion: 1, savingThrows: ['str', 'dex'], speed: 30, spells: [], currency: { gp: 0 } });
     expect(c.deathSaves).toEqual({ successes: 0, failures: 0 });
+    // Fields added for the printed sheet.
+    expect(c.attacks).toEqual([]);
+    expect(c.training).toEqual({ armor: [], weapons: [], otherWeapons: '', tools: '', languages: '' });
+    expect(c.turnNotes).toEqual({ action: '', bonus: '', reaction: '', move: '' });
+    expect(c.profile).toEqual({});
+    expect(c.senses).toBe('');
+  });
+
+  it('keeps partial training and profile data', () => {
+    const c = normalizeCharacter({ id: 'y', name: 'Z', training: { languages: 'Common' } as never, profile: { age: '30' } });
+    expect(c.training.languages).toBe('Common');
+    expect(c.training.armor).toEqual([]);
+    expect(c.profile.age).toBe('30');
   });
 });

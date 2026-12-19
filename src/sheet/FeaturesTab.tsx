@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { newId, setFeatureUsed, type Feature, type Recharge } from '@/rules';
+import { ACTIVATIONS, newId, ORIGINS, setFeatureUsed, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -38,13 +38,30 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
   const { ch, t, save } = ctx;
   const c = useColors();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const uses = feature.uses;
+  const meta = [feature.source, feature.level ? t('common.level', { level: feature.level }) : '', feature.origin ? t(`origins.${feature.origin}`) : '', feature.activation ? t(`activations.${feature.activation}`) : '']
+    .filter(Boolean)
+    .join(' · ');
+
+  if (editing) {
+    return (
+      <FeatureForm
+        ctx={ctx}
+        initial={feature}
+        onDone={(next) => {
+          if (next) save({ ...ch, features: ch.features.map((f) => (f.id === feature.id ? next : f)) });
+          setEditing(false);
+        }}
+      />
+    );
+  }
 
   return (
     <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent', padding: Space.xs, gap: Space.xs }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.xs }}>
         <T style={{ fontWeight: '700' }}>{feature.name}</T>
-        {feature.source ? <T kind="muted">{feature.source}</T> : null}
+        {meta ? <T kind="muted">{meta}</T> : null}
       </Pressable>
       {uses ? (
         <Row style={{ justifyContent: 'space-between', paddingHorizontal: Space.xs }}>
@@ -55,25 +72,44 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs }}>
           {feature.description ? <T>{feature.description}</T> : null}
-          <Button kind="secondary" label={t('common.delete')} onPress={() => save({ ...ch, features: ch.features.filter((f) => f.id !== feature.id) })} />
+          <Row>
+            <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />
+            <Button kind="secondary" label={t('common.delete')} onPress={() => save({ ...ch, features: ch.features.filter((f) => f.id !== feature.id) })} />
+          </Row>
         </View>
       ) : null}
     </View>
   );
 }
 
-function FeatureForm({ ctx, onDone }: { ctx: SheetContext; onDone: (feature?: Feature) => void }) {
+function FeatureForm({ ctx, initial, onDone }: { ctx: SheetContext; initial?: Feature; onDone: (feature?: Feature) => void }) {
   const { t } = ctx;
-  const [name, setName] = useState('');
-  const [source, setSource] = useState('');
-  const [description, setDescription] = useState('');
-  const [max, setMax] = useState<number | undefined>(undefined);
-  const [recharge, setRecharge] = useState<Recharge>('long');
+  const [name, setName] = useState(initial?.name ?? '');
+  const [source, setSource] = useState(initial?.source ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [max, setMax] = useState<number | undefined>(initial?.uses?.max);
+  const [recharge, setRecharge] = useState<Recharge>(initial?.uses?.recharge ?? 'long');
+  const [level, setLevel] = useState<number | undefined>(initial?.level);
+  const [origin, setOrigin] = useState<Origin | undefined>(initial?.origin);
+  const [activation, setActivation] = useState<Activation | undefined>(initial?.activation);
 
   return (
-    <Card title={t('features.add')}>
-      <Field label={t('features.name')} value={name} onChangeText={setName} autoFocus />
+    <Card title={initial ? t('features.edit') : t('features.add')}>
+      <Field label={t('features.name')} value={name} onChangeText={setName} autoFocus={!initial} />
       <Field label={t('features.source')} placeholder={t('features.sourcePlaceholder')} value={source} onChangeText={setSource} />
+      <NumberField label={t('features.level')} value={level} onChange={setLevel} />
+      <T kind="label">{t('features.from')}</T>
+      <Row>
+        {ORIGINS.map((o) => (
+          <Chip key={o} label={t(`origins.${o}`)} selected={origin === o} onPress={() => setOrigin(origin === o ? undefined : o)} />
+        ))}
+      </Row>
+      <T kind="label">{t('features.useItAs')}</T>
+      <Row>
+        {ACTIVATIONS.map((a) => (
+          <Chip key={a} label={t(`activations.${a}`)} selected={activation === a} onPress={() => setActivation(activation === a ? undefined : a)} />
+        ))}
+      </Row>
       <Field
         label={t('features.description')}
         value={description}
@@ -90,17 +126,21 @@ function FeatureForm({ ctx, onDone }: { ctx: SheetContext; onDone: (feature?: Fe
       ) : null}
       <Row>
         <Button
-          label={t('common.add')}
+          label={initial ? t('common.save') : t('common.add')}
           disabled={!name.trim()}
-          onPress={() =>
+          onPress={() => {
+            const uses = max ? Math.min(max, 20) : undefined;
             onDone({
-              id: newId(),
+              id: initial?.id ?? newId(),
               name: name.trim(),
               source: source.trim(),
               description: description.trim(),
-              uses: max ? { max: Math.min(max, 20), used: 0, recharge } : undefined,
-            })
-          }
+              uses: uses ? { max: uses, used: Math.min(initial?.uses?.used ?? 0, uses), recharge } : undefined,
+              level: level || undefined,
+              origin,
+              activation,
+            });
+          }}
         />
         <Button kind="secondary" label={t('common.cancel')} onPress={() => onDone()} />
       </Row>

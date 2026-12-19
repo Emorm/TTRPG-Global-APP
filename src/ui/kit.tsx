@@ -1,5 +1,5 @@
 /** Small, consistent building blocks for every screen. */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -372,6 +372,40 @@ export function NumberField({
         const digits = text.replace(/[^0-9]/g, '');
         onChange(digits === '' ? undefined : Number(digits));
       }}
+    />
+  );
+}
+
+/**
+ * A text field that saves when editing ends (not on every keystroke), for fields edited on the live sheet.
+ * Unsaved text is also saved if the field disappears while focused (e.g. switching tabs).
+ */
+export function CommitField({ label, value, onCommit, multiline, placeholder }: { label: string; value: string | undefined; onCommit: (text: string) => void; multiline?: boolean; placeholder?: string }) {
+  const pending = useRef<string | undefined>(undefined);
+  const latest = useRef({ value, onCommit });
+  useEffect(() => {
+    latest.current = { value, onCommit };
+  });
+  const flush = () => {
+    if (pending.current === undefined) return;
+    const text = pending.current.trim();
+    pending.current = undefined;
+    if (text !== (latest.current.value ?? '')) latest.current.onCommit(text);
+  };
+  // Save on unmount if still editing.
+  useEffect(() => flush, []);
+
+  return (
+    <Field
+      label={label}
+      defaultValue={value ?? ''}
+      placeholder={placeholder}
+      multiline={multiline}
+      onChangeText={(text) => {
+        pending.current = text;
+      }}
+      onEndEditing={flush}
+      style={multiline ? { minHeight: 88, textAlignVertical: 'top', paddingTop: Space.sm } : undefined}
     />
   );
 }

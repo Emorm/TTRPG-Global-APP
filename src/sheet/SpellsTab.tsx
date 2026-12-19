@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import {
   castOptions,
   newId,
+  ORIGINS,
   pactSlots,
   pactSlotsAvailable,
   setPactSlotsUsed,
@@ -146,31 +147,64 @@ function SpellRow({ ctx, spell }: { ctx: SheetContext; spell: Spell }) {
   );
 }
 
-function SpellForm({ ctx, onDone }: { ctx: SheetContext; onDone: (spell?: Spell) => void }) {
+function SpellForm({ ctx, initial, onDone }: { ctx: SheetContext; initial?: Spell; onDone: (spell?: Spell) => void }) {
   const { t } = ctx;
-  const [name, setName] = useState('');
-  const [level, setLevel] = useState(1);
-  const [concentration, setConcentration] = useState(false);
-  const [ritual, setRitual] = useState(false);
-  const [notes, setNotes] = useState('');
+  const [d, setD] = useState<Spell>(() => initial ?? { id: newId(), name: '', level: 1, prepared: true, notes: '', components: { v: true, s: true, m: false } });
+  const set = (patch: Partial<Spell>) => setD({ ...d, ...patch });
+  const comp = d.components ?? { v: false, s: false, m: false };
+  const text = (k: 'castingTime' | 'range' | 'duration' | 'attackOrSave' | 'effect' | 'upcast', label: string, placeholder?: string) => (
+    <Field label={label} placeholder={placeholder} value={d[k] ?? ''} onChangeText={(v) => set({ [k]: v })} />
+  );
 
   return (
-    <Card title={t('spells.addSpell')}>
-      <Field label={t('spells.name')} value={name} onChangeText={setName} autoFocus />
+    <Card title={initial ? t('spells.editSpell') : t('spells.addSpell')}>
+      <Field label={t('spells.name')} value={d.name} onChangeText={(name) => set({ name })} autoFocus={!initial} />
       <T kind="label">{t('spells.spellLevel')}</T>
       <Row>
         {LEVELS.map((l) => (
-          <Chip key={l} label={l === 0 ? t('spells.cantrips') : String(l)} selected={level === l} onPress={() => setLevel(l)} />
+          <Chip key={l} label={l === 0 ? t('spells.cantrips') : String(l)} selected={d.level === l} onPress={() => set({ level: l })} />
         ))}
       </Row>
-      <SwitchRow label={t('spells.concentration')} value={concentration} onChange={setConcentration} />
-      <SwitchRow label={t('spells.ritual')} value={ritual} onChange={setRitual} />
-      <Field label={t('spells.notes')} value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: Space.sm }} />
+      <T kind="label">{t('spells.from')}</T>
+      <Row>
+        {ORIGINS.map((o) => (
+          <Chip key={o} label={t(`origins.${o}`)} selected={d.origin === o} onPress={() => set({ origin: d.origin === o ? undefined : o })} />
+        ))}
+      </Row>
+      {text('castingTime', t('spells.castingTime'))}
+      {text('range', t('spells.range'))}
+      {text('duration', t('spells.duration'))}
+      <T kind="label">{t('spells.components')}</T>
+      <Row>
+        {(['v', 's', 'm'] as const).map((k) => (
+          <Chip key={k} label={k.toUpperCase()} selected={comp[k]} onPress={() => set({ components: { ...comp, [k]: !comp[k] } })} />
+        ))}
+      </Row>
+      {text('attackOrSave', t('spells.attackOrSave'), t('spells.attackOrSavePlaceholder'))}
+      {text('effect', t('spells.effect'), t('spells.effectPlaceholder'))}
+      {text('upcast', t('spells.upcast'))}
+      <SwitchRow label={t('spells.concentration')} value={!!d.concentration} onChange={(concentration) => set({ concentration })} />
+      <SwitchRow label={t('spells.ritual')} value={!!d.ritual} onChange={(ritual) => set({ ritual })} />
+      {d.level > 0 ? <SwitchRow label={t('spells.alwaysPrepared')} value={!!d.alwaysPrepared} onChange={(alwaysPrepared) => set({ alwaysPrepared })} /> : null}
+      <Field label={t('spells.notes')} value={d.notes} onChangeText={(notes) => set({ notes })} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: Space.sm }} />
       <Row>
         <Button
-          label={t('common.add')}
-          disabled={!name.trim()}
-          onPress={() => onDone({ id: newId(), name: name.trim(), level, prepared: true, concentration, ritual, notes: notes.trim() })}
+          label={initial ? t('common.save') : t('common.add')}
+          disabled={!d.name.trim()}
+          onPress={() => {
+            const clean = (v: string | undefined) => v?.trim() || undefined;
+            onDone({
+              ...d,
+              name: d.name.trim(),
+              notes: d.notes.trim(),
+              castingTime: clean(d.castingTime),
+              range: clean(d.range),
+              duration: clean(d.duration),
+              attackOrSave: clean(d.attackOrSave),
+              effect: clean(d.effect),
+              upcast: clean(d.upcast),
+            });
+          }}
         />
         <Button kind="secondary" label={t('common.cancel')} onPress={() => onDone()} />
       </Row>

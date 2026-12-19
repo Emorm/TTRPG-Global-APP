@@ -7,6 +7,7 @@ import {
   carriedWeight,
   carryingCapacity,
   COINS,
+  ITEM_KINDS,
   MAX_ATTUNED,
   newId,
   removeItem,
@@ -15,8 +16,9 @@ import {
   wealthInGp,
   type Coin,
   type Item,
+  type ItemKind,
 } from '@/rules';
-import { Button, Card, Field, NumberField, Row, SwitchRow, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, NumberField, Row, SwitchRow, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import type { SheetContext } from './context';
@@ -152,6 +154,8 @@ function ItemRow({ ctx, item }: { ctx: SheetContext; item: Item }) {
   );
 }
 
+const KIND_LABEL = { gear: 'inventory.kindGear', consumable: 'inventory.kindConsumable', treasure: 'inventory.kindTreasure' } as const satisfies Record<ItemKind, string>;
+
 function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) => void }) {
   const { t } = ctx;
   const [name, setName] = useState('');
@@ -159,6 +163,7 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
   const [weight, setWeight] = useState('');
   const [requiresAttunement, setRequiresAttunement] = useState(false);
   const [notes, setNotes] = useState('');
+  const [kind, setKind] = useState<ItemKind>('gear');
 
   return (
     <Card title={t('inventory.add')}>
@@ -172,6 +177,12 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
         </View>
       </Row>
       <SwitchRow label={t('inventory.requiresAttunement')} value={requiresAttunement} onChange={setRequiresAttunement} />
+      <T kind="label">{t('inventory.kind')}</T>
+      <Row>
+        {ITEM_KINDS.map((k) => (
+          <Chip key={k} label={t(KIND_LABEL[k])} selected={kind === k} onPress={() => setKind(k)} />
+        ))}
+      </Row>
       <Field label={t('spells.notes')} value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: Space.sm }} />
       <Row>
         <Button
@@ -187,6 +198,7 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
               requiresAttunement,
               attuned: false,
               notes: notes.trim(),
+              kind,
             })
           }
         />

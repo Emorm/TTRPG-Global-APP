@@ -1,0 +1,129 @@
+import * as Print from 'expo-print';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import * as Sharing from 'expo-sharing';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Platform } from 'react-native';
+
+import { useCharacter } from '@/data/hooks';
+import { useI18n } from '@/i18n';
+import { LANGUAGES, type Language } from '@/i18n/translate';
+import { buildSheetHtml, defaultPrintOptions, PAPER_SIZE, PRINT_SECTIONS, type Paper, type PrintOptions, type PrintSection } from '@/print/sheet';
+import type { Character } from '@/rules';
+import { Button, Card, Chip, Row, Screen, SwitchRow, T } from '@/ui/kit';
+
+const SECTION_LABEL = {
+  core: 'print.sectionCore',
+  profile: 'print.sectionProfile',
+  features: 'print.sectionFeatures',
+  spells: 'print.sectionSpells',
+  companions: 'print.sectionCompanions',
+  wildShape: 'print.sectionWildShape',
+  notes: 'print.sectionNotes',
+  gear: 'print.sectionGear',
+} as const satisfies Record<PrintSection, string>;
+
+/** iOS ignores CSS page margins, so pass them in points (about 9 mm). */
+const IOS_MARGINS = { top: 26, right: 26, bottom: 26, left: 26 };
+
+export default function PrintCharacter() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { character } = useCharacter(id);
+  if (!character) return <Screen>{null}</Screen>;
+  return <PrintForm key={character.id} ch={character} />;
+}
+
+function PrintForm({ ch }: { ch: Character }) {
+  const { t, language } = useI18n();
+  const [opts, setOpts] = useState<PrintOptions>(() => defaultPrintOptions(ch, language));
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<PrintOptions>) => setOpts({ ...opts, ...patch });
+
+  const job = () => ({
+    html: buildSheetHtml(ch, opts),
+    ...PAPER_SIZE[opts.paper],
+    ...(Platform.OS === 'ios' ? { margins: IOS_MARGINS } : {}),
+  });
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await action();
+    } catch (e) {
+      Alert.alert(t('print.title'), t('print.failed', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const print = () => run(() => Print.printAsync(job()));
+  const share = () =>
+    run(async () => {
+      const { uri } = await Print.printToFileAsync(job());
+      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: ch.name });
+    });
+
+  const noPages = !PRINT_SECTIONS.some((s) => opts.sections[s]);
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: t('print.title') }} />
+      <T kind="muted">{t('print.intro')}</T>
+
+      <Card title={t('print.mode')}>
+        <Row>
+          <Chip label={t('print.filled')} selected={opts.mode === 'filled'} onPress={() => set({ mode: 'filled' })} />
+          <Chip label={t('print.blank')} selected={opts.mode === 'blank'} onPress={() => set({ mode: 'blank' })} />
+        </Row>
+      </Card>
+
+      <Card title={t('print.sections')}>
+        {PRINT_SECTIONS.map((s) => (
+          <SwitchRow key={s} label={t(SECTION_LABEL[s])} value={opts.sections[s]} onChange={(on) => set({ sections: { ...opts.sections, [s]: on } })} />
+        ))}
+        <SwitchRow label={t('print.reference')} value={opts.reference} onChange={(reference) => set({ reference })} />
+        <T kind="muted">{t('print.referenceHint')}</T>
+      </Card>
+
+      <Card title={t('print.extraCards')}>
+        <T kind="muted">{t('print.extraCardsHint')}</T>
+        <Row>
+          {[0, 2, 4, 8].map((n) => (
+            <Chip key={n} label={String(n)} selected={opts.extraCards === n} onPress={() => set({ extraCards: n })} />
+          ))}
+        </Row>
+        <T kind="label">{t('print.notesPages')}</T>
+        <Row>
+          {[1, 2, 3].map((n) => (
+            <Chip key={n} label={String(n)} selected={opts.notesPages === n} onPress={() => set({ notesPages: n })} />
+          ))}
+        </Row>
+      </Card>
+
+      <Card title={t('print.language')}>
+        <Row>
+          {LANGUAGES.map((l: Language) => (
+            <Chip key={l} label={l === 'en' ? t('settings.english') : t('settings.turkish')} selected={opts.language === l} onPress={() => set({ language: l })} />
+          ))}
+        </Row>
+        <T kind="label">{t('print.paper')}</T>
+        <Row>
+          {(['a4', 'letter'] as Paper[]).map((p) => (
+            <Chip key={p} label={t(`print.${p}`)} selected={opts.paper === p} onPress={() => set({ paper: p })} />
+          ))}
+        </Row>
+      </Card>
+
+      {busy ? (
+        <Row>
+          <ActivityIndicator />
+          <T kind="muted">{t('print.working')}</T>
+        </Row>
+      ) : (
+        <Row>
+          <Button label={t('print.print')} onPress={print} disabled={noPages} />
+          <Button kind="secondary" label={t('print.share')} onPress={share} disabled={noPages} />
+        </Row>
+      )}
+    </Screen>
+  );
+}

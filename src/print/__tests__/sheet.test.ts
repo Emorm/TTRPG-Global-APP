@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+
+import { newCharacter, newId, type Character } from '../../rules';
+import { buildSheetHtml, defaultPrintOptions, PRINT_SECTIONS, wildShapeUses, type PrintOptions } from '../sheet';
+
+function cleric(): Character {
+  const ch = newCharacter({ name: 'Luna <Test>', className: 'cleric', species: 'Human', level: 6, abilities: { str: 19, dex: 14, con: 14, int: 8, wis: 20, cha: 10 } });
+  return {
+    ...ch,
+    subclass: 'Life Domain',
+    background: 'Sage',
+    player: 'Emir',
+    shield: true,
+    armorClass: 15,
+    skills: { arcana: 1, history: 1, medicine: 2, religion: 1, persuasion: 1 },
+    training: { armor: ['light', 'medium', 'heavy', 'shields'], weapons: ['simple', 'martial'], otherWeapons: '', tools: "Calligrapher's Supplies", languages: 'Common, Draconic, Elvish' },
+    senses: 'Darkvision 60 ft',
+    attacks: [{ id: newId(), name: 'Mace', bonus: '+7', damage: '1d6+4 Bludgeoning', range: '5 ft', notes: 'Sap' }],
+    features: [
+      { id: newId(), name: 'Channel Divinity', source: 'Cleric 2', description: 'Turn Undead or Divine Spark.', uses: { max: 3, used: 1, recharge: 'long' }, origin: 'class', activation: 'action', level: 2 },
+    ],
+    spells: [
+      { id: newId(), name: 'Sacred Flame', level: 0, prepared: true, notes: '', origin: 'class', castingTime: '1A', range: '60 ft', attackOrSave: 'DEX DC 16', effect: '2d8 Radiant', components: { v: true, s: true, m: false } },
+      { id: newId(), name: 'Bless', level: 1, prepared: true, alwaysPrepared: true, concentration: true, notes: 'Up to 3 creatures add 1d4.', origin: 'subclass', components: { v: true, s: true, m: true } },
+    ],
+    slotsUsed: [1],
+    inventory: [
+      { id: newId(), name: 'Chain Shirt', quantity: 1, weight: 20, equipped: true, requiresAttunement: false, attuned: false, notes: 'AC 13' },
+      { id: newId(), name: 'Gauntlets of Ogre Power', quantity: 1, weight: 0, equipped: true, requiresAttunement: true, attuned: true, notes: '' },
+      { id: newId(), name: 'Potion of Healing', quantity: 2, weight: 0.5, equipped: false, requiresAttunement: false, attuned: false, notes: '', kind: 'consumable' },
+    ],
+    currency: { cp: 0, sp: 4, ep: 0, gp: 15, pp: 0 },
+    profile: { personality: 'Calm until the dead walk.', backstory: 'Raised in a temple library.', factions: [{ id: newId(), name: 'Temple of Dawn', rank: 'Acolyte', standing: 'ally', notes: '' }] },
+    notes: 'Session 1: met the knights of House Carolus.',
+  };
+}
+
+const all = (on: boolean) => Object.fromEntries(PRINT_SECTIONS.map((s) => [s, on])) as PrintOptions['sections'];
+
+describe('printable sheet', () => {
+  it('fills in the character and escapes HTML', () => {
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'en'), sections: all(true) });
+    expect(html).toContain('Luna &lt;Test&gt;');
+    expect(html).not.toContain('Luna <Test>');
+    expect(html).toContain('Channel Divinity');
+    expect(html).toContain('Sacred Flame');
+    expect(html).toContain('DEX DC 16');
+    expect(html).toContain('Temple of Dawn');
+    expect(html).toContain('Gauntlets of Ogre Power');
+    // Spell save DC 8 + 3 + 5 = 16, shown on the spells page.
+    expect(html).toContain('>16<');
+  });
+
+  it('prints only the chosen pages', () => {
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'en'), sections: { ...all(false), spells: true } });
+    expect(html.match(/<section class="page"/g)).toHaveLength(1);
+    expect(html).not.toContain('Character Profile');
+  });
+
+  it('a blank sheet has no character data', () => {
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'en'), mode: 'blank', sections: all(true) });
+    expect(html).not.toContain('Luna');
+    expect(html).not.toContain('Sacred Flame');
+  });
+
+  it('uses the chosen language', () => {
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'tr'), sections: all(true) });
+    expect(html).toContain('lang="tr"');
+    expect(html).toContain('Karakter Kaydı');
+  });
+
+  it('defaults to the pages the character needs', () => {
+    const fighter = newCharacter({ name: 'Bo', className: 'fighter' });
+    expect(defaultPrintOptions(fighter, 'en').sections.spells).toBe(false);
+    expect(defaultPrintOptions(fighter, 'en').sections.wildShape).toBe(false);
+    expect(defaultPrintOptions(cleric(), 'en').sections.spells).toBe(true);
+    expect(defaultPrintOptions(newCharacter({ name: 'D', className: 'druid', level: 2 }), 'en').sections.wildShape).toBe(true);
+    expect([1, 2, 6, 17].map(wildShapeUses)).toEqual([0, 2, 3, 4]);
+  });
+});

@@ -8,6 +8,7 @@ import { deleteCharacter } from '@/db/db';
 import { useI18n } from '@/i18n';
 import {
   ABILITIES,
+  ARMOR_TRAINING,
   CLASS_CASTER_TYPE,
   CLASS_SPELLCASTING,
   fixedMaxHp,
@@ -18,13 +19,16 @@ import {
   type Character,
   type HitDie,
   type ProficiencyLevel,
+  type Training,
+  WEAPON_TRAINING,
 } from '@/rules';
-import { Button, Card, Chip, Field, NumberField, Row, Screen, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, NumberField, Row, Screen, SwitchRow, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
 const HIT_DICE: HitDie[] = [6, 8, 10, 12];
 const CASTER_TYPES: CasterType[] = ['none', 'full', 'half', 'third', 'pact'];
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
 export default function EditCharacter() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,6 +46,8 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
   const [draft, setDraft] = useState<Character>(initial);
 
   const set = (patch: Partial<Character>) => setDraft({ ...draft, ...patch });
+  const tr = draft.training;
+  const setTraining = (patch: Partial<Training>) => set({ training: { ...tr, ...patch } });
   const casterLabel: Record<CasterType, string> = {
     none: t('edit.casterNone'),
     full: t('edit.casterFull'),
@@ -97,6 +103,8 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
         <Field label={t('edit.subclass')} value={draft.subclass ?? ''} onChangeText={(subclass) => set({ subclass: subclass || undefined })} />
         <Field label={t('edit.background')} value={draft.background ?? ''} onChangeText={(background) => set({ background: background || undefined })} />
         <NumberField label={t('edit.level')} value={draft.level || undefined} onChange={(v) => set({ level: clamp(v ?? 0, 0, 20) })} />
+        <NumberField label={t('edit.xp')} value={draft.xp} onChange={(xp) => set({ xp })} />
+        <Field label={t('edit.player')} value={draft.player ?? ''} onChangeText={(player) => set({ player: player || undefined })} />
       </Card>
 
       <Card title={t('edit.abilityScores')}>
@@ -123,7 +131,9 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
           ))}
         </Row>
         <NumberField label={t('sheet.armorClass')} value={draft.armorClass || undefined} onChange={(v) => set({ armorClass: clamp(v ?? 0, 0, 40) })} />
+        <SwitchRow label={t('edit.shield')} value={!!draft.shield} onChange={(shield) => set({ shield })} />
         <NumberField label={t('sheet.speed')} value={draft.speed} onChange={(v) => set({ speed: clamp(v ?? 0, 0, 200) })} />
+        <Field label={t('edit.size')} placeholder={t('edit.sizePlaceholder')} value={draft.size ?? ''} onChangeText={(size) => set({ size: size || undefined })} />
       </Card>
 
       <Card title={t('edit.spellcasting')}>
@@ -145,6 +155,32 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
             <Chip key={a} label={t(`abilities.${a}`)} selected={draft.spellcastingAbility === a} onPress={() => set({ spellcastingAbility: a })} />
           ))}
         </Row>
+      </Card>
+
+      <Card title={t('training.title')}>
+        <T kind="label">{t('training.armor')}</T>
+        <Row>
+          {ARMOR_TRAINING.map((a) => (
+            <Chip key={a} label={t(`training.${a}`)} selected={tr.armor.includes(a)} onPress={() => setTraining({ armor: toggle(tr.armor, a) })} />
+          ))}
+        </Row>
+        <T kind="label">{t('training.weapons')}</T>
+        <Row>
+          {WEAPON_TRAINING.map((w) => (
+            <Chip key={w} label={t(`training.${w}`)} selected={tr.weapons.includes(w)} onPress={() => setTraining({ weapons: toggle(tr.weapons, w) })} />
+          ))}
+        </Row>
+        <Field label={t('training.otherWeapons')} value={tr.otherWeapons} onChangeText={(otherWeapons) => setTraining({ otherWeapons })} />
+        <Field label={t('training.tools')} value={tr.tools} onChangeText={(tools) => setTraining({ tools })} />
+        <Field label={t('training.languages')} value={tr.languages} onChangeText={(languages) => setTraining({ languages })} />
+        <Field
+          label={t('training.senses')}
+          placeholder={t('training.sensesPlaceholder')}
+          value={draft.senses}
+          onChangeText={(senses) => set({ senses })}
+          multiline
+          style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: Space.sm }}
+        />
       </Card>
 
       <Card title={t('edit.savingThrows')}>

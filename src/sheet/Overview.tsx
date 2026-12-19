@@ -44,6 +44,7 @@ export function SummaryRow({ ctx }: { ctx: SheetContext }) {
           onPress={() => save({ ...ch, heroicInspiration: !ch.heroicInspiration })}
         />
         <Button kind="secondary" label={t('common.edit')} onPress={() => router.push(`/character/${ch.id}/edit`)} />
+        <Button kind="secondary" label={t('print.button')} onPress={() => router.push(`/character/${ch.id}/print`)} />
       </Row>
     </Row>
   );

@@ -4,6 +4,8 @@ import { useCallback, useState } from 'react';
 import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
 import type { VitalsResult } from '@/rules';
+import { ActionsTab } from '@/sheet/ActionsTab';
+import { BackgroundTab } from '@/sheet/BackgroundTab';
 import { describeEvent, type SheetContext } from '@/sheet/context';
 import { FeaturesTab, NotesTab } from '@/sheet/FeaturesTab';
 import { InventoryTab } from '@/sheet/InventoryTab';
@@ -13,7 +15,7 @@ import { SpellsTab } from '@/sheet/SpellsTab';
 import { Conditions, Rests } from '@/sheet/Status';
 import { Screen, SegmentedTabs, T, Toast } from '@/ui/kit';
 
-type Tab = 'skills' | 'spells' | 'inventory' | 'features' | 'notes';
+type Tab = 'skills' | 'actions' | 'spells' | 'inventory' | 'features' | 'background' | 'notes';
 
 export default function CharacterSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,9 +44,11 @@ export default function CharacterSheet() {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'skills', label: t('sheet.tabSkills') },
+    { key: 'actions', label: t('sheet.tabActions') },
     { key: 'spells', label: t('sheet.tabSpells') },
     { key: 'inventory', label: t('sheet.tabInventory') },
     { key: 'features', label: t('sheet.tabFeatures') },
+    { key: 'background', label: t('sheet.tabBackground') },
     { key: 'notes', label: t('sheet.tabNotes') },
   ];
 
@@ -59,9 +63,11 @@ export default function CharacterSheet() {
       <Rests ctx={ctx} />
       <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'skills' ? <SkillsTab ctx={ctx} /> : null}
+      {tab === 'actions' ? <ActionsTab ctx={ctx} /> : null}
       {tab === 'spells' ? <SpellsTab ctx={ctx} /> : null}
       {tab === 'inventory' ? <InventoryTab ctx={ctx} /> : null}
       {tab === 'features' ? <FeaturesTab ctx={ctx} /> : null}
+      {tab === 'background' ? <BackgroundTab ctx={ctx} /> : null}
       {tab === 'notes' ? <NotesTab ctx={ctx} /> : null}
     </Screen>
   );

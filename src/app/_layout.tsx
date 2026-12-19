@@ -31,6 +31,7 @@ export default function RootLayout() {
             {/* Blank until the screen sets the name it loaded, so the route path never flashes. */}
             <Stack.Screen name="character/[id]/index" options={{ title: '' }} />
             <Stack.Screen name="character/[id]/edit" options={{ title: '' }} />
+            <Stack.Screen name="character/[id]/print" options={{ title: '' }} />
             <Stack.Screen name="campaign/[id]" options={{ title: '' }} />
           </Stack>
         </ThemeProvider>

@@ -59,13 +59,25 @@ export type CasterType = 'none' | 'full' | 'half' | 'third' | 'pact';
 
 export type Recharge = 'short' | 'long';
 
+/** Where a feature or spell comes from (the "From" boxes on the printed sheet). */
+export const ORIGINS = ['class', 'subclass', 'species', 'feat', 'background', 'item', 'other'] as const;
+export type Origin = (typeof ORIGINS)[number];
+
+/** How a feature is used (the "Use it as" boxes, and the Actions tab filters). */
+export const ACTIVATIONS = ['action', 'bonus', 'reaction', 'always'] as const;
+export type Activation = (typeof ACTIVATIONS)[number];
+
 export interface Feature {
   id: string;
   name: string;
-  /** Where it comes from, e.g. "Ranger 1" or "Ocean Abyss". */
+  /** Free text, e.g. "Ranger 1" or "Ocean Abyss". */
   source: string;
   description: string;
   uses?: { max: number; used: number; recharge: Recharge };
+  /** Level it was gained at. */
+  level?: number;
+  origin?: Origin;
+  activation?: Activation;
 }
 
 export interface Spell {
@@ -79,11 +91,101 @@ export interface Spell {
   concentration?: boolean;
   ritual?: boolean;
   notes: string;
+  origin?: Origin;
+  /** e.g. "Action", "Bonus Action", "1 minute". */
+  castingTime?: string;
+  range?: string;
+  duration?: string;
+  components?: { v: boolean; s: boolean; m: boolean };
+  /** e.g. "+8" or "DEX DC 16". */
+  attackOrSave?: string;
+  /** e.g. "2d8 Radiant" or "Buff". */
+  effect?: string;
+  /** What a higher slot does. */
+  upcast?: string;
 }
+
+/** A row in the Weapons & Damage / Cantrips table. */
+export interface Attack {
+  id: string;
+  name: string;
+  /** e.g. "+7" or "DC 15". */
+  bonus: string;
+  /** e.g. "1d8+4 Slashing". */
+  damage: string;
+  range: string;
+  /** Properties, mastery, etc. */
+  notes: string;
+}
+
+export const ARMOR_TRAINING = ['light', 'medium', 'heavy', 'shields'] as const;
+export type ArmorTraining = (typeof ARMOR_TRAINING)[number];
+export const WEAPON_TRAINING = ['simple', 'martial'] as const;
+export type WeaponTraining = (typeof WEAPON_TRAINING)[number];
+
+export interface Training {
+  armor: ArmorTraining[];
+  weapons: WeaponTraining[];
+  otherWeapons: string;
+  tools: string;
+  languages: string;
+}
+
+export type Standing = 'ally' | 'neutral' | 'hostile';
+export interface Faction {
+  id: string;
+  name: string;
+  rank: string;
+  standing: Standing;
+  notes: string;
+}
+
+/** Page 2 of the printed sheet: who the character is. All free text. */
+export const PROFILE_FIELDS = [
+  'age',
+  'height',
+  'weight',
+  'eyes',
+  'hair',
+  'skin',
+  'pronouns',
+  'alignment',
+  'faith',
+  'homeland',
+  'occupation',
+  'marks',
+  'clothing',
+  'voice',
+  'personality',
+  'ideals',
+  'bonds',
+  'flaws',
+  'backstory',
+  'allies',
+  'enemies',
+  'goals',
+  'secrets',
+  'otherNotes',
+] as const;
+export type ProfileField = (typeof PROFILE_FIELDS)[number];
+export type Profile = Partial<Record<ProfileField, string>> & { factions?: Faction[] };
+
+/** Free-text reminders for the "My turn at a glance" box. */
+export interface TurnNotes {
+  action: string;
+  bonus: string;
+  reaction: string;
+  move: string;
+}
+
+/** Where an item is listed on the printed gear page. */
+export const ITEM_KINDS = ['gear', 'consumable', 'treasure'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export interface Item {
   id: string;
   name: string;
+  kind?: ItemKind;
   quantity: number;
   /** Weight of one, in pounds. */
   weight: number;
@@ -104,6 +206,13 @@ export interface Character {
   className: string;
   subclass?: string;
   background?: string;
+  /** The real person playing. */
+  player?: string;
+  xp?: number;
+  /** e.g. "Medium". */
+  size?: string;
+  /** Carrying a shield (already counted in armorClass). */
+  shield?: boolean;
   level: number;
   abilities: AbilityScores;
   /** Overrides the class default, e.g. the Ocean Abyss naga Paladin casts with WIS. */
@@ -126,7 +235,13 @@ export interface Character {
   slotsUsed: number[];
   pactSlotsUsed: number;
   spells: Spell[];
+  attacks: Attack[];
   features: Feature[];
+  training: Training;
+  /** Senses, resistances, immunities and other active effects. */
+  senses: string;
+  turnNotes: TurnNotes;
+  profile: Profile;
   inventory: Item[];
   currency: Currency;
   /** Ocean Abyss Supplies: 1 = a day of food, water and fuel. */
