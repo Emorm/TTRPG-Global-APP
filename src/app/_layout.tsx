@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 
 import { DATABASE_NAME, migrate } from '@/db/db';
 import { I18nProvider } from '@/i18n';
+import { LanguageToggle } from '@/ui/kit';
 import { Colors } from '@/ui/theme';
 
 export default function RootLayout() {
@@ -19,10 +20,17 @@ export default function RootLayout() {
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
       <I18nProvider>
         <ThemeProvider value={navTheme}>
-          <Stack screenOptions={{ headerTintColor: c.accent, headerTitleStyle: { color: c.text } }}>
+          <Stack
+            screenOptions={{
+              headerTintColor: c.accent,
+              headerTitleStyle: { color: c.text },
+              // The language switch is on every screen (tab screens show it next to their title).
+              headerRight: () => <LanguageToggle />,
+            }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             {/* Blank until the screen sets the name it loaded, so the route path never flashes. */}
-            <Stack.Screen name="character/[id]" options={{ title: '' }} />
+            <Stack.Screen name="character/[id]/index" options={{ title: '' }} />
+            <Stack.Screen name="character/[id]/edit" options={{ title: '' }} />
             <Stack.Screen name="campaign/[id]" options={{ title: '' }} />
           </Stack>
         </ThemeProvider>

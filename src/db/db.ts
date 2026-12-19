@@ -5,7 +5,7 @@
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { Campaign, Character } from '@/rules';
+import { normalizeCharacter, type Campaign, type Character } from '@/rules';
 
 export const DATABASE_NAME = 'ttrpg-global.db';
 
@@ -58,12 +58,12 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
 
 export async function listCharacters(db: SQLiteDatabase): Promise<Character[]> {
   const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM characters ORDER BY updated_at DESC');
-  return rows.map((r) => JSON.parse(r.data) as Character);
+  return rows.map((r) => normalizeCharacter(JSON.parse(r.data)));
 }
 
 export async function getCharacter(db: SQLiteDatabase, id: string): Promise<Character | undefined> {
   const row = await db.getFirstAsync<{ data: string }>('SELECT data FROM characters WHERE id = ?', id);
-  return row ? (JSON.parse(row.data) as Character) : undefined;
+  return row ? normalizeCharacter(JSON.parse(row.data)) : undefined;
 }
 
 export async function saveCharacter(db: SQLiteDatabase, c: Character): Promise<void> {
@@ -108,7 +108,7 @@ export async function deleteCampaign(db: SQLiteDatabase, id: string): Promise<vo
   await db.withTransactionAsync(async () => {
     const members = await db.getAllAsync<{ data: string }>('SELECT data FROM characters WHERE campaign_id = ?', id);
     for (const row of members) {
-      const c = JSON.parse(row.data) as Character;
+      const c = normalizeCharacter(JSON.parse(row.data));
       await saveCharacter(db, { ...c, campaignId: undefined, updatedAt: Date.now() });
     }
     await db.runAsync('DELETE FROM campaigns WHERE id = ?', id);

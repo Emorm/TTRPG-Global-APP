@@ -1,17 +1,17 @@
-import { useLocales } from 'expo-localization';
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { getSetting, setSetting } from '@/db/db';
 
-import { resolveLanguage, translate, type Language, type LanguageSetting, type TKey, type TParams } from './translate';
+import { DEFAULT_LANGUAGE, otherLanguage, parseLanguage, translate, type Language, type TKey, type TParams } from './translate';
 
-export type { Language, LanguageSetting, TKey } from './translate';
+export type { Language, TKey } from './translate';
 
 interface I18nValue {
   language: Language;
-  setting: LanguageSetting;
-  setLanguage: (setting: LanguageSetting) => void;
+  setLanguage: (language: Language) => void;
+  /** Switch between English and Turkish. */
+  toggleLanguage: () => void;
   t: (key: TKey, params?: TParams) => string;
 }
 
@@ -20,31 +20,28 @@ const SETTING_KEY = 'language';
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
-  const locales = useLocales();
-  const [setting, setSettingState] = useState<LanguageSetting>('system');
+  const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
 
   useEffect(() => {
-    getSetting(db, SETTING_KEY).then((v) => {
-      if (v === 'en' || v === 'tr' || v === 'system') setSettingState(v);
-    });
+    getSetting(db, SETTING_KEY).then((v) => setLanguageState(parseLanguage(v)));
   }, [db]);
 
   const setLanguage = useCallback(
-    (next: LanguageSetting) => {
-      setSettingState(next);
+    (next: Language) => {
+      setLanguageState(next);
       void setSetting(db, SETTING_KEY, next);
     },
     [db],
   );
 
-  const language = resolveLanguage(
-    setting,
-    locales.map((l) => l.languageCode),
-  );
-
   const value = useMemo<I18nValue>(
-    () => ({ language, setting, setLanguage, t: (key, params) => translate(language, key, params) }),
-    [language, setting, setLanguage],
+    () => ({
+      language,
+      setLanguage,
+      toggleLanguage: () => setLanguage(otherLanguage(language)),
+      t: (key, params) => translate(language, key, params),
+    }),
+    [language, setLanguage],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

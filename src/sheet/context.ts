@@ -1,0 +1,39 @@
+import type { TKey } from '@/i18n';
+import { rollD20, type Character, type D20TestInfo, type RuleSet, type VitalsEvent, type VitalsResult } from '@/rules';
+import { formatModifier } from '@/rules';
+
+type T = (key: TKey, params?: Record<string, string | number>) => string;
+
+/** What every sheet section gets: the character, its rules, and ways to save and to tell the player. */
+export interface SheetContext {
+  ch: Character;
+  rules: RuleSet;
+  t: T;
+  /** Save a new version of the character. */
+  save: (next: Character) => void;
+  /** Show messages in the toast. */
+  report: (lines: string[]) => void;
+  /** Save a rules-engine result and report its events. */
+  apply: (result: VitalsResult, extra?: string[]) => void;
+}
+
+export function describeEvent(t: T, e: VitalsEvent): string {
+  const key = `events.${e.type}` as TKey;
+  if ('level' in e) return t(key, { level: e.level });
+  if ('left' in e) return t(key, { left: e.left });
+  if ('failures' in e) return t(key, { failures: e.failures });
+  if ('successes' in e) return t(key, { successes: e.successes });
+  return t(key);
+}
+
+/** Roll a D20 Test and describe it, e.g. "Stealth: 17" + "d20 14, (6) +3" + why it had Disadvantage. */
+export function rollTest(t: T, label: string, info: D20TestInfo): string[] {
+  const r = rollD20(info.modifier, info.mode);
+  const d20 = r.terms[0];
+  const dice = d20.rolls.map((v, i) => (d20.kept.includes(i) ? String(v) : `(${v})`)).join(', ');
+  const lines = [t('sheet.rollResult', { label, total: r.total }), t('sheet.rollDetail', { dice, mod: formatModifier(info.modifier) })];
+  if (info.reasons.length) {
+    lines.push(t('sheet.rollDisadvantage', { reasons: info.reasons.map((x) => t(`conditions.${x}.name`)).join(', ') }));
+  }
+  return lines;
+}

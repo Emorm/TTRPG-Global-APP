@@ -1,0 +1,184 @@
+/** Conditions, Exhaustion, Supplies, Hit Dice and rests (with the Short Rest dialog). */
+import { useState } from 'react';
+import { Alert, Modal, Pressable, View } from 'react-native';
+
+import {
+  abilityModifier,
+  canLongRest,
+  changeExhaustion,
+  changeSupplies,
+  CONDITIONS,
+  exhaustionD20Penalty,
+  exhaustionSpeedPenalty,
+  formatModifier,
+  hitDiceAvailable,
+  isDead,
+  longRest,
+  longRestPlaces,
+  MAX_EXHAUSTION,
+  rollDie,
+  shortRest,
+  spendHitDie,
+  toggleCondition,
+  type Condition,
+  type LongRestPlace,
+} from '@/rules';
+import { Button, Card, Chip, Pips, Row, Stepper, T } from '@/ui/kit';
+import { Radius, Space, useColors } from '@/ui/theme';
+
+import type { SheetContext } from './context';
+
+export function Conditions({ ctx }: { ctx: SheetContext }) {
+  const { ch, rules, t, save, apply, report } = ctx;
+  const c = useColors();
+  const [picking, setPicking] = useState(false);
+  const dead = isDead(ch);
+
+  const toggle = (x: Condition) => save(toggleCondition(ch, x));
+
+  return (
+    <Card title={t('sheet.conditions')}>
+      <Row>
+        {ch.conditions.length === 0 && !picking ? <T kind="muted">{t('sheet.noConditions')}</T> : null}
+        {(picking ? CONDITIONS : ch.conditions).map((x) => (
+          <Chip
+            key={x}
+            label={t(`conditions.${x}.name`)}
+            selected={ch.conditions.includes(x)}
+            onPress={() => (picking ? toggle(x) : report([`${t(`conditions.${x}.name`)}: ${t(`conditions.${x}.summary`)}`]))}
+          />
+        ))}
+      </Row>
+      <Button kind="secondary" label={picking ? t('common.done') : t('sheet.addCondition')} onPress={() => setPicking(!picking)} />
+
+      <View style={{ height: 1, backgroundColor: c.border }} />
+      <T kind="label">{t('sheet.exhaustion')}</T>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Pips filled={ch.exhaustion} total={MAX_EXHAUSTION} color={c.danger} />
+        <Row>
+          <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={ch.exhaustion === 0} onPress={() => apply(changeExhaustion(ch, -1))} />
+          <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={dead} onPress={() => apply(changeExhaustion(ch, 1))} />
+        </Row>
+      </Row>
+      {ch.exhaustion > 0 && !dead ? (
+        <T kind="muted">
+          {t('sheet.exhaustionEffect', { d20: exhaustionD20Penalty(ch.exhaustion), speed: exhaustionSpeedPenalty(ch.exhaustion) })}
+        </T>
+      ) : null}
+
+      {rules.supplies ? (
+        <>
+          <View style={{ height: 1, backgroundColor: c.border }} />
+          <Stepper label={t('sheet.supplies')} value={ch.supplies} onChange={(v) => apply(changeSupplies(ch, v - ch.supplies))} />
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
+export function Rests({ ctx }: { ctx: SheetContext }) {
+  const { ch, rules, t, apply, report } = ctx;
+  const [shortOpen, setShortOpen] = useState(false);
+  const dead = isDead(ch);
+
+  function doLongRest(place: LongRestPlace, campCheckSucceeded?: boolean) {
+    const r = longRest(ch, rules, { place, campCheckSucceeded });
+    if (!r.ok) report([t(`refusals.${r.reason}`)]);
+    else apply(r.result);
+  }
+
+  function askCampCheck() {
+    const refusal = canLongRest(ch, rules, { place: 'camp' });
+    if (refusal) {
+      report([t(`refusals.${refusal}`)]);
+      return;
+    }
+    Alert.alert(t('sheet.camp'), t('sheet.campCheck'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('sheet.no'), onPress: () => doLongRest('camp', false) },
+      { text: t('sheet.yes'), onPress: () => doLongRest('camp', true) },
+    ]);
+  }
+
+  const placeLabel: Record<LongRestPlace, string> = {
+    standard: t('sheet.longRest'),
+    haven: `${t('sheet.longRest')}: ${t('sheet.haven')}`,
+    camp: `${t('sheet.longRest')}: ${t('sheet.camp')}`,
+  };
+
+  return (
+    <Card title={t('sheet.rests')}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T>{t('sheet.hitDice')}</T>
+        <T kind="big">
+          {hitDiceAvailable(ch)} / {ch.level} d{ch.hitDice.die}
+        </T>
+      </Row>
+      <Button kind="secondary" label={t('sheet.shortRest')} disabled={dead} onPress={() => setShortOpen(true)} />
+      {longRestPlaces(rules).map((place) => (
+        <Button key={place} label={placeLabel[place]} disabled={dead} onPress={() => (place === 'camp' ? askCampCheck() : doLongRest(place))} />
+      ))}
+      <ShortRestModal ctx={ctx} visible={shortOpen} onClose={() => setShortOpen(false)} />
+    </Card>
+  );
+}
+
+function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible: boolean; onClose: () => void }) {
+  const { ch, rules, t, apply } = ctx;
+  const c = useColors();
+  const [log, setLog] = useState<string[]>([]);
+
+  function close() {
+    setLog([]);
+    onClose();
+  }
+
+  function spend() {
+    const roll = rollDie(ch.hitDice.die);
+    const r = spendHitDie(ch, roll, rules);
+    if (!r) return;
+    const line = t('events.hitDieRolled', { roll, mod: formatModifier(abilityModifier(ch.abilities.con)) });
+    setLog((l) => [...l, `${line} → ${r.character.hp.current} / ${r.character.hp.max}`]);
+    apply(r);
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={close} style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: Space.lg }}>
+        <Pressable onPress={() => {}} style={{ backgroundColor: c.surface, borderRadius: Radius.lg, padding: Space.lg, gap: Space.md }}>
+          <T kind="big">{t('shortRestModal.title')}</T>
+          <T kind="muted">{t('shortRestModal.hint')}</T>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T>
+              {t('sheet.hitPoints')}: {ch.hp.current} / {ch.hp.max}
+            </T>
+            <T>
+              {hitDiceAvailable(ch)} × d{ch.hitDice.die}
+            </T>
+          </Row>
+          {log.map((line, i) => (
+            <T key={i} kind="muted">
+              {line}
+            </T>
+          ))}
+          <Button
+            kind="secondary"
+            label={`${t('sheet.spendHitDie')} (d${ch.hitDice.die})`}
+            disabled={hitDiceAvailable(ch) === 0 || ch.hp.current >= ch.hp.max}
+            onPress={spend}
+          />
+          <Row>
+            <Button
+              label={t('shortRestModal.finish')}
+              onPress={() => {
+                apply(shortRest(ch));
+                close();
+              }}
+            />
+            <Button kind="secondary" label={t('common.cancel')} onPress={close} />
+          </Row>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}

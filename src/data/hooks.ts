@@ -31,7 +31,7 @@ export function useCampaigns() {
   return useFocusedQuery(useCallback(() => store.listCampaigns(db), [db]), [] as Campaign[]);
 }
 
-/** One character plus the rules of its campaign. `update` saves immediately. */
+/** One character plus the rules of its campaign. `update` saves immediately and stamps `updatedAt`. */
 export function useCharacter(id: string) {
   const db = useSQLiteContext();
   const query = useFocusedQuery(
@@ -45,7 +45,8 @@ export function useCharacter(id: string) {
   const { setData } = query;
 
   const update = useCallback(
-    async (next: Character) => {
+    async (patch: Character) => {
+      const next = { ...patch, updatedAt: Date.now() };
       setData((prev) => ({ ...prev, character: next }));
       await store.saveCharacter(db, next);
       if (next.campaignId !== query.data.campaign?.id) {

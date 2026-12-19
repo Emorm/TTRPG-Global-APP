@@ -1,0 +1,68 @@
+/** Inventory, currency, attunement and carrying capacity. */
+import { COINS, type Character, type Coin, type Item } from './types';
+
+export const MAX_ATTUNED = 3;
+/** Ocean Abyss: one Supply weighs 5 lb. */
+export const SUPPLY_WEIGHT = 5;
+/** 50 coins weigh 1 lb. */
+export const COINS_PER_POUND = 50;
+
+/** Value of each coin in copper pieces. */
+export const COIN_VALUE_CP: Record<Coin, number> = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
+
+export function attunedCount(c: Character): number {
+  return c.inventory.filter((i) => i.attuned).length;
+}
+
+export function canAttune(c: Character, item: Item): boolean {
+  return item.requiresAttunement && !item.attuned && attunedCount(c) < MAX_ATTUNED;
+}
+
+export function totalCoins(c: Character): number {
+  return COINS.reduce((n, coin) => n + c.currency[coin], 0);
+}
+
+/** Total wealth expressed in gold pieces (rounded down to the copper). */
+export function wealthInGp(c: Character): number {
+  const cp = COINS.reduce((n, coin) => n + c.currency[coin] * COIN_VALUE_CP[coin], 0);
+  return cp / 100;
+}
+
+/** Carried weight in pounds: items, coins, and Supplies if the campaign tracks them. */
+export function carriedWeight(c: Character, includeSupplies: boolean): number {
+  const items = c.inventory.reduce((n, i) => n + i.weight * i.quantity, 0);
+  const coins = totalCoins(c) / COINS_PER_POUND;
+  const supplies = includeSupplies ? c.supplies * SUPPLY_WEIGHT : 0;
+  return Math.round((items + coins + supplies) * 100) / 100;
+}
+
+/** 2024: a Medium creature can carry Strength × 15 lb. */
+export function carryingCapacity(c: Character): number {
+  return c.abilities.str * 15;
+}
+
+function touch(c: Character): Character {
+  return { ...c, updatedAt: Date.now() };
+}
+
+export function upsertItem(c: Character, item: Item): Character {
+  const exists = c.inventory.some((i) => i.id === item.id);
+  const fixed = { ...item, attuned: item.requiresAttunement && item.attuned };
+  return touch({ ...c, inventory: exists ? c.inventory.map((i) => (i.id === item.id ? fixed : i)) : [...c.inventory, fixed] });
+}
+
+export function removeItem(c: Character, itemId: string): Character {
+  return touch({ ...c, inventory: c.inventory.filter((i) => i.id !== itemId) });
+}
+
+/** Toggle attunement; refuses (returns undefined) a 4th attuned item. */
+export function toggleAttunement(c: Character, itemId: string): Character | undefined {
+  const item = c.inventory.find((i) => i.id === itemId);
+  if (!item || !item.requiresAttunement) return undefined;
+  if (!item.attuned && !canAttune(c, item)) return undefined;
+  return upsertItem(c, { ...item, attuned: !item.attuned });
+}
+
+export function changeCoin(c: Character, coin: Coin, delta: number): Character {
+  return touch({ ...c, currency: { ...c.currency, [coin]: Math.max(0, c.currency[coin] + delta) } });
+}

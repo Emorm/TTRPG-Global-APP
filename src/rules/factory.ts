@@ -1,5 +1,6 @@
 import { abilityModifier } from './abilities';
-import type { Campaign, Character, HitDie } from './types';
+import { classSaves } from './proficiency';
+import type { Campaign, Character, Condition, Feature, HitDie, Item, Spell } from './types';
 
 /** Hit Die per SRD class. Unknown or homebrew classes default to d8. */
 export const CLASS_HIT_DIE: Record<string, HitDie> = {
@@ -32,29 +33,72 @@ export function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+const DEFAULTS = {
+  species: 'human',
+  className: 'fighter',
+  level: 1,
+  abilities: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 },
+  skills: {},
+  armorClass: 10,
+  speed: 30,
+  deathSaves: { successes: 0, failures: 0 },
+  exhaustion: 0,
+  conditions: [] as Condition[],
+  heroicInspiration: false,
+  slotsUsed: [] as number[],
+  pactSlotsUsed: 0,
+  spells: [] as Spell[],
+  features: [] as Feature[],
+  inventory: [] as Item[],
+  currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+  supplies: 0,
+  notes: '',
+};
+
 export function newCharacter(init: Partial<Character> & { name: string }): Character {
   const now = Date.now();
-  const className = init.className ?? 'fighter';
-  const level = init.level ?? 1;
-  const abilities = init.abilities ?? { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
+  const className = init.className ?? DEFAULTS.className;
+  const level = init.level ?? DEFAULTS.level;
+  const abilities = init.abilities ?? DEFAULTS.abilities;
   const die = init.hitDice?.die ?? hitDieFor(className);
   const max = init.hp?.max ?? fixedMaxHp(die, level, abilities.con);
   return {
+    ...DEFAULTS,
     id: newId(),
-    species: 'human',
     level,
     abilities,
+    savingThrows: classSaves(className),
+    armorClass: 10 + abilityModifier(abilities.dex),
     hp: { max, current: max, temp: 0 },
     hitDice: { die, spent: 0 },
-    exhaustion: 0,
-    supplies: 0,
-    conditions: [],
-    notes: '',
     createdAt: now,
     updatedAt: now,
     ...init,
     className,
   };
+}
+
+/**
+ * Fill in fields added after a character was saved, so old saves keep working.
+ * Call on everything read from storage.
+ */
+export function normalizeCharacter(raw: Partial<Character> & Pick<Character, 'id' | 'name'>): Character {
+  const className = raw.className ?? DEFAULTS.className;
+  const abilities = { ...DEFAULTS.abilities, ...raw.abilities };
+  return {
+    ...DEFAULTS,
+    savingThrows: classSaves(className),
+    armorClass: 10 + abilityModifier(abilities.dex),
+    hp: { max: 1, current: 1, temp: 0 },
+    hitDice: { die: hitDieFor(className), spent: 0 },
+    createdAt: 0,
+    updatedAt: 0,
+    ...raw,
+    className,
+    abilities,
+    currency: { ...DEFAULTS.currency, ...raw.currency },
+    deathSaves: { ...DEFAULTS.deathSaves, ...raw.deathSaves },
+  } as Character;
 }
 
 export function newCampaign(name: string, modules: string[] = []): Campaign {
@@ -67,4 +111,9 @@ export function newCampaign(name: string, modules: string[] = []): Campaign {
     createdAt: now,
     updatedAt: now,
   };
+}
+
+export function toggleCondition(c: Character, condition: Condition): Character {
+  const has = c.conditions.includes(condition);
+  return { ...c, conditions: has ? c.conditions.filter((x) => x !== condition) : [...c.conditions, condition], updatedAt: Date.now() };
 }

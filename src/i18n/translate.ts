@@ -4,7 +4,8 @@ import tr from './tr';
 
 export const LANGUAGES = ['en', 'tr'] as const;
 export type Language = (typeof LANGUAGES)[number];
-export type LanguageSetting = Language | 'system';
+/** English unless the user switches. */
+export const DEFAULT_LANGUAGE: Language = 'en';
 
 export const DICTIONARIES: Record<Language, Strings> = { en, tr };
 
@@ -26,12 +27,11 @@ export function translate(language: Language, key: TKey, params?: TParams): stri
   return template.replace(/\{\{(\w+)\}\}/g, (_, name: string) => (name in params ? String(params[name]) : `{{${name}}}`));
 }
 
-/** Pick a supported language from the device's preferred language codes. */
-export function resolveLanguage(setting: LanguageSetting, deviceLanguageCodes: readonly (string | null)[]): Language {
-  if (setting !== 'system') return setting;
-  for (const code of deviceLanguageCodes) {
-    const base = code?.toLowerCase().split('-')[0];
-    if (base && (LANGUAGES as readonly string[]).includes(base)) return base as Language;
-  }
-  return 'en';
+/** Parse a stored setting; anything unknown (including the old 'system' value) means the default. */
+export function parseLanguage(stored: string | undefined | null): Language {
+  return (LANGUAGES as readonly string[]).includes(stored ?? '') ? (stored as Language) : DEFAULT_LANGUAGE;
+}
+
+export function otherLanguage(language: Language): Language {
+  return language === 'en' ? 'tr' : 'en';
 }

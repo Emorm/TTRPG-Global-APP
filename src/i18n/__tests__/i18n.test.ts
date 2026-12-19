@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import en from '../en';
 import tr from '../tr';
-import { resolveLanguage, translate } from '../translate';
+import { otherLanguage, parseLanguage, translate } from '../translate';
 
 function keys(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) => (typeof v === 'string' ? [prefix + k] : keys(v, `${prefix}${k}.`)));
@@ -28,10 +28,11 @@ describe('i18n', () => {
     expect(translate('tr', 'common.level', { level: 6 })).toBe('6. seviye');
   });
 
-  it('resolves the device language', () => {
-    expect(resolveLanguage('system', ['tr-TR'])).toBe('tr');
-    expect(resolveLanguage('system', ['de-DE', 'en-US'])).toBe('en');
-    expect(resolveLanguage('system', ['fr'])).toBe('en');
-    expect(resolveLanguage('tr', ['en-US'])).toBe('tr');
+  it('defaults to English, including old "system" settings', () => {
+    expect(parseLanguage(undefined)).toBe('en');
+    expect(parseLanguage('system')).toBe('en');
+    expect(parseLanguage('tr')).toBe('tr');
+    expect(otherLanguage('en')).toBe('tr');
+    expect(otherLanguage('tr')).toBe('en');
   });
 });

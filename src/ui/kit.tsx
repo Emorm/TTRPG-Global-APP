@@ -4,6 +4,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -36,7 +37,12 @@ export function Screen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: Space.lg, gap: Space.lg, paddingBottom: (tabs ? TabBarInset : 0) + Space.xxl }}>
-        {title ? <Heading>{title}</Heading> : null}
+        {title ? (
+          <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+            <Heading>{title}</Heading>
+            <LanguageToggle />
+          </View>
+        ) : null}
         {children}
       </ScrollView>
       {overlay}
@@ -205,6 +211,13 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Space.md, fontSize: 16 },
   stepBtn: { minWidth: 44, paddingHorizontal: 0 },
   pip: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
+  pipButton: { width: 28, height: 28, borderRadius: 14, borderWidth: 2 },
+  langToggle: { flexDirection: 'row', borderWidth: 1.5, borderRadius: Radius.pill, overflow: 'hidden' },
+  langOption: { minWidth: 40, minHeight: 32, paddingHorizontal: Space.sm, alignItems: 'center', justifyContent: 'center' },
+  statTile: { flexGrow: 1, flexBasis: 70, minHeight: 72, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Space.sm, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tileLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  segment: { minHeight: 44, paddingHorizontal: Space.md, justifyContent: 'center', borderBottomWidth: 3 },
+  switchRow: { justifyContent: 'space-between', flexWrap: 'nowrap', minHeight: 44 },
   toast: {
     position: 'absolute',
     left: Space.lg,
@@ -220,3 +233,145 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
 });
+
+/** EN | TR switch shown on every screen. Tapping either half selects that language. */
+export function LanguageToggle() {
+  const c = useColors();
+  const { language, setLanguage, t } = useI18n();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('language.label')} style={[styles.langToggle, { borderColor: c.accent }]}>
+      {(['en', 'tr'] as const).map((lang) => {
+        const selected = language === lang;
+        return (
+          <Pressable
+            key={lang}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={lang === 'en' ? 'English' : 'Türkçe'}
+            hitSlop={6}
+            onPress={() => setLanguage(lang)}
+            style={[styles.langOption, { backgroundColor: selected ? c.accent : 'transparent' }]}>
+            <Text style={{ color: selected ? c.onAccent : c.accent, fontWeight: '800', fontSize: 13 }}>{lang.toUpperCase()}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A labelled number in a box: AC, Initiative, Speed… Pressable when `onPress` is given. */
+export function StatTile({ label, value, onPress, accessibilityHint }: { label: string; value: string; onPress?: () => void; accessibilityHint?: string }) {
+  const c = useColors();
+  return (
+    <Pressable
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={`${label} ${value}`}
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      style={({ pressed }) => [styles.statTile, { borderColor: c.border, backgroundColor: pressed ? c.surfaceAlt : c.surface }]}>
+      <Text style={[styles.big, { color: c.text }]}>{value}</Text>
+      <Text numberOfLines={2} style={[styles.tileLabel, { color: c.muted }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Tappable pips for limited resources (spell slots, feature uses). Filled = available.
+ * Tapping a filled pip spends one; tapping an empty pip restores one.
+ */
+export function PipButtons({
+  total,
+  available,
+  onChange,
+  label,
+  color,
+}: {
+  total: number;
+  available: number;
+  onChange: (available: number) => void;
+  label: string;
+  color?: string;
+}) {
+  const c = useColors();
+  const tint = color ?? c.accent;
+  return (
+    <View style={[styles.row, { gap: Space.xs }]} accessibilityLabel={`${label}: ${available} / ${total}`}>
+      {Array.from({ length: total }, (_, i) => {
+        const filled = i < available;
+        return (
+          <Pressable
+            key={i}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={`${label} ${i + 1}`}
+            accessibilityState={{ checked: filled }}
+            onPress={() => onChange(filled ? available - 1 : available + 1)}
+            style={[styles.pipButton, { borderColor: tint, backgroundColor: filled ? tint : 'transparent' }]}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/** Horizontal tab strip for sections inside a screen. */
+export function SegmentedTabs<K extends string>({ tabs, value, onChange }: { tabs: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+  const c = useColors();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Space.xs }}>
+      {tabs.map((tab) => {
+        const selected = tab.key === value;
+        return (
+          <Pressable
+            key={tab.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(tab.key)}
+            style={[styles.segment, { borderBottomColor: selected ? c.accent : 'transparent' }]}>
+            <Text style={{ color: selected ? c.accent : c.muted, fontWeight: '800', fontSize: 15 }}>{tab.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** A label with a switch, for yes/no settings. */
+export function SwitchRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={[styles.row, styles.switchRow]}>
+      <Text style={[styles.body, { color: c.text, flex: 1 }]}>{label}</Text>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: c.accent, false: c.border }} thumbColor={c.surface} />
+    </Pressable>
+  );
+}
+
+/** Numeric text field that reports a number (empty = undefined). */
+export function NumberField({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: number | undefined;
+  onChange: (v: number | undefined) => void;
+  placeholder?: string;
+}) {
+  return (
+    <Field
+      label={label}
+      keyboardType="number-pad"
+      value={value === undefined ? '' : String(value)}
+      placeholder={placeholder}
+      onChangeText={(text) => {
+        const digits = text.replace(/[^0-9]/g, '');
+        onChange(digits === '' ? undefined : Number(digits));
+      }}
+    />
+  );
+}

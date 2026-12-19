@@ -1,0 +1,199 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+
+import { useCampaigns, useCharacter } from '@/data/hooks';
+import { deleteCharacter } from '@/db/db';
+import { useI18n } from '@/i18n';
+import {
+  ABILITIES,
+  CLASS_CASTER_TYPE,
+  CLASS_SPELLCASTING,
+  fixedMaxHp,
+  SKILL_LIST,
+  SKILLS,
+  type Ability,
+  type CasterType,
+  type Character,
+  type HitDie,
+  type ProficiencyLevel,
+} from '@/rules';
+import { Button, Card, Chip, Field, NumberField, Row, Screen, T } from '@/ui/kit';
+import { Space, useColors } from '@/ui/theme';
+
+const HIT_DICE: HitDie[] = [6, 8, 10, 12];
+const CASTER_TYPES: CasterType[] = ['none', 'full', 'half', 'third', 'pact'];
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+
+export default function EditCharacter() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { character, update } = useCharacter(id);
+  if (!character) return <Screen>{null}</Screen>;
+  return <EditForm key={character.id} initial={character} update={update} />;
+}
+
+function EditForm({ initial, update }: { initial: Character; update: (next: Character) => Promise<void> }) {
+  const { t } = useI18n();
+  const c = useColors();
+  const db = useSQLiteContext();
+  const { data: campaigns } = useCampaigns();
+  // Edits stay local until Save, so Cancel throws them away.
+  const [draft, setDraft] = useState<Character>(initial);
+
+  const set = (patch: Partial<Character>) => setDraft({ ...draft, ...patch });
+  const casterLabel: Record<CasterType, string> = {
+    none: t('edit.casterNone'),
+    full: t('edit.casterFull'),
+    half: t('edit.casterHalf'),
+    third: t('edit.casterThird'),
+    pact: t('edit.casterPact'),
+  };
+  const classKey = draft.className.trim().toLowerCase();
+  const defaultCaster = CLASS_CASTER_TYPE[classKey] ?? 'none';
+  const defaultAbility = CLASS_SPELLCASTING[classKey];
+  const suggestedHp = fixedMaxHp(draft.hitDice.die, draft.level, draft.abilities.con);
+
+  async function commit() {
+    const d = draft;
+    const level = clamp(d.level || 1, 1, 20);
+    const max = Math.max(1, d.hp.max || 1);
+    await update({
+      ...d,
+      name: d.name.trim() || initial.name,
+      level,
+      hp: { ...d.hp, max, current: Math.min(d.hp.current, max) },
+      hitDice: { ...d.hitDice, spent: Math.min(d.hitDice.spent, level) },
+    });
+    router.back();
+  }
+
+  function confirmDelete() {
+    Alert.alert(t('common.delete'), t('characters.deleteConfirm', { name: draft.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await deleteCharacter(db, draft.id);
+          router.dismissAll();
+        },
+      },
+    ]);
+  }
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: t('edit.title') }} />
+      <Row>
+        <Button label={t('common.save')} onPress={commit} />
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+      </Row>
+
+      <Card title={t('edit.basics')}>
+        <Field label={t('characters.name')} value={draft.name} onChangeText={(name) => set({ name })} />
+        <Field label={t('characters.species')} value={draft.species} onChangeText={(species) => set({ species })} />
+        <Field label={t('characters.className')} value={draft.className} onChangeText={(className) => set({ className })} autoCapitalize="none" />
+        <Field label={t('edit.subclass')} value={draft.subclass ?? ''} onChangeText={(subclass) => set({ subclass: subclass || undefined })} />
+        <Field label={t('edit.background')} value={draft.background ?? ''} onChangeText={(background) => set({ background: background || undefined })} />
+        <NumberField label={t('edit.level')} value={draft.level || undefined} onChange={(v) => set({ level: clamp(v ?? 0, 0, 20) })} />
+      </Card>
+
+      <Card title={t('edit.abilityScores')}>
+        <Row style={{ gap: Space.sm }}>
+          {ABILITIES.map((a) => (
+            <View key={a} style={{ flexBasis: '30%', flexGrow: 1 }}>
+              <NumberField
+                label={t(`abilities.${a}`)}
+                value={draft.abilities[a] || undefined}
+                onChange={(v) => set({ abilities: { ...draft.abilities, [a]: clamp(v ?? 0, 0, 30) } })}
+              />
+            </View>
+          ))}
+        </Row>
+      </Card>
+
+      <Card title={t('edit.combat')}>
+        <NumberField label={t('edit.maxHp')} value={draft.hp.max || undefined} onChange={(v) => set({ hp: { ...draft.hp, max: v ?? 0 } })} />
+        <Button kind="secondary" label={t('edit.useFixedHp', { hp: suggestedHp })} onPress={() => set({ hp: { ...draft.hp, max: suggestedHp } })} />
+        <T kind="label">{t('edit.hitDie')}</T>
+        <Row>
+          {HIT_DICE.map((d) => (
+            <Chip key={d} label={`d${d}`} selected={draft.hitDice.die === d} onPress={() => set({ hitDice: { ...draft.hitDice, die: d } })} />
+          ))}
+        </Row>
+        <NumberField label={t('sheet.armorClass')} value={draft.armorClass || undefined} onChange={(v) => set({ armorClass: clamp(v ?? 0, 0, 40) })} />
+        <NumberField label={t('sheet.speed')} value={draft.speed} onChange={(v) => set({ speed: clamp(v ?? 0, 0, 200) })} />
+      </Card>
+
+      <Card title={t('edit.spellcasting')}>
+        <T kind="label">{t('edit.casterType')}</T>
+        <Row>
+          <Chip label={`${t('edit.classDefault')} (${casterLabel[defaultCaster]})`} selected={draft.casterType === undefined} onPress={() => set({ casterType: undefined })} />
+          {CASTER_TYPES.map((ct) => (
+            <Chip key={ct} label={casterLabel[ct]} selected={draft.casterType === ct} onPress={() => set({ casterType: ct })} />
+          ))}
+        </Row>
+        <T kind="label">{t('sheet.spellSaveDC')}</T>
+        <Row>
+          <Chip
+            label={`${t('edit.classDefault')}${defaultAbility ? ` (${t(`abilities.${defaultAbility}`)})` : ''}`}
+            selected={draft.spellcastingAbility === undefined}
+            onPress={() => set({ spellcastingAbility: undefined })}
+          />
+          {ABILITIES.map((a) => (
+            <Chip key={a} label={t(`abilities.${a}`)} selected={draft.spellcastingAbility === a} onPress={() => set({ spellcastingAbility: a })} />
+          ))}
+        </Row>
+      </Card>
+
+      <Card title={t('edit.savingThrows')}>
+        <Row>
+          {ABILITIES.map((a: Ability) => (
+            <Chip
+              key={a}
+              label={t(`abilities.${a}`)}
+              selected={draft.savingThrows.includes(a)}
+              onPress={() => set({ savingThrows: draft.savingThrows.includes(a) ? draft.savingThrows.filter((x) => x !== a) : [...draft.savingThrows, a] })}
+            />
+          ))}
+        </Row>
+      </Card>
+
+      <Card title={t('edit.skillProficiencies')}>
+        {[...SKILL_LIST]
+          .sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`)))
+          .map((s) => {
+            const level = draft.skills[s] ?? 0;
+            const next = ((level + 1) % 3) as ProficiencyLevel;
+            return (
+              <Pressable
+                key={s}
+                accessibilityRole="button"
+                onPress={() => set({ skills: { ...draft.skills, [s]: next } })}
+                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: Space.sm }}>
+                <T style={{ color: level ? c.accent : c.muted, width: 20, textAlign: 'center' }}>{level === 2 ? '◆' : level === 1 ? '●' : '○'}</T>
+                <T style={{ flex: 1 }}>{t(`skills.${s}`)}</T>
+                <T kind="muted">{t(`abilities.${SKILLS[s]}`)}</T>
+              </Pressable>
+            );
+          })}
+      </Card>
+
+      <Card title={t('sheet.campaign')}>
+        <Row>
+          <Chip label={t('sheet.noCampaign')} selected={!draft.campaignId} onPress={() => set({ campaignId: undefined })} />
+          {campaigns.map((camp) => (
+            <Chip key={camp.id} label={camp.name} selected={draft.campaignId === camp.id} onPress={() => set({ campaignId: camp.id })} />
+          ))}
+        </Row>
+      </Card>
+
+      <Row>
+        <Button label={t('common.save')} onPress={commit} />
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+      </Row>
+      <Button kind="danger" label={t('edit.danger')} onPress={confirmDelete} />
+    </Screen>
+  );
+}

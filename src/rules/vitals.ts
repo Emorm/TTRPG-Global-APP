@@ -1,10 +1,10 @@
 /**
- * HP, Hit Dice, Exhaustion, Supplies and rests. Every function is pure: it returns a new Character
- * plus a list of events the UI can show (as i18n keys), and never mutates its input.
+ * HP, death saves, Hit Dice, Exhaustion, Supplies and rests. Every function is pure: it returns a new
+ * Character plus a list of events the UI can show (as i18n keys), and never mutates its input.
  */
 import { abilityModifier } from './abilities';
 import type { LongRestPlace, RuleSet } from './modules';
-import type { Character } from './types';
+import type { Character, Feature, Recharge } from './types';
 
 export const MAX_EXHAUSTION = 6;
 
@@ -15,8 +15,13 @@ export type VitalsEvent =
   | { type: 'hpRestored' }
   | { type: 'hitDiceRestored' }
   | { type: 'resourcesRestored' }
+  | { type: 'shortRestResources' }
   | { type: 'supplySpent'; left: number }
-  | { type: 'noHpOnCamp' };
+  | { type: 'noHpOnCamp' }
+  | { type: 'deathSaveFailed'; failures: number }
+  | { type: 'deathSaveSucceeded'; successes: number }
+  | { type: 'stabilized' }
+  | { type: 'massiveDamage' };
 
 export interface VitalsResult {
   character: Character;
@@ -26,6 +31,8 @@ export interface VitalsResult {
 function touch(c: Character): Character {
   return { ...c, updatedAt: Date.now() };
 }
+
+const NO_DEATH_SAVES = { successes: 0, failures: 0 };
 
 // ---- Exhaustion (2024: −2 per level to D20 Tests, −5 ft Speed per level, 6 = death) ----
 
@@ -37,8 +44,18 @@ export function exhaustionSpeedPenalty(level: number): number {
   return -5 * level;
 }
 
+export function currentSpeed(c: Character): number {
+  const zero = c.conditions.some((x) => x === 'grappled' || x === 'restrained' || x === 'paralyzed' || x === 'petrified' || x === 'unconscious');
+  return zero ? 0 : Math.max(0, c.speed + exhaustionSpeedPenalty(c.exhaustion));
+}
+
 export function isDead(c: Character): boolean {
-  return c.exhaustion >= MAX_EXHAUSTION;
+  return c.exhaustion >= MAX_EXHAUSTION || c.deathSaves.failures >= 3;
+}
+
+/** At 0 HP, alive, and not yet stable: death saves are needed. */
+export function isDying(c: Character): boolean {
+  return c.hp.current === 0 && !isDead(c) && c.deathSaves.successes < 3;
 }
 
 export function changeExhaustion(c: Character, delta: number): VitalsResult {
@@ -50,21 +67,45 @@ export function changeExhaustion(c: Character, delta: number): VitalsResult {
   return { character: touch({ ...c, exhaustion: level }), events };
 }
 
-// ---- Hit points ----
+// ---- Hit points and death saves ----
 
-/** Damage hits Temporary HP first. */
-export function takeDamage(c: Character, amount: number): VitalsResult {
+/**
+ * Damage hits Temporary HP first. At 0 HP, damage is a failed death save (a critical hit, two).
+ * Massive damage: if the damage left over after dropping to 0 is at least your HP maximum, you die.
+ */
+export function takeDamage(c: Character, amount: number, critical = false): VitalsResult {
   const dmg = Math.max(0, Math.floor(amount));
+  if (dmg === 0) return { character: c, events: [] };
+
+  if (c.hp.current === 0) {
+    if (isDead(c)) return { character: c, events: [] };
+    if (dmg >= c.hp.max) {
+      return { character: touch({ ...c, deathSaves: { successes: 0, failures: 3 } }), events: [{ type: 'massiveDamage' }, { type: 'died' }] };
+    }
+    const failures = Math.min(3, c.deathSaves.failures + (critical ? 2 : 1));
+    const events: VitalsEvent[] = [{ type: 'deathSaveFailed', failures }];
+    if (failures >= 3) events.push({ type: 'died' });
+    // Taking damage while stable means you start dying again.
+    return { character: touch({ ...c, deathSaves: { successes: 0, failures } }), events };
+  }
+
   const fromTemp = Math.min(c.hp.temp, dmg);
-  const current = Math.max(0, c.hp.current - (dmg - fromTemp));
-  return { character: touch({ ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current } }), events: [] };
+  const toHp = dmg - fromTemp;
+  const overflow = toHp - c.hp.current;
+  const current = Math.max(0, c.hp.current - toHp);
+  const next = touch({ ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, deathSaves: NO_DEATH_SAVES });
+  if (current === 0 && overflow >= c.hp.max) {
+    return { character: { ...next, deathSaves: { successes: 0, failures: 3 } }, events: [{ type: 'massiveDamage' }, { type: 'died' }] };
+  }
+  return { character: next, events: [] };
 }
 
 /** Healing. Under Ocean Abyss rules, coming back up from 0 HP costs 1 Exhaustion level. */
 export function heal(c: Character, amount: number, rules: RuleSet): VitalsResult {
   const amt = Math.max(0, Math.floor(amount));
+  if (isDead(c) || amt === 0) return { character: c, events: [] };
   const current = Math.min(c.hp.max, c.hp.current + amt);
-  const healed = touch({ ...c, hp: { ...c.hp, current } });
+  const healed = touch({ ...c, hp: { ...c.hp, current }, deathSaves: NO_DEATH_SAVES });
   if (rules.exhaustionOnRevive && c.hp.current === 0 && current > 0) {
     return changeExhaustion(healed, 1);
   }
@@ -75,6 +116,25 @@ export function heal(c: Character, amount: number, rules: RuleSet): VitalsResult
 export function setTempHp(c: Character, amount: number): VitalsResult {
   const temp = Math.max(c.hp.temp, Math.max(0, Math.floor(amount)));
   return { character: touch({ ...c, hp: { ...c.hp, temp } }), events: [] };
+}
+
+/**
+ * Resolve a death saving throw from its natural d20: 20 = back up with 1 HP, 1 = two failures,
+ * 10+ = success, otherwise failure. Three successes = stable, three failures = dead.
+ */
+export function deathSave(c: Character, natural: number, rules: RuleSet): VitalsResult {
+  if (!isDying(c)) return { character: c, events: [] };
+  if (natural === 20) return heal(c, 1, rules);
+  if (natural >= 10) {
+    const successes = c.deathSaves.successes + 1;
+    const events: VitalsEvent[] = [{ type: 'deathSaveSucceeded', successes }];
+    if (successes >= 3) events.push({ type: 'stabilized' });
+    return { character: touch({ ...c, deathSaves: { ...c.deathSaves, successes } }), events };
+  }
+  const failures = Math.min(3, c.deathSaves.failures + (natural === 1 ? 2 : 1));
+  const events: VitalsEvent[] = [{ type: 'deathSaveFailed', failures }];
+  if (failures >= 3) events.push({ type: 'died' });
+  return { character: touch({ ...c, deathSaves: { ...c.deathSaves, failures } }), events };
 }
 
 // ---- Hit Dice ----
@@ -88,7 +148,7 @@ export function hitDiceAvailable(c: Character): number {
  * `dieRoll` is the natural roll of the Hit Die; the Constitution modifier is added (minimum 1 HP).
  */
 export function spendHitDie(c: Character, dieRoll: number, rules: RuleSet): VitalsResult | undefined {
-  if (hitDiceAvailable(c) === 0) return undefined;
+  if (hitDiceAvailable(c) === 0 || isDead(c)) return undefined;
   const amount = Math.max(1, dieRoll + abilityModifier(c.abilities.con));
   const spent = { ...c, hitDice: { ...c.hitDice, spent: c.hitDice.spent + 1 } };
   return heal(spent, amount, rules);
@@ -100,7 +160,34 @@ export function changeSupplies(c: Character, delta: number): VitalsResult {
   return { character: touch({ ...c, supplies: Math.max(0, c.supplies + delta) }), events: [] };
 }
 
+// ---- Features with limited uses ----
+
+function rechargeFeatures(features: Feature[], on: Recharge): Feature[] {
+  return features.map((f) => (f.uses && (on === 'long' || f.uses.recharge === 'short') ? { ...f, uses: { ...f.uses, used: 0 } } : f));
+}
+
+export function setFeatureUsed(c: Character, featureId: string, used: number): Character {
+  return touch({
+    ...c,
+    features: c.features.map((f) =>
+      f.id === featureId && f.uses ? { ...f, uses: { ...f.uses, used: Math.min(Math.max(used, 0), f.uses.max) } } : f,
+    ),
+  });
+}
+
 // ---- Rests ----
+
+/**
+ * Finish a Short Rest: Pact Magic slots and short-rest features come back. (Hit Dice are spent
+ * during the rest with spendHitDie.)
+ */
+export function shortRest(c: Character): VitalsResult {
+  if (isDead(c)) return { character: c, events: [] };
+  return {
+    character: touch({ ...c, pactSlotsUsed: 0, features: rechargeFeatures(c.features, 'short') }),
+    events: [{ type: 'shortRestResources' }],
+  };
+}
 
 export type LongRestRefusal = 'placeNotAllowed' | 'noSupplies' | 'tooSoon' | 'dead';
 
@@ -132,7 +219,14 @@ export function longRest(
   if (refusal) return { ok: false, reason: refusal };
 
   const events: VitalsEvent[] = [];
-  let next: Character = { ...c, hitDice: { ...c.hitDice, spent: 0 } };
+  let next: Character = {
+    ...c,
+    hitDice: { ...c.hitDice, spent: 0 },
+    slotsUsed: [],
+    pactSlotsUsed: 0,
+    features: rechargeFeatures(c.features, 'long'),
+    deathSaves: NO_DEATH_SAVES,
+  };
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });
 
   // Proper Camp: HP only come back by spending Hit Dice. Everywhere else: full HP.
