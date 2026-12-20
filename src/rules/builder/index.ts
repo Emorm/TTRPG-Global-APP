@@ -3,3 +3,4 @@ export * from './apply';
 export * from './build';
 export * from './library';
 export * from './resolve';
+export * from './steps';

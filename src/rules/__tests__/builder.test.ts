@@ -19,6 +19,13 @@ import {
   setSubclass,
   validPointBuy,
   validStandardArray,
+  assignStandardArray,
+  groupChoices,
+  isTopFeature,
+  togglePick,
+  pendingByStep,
+  setAbilityMethod,
+  stepOfChoice,
   type BackgroundBonus,
   type Build,
 } from '../builder';
@@ -238,6 +245,8 @@ describe('applyBuild', () => {
     expect(out.armorClass).toBe(17);
     expect(out.attacks.some((a) => a.name === 'Greatsword')).toBe(true);
     expect(out.build?.equipment.applied).toBe(true);
+    expect(out.inventory.some((i) => i.name === 'Dice Set')).toBe(true);
+    expect(out.inventory.some((i) => /same as above/i.test(i.name))).toBe(false);
     // Applying again doesn't add the items twice.
     const again = applyStartingEquipment(out, out.build!, lib);
     expect(again.inventory.length).toBe(out.inventory.length);
@@ -276,5 +285,62 @@ describe('multiclass spell slots', () => {
     };
     expect(spellSlots(c)).toEqual([4, 2]);
     expect(pactSlots(c)).toEqual({ count: 2, level: 1 });
+  });
+});
+
+describe('builder steps', () => {
+  it('sorts choices into steps', () => {
+    expect(stepOfChoice('c:fighter/skills')).toBe('class');
+    expect(stepOfChoice('sp/versatile/feat=skilled/skills')).toBe('species');
+    expect(stepOfChoice('bg/feat=magic-initiate-cleric/cantrips')).toBe('background');
+    expect(stepOfChoice('origin/languages')).toBe('background');
+  });
+
+  it('swaps Standard Array values so each is used once', () => {
+    const base = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
+    expect(assignStandardArray(base, 'cha', 15)).toEqual({ str: 8, dex: 14, con: 13, int: 12, wis: 10, cha: 15 });
+  });
+
+  it('resets scores when the method changes', () => {
+    const b = setAbilityMethod(newBuild(), 'pointBuy');
+    expect(b.base.str).toBe(8);
+    expect(setAbilityMethod(b, 'manual').base.str).toBe(8);
+  });
+
+  it('counts what is left on each step', () => {
+    const done = fighterBuild();
+    expect(pendingByStep(done, resolve(done, lib))).toEqual({ class: 0, background: 0, species: 0, abilities: 0, equipment: 2, finish: 0 });
+    const fresh = newBuild();
+    const p = pendingByStep(fresh, resolve(fresh, lib));
+    expect(p.class).toBe(1);
+    expect(p.species).toBe(1);
+    expect(p.background).toBeGreaterThanOrEqual(2); // background + languages
+  });
+});
+
+describe('builder choice helpers', () => {
+  it('toggles picks and replaces a single pick', () => {
+    const def = { id: 'x', kind: 'skill' as const, count: 2 };
+    expect(togglePick({ def, picks: ['a'] }, 'b')).toEqual(['a', 'b']);
+    expect(togglePick({ def, picks: ['a', 'b'] }, 'c')).toEqual(['a', 'b']);
+    expect(togglePick({ def, picks: ['a', 'b'] }, 'a')).toEqual(['b']);
+    expect(togglePick({ def: { ...def, count: 1 }, picks: ['a'] }, 'c')).toEqual(['c']);
+    const asi = { id: 'ability', kind: 'ability' as const, count: 2, allowRepeat: true };
+    expect(togglePick({ def: asi, picks: ['str'] }, 'str')).toEqual(['str', 'str']);
+  });
+
+  it('lists only top features and groups nested choices under them', () => {
+    expect(isTopFeature('c:fighter/fighting-style')).toBe(true);
+    expect(isTopFeature('c:fighter/sub:champion/improved-critical')).toBe(true);
+    expect(isTopFeature('c:fighter/fighting-style/style=defense')).toBe(false);
+    expect(isTopFeature('sp/versatile/feat=alert')).toBe(false);
+    expect(isTopFeature('bg/feat=alert')).toBe(true);
+    let b = { ...fighterBuild(), classes: [{ classId: 'paladin', level: 2 }], choices: {} } as Build;
+    b = setChoice(b, 'c:paladin/fighting-style/style', ['blessed-warrior']);
+    const res = resolve(b, lib);
+    const { byFeature } = groupChoices(res.features, res.choices);
+    const keys = (byFeature.get('c:paladin/fighting-style') ?? []).map((c) => c.key);
+    expect(keys[0]).toBe('c:paladin/fighting-style/style');
+    expect(keys.length).toBeGreaterThan(1);
   });
 });

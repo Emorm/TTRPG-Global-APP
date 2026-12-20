@@ -38,9 +38,9 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
   const atZero = ch.hp.current === 0;
   const conditionCount = ch.conditions.length + (ch.exhaustion > 0 ? 1 : 0);
 
-  const go = (path: 'edit' | 'print') => {
+  const go = (path: 'edit' | 'print' | 'build') => {
     close();
-    router.push(`/character/${ch.id}/${path}`);
+    router.push(path === 'build' ? `/character/build/${ch.id}` : `/character/${ch.id}/${path}`);
   };
 
   const summary = `${t('characters.summary', { species: titleCase(ch.species), className: titleCase(ch.className), level: ch.level })}${ch.subclass ? ` · ${ch.subclass}` : ''}`;
@@ -111,6 +111,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
       <Panel visible={panel === 'more'} title={ch.name} onClose={close}>
         <MenuRow label={t('layout.rest')} detail={`${t('sheet.shortRest')} · ${t('sheet.longRest')}`} onPress={() => setPanel(isDead(ch) ? null : 'rest')} />
         <MenuRow label={t('layout.dice')} detail={t('diceTray.hint')} onPress={() => setPanel('dice')} />
+        <MenuRow label={t('builder.open')} onPress={() => go('build')} />
         <MenuRow label={t('layout.editCharacter')} onPress={() => go('edit')} />
         <MenuRow label={t('layout.printPdf')} onPress={() => go('print')} />
       </Panel>

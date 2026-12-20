@@ -1,0 +1,469 @@
+/** The builder's step screens. All rules live in @/rules/builder; these only show and edit a Build. */
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import type { Size } from '@/content/types';
+import { useI18n } from '@/i18n';
+import { abilityModifier, formatModifier, roll } from '@/rules';
+import {
+  addClass,
+  assignStandardArray,
+  canRaisePointBuy,
+  characterLevel,
+  pointBuySpent,
+  POINT_BUY_BUDGET,
+  POINT_BUY_MIN,
+  removeClass,
+  rollAbilityScore,
+  scoresValid,
+  setAbilityMethod,
+  setBackgroundBonus,
+  setClassLevel,
+  setHpRoll,
+  setStartingClass,
+  setSubclass,
+  STANDARD_ARRAY,
+  stepOfChoice,
+  subclassesOf,
+  type BuildProblem,
+  type Build,
+  type Library,
+  type Resolution,
+} from '@/rules/builder';
+import { ABILITIES, type Ability, type Skill } from '@/rules/types';
+import { Button, Card, Chip, Field, MenuRow, Panel, Row, Stepper, T } from '@/ui/kit';
+import { Space, useColors } from '@/ui/theme';
+
+import { FeatureList } from './FeatureList';
+import { loc, locSummary } from './labels';
+
+export interface StepProps {
+  build: Build;
+  res: Resolution;
+  lib: Library;
+  update: (b: Build) => void;
+  onChoice: (key: string, picks: string[]) => void;
+}
+
+const abilityList = (abilities: Ability[], t: ReturnType<typeof useI18n>['t']) => abilities.map((a) => t(`abilities.${a}`)).join(' / ');
+
+// ---------------------------------------------------------------- Class
+
+export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
+  const { t, language } = useI18n();
+  const c = useColors();
+  const [picking, setPicking] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const classes = Object.values(lib.classes).sort((a, b) => a.name.localeCompare(b.name));
+  const level = characterLevel(build);
+
+  if (!build.classes.length || picking) {
+    return (
+      <Card title={t('builder.chooseClass')}>
+        {classes.map((cls) => (
+          <MenuRow
+            key={cls.id}
+            label={loc(cls, language)}
+            selected={build.classes[0]?.classId === cls.id}
+            detail={`${locSummary(cls, language)}\n${t('builder.hitDie', { die: cls.hitDie })} · ${t('builder.primary', { abilities: abilityList(cls.primary, t) })}`}
+            onPress={() => {
+              update(setStartingClass(build, cls.id));
+              setPicking(false);
+            }}
+          />
+        ))}
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      {build.classes.map((cl, index) => {
+        const cls = lib.classes[cl.classId];
+        if (!cls) return null;
+        const others = level - cl.level;
+        const mcProblem = res.problems.find((p): p is Extract<BuildProblem, { kind: 'multiclass' }> => p.kind === 'multiclass' && p.classId === cls.id);
+        const subs = subclassesOf(lib, cls.id);
+        return (
+          <Card key={cls.id} title={`${loc(cls, language)} ${cl.level}`}>
+            <Row>
+              {index === 0 ? (
+                <Button kind="secondary" label={t('builder.change')} onPress={() => setPicking(true)} />
+              ) : (
+                <Button kind="danger" label={t('builder.removeClass', { name: loc(cls, language) })} onPress={() => update(removeClass(build, cls.id))} />
+              )}
+            </Row>
+            <Stepper label={t('builder.classLevel', { name: loc(cls, language) })} value={cl.level} min={1} max={20 - others} onChange={(v) => update(setClassLevel(build, cls.id, v))} />
+            {mcProblem ? <T style={{ color: c.danger }}>{t('builder.multiclassNeeds', { abilities: abilityList(mcProblem.requires, t) })}</T> : null}
+
+            <T kind="label">{t('builder.subclass')}</T>
+            {cl.level >= cls.subclassLevel ? (
+              <Row>
+                {subs.map((s) => (
+                  <Chip key={s.id} label={loc(s, language)} selected={cl.subclassId === s.id} onPress={() => update(setSubclass(build, cls.id, cl.subclassId === s.id ? undefined : s.id))} />
+                ))}
+              </Row>
+            ) : (
+              <T kind="muted">{t('builder.chooseSubclass', { level: cls.subclassLevel })}</T>
+            )}
+            {cl.subclassId && lib.subclasses[cl.subclassId] ? <T kind="muted">{locSummary(lib.subclasses[cl.subclassId], language)}</T> : null}
+
+            <FeatureList
+              features={res.features.filter((f) => f.classId === cls.id && f.key.startsWith(`c:${cls.id}/`))}
+              choices={res.choices.filter((ch) => ch.key.startsWith(`c:${cls.id}/`))}
+              lib={lib}
+              onChange={onChoice}
+            />
+          </Card>
+        );
+      })}
+
+      <HitPointsCard build={build} res={res} lib={lib} update={update} onChoice={onChoice} />
+
+      {level < 20 ? <Button kind="secondary" label={t('builder.addClass')} onPress={() => setAdding(true)} /> : null}
+      <Panel visible={adding} title={t('builder.addClass')} onClose={() => setAdding(false)}>
+        {classes
+          .filter((cls) => !build.classes.some((x) => x.classId === cls.id))
+          .map((cls) => {
+            const req = cls.multiclass.requires;
+            const ok = cls.multiclass.requireAny ? req.some((a) => res.abilities[a] >= 13) : req.every((a) => res.abilities[a] >= 13);
+            return (
+              <MenuRow
+                key={cls.id}
+                label={loc(cls, language)}
+                detail={`${ok ? '' : '⚠ '}${t('builder.multiclassNeeds', { abilities: abilityList(req, t) })}`}
+                onPress={() => {
+                  update(addClass(build, cls.id));
+                  setAdding(false);
+                }}
+              />
+            );
+          })}
+      </Panel>
+    </>
+  );
+}
+
+function HitPointsCard({ build, res, lib, update }: StepProps) {
+  const { t, language } = useI18n();
+  return (
+    <Card title={`${t('builder.hitPoints')} · ${t('builder.maxHp', { hp: res.maxHp })}`}>
+      <Row>
+        <Chip label={t('builder.hpFixed')} selected={build.hpMode === 'fixed'} onPress={() => update({ ...build, hpMode: 'fixed' })} />
+        <Chip label={t('builder.hpRolled')} selected={build.hpMode === 'rolled'} onPress={() => update({ ...build, hpMode: 'rolled' })} />
+      </Row>
+      {build.hpMode === 'rolled'
+        ? build.classes.flatMap((cl, index) => {
+            const cls = lib.classes[cl.classId];
+            if (!cls) return [];
+            return Array.from({ length: cl.level }, (_, i) => i + 1)
+              .filter((l) => !(index === 0 && l === 1))
+              .map((l) => {
+                const value = cl.hpRolls?.[l - 1];
+                return (
+                  <Row key={`${cls.id}-${l}`} style={{ justifyContent: 'space-between' }}>
+                    <T>{t('builder.hpLevel', { name: loc(cls, language), level: l })}</T>
+                    <Row>
+                      <T kind="big" style={{ minWidth: 36, textAlign: 'center' }}>
+                        {value ?? '—'}
+                      </T>
+                      <Button kind="secondary" label={`${t('builder.roll')} d${cls.hitDie}`} onPress={() => update(setHpRoll(build, cls.id, l, roll(`1d${cls.hitDie}`).total))} />
+                    </Row>
+                  </Row>
+                );
+              });
+          })
+        : null}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- Background
+
+export function BackgroundStep({ build, res, lib, update, onChoice }: StepProps) {
+  const { t, language } = useI18n();
+  const c = useColors();
+  const [picking, setPicking] = useState(false);
+  const bg = build.backgroundId ? lib.backgrounds[build.backgroundId] : undefined;
+  const choices = res.choices.filter((ch) => stepOfChoice(ch.key) === 'background');
+
+  if (!bg || picking) {
+    return (
+      <>
+        <Card title={t('builder.chooseBackground')}>
+          {Object.values(lib.backgrounds).map((b) => (
+            <MenuRow
+              key={b.id}
+              label={loc(b, language)}
+              selected={b.id === build.backgroundId}
+              detail={`${locSummary(b, language)}\n${abilityList(b.abilities, t)} · ${lib.feats[b.feat] ? loc(lib.feats[b.feat], language) : b.feat}`}
+              onPress={() => {
+                // A new background has different abilities and choices: start them fresh.
+                const choicesLeft = Object.fromEntries(Object.entries(build.choices).filter(([k]) => !k.startsWith('bg/')));
+                update({ ...build, backgroundId: b.id, bgBonus: {}, choices: choicesLeft, equipment: { ...build.equipment, backgroundPick: undefined } });
+                setPicking(false);
+              }}
+            />
+          ))}
+        </Card>
+        <FeatureList features={[]} choices={choices.filter((ch) => !ch.key.startsWith('bg/'))} lib={lib} onChange={onChoice} byLevel={false} />
+      </>
+    );
+  }
+
+  const bonusBad = res.problems.some((p) => p.kind === 'bgBonus');
+  return (
+    <>
+      <Card title={loc(bg, language)}>
+        <T kind="muted">{locSummary(bg, language)}</T>
+        <Button kind="secondary" label={t('builder.change')} onPress={() => setPicking(true)} />
+        <T kind="label">{t('builder.skills')}</T>
+        <T>{bg.skills.map((s: Skill) => t(`skills.${s}`)).join(', ')}</T>
+        {typeof bg.tool === 'string' ? (
+          <>
+            <T kind="label">{t('builder.tool')}</T>
+            <T>{bg.tool}</T>
+          </>
+        ) : (
+          <FeatureList features={[]} choices={choices.filter((ch) => ch.key === 'bg/tool')} lib={lib} onChange={onChoice} byLevel={false} />
+        )}
+      </Card>
+
+      <Card title={t('builder.abilityBonus')}>
+        <T kind="muted">{t('builder.bonusHint')}</T>
+        {bg.abilities.map((a) => (
+          <Row key={a} style={{ justifyContent: 'space-between' }}>
+            <T style={{ fontWeight: '700' }}>
+              {t(`abilityNames.${a}`)} · {res.abilities[a]}
+            </T>
+            <Row>
+              {([0, 1, 2] as const).map((v) => (
+                <Chip key={v} label={v === 0 ? '—' : `+${v}`} selected={(build.bgBonus[a] ?? 0) === v} onPress={() => update({ ...build, bgBonus: setBackgroundBonus(build.bgBonus, bg.abilities, a, v) })} />
+              ))}
+            </Row>
+          </Row>
+        ))}
+        {bonusBad ? <T style={{ color: c.accent }}>{t('builder.problems.bgBonus')}</T> : null}
+      </Card>
+
+      <Card title={t('builder.originFeat')}>
+        <FeatureList features={res.features.filter((f) => f.key.startsWith('bg/feat='))} choices={choices.filter((ch) => ch.key.startsWith('bg/feat='))} lib={lib} onChange={onChoice} byLevel={false} />
+      </Card>
+
+      <Card title={t('builder.languages')}>
+        <T kind="muted">{t('builder.languagesHint')}</T>
+        <FeatureList features={[]} choices={choices.filter((ch) => ch.key.startsWith('origin/'))} lib={lib} onChange={onChoice} byLevel={false} />
+      </Card>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Species
+
+const SIZES: Size[] = ['tiny', 'small', 'medium', 'large'];
+
+export function SpeciesStep({ build, res, lib, update, onChoice }: StepProps) {
+  const { t, language } = useI18n();
+  const [picking, setPicking] = useState(false);
+  const sp = build.speciesId ? lib.species[build.speciesId] : undefined;
+
+  if (!sp || picking) {
+    return (
+      <Card title={t('builder.chooseSpecies')}>
+        {Object.values(lib.species).map((s) => (
+          <MenuRow
+            key={s.id}
+            label={`${loc(s, language)}${s.source !== 'srd' ? ` · ${lib.packs.find((p) => p.id === s.source)?.name ?? s.source}` : ''}`}
+            selected={s.id === build.speciesId}
+            detail={locSummary(s, language)}
+            onPress={() => {
+              const choicesLeft = Object.fromEntries(Object.entries(build.choices).filter(([k]) => !k.startsWith('sp/')));
+              update({ ...build, speciesId: s.id, size: s.sizes.length === 1 ? s.sizes[0] : undefined, choices: choicesLeft });
+              setPicking(false);
+            }}
+          />
+        ))}
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Card title={loc(sp, language)}>
+        <T kind="muted">{locSummary(sp, language)}</T>
+        <T>
+          {sp.creatureType} · {t('builder.speed', { speed: sp.speed + res.grants.speed })}
+        </T>
+        <Button kind="secondary" label={t('builder.change')} onPress={() => setPicking(true)} />
+        {sp.sizes.length > 1 ? (
+          <>
+            <T kind="label">{t('builder.size')}</T>
+            <Row>
+              {SIZES.filter((s) => sp.sizes.includes(s)).map((s) => (
+                <Chip key={s} label={t(`builder.sizes.${s}`)} selected={(build.size ?? sp.sizes[0]) === s} onPress={() => update({ ...build, size: s })} />
+              ))}
+            </Row>
+          </>
+        ) : null}
+      </Card>
+      <FeatureList features={res.features.filter((f) => f.key.startsWith('sp/'))} choices={res.choices.filter((ch) => ch.key.startsWith('sp/'))} lib={lib} onChange={onChoice} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Abilities
+
+export function AbilitiesStep({ build, res, update }: StepProps) {
+  const { t } = useI18n();
+  const c = useColors();
+  const spent = build.method === 'pointBuy' ? pointBuySpent(build.base) : 0;
+
+  return (
+    <>
+      <Card title={t('builder.method')}>
+        <Row>
+          {(['standard', 'pointBuy', 'manual'] as const).map((m) => (
+            <Chip key={m} label={t(`builder.methods.${m}`)} selected={build.method === m} onPress={() => update(setAbilityMethod(build, m))} />
+          ))}
+        </Row>
+        {build.method === 'pointBuy' ? <T kind="big">{t('builder.pointsLeft', { points: POINT_BUY_BUDGET - spent })}</T> : null}
+        {build.method === 'manual' ? (
+          <Button
+            kind="secondary"
+            label={t('builder.rollAll')}
+            onPress={() => update({ ...build, base: Object.fromEntries(ABILITIES.map((a) => [a, rollAbilityScore()])) as Build['base'] })}
+          />
+        ) : null}
+        {!scoresValid(build) ? <T style={{ color: c.danger }}>{t('builder.scoresInvalid')}</T> : null}
+      </Card>
+
+      {ABILITIES.map((a) => {
+        const base = build.base[a];
+        const total = res.abilities[a];
+        return (
+          <Card key={a}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T style={{ fontWeight: '700' }}>{t(`abilityNames.${a}`)}</T>
+              <T kind="big">
+                {total} ({formatModifier(abilityModifier(total))})
+              </T>
+            </Row>
+            <T kind="muted">
+              {t('builder.base')} {base} · {t('builder.bonus')} {formatModifier(total - base)}
+            </T>
+            {build.method === 'standard' ? (
+              <Row>
+                {STANDARD_ARRAY.map((v) => (
+                  <Chip key={v} label={String(v)} selected={base === v} onPress={() => update({ ...build, base: assignStandardArray(build.base, a, v) })} />
+                ))}
+              </Row>
+            ) : null}
+            {build.method === 'pointBuy' ? (
+              <Stepper
+                label={t('builder.base')}
+                value={base}
+                min={POINT_BUY_MIN}
+                max={canRaisePointBuy(build.base, a) ? base + 1 : base}
+                onChange={(v) => update({ ...build, base: { ...build.base, [a]: v } })}
+              />
+            ) : null}
+            {build.method === 'manual' ? (
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Stepper label={t('builder.base')} value={base} min={3} max={20} onChange={(v) => update({ ...build, base: { ...build.base, [a]: v } })} />
+                <Button kind="secondary" label={`${t('builder.roll')} 4d6`} onPress={() => update({ ...build, base: { ...build.base, [a]: rollAbilityScore() } })} />
+              </Row>
+            ) : null}
+          </Card>
+        );
+      })}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Equipment
+
+export function EquipmentStep({ build, lib, update }: StepProps) {
+  const { t, language } = useI18n();
+  const cls = build.classes[0] ? lib.classes[build.classes[0].classId] : undefined;
+  const bg = build.backgroundId ? lib.backgrounds[build.backgroundId] : undefined;
+  if (build.equipment.applied) {
+    return (
+      <Card>
+        <T>{t('builder.equipmentAdded')}</T>
+      </Card>
+    );
+  }
+  const sources = [
+    { key: 'classPick' as const, name: cls ? loc(cls, language) : undefined, eq: cls?.equipment },
+    { key: 'backgroundPick' as const, name: bg ? loc(bg, language) : undefined, eq: bg?.equipment },
+  ];
+  return (
+    <>
+      <T kind="muted">{t('builder.equipmentNote')}</T>
+      {sources.map(({ key, name, eq }) =>
+        eq && name ? (
+          <Card key={key} title={t('builder.equipmentFrom', { name })}>
+            <Chip label={t('builder.takeItems', { gold: eq.gold })} selected={build.equipment[key] === 'items'} onPress={() => update({ ...build, equipment: { ...build.equipment, [key]: 'items' } })} />
+            <View style={{ paddingLeft: Space.md }}>
+              {eq.items.map((it) => (
+                <T key={it.name} kind="muted">
+                  {(it.quantity ?? 1) > 1 ? `${it.quantity}× ` : ''}
+                  {build.choices['bg/tool']?.[0] && /same as above/i.test(it.name) ? build.choices['bg/tool'][0] : it.name}
+                </T>
+              ))}
+            </View>
+            <Chip label={t('builder.takeGold', { gold: eq.goldInstead })} selected={build.equipment[key] === 'gold'} onPress={() => update({ ...build, equipment: { ...build.equipment, [key]: 'gold' } })} />
+          </Card>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Finish
+
+export function problemText(p: BuildProblem, lib: Library, t: ReturnType<typeof useI18n>['t'], language: ReturnType<typeof useI18n>['language']): string {
+  switch (p.kind) {
+    case 'missing':
+      return p.what === 'subclass' ? t('builder.problems.subclass', { name: p.classId && lib.classes[p.classId] ? loc(lib.classes[p.classId], language) : '' }) : t(`builder.problems.${p.what}`);
+    case 'bgBonus':
+      return t('builder.problems.bgBonus');
+    case 'scores':
+      return t('builder.scoresInvalid');
+    case 'multiclass':
+      return t('builder.problems.multiclass', { name: lib.classes[p.classId] ? loc(lib.classes[p.classId], language) : p.classId, abilities: p.requires.map((a) => t(`abilities.${a}`)).join(' / ') });
+    case 'featPrerequisite':
+      return t('builder.problems.featPrerequisite', { name: lib.feats[p.featId] ? loc(lib.feats[p.featId], language) : p.featId });
+    case 'duplicate':
+      return t('builder.problems.duplicate', { value: p.value });
+  }
+}
+
+export function FinishStep({
+  res,
+  lib,
+  initialName,
+  pending,
+  onSave,
+  isNew,
+}: StepProps & { initialName: string; pending: number; onSave: (name: string) => void; isNew: boolean }) {
+  const { t, language } = useI18n();
+  const c = useColors();
+  // Kept here so typing doesn't re-render the whole builder.
+  const [name, setName] = useState(initialName);
+  return (
+    <>
+      <Card>
+        <Field label={t('builder.name')} placeholder={t('characters.namePlaceholder')} value={name} onChangeText={setName} />
+        <T kind="big">{pending ? t('builder.summary', { level: res.level, hp: res.maxHp, pending }) : t('builder.summaryDone', { level: res.level, hp: res.maxHp })}</T>
+        {res.problems.map((p, i) => (
+          <T key={i} style={{ color: p.kind === 'multiclass' || p.kind === 'featPrerequisite' || p.kind === 'duplicate' ? c.danger : c.accent }}>
+            • {problemText(p, lib, t, language)}
+          </T>
+        ))}
+        <T kind="muted">{pending ? t('builder.stillOpen', { count: pending }) : t('builder.allDone')}</T>
+        <Button label={isNew ? t('builder.save') : t('builder.saveChanges')} onPress={() => onSave(name.trim())} disabled={!name.trim()} />
+      </Card>
+    </>
+  );
+}

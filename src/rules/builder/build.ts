@@ -44,7 +44,7 @@ export function newBuild(): Build {
     version: 1,
     bgBonus: {},
     method: 'standard',
-    base: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+    base: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 },
     classes: [],
     hpMode: 'fixed',
     choices: {},

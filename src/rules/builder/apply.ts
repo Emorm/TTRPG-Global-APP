@@ -214,7 +214,10 @@ export function startingEquipment(build: Build, lib: Library): { items: Item[]; 
       continue;
     }
     gold += eq.gold;
-    for (const it of eq.items) {
+    for (const raw of eq.items) {
+      // "Gaming Set (same as above)" and the like become the tool the player picked.
+      const toolPick = build.choices['bg/tool']?.[0];
+      const it = toolPick && /same as above/i.test(raw.name) ? { ...raw, name: toolPick } : raw;
       const armor = findArmor(it.name);
       const weapon = findWeapon(it.name);
       items.push({

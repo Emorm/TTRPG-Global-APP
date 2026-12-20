@@ -25,6 +25,9 @@ npx expo lint
 | Folder | What lives there |
 |---|---|
 | `src/rules/` | The rules engine. Pure TypeScript, no React, fully unit tested. Dice, ability scores, HP, Hit Dice, Exhaustion, rests, doom clocks, rule modules. |
+| `src/rules/builder/` | The character builder engine: a `Build` (the player's choices) is resolved against content into features, choices with their legal options, scores and HP, then applied to the sheet. |
+| `src/content/` | Game content as data: SRD 5.2.1 classes, subclasses, species, backgrounds, feats, spells and equipment, plus the Ocean Abyss pack. Rules text is our own wording. |
+| `src/builder/` | The builder's screens (step views, choice pickers). |
 | `src/i18n/` | English (`en.ts`, the source of keys) and Turkish (`tr.ts`). A test fails if a key or placeholder is missing. |
 | `src/db/` | SQLite storage and migrations. Characters and campaigns are stored as JSON documents. |
 | `src/data/` | React hooks that load and save data for screens. |
@@ -47,7 +50,7 @@ This app includes material from the System Reference Document 5.2.1 ("SRD 5.2.1"
 
 1. ✅ Foundation: rules engine, EN/TR, local database, dice, basic sheet, campaigns with modules and doom clocks
 2. ✅ Character sheet: fixed header (AC, Initiative, HP, Inspiration, Conditions), one section at a time (abilities, skills, actions, spells, inventory, features, defenses, training, background, notes), dice tray, rests, print/PDF on the table's own sheet
-3. Character builder: species, class, background, point buy, level up
+3. ✅ Character builder: class (any level 1–20, multiclass, subclass, every feature choice), background (strict +2/+1 or +1/+1/+1), species, Standard Array / Point Buy / rolled scores, starting equipment, level up from the sheet. Next: content editor and import/export of content packs
 4. Compendium: SRD 5.2.1 content + Ocean Abyss homebrew (items, loot tables, NPCs, lore)
 5. DM tools: party view, initiative tracker, loot, session notes
 6. Accounts and live shared campaigns (sync)
