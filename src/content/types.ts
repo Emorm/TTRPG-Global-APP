@@ -52,7 +52,21 @@ export interface ChoiceDef {
   /** Allowed values (ids or names, see ChoiceKind). Omit = any of that kind. */
   from?: string[];
   spellList?: string;
-  maxSpellLevel?: number;
+  /** More spell lists the picks may also come from (Magical Discoveries: Cleric, Druid and Wizard). */
+  extraLists?: string[];
+  /** For 'spell': lowest level allowed (default 1; 0 also allows cantrips). */
+  minSpellLevel?: number;
+  /**
+   * For 'spell': highest level allowed. 'slots' = the highest level the class can cast at its
+   * current level (Magical Discoveries: "a level you have spell slots for").
+   */
+  maxSpellLevel?: number | 'slots';
+  /**
+   * For 'cantrip': pick one of the cantrips this class already knows instead of learning a new one
+   * (Agonizing Blast). 'damage' = it deals damage, 'attack' = it also uses an attack roll,
+   * 'ranged' = it deals damage and has a range of 10+ feet.
+   */
+  fromKnown?: 'damage' | 'attack' | 'ranged';
   featCategories?: FeatCategory[];
   options?: OptionDef[];
   /** For 'ability': how much each pick adds (default 1). */
@@ -82,7 +96,20 @@ export interface OptionDef {
   choices?: ChoiceDef[];
   /** Features this option unlocks, by level (e.g. an Elf lineage's spells at levels 3 and 5). */
   features?: FeatureDef[];
+  /** Can be picked again in another choice of the same group (repeatable Eldritch Invocations). */
+  repeatable?: boolean;
+  /** Needed to pick this option. */
+  prerequisite?: OptionPrerequisite;
   tr?: Translation;
+}
+
+export interface OptionPrerequisite {
+  /** Level in the class the choice belongs to (character level outside a class). */
+  level?: number;
+  /** Any one of these options must be picked in the same group, e.g. ['pact-of-the-blade']. */
+  options?: string[];
+  /** The class must know a cantrip of this sort (see ChoiceDef.fromKnown). */
+  cantrip?: 'damage' | 'attack' | 'ranged';
 }
 
 /** Things a feature, option, feat, species or background gives automatically. */
@@ -111,6 +138,11 @@ export interface Grants {
   abilityBonus?: { ability: Ability; amount: number; max?: number }[];
   /** Free text for anything else that should show on the sheet's Senses line, e.g. "Swim Speed 30 ft". */
   senses?: string[];
+  /**
+   * Extra spell lists the class this comes from may prepare spells from; they count as that
+   * class's spells (Bard Magical Secrets: ['cleric', 'druid', 'wizard']).
+   */
+  spellLists?: string[];
 }
 
 /**

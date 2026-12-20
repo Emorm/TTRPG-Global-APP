@@ -871,6 +871,7 @@ const en = {
       multiclass: '{{name}} needs {{abilities}} 13 or higher to multiclass.',
       featPrerequisite: 'You no longer meet the prerequisite for {{name}}.',
       duplicate: '{{value}} is chosen more than once.',
+      optionPrerequisite: '{{name}} no longer meets its prerequisite; pick another.',
     },
   },
 };

@@ -182,7 +182,7 @@ export const circleOfTheLand: SubclassDef = {
       id: 'circle-spells',
       name: 'Circle of the Land Spells',
       level: 3,
-      text: 'After each Long Rest, choose a land type: Arid, Polar, Temperate or Tropical. You always have that land\'s spells prepared for your Druid level (levels 3, 5, 7 and 9).',
+      text: 'After each Long Rest, choose a land type: Arid, Polar, Temperate or Tropical. You always have that land\'s spells prepared for your Druid level (levels 3, 5, 7 and 9). The app adds the higher-level spells and the Nature\'s Ward resistance as you level up.',
       choices: [
         {
           id: 'land',
@@ -195,24 +195,48 @@ export const circleOfTheLand: SubclassDef = {
               name: 'Arid',
               text: 'Level 3: Blur, Burning Hands, Fire Bolt. Level 5: Fireball. Level 7: Blight. Level 9: Wall of Stone. Nature\'s Ward resistance: Fire.',
               grants: { spells: [{ id: 'blur' }, { id: 'burning-hands' }, { id: 'fire-bolt' }] },
+              features: [
+                { id: 'arid-5', name: 'Arid spells (level 5)', level: 5, hidden: true, text: '', grants: { spells: [{ id: 'fireball' }] } },
+                { id: 'arid-7', name: 'Arid spells (level 7)', level: 7, hidden: true, text: '', grants: { spells: [{ id: 'blight' }] } },
+                { id: 'arid-9', name: 'Arid spells (level 9)', level: 9, hidden: true, text: '', grants: { spells: [{ id: 'wall-of-stone' }] } },
+                { id: 'arid-ward', name: "Nature's Ward (Arid)", level: 10, hidden: true, text: '', grants: { resistances: ['fire'] } },
+              ],
             },
             {
               id: 'polar',
               name: 'Polar',
               text: 'Level 3: Fog Cloud, Hold Person, Ray of Frost. Level 5: Sleet Storm. Level 7: Ice Storm. Level 9: Cone of Cold. Nature\'s Ward resistance: Cold.',
               grants: { spells: [{ id: 'fog-cloud' }, { id: 'hold-person' }, { id: 'ray-of-frost' }] },
+              features: [
+                { id: 'polar-5', name: 'Polar spells (level 5)', level: 5, hidden: true, text: '', grants: { spells: [{ id: 'sleet-storm' }] } },
+                { id: 'polar-7', name: 'Polar spells (level 7)', level: 7, hidden: true, text: '', grants: { spells: [{ id: 'ice-storm' }] } },
+                { id: 'polar-9', name: 'Polar spells (level 9)', level: 9, hidden: true, text: '', grants: { spells: [{ id: 'cone-of-cold' }] } },
+                { id: 'polar-ward', name: "Nature's Ward (Polar)", level: 10, hidden: true, text: '', grants: { resistances: ['cold'] } },
+              ],
             },
             {
               id: 'temperate',
               name: 'Temperate',
               text: 'Level 3: Misty Step, Shocking Grasp, Sleep. Level 5: Lightning Bolt. Level 7: Freedom of Movement. Level 9: Tree Stride. Nature\'s Ward resistance: Lightning.',
               grants: { spells: [{ id: 'misty-step' }, { id: 'shocking-grasp' }, { id: 'sleep' }] },
+              features: [
+                { id: 'temperate-5', name: 'Temperate spells (level 5)', level: 5, hidden: true, text: '', grants: { spells: [{ id: 'lightning-bolt' }] } },
+                { id: 'temperate-7', name: 'Temperate spells (level 7)', level: 7, hidden: true, text: '', grants: { spells: [{ id: 'freedom-of-movement' }] } },
+                { id: 'temperate-9', name: 'Temperate spells (level 9)', level: 9, hidden: true, text: '', grants: { spells: [{ id: 'tree-stride' }] } },
+                { id: 'temperate-ward', name: "Nature's Ward (Temperate)", level: 10, hidden: true, text: '', grants: { resistances: ['lightning'] } },
+              ],
             },
             {
               id: 'tropical',
               name: 'Tropical',
               text: 'Level 3: Acid Splash, Ray of Sickness, Web. Level 5: Stinking Cloud. Level 7: Polymorph. Level 9: Insect Plague. Nature\'s Ward resistance: Poison.',
               grants: { spells: [{ id: 'acid-splash' }, { id: 'ray-of-sickness' }, { id: 'web' }] },
+              features: [
+                { id: 'tropical-5', name: 'Tropical spells (level 5)', level: 5, hidden: true, text: '', grants: { spells: [{ id: 'stinking-cloud' }] } },
+                { id: 'tropical-7', name: 'Tropical spells (level 7)', level: 7, hidden: true, text: '', grants: { spells: [{ id: 'polymorph' }] } },
+                { id: 'tropical-9', name: 'Tropical spells (level 9)', level: 9, hidden: true, text: '', grants: { spells: [{ id: 'insect-plague' }] } },
+                { id: 'tropical-ward', name: "Nature's Ward (Tropical)", level: 10, hidden: true, text: '', grants: { resistances: ['poison'] } },
+              ],
             },
           ],
         },

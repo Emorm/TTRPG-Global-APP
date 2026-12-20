@@ -344,3 +344,82 @@ describe('builder choice helpers', () => {
     expect(keys.length).toBeGreaterThan(1);
   });
 });
+
+describe('rules that used to be text only', () => {
+  const caster = (classId: string, level: number, subclassId?: string): Build => ({
+    ...fighterBuild(),
+    classes: [{ classId, level, subclassId }],
+    choices: {},
+  });
+  const spellIds = (res: ReturnType<typeof resolve>) => new Set(res.spells.map((s) => s.id));
+
+  it('gives Circle of the Land its higher spells and Nature’s Ward resistance by druid level', () => {
+    let b = setChoice(caster('druid', 5, 'land'), 'c:druid/sub:land/circle-spells/land', ['arid']);
+    let ids = spellIds(resolve(b, lib));
+    expect(ids.has('fire-bolt')).toBe(true);
+    expect(ids.has('fireball')).toBe(true);
+    expect(ids.has('blight')).toBe(false);
+    b = setClassLevel(b, 'druid', 10);
+    const res = resolve(b, lib);
+    ids = spellIds(res);
+    expect(['blight', 'wall-of-stone'].every((id) => ids.has(id))).toBe(true);
+    expect(res.grants.resistances.has('fire')).toBe(true);
+    // The level 5+ spells are not listed as separate features.
+    expect(res.features.some((f) => f.id === 'arid-5')).toBe(false);
+  });
+
+  it('checks invocation level and pact prerequisites', () => {
+    const lvl1 = resolve(caster('warlock', 1), lib);
+    const first = choice(lvl1, 'c:warlock/eldritch-invocations/invocations')!;
+    expect(first.available).toContain('armor-of-shadows');
+    expect(first.available).not.toContain('devils-sight');
+    expect(first.available).not.toContain('agonizing-blast'); // needs level 2 and a damaging cantrip
+
+    let b = caster('warlock', 5);
+    let res = resolve(b, lib);
+    expect(choice(res, 'c:warlock/invocations-5/invocations')!.available).not.toContain('thirsting-blade');
+    b = setChoice(b, 'c:warlock/eldritch-invocations/invocations', ['pact-of-the-blade']);
+    res = resolve(b, lib);
+    expect(choice(res, 'c:warlock/invocations-5/invocations')!.available).toContain('thirsting-blade');
+    b = setChoice(b, 'c:warlock/invocations-5/invocations', ['thirsting-blade']);
+    expect(resolve(b, lib).problems).toEqual(expect.not.arrayContaining([expect.objectContaining({ kind: 'optionPrerequisite' })]));
+    // Dropping the pact leaves Thirsting Blade without its prerequisite.
+    b = setChoice(b, 'c:warlock/eldritch-invocations/invocations', ['armor-of-shadows']);
+    expect(resolve(b, lib).problems).toContainEqual(expect.objectContaining({ kind: 'optionPrerequisite', value: 'thirsting-blade' }));
+  });
+
+  it('lets repeatable invocations be taken again, each on a different cantrip', () => {
+    let b = setChoice(caster('warlock', 2), 'c:warlock/cantrips', ['eldritch-blast', 'poison-spray']);
+    let res = resolve(b, lib);
+    expect(choice(res, 'c:warlock/eldritch-invocations/invocations')!.available).toContain('agonizing-blast');
+    b = setChoice(b, 'c:warlock/eldritch-invocations/invocations', ['agonizing-blast']);
+    b = setChoice(b, 'c:warlock/eldritch-invocations/invocations:agonizing-blast/cantrip', ['eldritch-blast']);
+    res = resolve(b, lib);
+    const second = choice(res, 'c:warlock/invocations-2/invocations')!;
+    expect(second.available).toContain('agonizing-blast'); // repeatable
+    b = setChoice(b, 'c:warlock/invocations-2/invocations', ['agonizing-blast', 'devils-sight']);
+    res = resolve(b, lib);
+    const which = choice(res, 'c:warlock/invocations-2/invocations:agonizing-blast/cantrip')!;
+    expect(which.available).toEqual(['poison-spray']); // Eldritch Blast already has it; Prestidigitation deals no damage
+    // Picking a known cantrip doesn't teach a new spell.
+    expect(res.spells.filter((s) => s.id === 'eldritch-blast')).toHaveLength(1);
+    // A non-repeatable invocation still can't be taken twice.
+    b = setChoice(b, 'c:warlock/invocations-2/invocations', ['agonizing-blast']);
+    b = setChoice(b, 'c:warlock/eldritch-invocations/invocations', ['devils-sight']);
+    res = resolve(b, lib);
+    expect(choice(res, 'c:warlock/invocations-2/invocations')!.available).not.toContain('devils-sight');
+  });
+
+  it('opens the Cleric, Druid and Wizard lists with Magical Secrets and Magical Discoveries', () => {
+    const at9 = choice(resolve(caster('bard', 9), lib), 'c:bard/prepared')!;
+    expect(at9.available).not.toContain('guiding-bolt');
+    const at10 = choice(resolve(caster('bard', 10), lib), 'c:bard/prepared')!;
+    expect(at10.available).toContain('guiding-bolt'); // Cleric
+    expect(at10.available).toContain('fireball'); // Wizard
+    const disc = choice(resolve(caster('bard', 6, 'lore'), lib), 'c:bard/sub:lore/magical-discoveries/spells')!;
+    expect(disc.available).toContain('sacred-flame'); // a Cleric cantrip
+    expect(disc.available).toContain('fireball'); // level 3: a bard 6 has level 3 slots
+    expect(disc.available).not.toContain('ice-storm'); // level 4
+    expect(disc.available).not.toContain('vicious-mockery'); // Bard only
+  });
+});

@@ -110,6 +110,7 @@ export const bard: ClassDef = {
       level: 10,
       activation: 'always',
       text: 'Whenever you prepare or replace a Bard spell, you can pick from the Bard, Cleric, Druid and Wizard spell lists; such spells count as Bard spells for you.',
+      grants: { spellLists: ['cleric', 'druid', 'wizard'] },
     },
     asi(12),
     asi(16),
@@ -173,7 +174,17 @@ export const collegeOfLore: SubclassDef = {
       level: 6,
       text: 'Learn two spells from the Cleric, Druid or Wizard spell lists (any mix). Each must be a cantrip or a spell of a level you have slots for. You always have them prepared, and whenever you gain a Bard level you can replace one with another that meets these rules.',
       choices: [
-        { id: 'spells', kind: 'spell', count: 2, alwaysPrepared: true, label: 'Choose 2 Cleric, Druid or Wizard spells (cantrips allowed)' },
+        {
+          id: 'spells',
+          kind: 'spell',
+          count: 2,
+          spellList: 'cleric',
+          extraLists: ['druid', 'wizard'],
+          minSpellLevel: 0,
+          maxSpellLevel: 'slots',
+          alwaysPrepared: true,
+          label: 'Choose 2 Cleric, Druid or Wizard spells (cantrips allowed)',
+        },
       ],
     },
     {

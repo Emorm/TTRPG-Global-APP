@@ -435,7 +435,9 @@ export function problemText(p: BuildProblem, lib: Library, t: ReturnType<typeof 
     case 'featPrerequisite':
       return t('builder.problems.featPrerequisite', { name: lib.feats[p.featId] ? loc(lib.feats[p.featId], language) : p.featId });
     case 'duplicate':
-      return t('builder.problems.duplicate', { value: p.value });
+      return t('builder.problems.duplicate', { value: lib.spells[p.value] ? loc(lib.spells[p.value], language) : lib.feats[p.value] ? loc(lib.feats[p.value], language) : p.value });
+    case 'optionPrerequisite':
+      return t('builder.problems.optionPrerequisite', { name: p.option ? loc(p.option, language) : lib.spells[p.value] ? loc(lib.spells[p.value], language) : p.value });
   }
 }
 

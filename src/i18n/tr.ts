@@ -877,6 +877,7 @@ const tr: Strings = {
       multiclass: '{{name}} için multiclass yapmak {{abilities}} 13 veya üstü gerektirir.',
       featPrerequisite: '{{name}} için ön koşulu artık karşılamıyorsun.',
       duplicate: '{{value}} birden fazla kez seçilmiş.',
+      optionPrerequisite: '{{name}} artık ön koşulunu karşılamıyor; başka birini seç.',
     },
   },
 };
