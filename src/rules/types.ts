@@ -52,6 +52,32 @@ export const CONDITIONS = [
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
+/** SRD damage types. */
+export const DAMAGE_TYPES = [
+  'acid',
+  'bludgeoning',
+  'cold',
+  'fire',
+  'force',
+  'lightning',
+  'necrotic',
+  'piercing',
+  'poison',
+  'psychic',
+  'radiant',
+  'slashing',
+  'thunder',
+] as const;
+export type DamageType = (typeof DAMAGE_TYPES)[number];
+
+/** Damage the character takes less of, none of, or more of; and conditions it can't have. */
+export interface Defenses {
+  resistances: DamageType[];
+  immunities: DamageType[];
+  vulnerabilities: DamageType[];
+  conditionImmunities: Condition[];
+}
+
 export type HitDie = 6 | 8 | 10 | 12;
 
 /** How a class gets spell slots. 'pact' = Warlock Pact Magic. */
@@ -238,8 +264,9 @@ export interface Character {
   attacks: Attack[];
   features: Feature[];
   training: Training;
-  /** Senses, resistances, immunities and other active effects. */
+  /** Senses and other active effects, as free text. */
   senses: string;
+  defenses: Defenses;
   turnNotes: TurnNotes;
   profile: Profile;
   inventory: Item[];

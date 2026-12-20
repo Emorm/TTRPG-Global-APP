@@ -4,7 +4,7 @@
  */
 import { abilityModifier } from './abilities';
 import type { LongRestPlace, RuleSet } from './modules';
-import type { Character, Feature, Recharge } from './types';
+import type { Character, DamageType, Defenses, Feature, Recharge } from './types';
 
 export const MAX_EXHAUSTION = 6;
 
@@ -98,6 +98,19 @@ export function takeDamage(c: Character, amount: number, critical = false): Vita
     return { character: { ...next, deathSaves: { successes: 0, failures: 3 } }, events: [{ type: 'massiveDamage' }, { type: 'died' }] };
   }
   return { character: next, events: [] };
+}
+
+/**
+ * Damage after the target's defenses (SRD 5.2.1): Immunity → 0, otherwise Resistance halves (round down),
+ * then Vulnerability doubles. Several instances of the same one count only once.
+ */
+export function adjustDamage(amount: number, type: DamageType | undefined, defenses: Defenses): number {
+  let dmg = Math.max(0, Math.floor(amount));
+  if (!type) return dmg;
+  if (defenses.immunities.includes(type)) return 0;
+  if (defenses.resistances.includes(type)) dmg = Math.floor(dmg / 2);
+  if (defenses.vulnerabilities.includes(type)) dmg *= 2;
+  return dmg;
 }
 
 /** Healing. Under Ocean Abyss rules, coming back up from 0 HP costs 1 Exhaustion level. */

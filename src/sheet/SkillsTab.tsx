@@ -54,40 +54,44 @@ function RollRow({ label, sub, bonus, level, onPress }: { label: string; sub: st
   );
 }
 
+export function SavingThrows({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, report } = ctx;
+  return (
+    <Card title={t('sheet.savingThrows')}>
+      {ABILITIES.map((a) => (
+        <RollRow
+          key={a}
+          label={t(`abilityNames.${a}`)}
+          sub={t(`abilities.${a}`)}
+          bonus={saveBonus(ch, a)}
+          level={ch.savingThrows.includes(a) ? 1 : 0}
+          onPress={() => {
+            const label = `${t(`abilities.${a}`)} ${t('sheet.savingThrows')}`;
+            const fail = autoFailsSave(ch, a);
+            report(fail ? [t('sheet.autoFail', { label, reason: t(`conditions.${fail}.name`) })] : rollTest(t, label, savingThrow(ch, a)));
+          }}
+        />
+      ))}
+    </Card>
+  );
+}
+
 export function SkillsTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, report } = ctx;
   const sortedSkills = [...SKILL_LIST].sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`)));
 
   return (
-    <>
-      <Card title={t('sheet.savingThrows')}>
-        {ABILITIES.map((a) => (
-          <RollRow
-            key={a}
-            label={t(`abilityNames.${a}`)}
-            sub={t(`abilities.${a}`)}
-            bonus={saveBonus(ch, a)}
-            level={ch.savingThrows.includes(a) ? 1 : 0}
-            onPress={() => {
-              const label = `${t(`abilities.${a}`)} ${t('sheet.savingThrows')}`;
-              const fail = autoFailsSave(ch, a);
-              report(fail ? [t('sheet.autoFail', { label, reason: t(`conditions.${fail}.name`) })] : rollTest(t, label, savingThrow(ch, a)));
-            }}
-          />
-        ))}
-      </Card>
-      <Card title={t('sheet.tabSkills')}>
-        {sortedSkills.map((s) => (
-          <RollRow
-            key={s}
-            label={t(`skills.${s}`)}
-            sub={t(`abilities.${SKILLS[s]}`)}
-            bonus={skillBonus(ch, s)}
-            level={ch.skills[s] ?? 0}
-            onPress={() => report(rollTest(t, t(`skills.${s}`), skillCheck(ch, s)))}
-          />
-        ))}
-      </Card>
-    </>
+    <Card title={t('sheet.tabSkills')}>
+      {sortedSkills.map((s) => (
+        <RollRow
+          key={s}
+          label={t(`skills.${s}`)}
+          sub={t(`abilities.${SKILLS[s]}`)}
+          bonus={skillBonus(ch, s)}
+          level={ch.skills[s] ?? 0}
+          onPress={() => report(rollTest(t, t(`skills.${s}`), skillCheck(ch, s)))}
+        />
+      ))}
+    </Card>
   );
 }

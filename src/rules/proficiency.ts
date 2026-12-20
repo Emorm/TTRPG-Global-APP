@@ -80,6 +80,11 @@ export function initiativeBonus(c: Character): number {
 }
 
 /** Passive Perception: 10 + Perception bonus. Exhaustion lowers it too (it is a D20 Test value). */
+/** A passive score (Perception, Insight, Investigation…): 10 + the skill's bonus, less Exhaustion. */
+export function passiveScore(c: Character, skill: Skill): number {
+  return 10 + skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion);
+}
+
 export function passivePerception(c: Character): number {
-  return 10 + skillBonus(c, 'perception') + exhaustionD20Penalty(c.exhaustion);
+  return passiveScore(c, 'perception');
 }

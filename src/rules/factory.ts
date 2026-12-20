@@ -1,6 +1,6 @@
 import { abilityModifier } from './abilities';
 import { classSaves } from './proficiency';
-import type { Attack, Campaign, Character, Condition, Feature, HitDie, Item, Profile, Spell, Training, TurnNotes } from './types';
+import type { Attack, Campaign, Character, Condition, Defenses, Feature, HitDie, Item, Profile, Spell, Training, TurnNotes } from './types';
 
 /** Hit Die per SRD class. Unknown or homebrew classes default to d8. */
 export const CLASS_HIT_DIE: Record<string, HitDie> = {
@@ -52,6 +52,7 @@ const DEFAULTS = {
   features: [] as Feature[],
   training: { armor: [], weapons: [], otherWeapons: '', tools: '', languages: '' } as Training,
   senses: '',
+  defenses: { resistances: [], immunities: [], vulnerabilities: [], conditionImmunities: [] } as Defenses,
   turnNotes: { action: '', bonus: '', reaction: '', move: '' } as TurnNotes,
   profile: {} as Profile,
   inventory: [] as Item[],
@@ -105,6 +106,7 @@ export function normalizeCharacter(raw: Partial<Character> & Pick<Character, 'id
     deathSaves: { ...DEFAULTS.deathSaves, ...raw.deathSaves },
     training: { ...DEFAULTS.training, ...raw.training },
     turnNotes: { ...DEFAULTS.turnNotes, ...raw.turnNotes },
+    defenses: { ...DEFAULTS.defenses, ...raw.defenses },
     profile: { ...raw.profile },
   } as Character;
 }

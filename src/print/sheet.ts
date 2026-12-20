@@ -154,6 +154,14 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions): s
       .map((k) => `<div class="turn"><div><b>${esc(t(`turn.${k}`))}</b><small>${esc(t(`turn.${k}Hint`))}</small></div>${lines(c?.turnNotes[k], k === 'action' ? 3 : 2)}</div>`)
       .join('');
 
+    const d = c?.defenses;
+    const defenseRow = (label: string, names: string[] | undefined) => `<div class="kv"><span>${esc(label)}</span><span>${v(names?.length ? names.join(', ') : undefined)}</span></div>`;
+    const defenses = [
+      defenseRow(t('defenses.resistances'), d?.resistances.map((x) => t(`damageTypes.${x}`))),
+      defenseRow(t('defenses.immunities'), d?.immunities.map((x) => t(`damageTypes.${x}`))),
+      defenseRow(t('defenses.vulnerabilities'), d?.vulnerabilities.map((x) => t(`damageTypes.${x}`))),
+      defenseRow(t('defenses.conditionImmunities'), d?.conditionImmunities.map((x) => t(`conditions.${x}.name`))),
+    ].join('');
     const training = `<div class="row">${esc(t('training.armor'))}: ${ARMOR_TRAINING.map((a) => check(!!c?.training.armor.includes(a), t(`training.${a}`))).join(' ')} &nbsp; ${esc(t('training.weapons'))}: ${WEAPON_TRAINING.map((w) => check(!!c?.training.weapons.includes(w), t(`training.${w}`))).join(' ')}</div>
       <div class="kv"><span>${esc(t('training.otherWeapons'))}</span><span>${v(c?.training.otherWeapons)}</span></div>
       <div class="kv"><span>${esc(t('training.tools'))}</span><span>${v(c?.training.tools)}</span></div>
@@ -188,7 +196,8 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions): s
           ${box(t('attacks.title'), `<table class="grid"><thead><tr><th>${esc(t('attacks.name'))}</th><th>${esc(t('attacks.bonus'))}</th><th>${esc(t('attacks.damage'))}</th><th>${esc(t('attacks.range'))}</th><th>${esc(t('attacks.notes'))}</th></tr></thead><tbody>${attacks}</tbody></table><small>${esc(t('print.attackHint'))}</small>`)}
           ${box(t('turn.title'), turn, '', t('turn.hint'))}
           ${box(t('training.title'), training)}
-          ${box(t('training.senses'), lines(c?.senses, 8))}
+          ${box(t('defenses.title'), defenses)}
+          ${box(t('training.senses'), lines(c?.senses, 5))}
         </div>
       </div>
       ${footer(t('print.sectionCore'))}

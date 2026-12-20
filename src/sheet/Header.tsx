@@ -1,0 +1,247 @@
+/**
+ * The part of the sheet that never scrolls away: who the character is, the numbers needed every turn
+ * (AC, Initiative, HP, Heroic Inspiration, Conditions), and the section strip. Everything else opens
+ * from here in a panel: HP changes, conditions, rests, the dice tray and the More menu.
+ */
+import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useI18n } from '@/i18n';
+import {
+  exhaustionD20Penalty,
+  formatModifier,
+  initiativeBonus,
+  isDead,
+  poolExpression,
+  roll,
+  rollD20,
+  type DicePool,
+  type RollResult,
+} from '@/rules';
+import { titleCase } from '@/ui/format';
+import { Button, MenuRow, Panel, Row, SegmentedTabs, Stepper, T } from '@/ui/kit';
+import { Radius, Space, useColors } from '@/ui/theme';
+
+import type { SheetContext } from './context';
+import { HitPoints } from './Overview';
+import { SECTIONS, sectionLabel, type Section } from './sections';
+import { Conditions, Rests } from './Status';
+
+type PanelKey = 'hp' | 'conditions' | 'rest' | 'dice' | 'more' | 'sections';
+
+export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetContext; section: Section; onSection: (s: Section) => void; toast: ReactNode }) {
+  const { ch, t, save, report } = ctx;
+  const c = useColors();
+  const [panel, setPanel] = useState<PanelKey | null>(null);
+  const close = () => setPanel(null);
+  const atZero = ch.hp.current === 0;
+  const conditionCount = ch.conditions.length + (ch.exhaustion > 0 ? 1 : 0);
+
+  const go = (path: 'edit' | 'print') => {
+    close();
+    router.push(`/character/${ch.id}/${path}`);
+  };
+
+  const summary = `${t('characters.summary', { species: titleCase(ch.species), className: titleCase(ch.className), level: ch.level })}${ch.subclass ? ` · ${ch.subclass}` : ''}`;
+
+  return (
+    <>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+        <Text numberOfLines={1} style={{ color: c.muted, fontSize: 14, flexShrink: 1 }}>
+          {summary}
+        </Text>
+        <Button kind="secondary" label="⋯" accessibilityLabel={t('layout.more')} onPress={() => setPanel('more')} style={{ minWidth: 48, paddingHorizontal: 0 }} />
+      </Row>
+
+      <View style={styles.vitals}>
+        <Vital label={t('sheet.armorClass')} value={String(ch.armorClass)} />
+        <Vital
+          label={t('sheet.initiative')}
+          value={formatModifier(initiativeBonus(ch))}
+          onPress={() => {
+            // Initiative is a DEX check: Exhaustion applies; Invisible gives Advantage (2024).
+            const r = rollD20(initiativeBonus(ch) + exhaustionD20Penalty(ch.exhaustion), ch.conditions.includes('invisible') ? 'advantage' : 'normal');
+            report([t('sheet.rollResult', { label: t('sheet.initiative'), total: r.total })]);
+          }}
+        />
+        <Vital
+          wide
+          label={t('sheet.hitPoints')}
+          value={`${ch.hp.current}/${ch.hp.max}${ch.hp.temp > 0 ? ` +${ch.hp.temp}` : ''}`}
+          color={atZero ? c.danger : undefined}
+          hint={t('layout.hpHint')}
+          onPress={() => setPanel('hp')}
+        />
+        <Vital
+          label={t('sheet.inspiration')}
+          value={ch.heroicInspiration ? '★' : '☆'}
+          color={ch.heroicInspiration ? c.accent : c.muted}
+          selected={ch.heroicInspiration}
+          onPress={() => save({ ...ch, heroicInspiration: !ch.heroicInspiration })}
+        />
+        <Vital
+          label={t('sheet.conditions')}
+          value={conditionCount ? String(conditionCount) : '—'}
+          color={conditionCount ? c.danger : c.muted}
+          hint={conditionCount ? t('layout.conditionsActive', { count: conditionCount }) : t('sheet.noConditions')}
+          onPress={() => setPanel('conditions')}
+        />
+      </View>
+
+      <Row style={{ flexWrap: 'nowrap', gap: Space.xs }}>
+        <Button kind="secondary" label="☰" accessibilityLabel={t('layout.sections')} onPress={() => setPanel('sections')} style={{ minWidth: 44, paddingHorizontal: 0 }} />
+        <View style={{ flex: 1 }}>
+          <SegmentedTabs tabs={SECTIONS.map((key) => ({ key, label: sectionLabel(t, key) }))} value={section} onChange={onSection} />
+        </View>
+      </Row>
+
+      <Panel visible={panel === 'hp'} title={t('sheet.hitPoints')} onClose={close} overlay={toast}>
+        <HitPoints ctx={ctx} />
+      </Panel>
+      <Panel visible={panel === 'conditions'} title={t('sheet.conditions')} onClose={close} overlay={toast}>
+        <Conditions ctx={ctx} />
+      </Panel>
+      <Panel visible={panel === 'rest'} title={t('sheet.rests')} onClose={close} overlay={toast}>
+        <Rests ctx={ctx} />
+      </Panel>
+      <Panel visible={panel === 'dice'} title={t('diceTray.title')} onClose={close}>
+        <DiceTray />
+      </Panel>
+      <Panel visible={panel === 'more'} title={ch.name} onClose={close}>
+        <MenuRow label={t('layout.rest')} detail={`${t('sheet.shortRest')} · ${t('sheet.longRest')}`} onPress={() => setPanel(isDead(ch) ? null : 'rest')} />
+        <MenuRow label={t('layout.dice')} detail={t('diceTray.hint')} onPress={() => setPanel('dice')} />
+        <MenuRow label={t('layout.editCharacter')} onPress={() => go('edit')} />
+        <MenuRow label={t('layout.printPdf')} onPress={() => go('print')} />
+      </Panel>
+      <Panel visible={panel === 'sections'} title={t('layout.sections')} onClose={close}>
+        {SECTIONS.map((key) => (
+          <MenuRow
+            key={key}
+            label={sectionLabel(t, key, true)}
+            selected={key === section}
+            onPress={() => {
+              onSection(key);
+              close();
+            }}
+          />
+        ))}
+      </Panel>
+    </>
+  );
+}
+
+/** One number in the header: big value over a small label. */
+function Vital({
+  label,
+  value,
+  onPress,
+  hint,
+  color,
+  wide,
+  selected,
+}: {
+  label: string;
+  value: string;
+  onPress?: () => void;
+  hint?: string;
+  color?: string;
+  wide?: boolean;
+  selected?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={`${label} ${value}`}
+      accessibilityHint={hint}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.vital,
+        { flex: wide ? 1.7 : 1, borderColor: color === c.danger ? c.danger : c.border, backgroundColor: pressed ? c.surfaceAlt : c.surface },
+      ]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.vitalValue, { color: color ?? c.text }]}>
+        {value}
+      </Text>
+      <Text numberOfLines={2} style={[styles.vitalLabel, { color: c.muted }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const DICE = [4, 6, 8, 10, 12, 20, 100];
+
+/** Pick any mix of dice and a modifier, then roll them together. Keeps the last few rolls. */
+function DiceTray() {
+  const { t } = useI18n();
+  const c = useColors();
+  const [pool, setPool] = useState<DicePool>({});
+  const [modifier, setModifier] = useState(0);
+  const [results, setResults] = useState<RollResult[]>([]);
+  const expression = poolExpression(pool, modifier);
+
+  return (
+    <>
+      <T kind="muted">{t('diceTray.hint')}</T>
+      <Row style={{ gap: Space.sm }}>
+        {DICE.map((sides) => {
+          const count = pool[sides] ?? 0;
+          return (
+            <Pressable
+              key={sides}
+              accessibilityRole="button"
+              accessibilityLabel={`d${sides}${count ? `, ${count}` : ''}`}
+              onPress={() => setPool({ ...pool, [sides]: count + 1 })}
+              style={({ pressed }) => [styles.die, { borderColor: c.accent, backgroundColor: count ? c.accent : pressed ? c.surfaceAlt : c.surface }]}>
+              <Text style={{ color: count ? c.onAccent : c.accent, fontWeight: '800', fontSize: 16 }}>d{sides}</Text>
+              {count ? <Text style={{ color: c.onAccent, fontWeight: '700', fontSize: 12 }}>×{count}</Text> : null}
+            </Pressable>
+          );
+        })}
+      </Row>
+      <Stepper label={t('diceTray.modifier')} value={modifier} min={-20} max={20} onChange={setModifier} />
+      <T kind="big">{expression || t('diceTray.empty')}</T>
+      <Row>
+        <Button label={t('dice.roll')} disabled={!expression} onPress={() => setResults([roll(expression), ...results].slice(0, 6))} />
+        <Button
+          kind="secondary"
+          label={t('dice.clear')}
+          onPress={() => {
+            setPool({});
+            setModifier(0);
+          }}
+        />
+      </Row>
+      {results.map((r, i) => (
+        <View key={results.length - i} style={[styles.result, { borderColor: i === 0 ? c.accent : c.border }]}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T kind={i === 0 ? 'body' : 'muted'}>{r.expression}</T>
+            <T kind="big" style={i === 0 ? { fontSize: 32, lineHeight: 38 } : { fontSize: 18, color: c.muted }}>
+              {r.total}
+            </T>
+          </Row>
+          {i === 0 ? <T kind="muted">{describeRoll(r)}</T> : null}
+        </View>
+      ))}
+    </>
+  );
+}
+
+/** "d20: 14 · d6: 3, 5 · +2" */
+function describeRoll(r: RollResult): string {
+  return r.terms
+    .map((x) => (x.term.kind === 'const' ? formatModifier(x.subtotal) : `d${x.term.sides}: ${x.rolls.join(', ')}`))
+    .join(' · ');
+}
+
+const styles = StyleSheet.create({
+  vitals: { flexDirection: 'row', gap: Space.xs },
+  vital: { minHeight: 60, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, paddingHorizontal: 2, paddingVertical: Space.xs, alignItems: 'center', justifyContent: 'center' },
+  vitalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  vitalLabel: { fontSize: 10, fontWeight: '700', textAlign: 'center', lineHeight: 12 },
+  die: { width: 60, height: 56, borderRadius: Radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  result: { borderWidth: 1, borderRadius: Radius.md, padding: Space.md, gap: Space.xs },
+});

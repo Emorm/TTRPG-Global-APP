@@ -1,4 +1,4 @@
-/** Conditions, Exhaustion, Supplies, Hit Dice and rests (with the Short Rest dialog). */
+/** Conditions and Exhaustion; Hit Dice, Supplies and rests (with the Short Rest dialog). */
 import { useState } from 'react';
 import { Alert, Modal, Pressable, View } from 'react-native';
 
@@ -29,7 +29,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 import type { SheetContext } from './context';
 
 export function Conditions({ ctx }: { ctx: SheetContext }) {
-  const { ch, rules, t, save, apply, report } = ctx;
+  const { ch, t, save, apply, report } = ctx;
   const c = useColors();
   const [picking, setPicking] = useState(false);
   const dead = isDead(ch);
@@ -66,12 +66,6 @@ export function Conditions({ ctx }: { ctx: SheetContext }) {
         </T>
       ) : null}
 
-      {rules.supplies ? (
-        <>
-          <View style={{ height: 1, backgroundColor: c.border }} />
-          <Stepper label={t('sheet.supplies')} value={ch.supplies} onChange={(v) => apply(changeSupplies(ch, v - ch.supplies))} />
-        </>
-      ) : null}
     </Card>
   );
 }
@@ -114,6 +108,7 @@ export function Rests({ ctx }: { ctx: SheetContext }) {
           {hitDiceAvailable(ch)} / {ch.level} d{ch.hitDice.die}
         </T>
       </Row>
+      {rules.supplies ? <Stepper label={t('sheet.supplies')} value={ch.supplies} onChange={(v) => apply(changeSupplies(ch, v - ch.supplies))} /> : null}
       <Button kind="secondary" label={t('sheet.shortRest')} disabled={dead} onPress={() => setShortOpen(true)} />
       {longRestPlaces(rules).map((place) => (
         <Button key={place} label={placeLabel[place]} disabled={dead} onPress={() => (place === 'camp' ? askCampCheck() : doLongRest(place))} />

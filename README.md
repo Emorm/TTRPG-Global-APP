@@ -46,7 +46,7 @@ This app includes material from the System Reference Document 5.2.1 ("SRD 5.2.1"
 ## Roadmap
 
 1. ✅ Foundation: rules engine, EN/TR, local database, dice, basic sheet, campaigns with modules and doom clocks
-2. Character sheet: spell slots, features, conditions, inventory, Short Rest flow
+2. ✅ Character sheet: fixed header (AC, Initiative, HP, Inspiration, Conditions), one section at a time (abilities, skills, actions, spells, inventory, features, defenses, training, background, notes), dice tray, rests, print/PDF on the table's own sheet
 3. Character builder: species, class, background, point buy, level up
 4. Compendium: SRD 5.2.1 content + Ocean Abyss homebrew (items, loot tables, NPCs, lore)
 5. DM tools: party view, initiative tracker, loot, session notes

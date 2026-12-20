@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
+  abilityModifier,
   castOptions,
+  formatModifier,
   newId,
   ORIGINS,
   pactSlots,
@@ -10,11 +12,14 @@ import {
   setPactSlotsUsed,
   setSlotsUsed,
   slotsAvailable,
+  spellAttackBonus,
+  spellcastingAbility,
+  spellSaveDC,
   spellSlots,
   spendSlot,
   type Spell,
 } from '@/rules';
-import { Button, Card, Chip, Field, PipButtons, Row, SwitchRow, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import type { SheetContext } from './context';
@@ -26,11 +31,24 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   const slots = spellSlots(ch);
   const pact = pactSlots(ch);
   const [adding, setAdding] = useState(false);
+  const [only, setOnly] = useState<number | 'all'>('all');
   const levels = LEVELS.filter((l) => ch.spells.some((s) => s.level === l));
+  const shown = only === 'all' ? levels : [only];
   const preparedCount = ch.spells.filter((s) => s.level > 0 && s.prepared && !s.alwaysPrepared).length;
+  const ability = spellcastingAbility(ch);
+  const dc = spellSaveDC(ch);
+  const attack = spellAttackBonus(ch);
+  const levelName = (l: number) => (l === 0 ? t('spells.cantrips') : t('spells.levelN', { level: l }));
 
   return (
     <>
+      {ability && dc !== undefined && attack !== undefined ? (
+        <Row style={{ gap: Space.sm }}>
+          <StatTile label={t(`abilityNames.${ability}`)} value={formatModifier(abilityModifier(ch.abilities[ability]))} />
+          <StatTile label={t('sheet.spellAttack')} value={formatModifier(attack)} />
+          <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} />
+        </Row>
+      ) : null}
       {slots.length > 0 || pact.count > 0 ? (
         <Card title={t('spells.slots')}>
           {slots.map((max, i) => (
@@ -72,8 +90,18 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
 
       {ch.spells.length === 0 ? <T kind="muted">{t('spells.noSpells')}</T> : <T kind="muted">{t('spells.preparedCount', { count: preparedCount })}</T>}
 
-      {levels.map((level) => (
-        <Card key={level} title={level === 0 ? t('spells.cantrips') : t('spells.levelN', { level })}>
+      {levels.length > 1 ? (
+        <Row>
+          <Chip label={t('layout.all')} selected={only === 'all'} onPress={() => setOnly('all')} />
+          {levels.map((l) => (
+            <Chip key={l} label={l === 0 ? t('spells.cantrips') : String(l)} selected={only === l} onPress={() => setOnly(l)} />
+          ))}
+        </Row>
+      ) : null}
+
+      {only !== 'all' && !levels.includes(only) ? <T kind="muted">{t('layout.noSpellsAtLevel')}</T> : null}
+      {shown.filter((l) => levels.includes(l)).map((level) => (
+        <Card key={level} title={levelName(level)}>
           {ch.spells
             .filter((s) => s.level === level)
             .sort((a, b) => a.name.localeCompare(b.name))

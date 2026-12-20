@@ -102,3 +102,18 @@ export function naturalD20(result: RollResult): number | undefined {
   const t = result.terms.find((x) => x.term.kind === 'dice' && x.term.sides === 20);
   return t && t.kept.length === 1 ? t.rolls[t.kept[0]] : undefined;
 }
+
+/** The dice on the dice tray: how many of each die, by number of sides. */
+export type DicePool = Partial<Record<number, number>>;
+
+/** Turn a dice tray into an expression, biggest die first: { 20: 1, 6: 2 }, +3 → "1d20+2d6+3". Empty → "". */
+export function poolExpression(pool: DicePool, modifier = 0): string {
+  const dice = Object.entries(pool)
+    .map(([sides, count]) => [Number(sides), count ?? 0] as const)
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[0] - a[0])
+    .map(([sides, count]) => `${count}d${sides}`);
+  if (dice.length === 0) return '';
+  const mod = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : '';
+  return dice.join('+') + mod;
+}

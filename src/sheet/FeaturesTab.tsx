@@ -10,9 +10,21 @@ import type { SheetContext } from './context';
 export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save } = ctx;
   const [adding, setAdding] = useState(false);
+  const [only, setOnly] = useState<Origin | 'all'>('all');
+  // Filter by where a feature comes from: only sources the character actually has.
+  const origins = ORIGINS.filter((o) => ch.features.some((f) => f.origin === o));
+  const shown = only === 'all' ? ch.features : ch.features.filter((f) => f.origin === only);
 
   return (
     <>
+      {origins.length > 0 ? (
+        <Row>
+          <Chip label={t('layout.all')} selected={only === 'all'} onPress={() => setOnly('all')} />
+          {origins.map((o) => (
+            <Chip key={o} label={t(`origins.${o}`)} selected={only === o} onPress={() => setOnly(o)} />
+          ))}
+        </Row>
+      ) : null}
       {adding ? (
         <FeatureForm
           ctx={ctx}
@@ -26,7 +38,8 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
       )}
       <Card>
         {ch.features.length === 0 ? <T kind="muted">{t('features.none')}</T> : null}
-        {ch.features.map((f) => (
+        {ch.features.length > 0 && shown.length === 0 ? <T kind="muted">{t('layout.noFeaturesHere')}</T> : null}
+        {shown.map((f) => (
           <FeatureRow key={f.id} ctx={ctx} feature={f} />
         ))}
       </Card>

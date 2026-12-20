@@ -1,6 +1,7 @@
 /** Small, consistent building blocks for every screen. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewInstance,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
@@ -24,17 +26,29 @@ export function Screen({
   tabs = false,
   title,
   overlay,
+  header,
+  scrollKey,
 }: {
   children: ReactNode;
   tabs?: boolean;
   title?: string;
   /** Rendered above the scrolling content, e.g. a <Toast>. */
   overlay?: ReactNode;
+  /** Stays fixed at the top while the content scrolls. */
+  header?: ReactNode;
+  /** When this changes, the content scrolls back to the top (e.g. a new section). */
+  scrollKey?: string;
 }) {
   const c = useColors();
+  const scroller = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollKey]);
   return (
     <SafeAreaView edges={tabs ? ['top', 'left', 'right'] : ['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: c.background }}>
+      {header ? <View style={[styles.fixedHeader, { backgroundColor: c.background, borderBottomColor: c.border }]}>{header}</View> : null}
       <ScrollView
+        ref={scroller}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: Space.lg, gap: Space.lg, paddingBottom: (tabs ? TabBarInset : 0) + Space.xxl }}>
         {title ? (
@@ -47,6 +61,64 @@ export function Screen({
       </ScrollView>
       {overlay}
     </SafeAreaView>
+  );
+}
+
+/**
+ * A panel that slides up from the bottom over the screen. Tap outside or Close to dismiss.
+ * `overlay` (e.g. the screen's <Toast>) is shown on top, since a modal hides the screen's own.
+ */
+export function Panel({
+  visible,
+  title,
+  onClose,
+  children,
+  overlay,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  overlay?: ReactNode;
+}) {
+  const c = useColors();
+  const { t } = useI18n();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('layout.close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: '#0008' }]} />
+        <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.panel, { backgroundColor: c.background }]}>
+          <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap', paddingHorizontal: Space.lg, paddingTop: Space.md }]}>
+            <Text accessibilityRole="header" style={[styles.big, { color: c.text, flexShrink: 1 }]}>
+              {title}
+            </Text>
+            <Button kind="secondary" label={t('layout.close')} onPress={onClose} />
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: Space.lg, gap: Space.lg }}>
+            {children}
+          </ScrollView>
+        </SafeAreaView>
+        {overlay}
+      </View>
+    </Modal>
+  );
+}
+
+/** A full-width row in a menu: label, optional detail, and a chevron. */
+export function MenuRow({ label, detail, onPress, selected }: { label: string; detail?: string; onPress: () => void; selected?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.menuRow, { borderColor: selected ? c.accent : c.border, backgroundColor: pressed ? c.surfaceAlt : c.surface }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.body, { color: selected ? c.accent : c.text, fontWeight: '700' }]}>{label}</Text>
+        {detail ? <Text style={[styles.muted, { color: c.muted }]}>{detail}</Text> : null}
+      </View>
+      <Text style={{ color: c.muted, fontSize: 20 }}>›</Text>
+    </Pressable>
   );
 }
 
@@ -116,12 +188,15 @@ export function Button({
   kind = 'primary',
   disabled,
   style,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   kind?: ButtonKind;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** For buttons whose label is a symbol (⋯, ☰, −). */
+  accessibilityLabel?: string;
 }) {
   const c = useColors();
   const bg = kind === 'primary' ? c.accent : kind === 'danger' ? c.danger : c.surfaceAlt;
@@ -129,6 +204,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -210,6 +286,9 @@ const styles = StyleSheet.create({
   chip: { minHeight: 36, paddingHorizontal: Space.md, borderRadius: Radius.pill, borderWidth: 1.5, justifyContent: 'center' },
   input: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Space.md, fontSize: 16 },
   stepBtn: { minWidth: 44, paddingHorizontal: 0 },
+  fixedHeader: { paddingHorizontal: Space.lg, paddingTop: Space.sm, gap: Space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  panel: { maxHeight: '88%', borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 52, paddingHorizontal: Space.lg, paddingVertical: Space.sm, borderRadius: Radius.md, borderWidth: StyleSheet.hairlineWidth },
   pip: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
   pipButton: { width: 28, height: 28, borderRadius: 14, borderWidth: 2 },
   langToggle: { flexDirection: 'row', borderWidth: 1.5, borderRadius: Radius.pill, overflow: 'hidden' },
@@ -320,13 +399,23 @@ export function PipButtons({
 /** Horizontal tab strip for sections inside a screen. */
 export function SegmentedTabs<K extends string>({ tabs, value, onChange }: { tabs: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   const c = useColors();
+  // Keep the selected tab in view, also when it was chosen from somewhere else (e.g. a menu).
+  const strip = useRef<ScrollViewInstance>(null);
+  const offsets = useRef<Partial<Record<string, number>>>({});
+  useEffect(() => {
+    const x = offsets.current[value];
+    if (x !== undefined) strip.current?.scrollTo({ x: Math.max(0, x - Space.xl), animated: true });
+  }, [value]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Space.xs }}>
+    <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Space.xs }}>
       {tabs.map((tab) => {
         const selected = tab.key === value;
         return (
           <Pressable
             key={tab.key}
+            onLayout={(e) => {
+              offsets.current[tab.key] = e.nativeEvent.layout.x;
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onChange(tab.key)}
