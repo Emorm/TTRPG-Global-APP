@@ -1,5 +1,7 @@
+import { router } from 'expo-router';
+
 import { useI18n, type Language } from '@/i18n';
-import { Card, Chip, Row, Screen, T } from '@/ui/kit';
+import { Card, Chip, MenuRow, Row, Screen, T } from '@/ui/kit';
 
 export default function SettingsScreen() {
   const { t, language, setLanguage } = useI18n();
@@ -16,6 +18,9 @@ export default function SettingsScreen() {
             <Chip key={o.value} label={o.label} selected={language === o.value} onPress={() => setLanguage(o.value)} />
           ))}
         </Row>
+      </Card>
+      <Card title={t('content.title')}>
+        <MenuRow label={t('content.open')} detail={t('content.openHint')} onPress={() => router.push('/content')} />
       </Card>
       <Card title={t('settings.about')}>
         <T kind="muted">{t('settings.legal')}</T>

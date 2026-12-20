@@ -5,6 +5,7 @@
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import type { ContentPack } from '@/content/types';
 import { normalizeCharacter, type Campaign, type Character } from '@/rules';
 
 export const DATABASE_NAME = 'ttrpg-global.db';
@@ -23,6 +24,16 @@ const MIGRATIONS: string[] = [
   CREATE TABLE campaigns (
     id TEXT PRIMARY KEY NOT NULL,
     data TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  `,
+  // v2: the user's content packs (content editor)
+  `
+  CREATE TABLE content_packs (
+    id TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
   `,
@@ -113,4 +124,44 @@ export async function deleteCampaign(db: SQLiteDatabase, id: string): Promise<vo
     }
     await db.runAsync('DELETE FROM campaigns WHERE id = ?', id);
   });
+}
+
+// ---- Content packs ----
+
+export interface StoredPack {
+  pack: ContentPack;
+  /** Disabled packs stay saved but the builder doesn't use them. */
+  enabled: boolean;
+  updatedAt: number;
+}
+
+/** Oldest first: later packs override earlier ones in the builder. */
+export async function listContentPacks(db: SQLiteDatabase): Promise<StoredPack[]> {
+  const rows = await db.getAllAsync<{ data: string; enabled: number; updated_at: number }>('SELECT data, enabled, updated_at FROM content_packs ORDER BY created_at, id');
+  const out: StoredPack[] = [];
+  for (const r of rows) {
+    try {
+      out.push({ pack: JSON.parse(r.data) as ContentPack, enabled: r.enabled === 1, updatedAt: r.updated_at });
+    } catch {
+      // A damaged row is skipped rather than breaking every screen.
+    }
+  }
+  return out;
+}
+
+export async function saveContentPack(db: SQLiteDatabase, pack: ContentPack, enabled = true): Promise<void> {
+  const now = Date.now();
+  await db.runAsync(
+    `INSERT INTO content_packs (id, data, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET data = excluded.data, enabled = excluded.enabled, updated_at = excluded.updated_at`,
+    pack.id,
+    JSON.stringify(pack),
+    enabled ? 1 : 0,
+    now,
+    now,
+  );
+}
+
+export async function deleteContentPack(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM content_packs WHERE id = ?', id);
 }

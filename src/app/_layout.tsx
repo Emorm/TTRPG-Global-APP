@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { useColorScheme } from 'react-native';
 
+import { ContentProvider } from '@/data/content';
 import { DATABASE_NAME, migrate } from '@/db/db';
 import { I18nProvider } from '@/i18n';
 import { LanguageToggle } from '@/ui/kit';
@@ -18,6 +19,7 @@ export default function RootLayout() {
 
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
+      <ContentProvider>
       <I18nProvider>
         <ThemeProvider value={navTheme}>
           <Stack
@@ -34,9 +36,13 @@ export default function RootLayout() {
             <Stack.Screen name="character/[id]/print" options={{ title: '' }} />
             <Stack.Screen name="character/build/[id]" options={{ title: '' }} />
             <Stack.Screen name="campaign/[id]" options={{ title: '' }} />
+            <Stack.Screen name="content/index" options={{ title: '' }} />
+            <Stack.Screen name="content/[packId]/index" options={{ title: '' }} />
+            <Stack.Screen name="content/[packId]/[kind]/[itemId]" options={{ title: '' }} />
           </Stack>
         </ThemeProvider>
       </I18nProvider>
+      </ContentProvider>
     </SQLiteProvider>
   );
 }
