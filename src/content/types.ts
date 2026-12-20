@@ -1,0 +1,333 @@
+/**
+ * The shape of game content the character builder uses: classes, subclasses, species, backgrounds,
+ * feats and spells. Built-in content (SRD 5.2.1, Ocean Abyss homebrew) and user content packs made in
+ * the content editor all use these types, so the builder treats them the same way.
+ *
+ * Pure data: no React, no storage. Text is English; `tr` holds optional Turkish.
+ */
+import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie, Recharge, Skill, WeaponTraining } from '../rules/types';
+
+/** Where content comes from. User packs use their own pack id. */
+export type SourceId = 'srd' | 'oceanAbyss' | (string & {});
+
+/** Optional Turkish for a name and/or text. Anything missing falls back to English. */
+export interface Translation {
+  name?: string;
+  text?: string;
+}
+
+/** A choice the player makes. Its picks are stored in the build under the choice's key. */
+export type ChoiceKind =
+  /** Skill proficiency. `from` = skill ids; omitted = any skill. */
+  | 'skill'
+  /** Expertise in a skill you are proficient in. `from` limits it further. */
+  | 'expertise'
+  /** Tool proficiency. `from` = tool names; omitted = any tool. */
+  | 'tool'
+  /** Any mix of skill proficiencies and tool proficiencies (e.g. the Skilled feat). */
+  | 'skillOrTool'
+  /** Language. `from` = language names; omitted = any language. */
+  | 'language'
+  /** Cantrips from `spellList` (or `from`). */
+  | 'cantrip'
+  /** Leveled spells from `spellList` (or `from`), up to `maxSpellLevel`. */
+  | 'spell'
+  /** A feat from `featCategories` (or `from` = feat ids) that the character qualifies for. */
+  | 'feat'
+  /** One of the named `options` (e.g. Divine Order: Protector or Thaumaturge). */
+  | 'option'
+  /** Increase abilities by `amount` each; `from` limits which; `allowRepeat` lets one ability be picked twice (+2). */
+  | 'ability'
+  /** Weapon Mastery: weapon names. */
+  | 'weaponMastery'
+  /** Damage type, e.g. Dragonborn ancestry or a resistance choice. */
+  | 'damageType';
+
+export interface ChoiceDef {
+  /** Unique within its owner (feature, feat, background…), e.g. 'skills'. */
+  id: string;
+  kind: ChoiceKind;
+  /** How many picks. */
+  count: number;
+  /** Allowed values (ids or names, see ChoiceKind). Omit = any of that kind. */
+  from?: string[];
+  spellList?: string;
+  maxSpellLevel?: number;
+  featCategories?: FeatCategory[];
+  options?: OptionDef[];
+  /** For 'ability': how much each pick adds (default 1). */
+  amount?: number;
+  /** For 'ability': the score can't go above this (default 20). */
+  max?: number;
+  /** For 'ability': picking the same ability twice is allowed (Ability Score Improvement: +2 to one). */
+  allowRepeat?: boolean;
+  /**
+   * Choices with the same group share their picks: a value picked in one can't be picked in another
+   * (e.g. every Eldritch Invocations choice of a Warlock uses group 'invocations').
+   */
+  group?: string;
+  /** For spells chosen through a choice: they are always prepared. */
+  alwaysPrepared?: boolean;
+  /** Label shown above the choice, e.g. "Choose 2 skills". Omit to generate one. */
+  label?: string;
+  tr?: { label?: string };
+}
+
+/** One of the options of an 'option' choice. Picking it applies its grants, features and choices. */
+export interface OptionDef {
+  id: string;
+  name: string;
+  text: string;
+  grants?: Grants;
+  choices?: ChoiceDef[];
+  /** Features this option unlocks, by level (e.g. an Elf lineage's spells at levels 3 and 5). */
+  features?: FeatureDef[];
+  tr?: Translation;
+}
+
+/** Things a feature, option, feat, species or background gives automatically. */
+export interface Grants {
+  skills?: Skill[];
+  expertise?: Skill[];
+  saves?: Ability[];
+  armor?: ArmorTraining[];
+  weapons?: WeaponTraining[];
+  /** Specific weapons, e.g. "Longsword". */
+  otherWeapons?: string[];
+  tools?: string[];
+  languages?: string[];
+  /** Spells you always have prepared; `ability` overrides the casting ability for them. */
+  spells?: { id: string; ability?: Ability }[];
+  /** Added to base Speed (feet). */
+  speed?: number;
+  /** Darkvision range in feet (the highest one counts). */
+  darkvision?: number;
+  resistances?: DamageType[];
+  immunities?: DamageType[];
+  conditionImmunities?: Condition[];
+  /** Extra max HP per character level (e.g. +1 per level). */
+  hpPerLevel?: number;
+  /** Flat increases, e.g. a capstone giving +4 STR; `max` raises the score cap for these. */
+  abilityBonus?: { ability: Ability; amount: number; max?: number }[];
+  /** Free text for anything else that should show on the sheet's Senses line, e.g. "Swim Speed 30 ft". */
+  senses?: string[];
+}
+
+/**
+ * How many uses a feature has: a number, your Proficiency Bonus ('pb'), an ability modifier ('mod:wis'),
+ * or a value from one of the class's table columns ('col:rages'). Always at least 1.
+ */
+export type UsesCount = number | 'pb' | `mod:${Ability}` | `col:${string}`;
+
+export interface FeatureDef {
+  /** Unique within its owner, e.g. 'rage'. */
+  id: string;
+  name: string;
+  /** Class or subclass level it is gained at (species and background features: 1). */
+  level: number;
+  /** What it does, in our own words (never copied from non-SRD books). */
+  text: string;
+  activation?: Activation;
+  uses?: { count: UsesCount; recharge: Recharge };
+  grants?: Grants;
+  choices?: ChoiceDef[];
+  /** Hidden from the sheet's feature list (e.g. the "Ability Score Improvement" slot itself). */
+  hidden?: boolean;
+  tr?: Translation;
+}
+
+export interface StartingItem {
+  name: string;
+  quantity?: number;
+  /** Pounds, for one. */
+  weight?: number;
+  kind?: 'gear' | 'consumable' | 'treasure';
+}
+
+export interface StartingEquipment {
+  /** Option A: these items plus `gold`. */
+  items: StartingItem[];
+  gold: number;
+  /** Option B: only gold. */
+  goldInstead: number;
+}
+
+export type CasterKind = 'full' | 'half' | 'third' | 'pact';
+
+export interface Spellcasting {
+  kind: CasterKind;
+  ability: Ability;
+  /** Spell list id, usually the class id. */
+  list: string;
+  /** Cantrips known at each class level (20 entries). Omit for classes without cantrips. */
+  cantrips?: number[];
+  /** Spells prepared at each class level (20 entries). */
+  prepared: number[];
+  /** Wizard-style spellbook: number of spells in the book at each class level. */
+  spellbook?: number[];
+  /** Level the class gets spellcasting (1 for most; 3 for subclasses like Eldritch Knight). */
+  fromLevel?: number;
+}
+
+export interface ClassDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  /** One line shown in the class list. */
+  summary: string;
+  hitDie: HitDie;
+  primary: Ability[];
+  saves: Ability[];
+  skills: { count: number; from: Skill[] };
+  armor: ArmorTraining[];
+  weapons: WeaponTraining[];
+  otherWeapons?: string[];
+  tools?: string[];
+  /** e.g. Bard: 3 musical instruments. */
+  toolChoices?: ChoiceDef[];
+  multiclass: {
+    /** Ability scores of 13+ needed to multiclass into or out of this class. */
+    requires: Ability[];
+    /** true: any one of `requires` is enough (Fighter: STR or DEX). false: all of them. */
+    requireAny?: boolean;
+    armor: ArmorTraining[];
+    weapons: WeaponTraining[];
+    /** Number of skills from the class list a multiclass character gains. */
+    skills?: number;
+    tools?: ChoiceDef[];
+  };
+  spellcasting?: Spellcasting;
+  /** Level the subclass is chosen at. */
+  subclassLevel: number;
+  /** Per-level table values, 20 entries each (e.g. rages, sneak attack dice). */
+  columns?: { id: string; name: string; values: (number | string)[]; tr?: { name?: string } }[];
+  /**
+   * Every class feature up to level 20, including the ASI / Epic Boon levels as features with a
+   * `feat` choice, Fighting Style as a `feat` choice, Weapon Mastery, Expertise, etc.
+   */
+  features: FeatureDef[];
+  equipment: StartingEquipment;
+  tr?: Translation & { summary?: string };
+}
+
+export interface SubclassDef {
+  id: string;
+  classId: string;
+  name: string;
+  source: SourceId;
+  summary: string;
+  /** Subclass features with the class level they are gained at. */
+  features: FeatureDef[];
+  /** Third-caster subclasses (Eldritch Knight, Arcane Trickster). */
+  spellcasting?: Spellcasting;
+  tr?: Translation & { summary?: string };
+}
+
+export type Size = 'tiny' | 'small' | 'medium' | 'large';
+
+export interface SpeciesDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  summary: string;
+  creatureType: string;
+  /** More than one = the player picks (e.g. Human: Small or Medium). */
+  sizes: Size[];
+  speed: number;
+  /** Traits; `level` > 1 for traits that unlock later (e.g. spells at character levels 3 and 5). */
+  features: FeatureDef[];
+  tr?: Translation & { summary?: string };
+}
+
+export interface BackgroundDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  summary: string;
+  /** The three abilities the background can increase: +2/+1 to two different, or +1 to all three. */
+  abilities: [Ability, Ability, Ability];
+  /** Origin feat id. */
+  feat: string;
+  skills: [Skill, Skill];
+  /** A fixed tool, or a choice (e.g. one kind of Gaming Set). */
+  tool: string | ChoiceDef;
+  equipment: StartingEquipment;
+  tr?: Translation & { summary?: string };
+}
+
+export type FeatCategory = 'origin' | 'general' | 'fightingStyle' | 'epicBoon';
+
+export interface FeatPrerequisite {
+  /** Minimum character level. */
+  level?: number;
+  /** Any one of these scores at or above the value (e.g. { str: 13, dex: 13 } = STR or DEX 13+). */
+  anyAbility?: Partial<Record<Ability, number>>;
+  /** Needs the Spellcasting or Pact Magic feature. */
+  spellcasting?: boolean;
+  /** Needs a feature with this id (e.g. 'fighting-style'). */
+  feature?: string;
+  /** Needs this armor training. */
+  armor?: ArmorTraining;
+}
+
+export interface FeatDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  category: FeatCategory;
+  prerequisite?: FeatPrerequisite;
+  repeatable?: boolean;
+  text: string;
+  activation?: Activation;
+  uses?: { count: UsesCount; recharge: Recharge };
+  grants?: Grants;
+  /** Includes the feat's ability increase as an 'ability' choice. */
+  choices?: ChoiceDef[];
+  tr?: Translation;
+}
+
+export type SpellSchool = 'abjuration' | 'conjuration' | 'divination' | 'enchantment' | 'evocation' | 'illusion' | 'necromancy' | 'transmutation';
+
+export interface SpellDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  /** 0 = cantrip. */
+  level: number;
+  school: SpellSchool;
+  /** Class spell lists it is on (class ids). */
+  classes: string[];
+  /** e.g. "Action", "Bonus Action", "Reaction", "1 minute", "10 minutes", "1 hour". */
+  castingTime: string;
+  /** e.g. "Self", "Touch", "60 feet", "Self (15-foot cone)". */
+  range: string;
+  components: { v: boolean; s: boolean; m?: string };
+  /** e.g. "Instantaneous", "1 minute", "Up to 1 hour". */
+  duration: string;
+  concentration: boolean;
+  ritual: boolean;
+  /** Short attack/save hint for the sheet, e.g. "DEX save", "Ranged attack". */
+  attackOrSave?: string;
+  /** Short effect for the sheet, e.g. "2d8 Radiant", "Heal 2d8+mod". */
+  effect?: string;
+  /** What it does, in our own words, 1–3 sentences. */
+  text: string;
+  /** Higher-level / cantrip scaling, one sentence. */
+  upcast?: string;
+  tr?: Translation;
+}
+
+/** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */
+export interface ContentPack {
+  id: SourceId;
+  name: string;
+  version: number;
+  /** Shown in the source filter and credits. */
+  credit?: string;
+  classes: ClassDef[];
+  subclasses: SubclassDef[];
+  species: SpeciesDef[];
+  backgrounds: BackgroundDef[];
+  feats: FeatDef[];
+  spells: SpellDef[];
+}

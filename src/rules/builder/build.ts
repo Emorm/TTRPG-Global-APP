@@ -1,0 +1,118 @@
+/**
+ * What the player chose in the character builder. Stored on the character (`Character.build`) so
+ * the builder can be reopened, the character levelled up, and the sheet re-derived at any time.
+ */
+import type { Size } from '../../content/types';
+import type { AbilityScores } from '../types';
+import type { AbilityMethod, BackgroundBonus } from './abilityScores';
+
+export interface ClassLevels {
+  classId: string;
+  subclassId?: string;
+  /** Levels in this class (1–20). */
+  level: number;
+  /**
+   * Hit Point rolls for this class, index = class level − 1. Used when `hpMode` is 'rolled'.
+   * The very first level of the character (first class, level 1) always takes the maximum.
+   */
+  hpRolls?: number[];
+}
+
+export type HpMode = 'fixed' | 'rolled';
+export type EquipmentPick = 'items' | 'gold';
+
+export interface Build {
+  version: 1;
+  speciesId?: string;
+  size?: Size;
+  backgroundId?: string;
+  /** Background ability increase: +2/+1 or +1/+1/+1 among the background's three abilities. */
+  bgBonus: BackgroundBonus;
+  method: AbilityMethod;
+  /** Scores before any increase (Standard Array, Point Buy or manual/rolled). */
+  base: AbilityScores;
+  /** The first entry is the starting class (it gives the full proficiencies). */
+  classes: ClassLevels[];
+  hpMode: HpMode;
+  /** Every pick, keyed by choice path (see resolve.ts). */
+  choices: Record<string, string[]>;
+  equipment: { classPick?: EquipmentPick; backgroundPick?: EquipmentPick; applied?: boolean };
+}
+
+export function newBuild(): Build {
+  return {
+    version: 1,
+    bgBonus: {},
+    method: 'standard',
+    base: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+    classes: [],
+    hpMode: 'fixed',
+    choices: {},
+    equipment: {},
+  };
+}
+
+export function characterLevel(build: Pick<Build, 'classes'>): number {
+  return Math.max(1, Math.min(20, build.classes.reduce((sum, c) => sum + c.level, 0)));
+}
+
+/** Set the picks of one choice; an empty list removes the key. Also drops picks nested under removed ones. */
+export function setChoice(build: Build, key: string, picks: string[]): Build {
+  const choices: Record<string, string[]> = {};
+  const old = build.choices[key] ?? [];
+  const removed = old.filter((p) => !picks.includes(p));
+  for (const [k, v] of Object.entries(build.choices)) {
+    if (k === key) continue;
+    // Choices nested under a removed option (`key:opt/...`) or feat (`key=feat/...`) go too.
+    if (removed.some((p) => k.startsWith(`${key}:${p}/`) || k.startsWith(`${key}=${p}/`))) continue;
+    choices[k] = v;
+  }
+  if (picks.length) choices[key] = picks;
+  return { ...build, choices };
+}
+
+/** Set a class's level (1–20 in total); removing levels keeps picks so they come back if re-added. */
+export function setClassLevel(build: Build, classId: string, level: number): Build {
+  const others = build.classes.filter((c) => c.classId !== classId).reduce((s, c) => s + c.level, 0);
+  const capped = Math.max(1, Math.min(20 - others, level));
+  return { ...build, classes: build.classes.map((c) => (c.classId === classId ? { ...c, level: capped } : c)) };
+}
+
+export function addClass(build: Build, classId: string): Build {
+  if (build.classes.some((c) => c.classId === classId) || (characterLevel(build) >= 20 && build.classes.length > 0)) return build;
+  return { ...build, classes: [...build.classes, { classId, level: 1 }] };
+}
+
+/** Remove a class and every pick made under it. */
+export function removeClass(build: Build, classId: string): Build {
+  const prefix = `c:${classId}/`;
+  const choices = Object.fromEntries(Object.entries(build.choices).filter(([k]) => !k.startsWith(prefix)));
+  return { ...build, classes: build.classes.filter((c) => c.classId !== classId), choices };
+}
+
+/** Replace the starting class (the only class when not multiclassing). */
+export function setStartingClass(build: Build, classId: string): Build {
+  const first = build.classes[0];
+  if (first?.classId === classId) return build;
+  const without = first ? removeClass(build, first.classId) : build;
+  const rest = without.classes.filter((c) => c.classId !== classId);
+  return { ...without, classes: [{ classId, level: first?.level ?? 1 }, ...rest] };
+}
+
+export function setSubclass(build: Build, classId: string, subclassId: string | undefined): Build {
+  const prefix = `c:${classId}/sub:`;
+  const choices = Object.fromEntries(Object.entries(build.choices).filter(([k]) => !k.startsWith(prefix)));
+  return { ...build, choices, classes: build.classes.map((c) => (c.classId === classId ? { ...c, subclassId } : c)) };
+}
+
+export function setHpRoll(build: Build, classId: string, classLevel: number, value: number): Build {
+  return {
+    ...build,
+    classes: build.classes.map((c) => {
+      if (c.classId !== classId) return c;
+      const hpRolls = [...(c.hpRolls ?? [])];
+      hpRolls[classLevel - 1] = value;
+      return { ...c, hpRolls };
+    }),
+  };
+}

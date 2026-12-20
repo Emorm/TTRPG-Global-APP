@@ -1,0 +1,280 @@
+import { describe, expect, it } from 'vitest';
+import { BUILT_IN_PACKS } from '../../content';
+import {
+  addClass,
+  applyBuild,
+  applyStartingEquipment,
+  backgroundBonusComplete,
+  backgroundBonusProblem,
+  buildLibrary,
+  canRaisePointBuy,
+  maxSpellLevelFor,
+  newBuild,
+  pointBuySpent,
+  resolve,
+  setBackgroundBonus,
+  setChoice,
+  setClassLevel,
+  setStartingClass,
+  setSubclass,
+  validPointBuy,
+  validStandardArray,
+  type BackgroundBonus,
+  type Build,
+} from '../builder';
+import { newCharacter } from '../factory';
+import { multiclassCasterLevel, pactSlots, spellSlots } from '../spellcasting';
+import type { Ability } from '../types';
+
+const lib = buildLibrary(BUILT_IN_PACKS);
+const choice = (res: ReturnType<typeof resolve>, key: string) => res.choices.find((c) => c.key === key);
+
+/** A level 1 human fighter, soldier, standard array: every choice made. */
+function fighterBuild(): Build {
+  let b: Build = {
+    ...newBuild(),
+    speciesId: 'human',
+    size: 'medium',
+    backgroundId: 'soldier',
+    bgBonus: { str: 2, con: 1 },
+    base: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
+    classes: [{ classId: 'fighter', level: 1 }],
+  };
+  b = setChoice(b, 'sp/skillful/skill', ['perception']);
+  b = setChoice(b, 'sp/versatile/feat', ['alert']);
+  b = setChoice(b, 'bg/tool', ['Dice Set']);
+  b = setChoice(b, 'origin/languages', ['Dwarvish', 'Elvish']);
+  b = setChoice(b, 'c:fighter/skills', ['acrobatics', 'insight']);
+  b = setChoice(b, 'c:fighter/fighting-style/style', ['defense']);
+  b = setChoice(b, 'c:fighter/weapon-mastery/mastery', ['Longsword', 'Greatsword', 'Longbow']);
+  return b;
+}
+
+describe('ability scores', () => {
+  it('prices Point Buy by the 2024 table', () => {
+    expect(pointBuySpent({ str: 15, dex: 15, con: 15, int: 8, wis: 8, cha: 8 })).toBe(27);
+    expect(validPointBuy({ str: 15, dex: 15, con: 15, int: 8, wis: 8, cha: 8 })).toBe(true);
+    expect(validPointBuy({ str: 15, dex: 15, con: 15, int: 9, wis: 8, cha: 8 })).toBe(false);
+    expect(canRaisePointBuy({ str: 15, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }, 'str')).toBe(false);
+    expect(canRaisePointBuy({ str: 14, dex: 14, con: 14, int: 8, wis: 8, cha: 8 }, 'str')).toBe(true);
+  });
+
+  it('accepts the Standard Array only once each', () => {
+    expect(validStandardArray({ str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 })).toBe(true);
+    expect(validStandardArray({ str: 15, dex: 15, con: 13, int: 12, wis: 10, cha: 8 })).toBe(false);
+  });
+});
+
+describe('background ability increase', () => {
+  const allowed: Ability[] = ['str', 'dex', 'con'];
+
+  it('allows only +2/+1 or +1/+1/+1 among the background abilities', () => {
+    expect(backgroundBonusComplete({ str: 2, dex: 1 }, allowed)).toBe(true);
+    expect(backgroundBonusComplete({ str: 1, dex: 1, con: 1 }, allowed)).toBe(true);
+    expect(backgroundBonusProblem({ str: 3 }, allowed)).toBe('badSplit');
+    expect(backgroundBonusProblem({ str: 2, dex: 2 }, allowed)).toBe('badSplit');
+    expect(backgroundBonusProblem({ str: 2, dex: 1, con: 1 }, allowed)).toBe('badSplit');
+    expect(backgroundBonusProblem({ wis: 2, str: 1 }, allowed)).toBe('notInBackground');
+  });
+
+  it('never lets one ability get more than +2, whatever is clicked', () => {
+    // Click every button in every order: the result is always legal.
+    const values = [0, 1, 2] as const;
+    let states: BackgroundBonus[] = [{}];
+    for (let step = 0; step < 4; step++) {
+      const next: BackgroundBonus[] = [];
+      for (const s of states) for (const a of allowed) for (const v of values) next.push(setBackgroundBonus(s, allowed, a, v));
+      states = next;
+      for (const s of states) {
+        expect(backgroundBonusProblem(s, allowed)).toBeUndefined();
+        expect(Math.max(0, ...Object.values(s).map((x) => x ?? 0))).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('moves the +1 when +2 is put on the same ability', () => {
+    expect(setBackgroundBonus({ str: 2, dex: 1 }, allowed, 'dex', 2)).toEqual({ dex: 2, str: 1 });
+    expect(setBackgroundBonus({ str: 1, dex: 1, con: 1 }, allowed, 'str', 2)).toEqual({ str: 2, dex: 1 });
+    expect(setBackgroundBonus({ str: 2, dex: 1 }, allowed, 'con', 1)).toEqual({ str: 2, con: 1 });
+    expect(setBackgroundBonus({}, allowed, 'wis' as Ability, 2)).toEqual({});
+  });
+
+  it('ignores an illegal stored bonus instead of applying it', () => {
+    const b = { ...fighterBuild(), bgBonus: { str: 3 } };
+    const res = resolve(b, lib);
+    expect(res.abilities.str).toBe(15);
+    expect(res.problems.some((p) => p.kind === 'bgBonus')).toBe(true);
+  });
+});
+
+describe('resolve', () => {
+  it('builds a complete level 1 fighter with nothing pending', () => {
+    const res = resolve(fighterBuild(), lib);
+    expect(res.pending).toBe(0);
+    expect(res.problems).toEqual([]);
+    expect(res.abilities).toMatchObject({ str: 17, con: 15 });
+    expect(res.maxHp).toBe(10 + 2);
+    expect([...res.grants.skills].sort()).toEqual(['acrobatics', 'athletics', 'insight', 'intimidation', 'perception']);
+    expect([...res.grants.saves]).toEqual(['str', 'con']);
+    expect(res.feats.map((f) => f.feat.id).sort()).toEqual(['alert', 'defense', 'savage-attacker']);
+    expect(res.grants.languages).toEqual(new Set(['Common', 'Dwarvish', 'Elvish']));
+  });
+
+  it('does not offer skills the character already has', () => {
+    const res = resolve(fighterBuild(), lib);
+    const skills = choice(res, 'c:fighter/skills')!;
+    expect(skills.available).not.toContain('athletics'); // from Soldier
+    expect(skills.available).not.toContain('perception'); // from Human Skillful
+    expect(choice(res, 'sp/versatile/feat')!.available).not.toContain('savage-attacker'); // background's feat
+  });
+
+  it('counts pending picks', () => {
+    const b = setChoice(fighterBuild(), 'c:fighter/skills', ['acrobatics']);
+    expect(resolve(b, lib).pending).toBe(1);
+  });
+
+  it('opens a subclass slot at level 3 and adds its features', () => {
+    let b = setClassLevel(fighterBuild(), 'fighter', 3);
+    let res = resolve(b, lib);
+    expect(res.problems).toContainEqual({ kind: 'missing', what: 'subclass', classId: 'fighter' });
+    b = setSubclass(b, 'fighter', 'champion');
+    res = resolve(b, lib);
+    expect(res.features.some((f) => f.id === 'improved-critical')).toBe(true);
+    expect(res.maxHp).toBe(12 + 2 * (6 + 2));
+  });
+
+  it('gives an ASI feat at 4 that raises scores up to 20', () => {
+    let b = setClassLevel(fighterBuild(), 'fighter', 4);
+    b = setSubclass(b, 'fighter', 'champion');
+    b = setChoice(b, 'c:fighter/asi-4/feat', ['ability-score-improvement']);
+    b = setChoice(b, 'c:fighter/asi-4/feat=ability-score-improvement/ability', ['str', 'str']);
+    const res = resolve(b, lib);
+    expect(res.abilities.str).toBe(19);
+    const b2 = setChoice({ ...b, base: { ...b.base, str: 16 } }, 'c:fighter/asi-4/feat=ability-score-improvement/ability', ['str', 'str']);
+    expect(resolve(b2, lib).abilities.str).toBe(20);
+  });
+
+  it('drops nested picks when the parent pick changes', () => {
+    let b = setChoice(fighterBuild(), 'c:fighter/asi-4/feat', ['ability-score-improvement']);
+    b = setChoice(b, 'c:fighter/asi-4/feat=ability-score-improvement/ability', ['str', 'str']);
+    b = setChoice(b, 'c:fighter/asi-4/feat', ['grappler']);
+    expect(b.choices['c:fighter/asi-4/feat=ability-score-improvement/ability']).toBeUndefined();
+  });
+
+  it('scales weapon mastery and resource columns with level', () => {
+    const b = setSubclass(setClassLevel(fighterBuild(), 'fighter', 10), 'fighter', 'champion');
+    const res = resolve(b, lib);
+    expect(choice(res, 'c:fighter/weapon-mastery/mastery')!.def.count).toBe(5);
+    expect(res.features.find((f) => f.id === 'second-wind')!.uses).toEqual({ max: 4, recharge: 'short' });
+  });
+
+  it('gives a wizard cantrips, a spellbook and prepared spells from it', () => {
+    let b: Build = { ...fighterBuild(), classes: [{ classId: 'wizard', level: 1 }], choices: {} };
+    const res0 = resolve(b, lib);
+    expect(choice(res0, 'c:wizard/cantrips')!.def.count).toBe(3);
+    expect(choice(res0, 'c:wizard/spellbook')!.def.count).toBe(6);
+    expect(choice(res0, 'c:wizard/spellbook')!.available.every((id) => lib.spells[id].level === 1)).toBe(true);
+    b = setChoice(b, 'c:wizard/spellbook', ['magic-missile', 'shield', 'sleep']);
+    const prepared = choice(resolve(b, lib), 'c:wizard/prepared')!;
+    expect(prepared.available.sort()).toEqual(['magic-missile', 'shield', 'sleep']);
+  });
+
+  it('knows the highest spell level for each caster type', () => {
+    expect(maxSpellLevelFor('full', 1)).toBe(1);
+    expect(maxSpellLevelFor('full', 17)).toBe(9);
+    expect(maxSpellLevelFor('half', 1)).toBe(1);
+    expect(maxSpellLevelFor('half', 5)).toBe(2);
+    expect(maxSpellLevelFor('half', 17)).toBe(5);
+    expect(maxSpellLevelFor('pact', 9)).toBe(5);
+    expect(maxSpellLevelFor('third', 2, 3)).toBe(0);
+  });
+
+  it('applies a lineage spell with the chosen spellcasting ability', () => {
+    let b: Build = { ...fighterBuild(), speciesId: 'elf' };
+    b = setChoice(b, 'sp/elven-lineage/lineage', ['high-elf']);
+    b = setChoice(b, 'sp/elven-lineage/spell-ability', ['int']);
+    b = setClassLevel(b, 'fighter', 5);
+    const res = resolve(b, lib);
+    const ids = res.spells.map((s) => s.id);
+    expect(ids).toEqual(expect.arrayContaining(['prestidigitation', 'detect-magic', 'misty-step']));
+    expect(res.spells.find((s) => s.id === 'misty-step')!.ability).toBe('int');
+  });
+
+  it('checks multiclass prerequisites', () => {
+    let b = addClass(fighterBuild(), 'wizard');
+    expect(resolve(b, lib).problems).toContainEqual({ kind: 'multiclass', classId: 'wizard', requires: ['int'] });
+    b = { ...b, base: { ...b.base, int: 13 } };
+    expect(resolve(b, lib).problems.filter((p) => p.kind === 'multiclass')).toEqual([]);
+  });
+
+  it('gives a second class only its multiclass proficiencies', () => {
+    const b = addClass({ ...fighterBuild(), base: { ...fighterBuild().base, int: 13 } }, 'wizard');
+    const res = resolve(b, lib);
+    expect([...res.grants.saves]).toEqual(['str', 'con']);
+    expect(res.level).toBe(2);
+    expect(res.maxHp).toBe(12 + (4 + 2));
+  });
+
+  it('removes a class and its picks when the starting class changes', () => {
+    const b = setStartingClass(fighterBuild(), 'barbarian');
+    expect(b.classes).toEqual([{ classId: 'barbarian', level: 1 }]);
+    expect(Object.keys(b.choices).some((k) => k.startsWith('c:fighter/'))).toBe(false);
+  });
+});
+
+describe('applyBuild', () => {
+  it('writes the build onto the sheet and keeps hand-made entries', () => {
+    const ch = newCharacter({ name: 'Ada' });
+    ch.features = [{ id: 'mine', name: 'Lucky charm', source: 'Me', description: '' }];
+    const out = applyStartingEquipment(ch, { ...fighterBuild(), equipment: { classPick: 'items', backgroundPick: 'items' } }, lib);
+    expect(out.className).toBe('Fighter');
+    expect(out.species).toBe('Human');
+    expect(out.background).toBe('Soldier');
+    expect(out.hp.max).toBe(12);
+    expect(out.skills.perception).toBe(1);
+    expect(out.features.find((f) => f.id === 'mine')).toBeDefined();
+    expect(out.features.find((f) => f.name === 'Second Wind')!.uses).toEqual({ max: 2, used: 0, recharge: 'short' });
+    // Chain Mail 16 + Defense fighting style 1.
+    expect(out.armorClass).toBe(17);
+    expect(out.attacks.some((a) => a.name === 'Greatsword')).toBe(true);
+    expect(out.build?.equipment.applied).toBe(true);
+    // Applying again doesn't add the items twice.
+    const again = applyStartingEquipment(out, out.build!, lib);
+    expect(again.inventory.length).toBe(out.inventory.length);
+  });
+
+  it('keeps spent uses and damage across re-applies', () => {
+    const b = fighterBuild();
+    let ch = applyBuild(newCharacter({ name: 'Ada' }), b, lib);
+    const sw = ch.features.find((f) => f.name === 'Second Wind')!;
+    ch = { ...ch, features: ch.features.map((f) => (f.id === sw.id ? { ...f, uses: { ...f.uses!, used: 1 } } : f)), hp: { ...ch.hp, current: 5 } };
+    const up = applyBuild(ch, setClassLevel(b, 'fighter', 2), lib);
+    expect(up.features.find((f) => f.id === sw.id)!.uses!.used).toBe(1);
+    expect(up.hp.max - up.hp.current).toBe(7);
+  });
+
+  it('uses Unarmored Defense for a barbarian without armor', () => {
+    const b: Build = { ...fighterBuild(), classes: [{ classId: 'barbarian', level: 1 }], choices: {}, base: { str: 15, dex: 14, con: 14, int: 8, wis: 10, cha: 8 }, bgBonus: { str: 2, con: 1 } };
+    expect(applyBuild(newCharacter({ name: 'Grog' }), b, lib).armorClass).toBe(10 + 2 + 2);
+  });
+});
+
+describe('multiclass spell slots', () => {
+  it('adds full, half (round up) and third (round down) levels', () => {
+    expect(multiclassCasterLevel([{ level: 3, caster: 'full' }, { level: 3, caster: 'half' }])).toBe(5);
+    expect(multiclassCasterLevel([{ level: 5, caster: 'third' }, { level: 2, caster: 'full' }])).toBe(3);
+  });
+
+  it('keeps Pact Magic separate', () => {
+    const c = {
+      className: 'Wizard',
+      level: 5,
+      classes: [
+        { classId: 'wizard', name: 'Wizard', level: 3, hitDie: 6 as const, caster: 'full' as const },
+        { classId: 'warlock', name: 'Warlock', level: 2, hitDie: 8 as const, caster: 'pact' as const },
+      ],
+    };
+    expect(spellSlots(c)).toEqual([4, 2]);
+    expect(pactSlots(c)).toEqual({ count: 2, level: 1 });
+  });
+});

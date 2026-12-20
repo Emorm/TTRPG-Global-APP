@@ -43,7 +43,7 @@ export function casterType(c: Pick<Character, 'className' | 'casterType'>): Cast
 /**
  * Effective caster level for the full-caster slot table (single-class): half casters round up from
  * level 1 (2024), third casters (Eldritch Knight, Arcane Trickster) round up from level 3.
- * Multiclassing rounds differently; that is not modelled yet.
+ * Multiclassing rounds differently: see multiclassCasterLevel.
  */
 function slotTableLevel(type: CasterType, level: number): number {
   if (type === 'full') return level;
@@ -52,16 +52,40 @@ function slotTableLevel(type: CasterType, level: number): number {
   return 0;
 }
 
+/**
+ * Multiclass spellcaster level (2024): all full-caster levels, half of half-caster levels rounded up,
+ * a third of third-caster levels rounded down. Pact Magic is separate.
+ */
+export function multiclassCasterLevel(classes: { level: number; caster: CasterType }[]): number {
+  let total = 0;
+  for (const c of classes) {
+    if (c.caster === 'full') total += c.level;
+    else if (c.caster === 'half') total += Math.ceil(c.level / 2);
+    else if (c.caster === 'third') total += Math.floor(c.level / 3);
+  }
+  return Math.min(total, 20);
+}
+
+type SlotInput = Pick<Character, 'className' | 'casterType' | 'level' | 'classes'>;
+
 /** Maximum spell slots per spell level (index 0 = 1st). Empty for non-casters and Warlocks. */
-export function spellSlots(c: Pick<Character, 'className' | 'casterType' | 'level'>): number[] {
+export function spellSlots(c: SlotInput): number[] {
+  const casters = c.classes?.filter((x) => x.caster !== 'none' && x.caster !== 'pact') ?? [];
+  if (c.classes && c.classes.length > 1) {
+    // One slot-casting class: its own table; several: the multiclass table.
+    const tableLevel = casters.length === 1 ? slotTableLevel(casters[0].caster, casters[0].level) : multiclassCasterLevel(casters);
+    return tableLevel > 0 ? [...FULL_CASTER[tableLevel - 1]] : [];
+  }
   const tableLevel = slotTableLevel(casterType(c), Math.min(Math.max(c.level, 1), 20));
   return tableLevel > 0 ? [...FULL_CASTER[tableLevel - 1]] : [];
 }
 
-/** Warlock Pact Magic: number of slots and their (single) level. */
-export function pactSlots(c: Pick<Character, 'className' | 'casterType' | 'level'>): { count: number; level: number } {
-  if (casterType(c) !== 'pact') return { count: 0, level: 0 };
-  const lvl = Math.min(Math.max(c.level, 1), 20);
+/** Warlock Pact Magic: number of slots and their (single) level. Uses Warlock levels only. */
+export function pactSlots(c: SlotInput): { count: number; level: number } {
+  const pactClass = c.classes && c.classes.length > 1 ? c.classes.find((x) => x.caster === 'pact') : undefined;
+  if (c.classes && c.classes.length > 1 && !pactClass) return { count: 0, level: 0 };
+  if (!pactClass && casterType(c) !== 'pact') return { count: 0, level: 0 };
+  const lvl = Math.min(Math.max(pactClass?.level ?? c.level, 1), 20);
   const count = lvl === 1 ? 1 : lvl <= 10 ? 2 : lvl <= 16 ? 3 : 4;
   const level = Math.min(5, Math.ceil(lvl / 2));
   return { count, level };

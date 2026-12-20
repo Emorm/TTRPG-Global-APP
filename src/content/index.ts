@@ -1,0 +1,36 @@
+/** Built-in content packs: the SRD 5.2.1 (CC-BY-4.0) and the Ocean Abyss homebrew. */
+import { OCEAN_ABYSS } from './oceanAbyss';
+import { SRD_BACKGROUNDS } from './srd/backgrounds';
+import { barbarian, berserker } from './srd/classes/barbarian';
+import { bard, collegeOfLore } from './srd/classes/bard';
+import { cleric, lifeDomain } from './srd/classes/cleric';
+import { circleOfTheLand, druid } from './srd/classes/druid';
+import { champion, fighter } from './srd/classes/fighter';
+import { monk, warriorOfTheOpenHand } from './srd/classes/monk';
+import { oathOfDevotion, paladin } from './srd/classes/paladin';
+import { hunter, ranger } from './srd/classes/ranger';
+import { rogue, thief } from './srd/classes/rogue';
+import { draconicSorcery, sorcerer } from './srd/classes/sorcerer';
+import { fiendPatron, warlock } from './srd/classes/warlock';
+import { evoker, wizard } from './srd/classes/wizard';
+import { SRD_FEATS } from './srd/feats';
+import { SRD_SPECIES } from './srd/species';
+import { SPELLS_0_3 } from './srd/spells-0-3';
+import { SPELLS_4_9 } from './srd/spells-4-9';
+import type { ContentPack } from './types';
+
+export const SRD_PACK: ContentPack = {
+  id: 'srd',
+  name: 'SRD 5.2.1',
+  version: 1,
+  credit:
+    'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.',
+  classes: [barbarian, bard, cleric, druid, fighter, monk, paladin, ranger, rogue, sorcerer, warlock, wizard],
+  subclasses: [berserker, collegeOfLore, lifeDomain, circleOfTheLand, champion, warriorOfTheOpenHand, oathOfDevotion, hunter, thief, draconicSorcery, fiendPatron, evoker],
+  species: SRD_SPECIES,
+  backgrounds: SRD_BACKGROUNDS,
+  feats: SRD_FEATS,
+  spells: [...SPELLS_0_3, ...SPELLS_4_9],
+};
+
+export const BUILT_IN_PACKS: ContentPack[] = [SRD_PACK, OCEAN_ABYSS];

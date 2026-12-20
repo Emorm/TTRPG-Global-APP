@@ -2,6 +2,7 @@
  * Core data model shared by the rules engine, database and UI.
  * Pure TypeScript: no React Native imports here, so the engine can be unit tested in Node.
  */
+import type { Build } from './builder/build';
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 export type Ability = (typeof ABILITIES)[number];
@@ -225,6 +226,17 @@ export const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const;
 export type Coin = (typeof COINS)[number];
 export type Currency = Record<Coin, number>;
 
+/** One class of a (possibly multiclassed) character, as the builder set it. */
+export interface CharacterClass {
+  classId: string;
+  name: string;
+  level: number;
+  subclass?: string;
+  hitDie: HitDie;
+  caster: CasterType;
+  spellAbility?: Ability;
+}
+
 export interface Character {
   id: string;
   name: string;
@@ -240,6 +252,10 @@ export interface Character {
   /** Carrying a shield (already counted in armorClass). */
   shield?: boolean;
   level: number;
+  /** Set by the builder; more than one entry = multiclass. `className`/`level` stay the summary. */
+  classes?: CharacterClass[];
+  /** The builder's choices; present on characters made or edited in the builder. */
+  build?: Build;
   abilities: AbilityScores;
   /** Overrides the class default, e.g. the Ocean Abyss naga Paladin casts with WIS. */
   spellcastingAbility?: Ability;

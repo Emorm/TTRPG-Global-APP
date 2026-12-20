@@ -1,0 +1,96 @@
+/** The four backgrounds of the SRD 5.2.1. */
+import type { BackgroundDef } from '../types';
+import { GAMING_SETS } from './equipment';
+
+export const SRD_BACKGROUNDS: BackgroundDef[] = [
+  {
+    id: 'acolyte',
+    name: 'Acolyte',
+    source: 'srd',
+    summary: 'You served in a temple, learning its rites and a touch of divine magic.',
+    tr: { name: 'Mürit (Acolyte)', summary: 'Bir tapınakta hizmet ettin; ayinlerini ve biraz da ilahi büyü öğrendin.' },
+    abilities: ['int', 'wis', 'cha'],
+    feat: 'magic-initiate-cleric',
+    skills: ['insight', 'religion'],
+    tool: "Calligrapher's Supplies",
+    equipment: {
+      items: [
+        { name: "Calligrapher's Supplies", weight: 5 },
+        { name: 'Book (prayers)', weight: 5 },
+        { name: 'Holy Symbol', weight: 1 },
+        { name: 'Parchment (10 sheets)', weight: 0 },
+        { name: 'Robe', weight: 4 },
+      ],
+      gold: 8,
+      goldInstead: 50,
+    },
+  },
+  {
+    id: 'criminal',
+    name: 'Criminal',
+    source: 'srd',
+    summary: 'You made a living in back alleys, picking pockets and locks.',
+    tr: { name: 'Suçlu (Criminal)', summary: 'Arka sokaklarda yankesicilik ve kilit açarak geçindin.' },
+    abilities: ['dex', 'con', 'int'],
+    feat: 'alert',
+    skills: ['sleightOfHand', 'stealth'],
+    tool: "Thieves' Tools",
+    equipment: {
+      items: [
+        { name: 'Dagger', quantity: 2, weight: 1 },
+        { name: "Thieves' Tools", weight: 1 },
+        { name: 'Crowbar', weight: 5 },
+        { name: 'Pouch', quantity: 2, weight: 1 },
+        { name: "Traveler's Clothes", weight: 4 },
+      ],
+      gold: 16,
+      goldInstead: 50,
+    },
+  },
+  {
+    id: 'sage',
+    name: 'Sage',
+    source: 'srd',
+    summary: 'You spent your youth among books and scholars, and picked up some arcane magic.',
+    tr: { name: 'Bilge (Sage)', summary: 'Gençliğin kitaplar ve âlimler arasında geçti; biraz da gizemli büyü öğrendin.' },
+    abilities: ['con', 'int', 'wis'],
+    feat: 'magic-initiate-wizard',
+    skills: ['arcana', 'history'],
+    tool: "Calligrapher's Supplies",
+    equipment: {
+      items: [
+        { name: 'Quarterstaff', weight: 4 },
+        { name: "Calligrapher's Supplies", weight: 5 },
+        { name: 'Book (history)', weight: 5 },
+        { name: 'Parchment (8 sheets)', weight: 0 },
+        { name: 'Robe', weight: 4 },
+      ],
+      gold: 8,
+      goldInstead: 50,
+    },
+  },
+  {
+    id: 'soldier',
+    name: 'Soldier',
+    source: 'srd',
+    summary: 'You trained for war and served in an army or militia.',
+    tr: { name: 'Asker (Soldier)', summary: 'Savaş için eğitildin, bir orduda ya da milis gücünde hizmet ettin.' },
+    abilities: ['str', 'dex', 'con'],
+    feat: 'savage-attacker',
+    skills: ['athletics', 'intimidation'],
+    tool: { id: 'gaming-set', kind: 'tool', count: 1, from: GAMING_SETS, label: 'Gaming Set', tr: { label: 'Oyun Takımı' } },
+    equipment: {
+      items: [
+        { name: 'Spear', weight: 3 },
+        { name: 'Shortbow', weight: 2 },
+        { name: 'Arrows', quantity: 20, weight: 0.05 },
+        { name: 'Gaming Set (same as above)', weight: 0 },
+        { name: "Healer's Kit", weight: 3 },
+        { name: 'Quiver', weight: 1 },
+        { name: "Traveler's Clothes", weight: 4 },
+      ],
+      gold: 14,
+      goldInstead: 50,
+    },
+  },
+];

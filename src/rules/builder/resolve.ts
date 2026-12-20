@@ -1,0 +1,620 @@
+/**
+ * Turns a Build into everything the character has: features, choices (with the values that may be
+ * picked and how many picks remain), granted proficiencies and spells, final ability scores and max HP.
+ *
+ * Choice keys (paths into Build.choices):
+ *   origin/languages                       two standard languages
+ *   bg/tool                                a background's tool choice
+ *   bg/feat=<featId>/<choiceId>            a choice of the background's origin feat
+ *   sp/<featureId>/<choiceId>              a species trait's choice
+ *   c:<classId>/skills | tools-<n>         class skill and tool choices
+ *   c:<classId>/cantrips | spellbook | prepared
+ *   c:<classId>/<featureId>/<choiceId>     a class feature's choice
+ *   c:<classId>/sub:<subId>/<featureId>/<choiceId>
+ * An option's own choices continue the path with `:<optionId>/…`, a feat's with `=<featId>/…`.
+ */
+import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
+import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, Spellcasting, Translation, UsesCount } from '../../content/types';
+import { abilityModifier, proficiencyBonus } from '../abilities';
+import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill } from '../types';
+import { backgroundBonusComplete, backgroundBonusProblem, MAX_SCORE } from './abilityScores';
+import { characterLevel, type Build, type ClassLevels } from './build';
+import type { Library } from './library';
+import { spellsOnList } from './library';
+
+export interface ResolvedFeature {
+  /** Stable path; the sheet feature id is `b:` + key. */
+  key: string;
+  id: string;
+  name: string;
+  text: string;
+  level: number;
+  origin: Origin;
+  /** e.g. "Fighter 2", "Elf", "Alert". */
+  source: string;
+  activation?: FeatureDef['activation'];
+  uses?: { max: number; recharge: Recharge };
+  hidden?: boolean;
+  tr?: Translation;
+  classId?: string;
+}
+
+export interface ResolvedChoice {
+  key: string;
+  def: ChoiceDef;
+  /** Name of the feature/feat/etc. that offers it. */
+  owner: string;
+  origin: Origin;
+  /** Class or character level it belongs to (for grouping in the UI). */
+  level: number;
+  classId?: string;
+  /** Valid current picks. */
+  picks: string[];
+  /** Every value that may be picked now (includes the current picks). */
+  available: string[];
+  remaining: number;
+}
+
+export interface ResolvedSpell {
+  id: string;
+  /** Casting ability override (lineage, feat or class). */
+  ability?: Ability;
+  alwaysPrepared: boolean;
+  origin: Origin;
+  source: string;
+  classId?: string;
+  /** The choice that picked it (undefined for granted spells). */
+  choiceKey?: string;
+}
+
+export interface ResolvedClass {
+  def: ClassDef;
+  level: number;
+  subclassId?: string;
+  subclassName?: string;
+  spellcasting?: Spellcasting;
+}
+
+export type BuildProblem =
+  | { kind: 'missing'; what: 'class' | 'species' | 'background' | 'subclass'; classId?: string }
+  | { kind: 'bgBonus' }
+  | { kind: 'scores' }
+  | { kind: 'multiclass'; classId: string; requires: Ability[] }
+  | { kind: 'featPrerequisite'; key: string; featId: string }
+  | { kind: 'duplicate'; key: string; value: string };
+
+export interface AggregateGrants {
+  skills: Set<Skill>;
+  expertise: Set<Skill>;
+  saves: Set<Ability>;
+  armor: Set<ArmorTraining>;
+  weapons: Set<'simple' | 'martial'>;
+  otherWeapons: Set<string>;
+  tools: Set<string>;
+  languages: Set<string>;
+  masteries: Set<string>;
+  speed: number;
+  darkvision: number;
+  resistances: Set<string>;
+  immunities: Set<string>;
+  conditionImmunities: Set<string>;
+  hpPerLevel: number;
+  senses: string[];
+}
+
+export interface Resolution {
+  level: number;
+  classes: ResolvedClass[];
+  features: ResolvedFeature[];
+  choices: ResolvedChoice[];
+  feats: { key: string; feat: FeatDef }[];
+  spells: ResolvedSpell[];
+  grants: AggregateGrants;
+  /** Scores after background, species, feat and feature increases. */
+  abilities: AbilityScores;
+  maxHp: number;
+  problems: BuildProblem[];
+  /** Picks still to make + required things still missing. */
+  pending: number;
+}
+
+/** Highest spell level a class can prepare at a class level (single-class tables). */
+export function maxSpellLevelFor(kind: Spellcasting['kind'], classLevel: number, fromLevel = 1): number {
+  if (classLevel < fromLevel) return 0;
+  if (kind === 'full') return Math.min(9, Math.ceil(classLevel / 2));
+  if (kind === 'half') return Math.min(5, Math.ceil(Math.ceil(classLevel / 2) / 2));
+  if (kind === 'third') return Math.min(4, Math.ceil(Math.ceil(classLevel / 3) / 2));
+  return Math.min(5, Math.ceil(classLevel / 2)); // pact
+}
+
+interface Ctx {
+  origin: Origin;
+  source: string;
+  /** Level used to unlock option features (class level for classes, character level otherwise). */
+  gate: number;
+  classId?: string;
+  cls?: ClassDef;
+  classLevel?: number;
+  spellAbility?: Ability;
+}
+
+interface Node {
+  key: string;
+  id: string;
+  name: string;
+  text: string;
+  level: number;
+  grants?: Grants;
+  choices?: ChoiceDef[];
+  uses?: { count: UsesCount; recharge: Recharge };
+  activation?: FeatureDef['activation'];
+  hidden?: boolean;
+  tr?: Translation;
+  /** false: walk its grants/choices but don't list it as a feature. */
+  listed: boolean;
+  origin?: Origin;
+}
+
+const SKILL_SET = new Set<string>(SKILL_LIST);
+
+/** Values a choice kind can ever take, ignoring what is picked elsewhere. */
+function staticValues(def: ChoiceDef, lib: Library): string[] {
+  if (def.from?.length && def.kind !== 'cantrip' && def.kind !== 'spell' && def.kind !== 'feat') return def.from;
+  switch (def.kind) {
+    case 'skill':
+    case 'expertise':
+      return SKILL_LIST;
+    case 'tool':
+      return TOOLS;
+    case 'skillOrTool':
+      return [...SKILL_LIST, ...TOOLS];
+    case 'language':
+      return LANGUAGES.filter((l) => l !== 'Common');
+    case 'cantrip':
+      return def.from ?? spellsOnList(lib, def.spellList, 0, 0).map((s) => s.id);
+    case 'spell':
+      return def.from ?? spellsOnList(lib, def.spellList, 1, def.maxSpellLevel ?? 9).map((s) => s.id);
+    case 'feat':
+      return def.from ?? Object.values(lib.feats).filter((f) => !def.featCategories || def.featCategories.includes(f.category)).map((f) => f.id);
+    case 'option':
+      return (def.options ?? []).map((o) => o.id);
+    case 'ability':
+      return [...ABILITIES];
+    case 'weaponMastery':
+      return WEAPONS.map((w) => w.name);
+    case 'damageType':
+      return [...DAMAGE_TYPES];
+  }
+}
+
+function emptyGrants(): AggregateGrants {
+  return {
+    skills: new Set(),
+    expertise: new Set(),
+    saves: new Set(),
+    armor: new Set(),
+    weapons: new Set(),
+    otherWeapons: new Set(),
+    tools: new Set(),
+    languages: new Set(),
+    masteries: new Set(),
+    speed: 0,
+    darkvision: 0,
+    resistances: new Set(),
+    immunities: new Set(),
+    conditionImmunities: new Set(),
+    hpPerLevel: 0,
+    senses: [],
+  };
+}
+
+function addGrants(g: AggregateGrants, x: Grants | undefined): void {
+  if (!x) return;
+  x.skills?.forEach((s) => g.skills.add(s));
+  x.expertise?.forEach((s) => g.expertise.add(s));
+  x.saves?.forEach((s) => g.saves.add(s));
+  x.armor?.forEach((s) => g.armor.add(s));
+  x.weapons?.forEach((s) => g.weapons.add(s));
+  x.otherWeapons?.forEach((s) => g.otherWeapons.add(s));
+  x.tools?.forEach((s) => g.tools.add(s));
+  x.languages?.forEach((s) => g.languages.add(s));
+  x.resistances?.forEach((s) => g.resistances.add(s));
+  x.immunities?.forEach((s) => g.immunities.add(s));
+  x.conditionImmunities?.forEach((s) => g.conditionImmunities.add(s));
+  g.speed += x.speed ?? 0;
+  g.darkvision = Math.max(g.darkvision, x.darkvision ?? 0);
+  g.hpPerLevel += x.hpPerLevel ?? 0;
+  x.senses?.forEach((s) => {
+    if (!g.senses.includes(s)) g.senses.push(s);
+  });
+}
+
+export function resolve(build: Build, lib: Library): Resolution {
+  const level = characterLevel(build);
+  const features: ResolvedFeature[] = [];
+  const rawChoices: Omit<ResolvedChoice, 'available' | 'remaining'>[] = [];
+  const feats: { key: string; feat: FeatDef }[] = [];
+  const spells: ResolvedSpell[] = [];
+  const grantList: Grants[] = [];
+  const problems: BuildProblem[] = [];
+  const usesToResolve: { feature: ResolvedFeature; count: UsesCount; ctx: Ctx }[] = [];
+  let pendingExtra = 0;
+
+  function visit(node: Node, ctx: Ctx): void {
+    // A 'spell-ability' option choice sets the casting ability for spells under this node.
+    const abilityChoice = node.choices?.find((c) => c.id === 'spell-ability');
+    const picked = abilityChoice ? build.choices[`${node.key}/${abilityChoice.id}`]?.[0] : undefined;
+    const here: Ctx = picked && (ABILITIES as readonly string[]).includes(picked) ? { ...ctx, spellAbility: picked as Ability } : ctx;
+    const origin = node.origin ?? here.origin;
+
+    if (node.listed) {
+      const f: ResolvedFeature = {
+        key: node.key,
+        id: node.id,
+        name: node.name,
+        text: node.text,
+        level: node.level,
+        origin,
+        source: here.source,
+        activation: node.activation,
+        hidden: node.hidden,
+        tr: node.tr,
+        classId: here.classId,
+      };
+      features.push(f);
+      if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here });
+      if (f.uses === undefined && node.uses) f.uses = { max: 1, recharge: node.uses.recharge };
+    }
+    if (node.grants) {
+      grantList.push(node.grants);
+      node.grants.spells?.forEach((s) =>
+        spells.push({ id: s.id, ability: s.ability ?? here.spellAbility, alwaysPrepared: true, origin, source: here.source, classId: here.classId }),
+      );
+    }
+    for (const def of node.choices ?? []) walkChoice(`${node.key}/${def.id}`, def, node, { ...here, origin }, node.level);
+  }
+
+  function walkChoice(key: string, rawDef: ChoiceDef, owner: { name: string }, ctx: Ctx, lvl: number): void {
+    // Weapon Mastery grows with the class table's 'weapon-mastery' column.
+    const masteryCol = rawDef.kind === 'weaponMastery' ? ctx.cls?.columns?.find((c) => c.id === 'weapon-mastery')?.values[(ctx.classLevel ?? 1) - 1] : undefined;
+    const def: ChoiceDef = typeof masteryCol === 'number' ? { ...rawDef, count: masteryCol } : rawDef;
+    const allowed = new Set(staticValues(def, lib));
+    let picks = (build.choices[key] ?? []).filter((p) => allowed.has(p));
+    if (def.kind !== 'ability' || !def.allowRepeat) picks = [...new Set(picks)];
+    picks = picks.slice(0, def.count);
+    rawChoices.push({ key, def, owner: owner.name, origin: ctx.origin, level: lvl, classId: ctx.classId, picks });
+
+    if (def.kind === 'option') {
+      for (const id of picks) {
+        const opt = def.options?.find((o) => o.id === id);
+        if (!opt) continue;
+        const optKey = `${key}:${opt.id}`;
+        visit(
+          {
+            key: optKey,
+            id: opt.id,
+            name: `${owner.name}: ${opt.name}`,
+            text: opt.text,
+            level: lvl,
+            grants: opt.grants,
+            choices: opt.choices,
+            tr: opt.tr ? { name: opt.tr.name, text: opt.tr.text } : undefined,
+            listed: def.id !== 'spell-ability',
+          },
+          ctx,
+        );
+        for (const f of opt.features ?? []) {
+          if (f.level > ctx.gate) continue;
+          visit({ ...f, key: `${optKey}/${f.id}`, listed: !f.hidden }, ctx);
+        }
+      }
+    } else if (def.kind === 'feat') {
+      for (const id of picks) {
+        const feat = lib.feats[id];
+        if (!feat) continue;
+        const featKey = `${key}=${feat.id}`;
+        feats.push({ key: featKey, feat });
+        visit(
+          {
+            key: featKey,
+            id: feat.id,
+            name: feat.name,
+            text: feat.text,
+            level: lvl,
+            grants: feat.grants,
+            choices: feat.choices,
+            uses: feat.uses,
+            activation: feat.activation,
+            tr: feat.tr,
+            listed: true,
+            origin: 'feat',
+          },
+          { ...ctx, source: feat.name },
+        );
+      }
+    } else if (def.kind === 'cantrip' || def.kind === 'spell') {
+      for (const id of picks) {
+        spells.push({
+          id,
+          ability: ctx.spellAbility,
+          alwaysPrepared: !!def.alwaysPrepared || def.kind === 'cantrip',
+          origin: ctx.origin,
+          source: ctx.source,
+          classId: ctx.classId,
+          choiceKey: key,
+        });
+      }
+    }
+  }
+
+  // ---- Species ----
+  const species = build.speciesId ? lib.species[build.speciesId] : undefined;
+  if (!species) problems.push({ kind: 'missing', what: 'species' });
+  else {
+    const ctx: Ctx = { origin: 'species', source: species.name, gate: level };
+    for (const f of species.features) {
+      if (f.level > level) continue;
+      visit({ ...f, key: `sp/${f.id}`, listed: !f.hidden }, ctx);
+    }
+  }
+
+  // ---- Background ----
+  const bg = build.backgroundId ? lib.backgrounds[build.backgroundId] : undefined;
+  if (!bg) problems.push({ kind: 'missing', what: 'background' });
+  else {
+    const ctx: Ctx = { origin: 'background', source: bg.name, gate: level };
+    grantList.push({ skills: [...bg.skills], tools: typeof bg.tool === 'string' ? [bg.tool] : undefined });
+    if (typeof bg.tool !== 'string') walkChoice('bg/tool', bg.tool, bg, ctx, 1);
+    const feat = lib.feats[bg.feat];
+    if (feat) {
+      // The origin feat is fixed by the background; its own choices live under bg/feat=<id>/…
+      feats.push({ key: `bg/feat=${feat.id}`, feat });
+      visit(
+        { key: `bg/feat=${feat.id}`, id: feat.id, name: feat.name, text: feat.text, level: 1, grants: feat.grants, choices: feat.choices, uses: feat.uses, activation: feat.activation, tr: feat.tr, listed: true, origin: 'feat' },
+        { ...ctx, source: feat.name },
+      );
+    }
+    if (backgroundBonusProblem(build.bgBonus, bg.abilities) || !backgroundBonusComplete(build.bgBonus, bg.abilities)) {
+      problems.push({ kind: 'bgBonus' });
+      pendingExtra++;
+    }
+  }
+
+  // ---- Languages: Common + two standard languages ----
+  grantList.push({ languages: ['Common'] });
+  walkChoice('origin/languages', { id: 'languages', kind: 'language', count: 2, from: STANDARD_LANGUAGES }, { name: 'Languages' }, { origin: 'other', source: 'Origin', gate: level }, 1);
+
+  // ---- Classes ----
+  const classes: ResolvedClass[] = [];
+  if (!build.classes.length) problems.push({ kind: 'missing', what: 'class' });
+  build.classes.forEach((cl: ClassLevels, index: number) => {
+    const cls = lib.classes[cl.classId];
+    if (!cls) return;
+    const sub = cl.subclassId ? lib.subclasses[cl.subclassId] : undefined;
+    const rc: ResolvedClass = { def: cls, level: cl.level, subclassId: sub?.id, subclassName: sub?.name, spellcasting: cls.spellcasting ?? (sub && cl.level >= (sub.spellcasting?.fromLevel ?? 1) ? sub.spellcasting : undefined) };
+    classes.push(rc);
+    const prefix = `c:${cls.id}`;
+    const ctx: Ctx = { origin: 'class', source: cls.name, gate: cl.level, classId: cls.id, cls, classLevel: cl.level };
+
+    if (index === 0) {
+      grantList.push({ saves: cls.saves, armor: cls.armor, weapons: cls.weapons, otherWeapons: cls.otherWeapons, tools: cls.tools });
+      walkChoice(`${prefix}/skills`, { id: 'skills', kind: 'skill', count: cls.skills.count, from: cls.skills.from }, cls, ctx, 1);
+      cls.toolChoices?.forEach((c) => walkChoice(`${prefix}/${c.id}`, c, cls, ctx, 1));
+    } else {
+      grantList.push({ armor: cls.multiclass.armor, weapons: cls.multiclass.weapons });
+      if (cls.multiclass.skills) walkChoice(`${prefix}/skills`, { id: 'skills', kind: 'skill', count: cls.multiclass.skills, from: cls.skills.from }, cls, ctx, 1);
+      cls.multiclass.tools?.forEach((c) => walkChoice(`${prefix}/${c.id}`, c, cls, ctx, 1));
+    }
+
+    for (const f of cls.features) {
+      if (f.level > cl.level) continue;
+      visit({ ...f, key: `${prefix}/${f.id}`, listed: !f.hidden }, { ...ctx, source: `${cls.name} ${f.level}` });
+    }
+
+    if (cl.level >= cls.subclassLevel && !sub) {
+      problems.push({ kind: 'missing', what: 'subclass', classId: cls.id });
+      pendingExtra++;
+    }
+    if (sub && cl.level >= cls.subclassLevel) {
+      for (const f of sub.features) {
+        if (f.level > cl.level) continue;
+        visit({ ...f, key: `${prefix}/sub:${sub.id}/${f.id}`, listed: !f.hidden, origin: 'subclass' }, { ...ctx, origin: 'subclass', source: `${sub.name} ${f.level}` });
+      }
+    }
+
+    const sc = rc.spellcasting;
+    if (sc && cl.level >= (sc.fromLevel ?? 1)) {
+      const scCtx: Ctx = { ...ctx, spellAbility: sc.ability };
+      const maxLevel = maxSpellLevelFor(sc.kind, cl.level, sc.fromLevel);
+      const cantrips = sc.cantrips?.[cl.level - 1] ?? 0;
+      if (cantrips > 0) walkChoice(`${prefix}/cantrips`, { id: 'cantrips', kind: 'cantrip', count: cantrips, spellList: sc.list, label: 'Cantrips' }, cls, scCtx, 1);
+      let preparedFrom: string[] | undefined;
+      const book = sc.spellbook?.[cl.level - 1] ?? 0;
+      if (book > 0) {
+        const bookDef: ChoiceDef = { id: 'spellbook', kind: 'spell', count: book, spellList: sc.list, maxSpellLevel: maxLevel, label: 'Spellbook' };
+        // Spellbook spells are not prepared by themselves: record the choice only.
+        const allowed = new Set(staticValues(bookDef, lib));
+        const picks = [...new Set((build.choices[`${prefix}/spellbook`] ?? []).filter((p) => allowed.has(p)))].slice(0, book);
+        rawChoices.push({ key: `${prefix}/spellbook`, def: bookDef, owner: cls.name, origin: 'class', level: 1, classId: cls.id, picks });
+        preparedFrom = picks;
+      }
+      const prepared = sc.prepared[cl.level - 1] ?? 0;
+      if (prepared > 0) {
+        walkChoice(
+          `${prefix}/prepared`,
+          { id: 'prepared', kind: 'spell', count: prepared, spellList: sc.list, maxSpellLevel: maxLevel, from: preparedFrom, label: 'Prepared spells' },
+          cls,
+          scCtx,
+          1,
+        );
+      }
+    }
+  });
+
+  // ---- Aggregate grants and choice picks ----
+  const grants = emptyGrants();
+  for (const g of grantList) addGrants(grants, g);
+  const abilityPicks: { def: ChoiceDef; picks: string[] }[] = [];
+  for (const c of rawChoices) {
+    for (const p of c.picks) {
+      if (c.def.kind === 'skill') grants.skills.add(p as Skill);
+      else if (c.def.kind === 'expertise') grants.expertise.add(p as Skill);
+      else if (c.def.kind === 'tool') grants.tools.add(p);
+      else if (c.def.kind === 'skillOrTool') {
+        if (SKILL_SET.has(p)) grants.skills.add(p as Skill);
+        else grants.tools.add(p);
+      }
+      else if (c.def.kind === 'language') grants.languages.add(p);
+      else if (c.def.kind === 'weaponMastery') grants.masteries.add(p);
+    }
+    if (c.def.kind === 'ability') abilityPicks.push({ def: c.def, picks: c.picks });
+  }
+
+  // ---- Ability scores ----
+  const abilities = { ...build.base };
+  if (bg && !backgroundBonusProblem(build.bgBonus, bg.abilities)) {
+    for (const a of ABILITIES) abilities[a] = Math.min(MAX_SCORE, abilities[a] + (build.bgBonus[a] ?? 0));
+  }
+  for (const { def, picks } of abilityPicks) {
+    const max = def.max ?? MAX_SCORE;
+    for (const a of picks as Ability[]) abilities[a] = Math.max(abilities[a], Math.min(max, abilities[a] + (def.amount ?? 1)));
+  }
+  for (const g of grantList) {
+    for (const b of g.abilityBonus ?? []) abilities[b.ability] = Math.max(abilities[b.ability], Math.min(b.max ?? MAX_SCORE, abilities[b.ability] + b.amount));
+  }
+
+  // ---- Uses ----
+  const pb = proficiencyBonus(level);
+  for (const { feature, count, ctx } of usesToResolve) {
+    let max: number;
+    if (typeof count === 'number') max = count;
+    else if (count === 'pb') max = pb;
+    else if (count.startsWith('mod:')) max = abilityModifier(abilities[count.slice(4) as Ability]);
+    else {
+      const col = ctx.cls?.columns?.find((c) => c.id === count.slice(4));
+      const v = col?.values[(ctx.classLevel ?? 1) - 1];
+      max = typeof v === 'number' ? v : parseInt(String(v ?? '1'), 10) || 1;
+    }
+    feature.uses = { max: Math.max(1, max), recharge: feature.uses?.recharge ?? 'long' };
+  }
+
+  // ---- Availability of every choice ----
+  const featureIds = new Set(features.map((f) => f.id));
+  const isCaster = classes.some((c) => c.spellcasting && c.level >= (c.spellcasting.fromLevel ?? 1));
+  const choices: ResolvedChoice[] = rawChoices.map((c) => {
+    const others = rawChoices.filter((o) => o !== c);
+    const elsewhere = (kinds: ChoiceDef['kind'][]) => new Set(others.filter((o) => kinds.includes(o.def.kind)).flatMap((o) => o.picks));
+    let available = staticValues(c.def, lib);
+    switch (c.def.kind) {
+      case 'skill': {
+        const taken = elsewhere(['skill', 'skillOrTool']);
+        const granted = new Set(grantList.flatMap((g) => g.skills ?? []));
+        available = available.filter((v) => !taken.has(v) && !granted.has(v as Skill));
+        break;
+      }
+      case 'expertise': {
+        const taken = elsewhere(['expertise']);
+        available = available.filter((v) => grants.skills.has(v as Skill) && !taken.has(v));
+        break;
+      }
+      case 'tool':
+      case 'skillOrTool': {
+        const taken = elsewhere(['tool', 'skillOrTool', 'skill']);
+        const granted = new Set<string>(grantList.flatMap((g) => [...(g.tools ?? []), ...(g.skills ?? [])]));
+        available = available.filter((v) => !taken.has(v) && !granted.has(v));
+        break;
+      }
+      case 'language': {
+        const taken = elsewhere(['language']);
+        const granted = new Set(grantList.flatMap((g) => g.languages ?? []));
+        available = available.filter((v) => !taken.has(v) && !granted.has(v));
+        break;
+      }
+      case 'cantrip':
+      case 'spell': {
+        // A spell known from one source can't be learned again from another of the same class.
+        const taken = new Set(spells.filter((s) => s.choiceKey !== c.key && s.classId === c.classId).map((s) => s.id));
+        available = available.filter((v) => !taken.has(v));
+        break;
+      }
+      case 'feat': {
+        const taken = new Set(feats.filter((f) => !f.key.startsWith(`${c.key}=`)).map((f) => f.feat.id));
+        available = available.filter((id) => {
+          const feat = lib.feats[id];
+          if (!feat) return false;
+          if (taken.has(id) && !feat.repeatable) return false;
+          return qualifies(feat);
+        });
+        break;
+      }
+      case 'option': {
+        if (c.def.group) {
+          const taken = new Set(others.filter((o) => o.def.group === c.def.group).flatMap((o) => o.picks));
+          available = available.filter((v) => !taken.has(v));
+        }
+        break;
+      }
+      case 'ability': {
+        const max = c.def.max ?? MAX_SCORE;
+        available = available.filter((a) => abilities[a as Ability] < max || c.picks.includes(a));
+        break;
+      }
+      case 'weaponMastery': {
+        const taken = elsewhere(['weaponMastery']);
+        available = available.filter((v) => !taken.has(v));
+        break;
+      }
+      default:
+        break;
+    }
+    for (const p of c.picks) {
+      if (!available.includes(p)) {
+        problems.push({ kind: 'duplicate', key: c.key, value: p });
+        available = [...available, p];
+      }
+    }
+    return { ...c, available, remaining: Math.max(0, Math.min(c.def.count - c.picks.length, c.def.count)) };
+  });
+
+  function qualifies(feat: FeatDef): boolean {
+    const p = feat.prerequisite;
+    if (!p) return true;
+    if (p.level && level < p.level) return false;
+    if (p.anyAbility && !Object.entries(p.anyAbility).some(([a, v]) => abilities[a as Ability] >= (v ?? 0))) return false;
+    if (p.spellcasting && !isCaster && !featureIds.has('pact-magic')) return false;
+    if (p.feature && !featureIds.has(p.feature)) return false;
+    if (p.armor && !grants.armor.has(p.armor)) return false;
+    return true;
+  }
+
+  for (const f of feats) {
+    if (!qualifies(f.feat) && !f.key.startsWith('bg/')) problems.push({ kind: 'featPrerequisite', key: f.key, featId: f.feat.id });
+  }
+
+  // ---- Multiclass prerequisites (13 in the listed abilities, for every class once multiclassed) ----
+  if (classes.length > 1) {
+    for (const c of classes) {
+      const req = c.def.multiclass.requires;
+      const ok = c.def.multiclass.requireAny ? req.some((a) => abilities[a] >= 13) : req.every((a) => abilities[a] >= 13);
+      if (!ok) problems.push({ kind: 'multiclass', classId: c.def.id, requires: req });
+    }
+  }
+
+  // ---- Hit Points ----
+  const conMod = abilityModifier(abilities.con);
+  let maxHp = 0;
+  build.classes.forEach((cl, index) => {
+    const die = lib.classes[cl.classId]?.hitDie ?? 8;
+    for (let l = 1; l <= cl.level; l++) {
+      const first = index === 0 && l === 1;
+      const rolled = cl.hpRolls?.[l - 1];
+      const gain = first ? die : build.hpMode === 'rolled' && rolled ? Math.min(die, Math.max(1, rolled)) : die / 2 + 1;
+      maxHp += Math.max(1, gain + conMod);
+    }
+  });
+  maxHp += grants.hpPerLevel * level;
+  maxHp = Math.max(1, maxHp);
+
+  const pending = pendingExtra + choices.reduce((s, c) => s + c.remaining, 0) + problems.filter((p) => p.kind === 'missing' && p.what !== 'subclass').length;
+  return { level, classes, features, choices, feats, spells, grants, abilities, maxHp, problems, pending };
+}
