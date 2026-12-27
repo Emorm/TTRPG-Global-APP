@@ -3,15 +3,28 @@
  * pack per source (Player's Handbook 2024, World of Warcraft homebrew, Arcana Unleashed…), so the
  * content screen can show and switch off each source on its own. All text is in our own words.
  */
-import type { ContentPack, OptionalFeatureDef, SpellDef, SubclassDef } from '../types';
+import type { BackgroundDef, ClassDef, ContentPack, FeatDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
+import { ARTIFICER_SPELL_LIST, ARTIFICER_SUBCLASSES, artificer } from './artificer';
+import { EXTRA_BACKGROUNDS } from './backgrounds';
 import { CLERIC_SUBCLASSES } from './cleric';
 import { DRUID_SUBCLASSES } from './druid';
+import { FEATS_1 } from './feats-1';
+import { FEATS_2 } from './feats-2';
+import { FEATS_3 } from './feats-3';
 import { PHB_ARCANE_SUBCLASSES } from './phb-arcane';
 import { PHB_MARTIAL_SUBCLASSES } from './phb-martial';
+import { PSION_SPELL_LIST, PSION_SUBCLASSES, psion } from './psion';
 import { RANGER_SUBCLASS_OPTIONALS, RANGER_SUBCLASSES } from './ranger';
+import { SPECIES_1 } from './species-1';
+import { SPECIES_WOW } from './species-wow';
 import { EXTRA_SPELLS_0_1 } from './spells-0-1';
 import { EXTRA_SPELLS_2_3 } from './spells-2-3';
 import { EXTRA_SPELLS_4_9 } from './spells-4-9';
+import { UA_SPELLS } from './spells-ua';
+import { SUBCLASSES_A } from './subclasses-a';
+import { SUBCLASSES_B } from './subclasses-b';
+import { UA_SUBCLASSES_1 } from './ua-subclasses-1';
+import { UA_SUBCLASSES_2 } from './ua-subclasses-2';
 import { WARLOCK_SUBCLASSES } from './warlock';
 
 /** Name and credit of each source; a source missing here still gets a pack named after its id. */
@@ -22,13 +35,42 @@ const SOURCES: Record<string, { name: string; credit: string }> = {
   eberron: { name: 'Eberron: Forge of the Artificer', credit: 'Eberron content, summarised in our own words.' },
   faerun: { name: 'Heroes of Faerûn', credit: 'Heroes of Faerûn content, summarised in our own words.' },
   dndbDrops: { name: 'D&D Beyond Drops', credit: 'D&D Beyond Drops content, summarised in our own words.' },
+  lorwyn: { name: 'Lorwyn', credit: 'Lorwyn content, summarised in our own words.' },
+  lamordia: { name: 'Project Lamordia', credit: 'Project Lamordia content, summarised in our own words.' },
+  ua: { name: 'Unearthed Arcana (playtest)', credit: 'Unearthed Arcana playtest material, summarised in our own words. Playtest rules may change; ask your DM.' },
+  xge2014: { name: "Xanathar's Guide (2014, adapted)", credit: "2014 Xanathar's Guide to Everything content adapted to the 2024 rules, summarised in our own words." },
+  astarion: { name: "Astarion's Book of Hungers", credit: "Astarion's Book of Hungers content, summarised in our own words." },
   ravenloft: { name: 'Ravenloft: The Horrors Within', credit: 'Ravenloft content, summarised in our own words.' },
   oceanAbyss: { name: 'Ocean Abyss', credit: 'Ocean Abyss homebrew.' },
   saxRanger: { name: 'Ranger [Remastered] (Sax)', credit: 'Optional Ranger features based on "Ranger [Remastered] 5.24e" by Sax (Homebrewery), summarised in our own words.' },
 };
 
-const SUBCLASSES: SubclassDef[] = [...PHB_MARTIAL_SUBCLASSES, ...PHB_ARCANE_SUBCLASSES, ...CLERIC_SUBCLASSES, ...DRUID_SUBCLASSES, ...RANGER_SUBCLASSES, ...WARLOCK_SUBCLASSES];
-const SPELLS: SpellDef[] = [...EXTRA_SPELLS_0_1, ...EXTRA_SPELLS_2_3, ...EXTRA_SPELLS_4_9];
+const CLASSES: ClassDef[] = [artificer, psion];
+const SUBCLASSES: SubclassDef[] = [
+  ...PHB_MARTIAL_SUBCLASSES,
+  ...PHB_ARCANE_SUBCLASSES,
+  ...CLERIC_SUBCLASSES,
+  ...DRUID_SUBCLASSES,
+  ...RANGER_SUBCLASSES,
+  ...WARLOCK_SUBCLASSES,
+  ...SUBCLASSES_A,
+  ...SUBCLASSES_B,
+  ...UA_SUBCLASSES_1,
+  ...UA_SUBCLASSES_2,
+  ...ARTIFICER_SUBCLASSES,
+  ...PSION_SUBCLASSES,
+];
+const SPECIES: SpeciesDef[] = [...SPECIES_1, ...SPECIES_WOW];
+/** Items the wiki lists under D&D Beyond Drops that come from Astarion's Book of Hungers. */
+const ASTARION = new Set([
+  'carouser', 'vampire-devotee', 'vampire-survivor',
+  'tireless-reveler', 'vampire-hunter', 'vampires-plaything', 'boon-of-blazing-dawn', 'boon-of-looming-shadows', 'boon-of-misty-escape',
+  'bloodlust', 'bomber', 'cloying-mists', 'delicious-pain', 'light-bringer', 'love-bites', 'putrefy', 'rebuke', 'treacherous-allure', 'vampire-touched',
+]);
+const fromAstarion = <T extends { id: string; source: string }>(x: T): T => (ASTARION.has(x.id) && x.source === 'dndbDrops' ? { ...x, source: 'astarion' } : x);
+const FEATS: FeatDef[] = [...FEATS_1, ...FEATS_2, ...FEATS_3].map(fromAstarion);
+const BACKGROUNDS: BackgroundDef[] = EXTRA_BACKGROUNDS.map(fromAstarion);
+const SPELLS: SpellDef[] = [...EXTRA_SPELLS_0_1, ...EXTRA_SPELLS_2_3, ...EXTRA_SPELLS_4_9, ...UA_SPELLS];
 const OPTIONALS: OptionalFeatureDef[] = RANGER_SUBCLASS_OPTIONALS;
 
 /** One pack per source id, in a fixed order. Pack ids are `extra-<source>` except where a pack exists already. */
@@ -43,7 +85,11 @@ function packsBySource(): ContentPack[] {
     }
     return p;
   };
+  for (const c of CLASSES) get(c.source).classes.push(c);
   for (const s of SUBCLASSES) get(s.source).subclasses.push(s);
+  for (const s of SPECIES) get(s.source).species.push(s);
+  for (const b of BACKGROUNDS) get(b.source).backgrounds.push(b);
+  for (const f of FEATS) get(f.source).feats.push(f);
   for (const s of SPELLS) get(s.source).spells.push(s);
   for (const f of OPTIONALS) get(f.source).optionalFeatures!.push(f);
   const order = Object.keys(SOURCES);
@@ -51,3 +97,6 @@ function packsBySource(): ContentPack[] {
 }
 
 export const EXTRA_PACKS: ContentPack[] = packsBySource();
+
+/** Spells (of any pack) that belong on the new classes' lists: added to each spell's `classes`. */
+export const SPELL_LIST_ADDITIONS: Record<string, string[]> = { artificer: ARTIFICER_SPELL_LIST, psion: PSION_SPELL_LIST };

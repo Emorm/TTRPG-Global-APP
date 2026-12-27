@@ -545,3 +545,41 @@ describe('every built-in subclass', () => {
     expect(res.problems).toContainEqual(expect.objectContaining({ kind: 'missing', what: 'subclass' }));
   });
 });
+
+describe('wave 2 content rules', () => {
+  const base = (): Build => ({ ...fighterBuild(), choices: {} });
+
+  it('lets a background offer a choice of origin feats (Haunted One: Survivor or a Dark Gift)', () => {
+    const b: Build = { ...base(), backgroundId: 'haunted-one' };
+    const c = choice(resolve(b, lib), 'bg/feat')!;
+    expect(c.available).toEqual(expect.arrayContaining(['survivor', 'mist-walker', 'touch-of-death']));
+    const picked = resolve(setChoice(b, 'bg/feat', ['mist-walker']), lib);
+    expect(picked.feats.map((f) => f.key)).toContain('bg/feat=mist-walker');
+  });
+
+  it('drops class features a subclass replaces (Ebon Blade: Death Coil for Lay On Hands)', () => {
+    const ids = (sub?: string) => resolve({ ...base(), classes: [{ classId: 'paladin', level: 3, subclassId: sub }] }, lib).features.map((f) => f.id);
+    expect(ids()).toContain('lay-on-hands');
+    expect(ids('ebon-blade')).not.toContain('lay-on-hands');
+    expect(ids('ebon-blade')).toContain('death-coil');
+  });
+
+  it('filters spell choices by school (Fey Touched)', () => {
+    let b = setChoice({ ...base(), classes: [{ classId: 'fighter', level: 4 }] }, 'c:fighter/asi-4/feat', ['fey-touched']);
+    const c = resolve(b, lib).choices.find((x) => x.key.startsWith('c:fighter/asi-4/feat=fey-touched/') && x.def.kind === 'spell')!;
+    expect(c.available.length).toBeGreaterThan(3);
+    for (const id of c.available) expect(['divination', 'enchantment']).toContain(lib.spells[id].school);
+    b = setChoice(b, c.key, [c.available[0]]);
+    expect(resolve(b, lib).spells.map((s) => s.id)).toContain(c.available[0]);
+  });
+
+  it('builds the new classes and Oath of Conquest at every level', () => {
+    for (const [classId, subclassId] of [['artificer', 'armorer'], ['psion', 'telepath'], ['paladin', 'conquest']]) {
+      for (const level of [1, 3, 9, 20]) {
+        const res = resolve({ ...base(), classes: [{ classId, level, subclassId }] }, lib);
+        expect(res.classes[0]?.def.id, classId).toBe(classId);
+        if (level >= 3) expect(res.features.some((f) => f.origin === 'subclass'), `${subclassId} ${level}`).toBe(true);
+      }
+    }
+  });
+});

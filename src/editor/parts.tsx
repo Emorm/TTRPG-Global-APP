@@ -4,7 +4,8 @@ import { View } from 'react-native';
 
 import { loc } from '@/builder/labels';
 import { CHOICE_KINDS, newChoice, newFeature, newOption, parseUses, splitList } from '@/content/packs';
-import type { ChoiceDef, ChoiceKind, FeatCategory, FeatureDef, Grants, OptionDef } from '@/content/types';
+import type { ChoiceDef, ChoiceKind, FeatureDef, Grants, OptionDef } from '@/content/types';
+import { FEAT_CATEGORIES } from '@/content/types';
 import { useI18n } from '@/i18n';
 import type { Library } from '@/rules/builder';
 import { ABILITIES, ACTIVATIONS, ARMOR_TRAINING, CONDITIONS, DAMAGE_TYPES, SKILL_LIST, WEAPON_TRAINING, type Ability } from '@/rules/types';
@@ -32,7 +33,6 @@ const GRANT_FIELDS = [
 ] as const;
 type GrantField = (typeof GRANT_FIELDS)[number];
 
-const FEAT_CATEGORIES: FeatCategory[] = ['origin', 'general', 'fightingStyle', 'epicBoon'];
 
 function hasValue(g: Grants | undefined, f: GrantField): boolean {
   const v = g?.[f];

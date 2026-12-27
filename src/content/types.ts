@@ -56,6 +56,10 @@ export interface ChoiceDef {
   extraLists?: string[];
   /** Single spells that also count as on the list (see Grants.listSpells). */
   extraSpells?: string[];
+  /** For 'spell'/'cantrip': only spells of these schools (Fey Touched: Divination or Enchantment). */
+  schools?: SpellSchool[];
+  /** For 'spell': only spells with the Ritual tag (Ritual Caster). */
+  ritual?: boolean;
   /** For 'spell': lowest level allowed (default 1; 0 also allows cantrips). */
   minSpellLevel?: number;
   /**
@@ -170,6 +174,11 @@ export interface FeatureDef {
   choices?: ChoiceDef[];
   /** Hidden from the sheet's feature list (e.g. the "Ability Score Improvement" slot itself). */
   hidden?: boolean;
+  /**
+   * For a subclass feature: ids of class features it takes the place of once gained (Oath of the
+   * Ebon Blade's Death Coil replaces Lay On Hands). The class feature is then left out.
+   */
+  replaces?: string[];
   tr?: Translation;
 }
 
@@ -285,6 +294,11 @@ export interface BackgroundDef {
   abilities: [Ability, Ability, Ability];
   /** Origin feat id. */
   feat: string;
+  /**
+   * The player picks the origin feat from these instead (feat ids, or 'category:darkGift' for every feat of
+   * a category), e.g. Haunted One: Survivor or any Dark Gift. `feat` is the suggested pick.
+   */
+  featOptions?: string[];
   skills: [Skill, Skill];
   /** A fixed tool, or a choice (e.g. one kind of Gaming Set). */
   tool: string | ChoiceDef;
@@ -292,19 +306,34 @@ export interface BackgroundDef {
   tr?: Translation & { summary?: string };
 }
 
-export type FeatCategory = 'origin' | 'general' | 'fightingStyle' | 'epicBoon';
+/**
+ * Feat categories. Beyond the four core ones: Eberron Dragonmarks, Planar Pacts, Ravenloft Dark Gifts,
+ * psionic Wild Talents, the villainous paths (Death Knight, Lich) and Ceremorphosis.
+ */
+export const FEAT_CATEGORIES = ['origin', 'general', 'fightingStyle', 'epicBoon', 'dragonmark', 'planarPact', 'darkGift', 'wildTalent', 'villainy', 'ceremorphosis'] as const;
+export type FeatCategory = (typeof FEAT_CATEGORIES)[number];
 
 export interface FeatPrerequisite {
   /** Minimum character level. */
   level?: number;
   /** Any one of these scores at or above the value (e.g. { str: 13, dex: 13 } = STR or DEX 13+). */
   anyAbility?: Partial<Record<Ability, number>>;
+  /** Every one of these scores at or above the value (DEX 13 and WIS 13). */
+  allAbilities?: Partial<Record<Ability, number>>;
   /** Needs the Spellcasting or Pact Magic feature. */
   spellcasting?: boolean;
   /** Needs a feature with this id (e.g. 'fighting-style'). */
   feature?: string;
   /** Needs this armor training. */
   armor?: ArmorTraining;
+  /** Needs this feat already (Greater Mark of Healing needs Mark of Healing). Any one of the list. */
+  feats?: string[];
+  /** Only for these species (ids). */
+  species?: string[];
+  /** Needs a level in one of these classes (ids). */
+  classes?: string[];
+  /** Free text for anything the builder can't check (shown with the feat). */
+  other?: string;
 }
 
 export interface FeatDef {

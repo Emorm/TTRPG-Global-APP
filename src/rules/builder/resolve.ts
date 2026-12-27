@@ -190,6 +190,15 @@ export function cantripMatches(spell: SpellDef, sort: 'damage' | 'attack' | 'ran
 
 /** Values a choice kind can ever take, ignoring what is picked elsewhere. */
 function staticValues(def: ChoiceDef, lib: Library): string[] {
+  const values = baseValues(def, lib);
+  if ((def.kind !== 'spell' && def.kind !== 'cantrip') || (!def.schools?.length && !def.ritual)) return values;
+  return values.filter((id) => {
+    const s = lib.spells[id];
+    return !!s && (!def.schools?.length || def.schools.includes(s.school)) && (!def.ritual || s.ritual);
+  });
+}
+
+function baseValues(def: ChoiceDef, lib: Library): string[] {
   if (def.from?.length && def.kind !== 'cantrip' && def.kind !== 'spell' && def.kind !== 'feat') return def.from;
   switch (def.kind) {
     case 'skill':
@@ -307,8 +316,9 @@ export function resolve(build: Build, lib: Library): Resolution {
         const set = (classLists[here.classId] ??= new Set());
         node.grants.spellLists.forEach((l) => set.add(l));
       }
-      if (node.grants.listSpells?.length && here.classId) {
-        const set = (classSpells[here.classId] ??= new Set());
+      if (node.grants.listSpells?.length) {
+        // From a feat or species trait (no class): the spells join every class's list (Spells of the Mark).
+        const set = (classSpells[here.classId ?? '*'] ??= new Set());
         node.grants.listSpells.forEach((l) => set.add(l));
       }
       node.grants.spells?.forEach((s) =>
@@ -410,7 +420,12 @@ export function resolve(build: Build, lib: Library): Resolution {
     const ctx: Ctx = { origin: 'background', source: bg.name, gate: level };
     grantList.push({ skills: [...bg.skills], tools: typeof bg.tool === 'string' ? [bg.tool] : undefined });
     if (typeof bg.tool !== 'string') walkChoice('bg/tool', bg.tool, bg, ctx, 1);
-    const feat = lib.feats[bg.feat];
+    const feat = bg.featOptions?.length ? undefined : lib.feats[bg.feat];
+    if (bg.featOptions?.length) {
+      // A choice of origin feats: its picks and their own choices use the same keys (bg/feat=<id>/…).
+      const from = [...new Set([bg.feat, ...bg.featOptions].flatMap((o) => (o.startsWith('category:') ? Object.values(lib.feats).filter((f) => f.category === o.slice(9)).map((f) => f.id) : [o])))].filter((id) => lib.feats[id]);
+      walkChoice('bg/feat', { id: 'feat', kind: 'feat', count: 1, from, label: 'Origin feat' }, bg, ctx, 1);
+    }
     if (feat) {
       // The origin feat is fixed by the background; its own choices live under bg/feat=<id>/…
       feats.push({ key: `bg/feat=${feat.id}`, feat });
@@ -461,6 +476,8 @@ export function resolve(build: Build, lib: Library): Resolution {
       ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !build.optional?.declined?.some((id) => id === f.id || id === f.partOf))
       : [];
     const replaced = new Set(optional.filter((f) => !f.subclassId).flatMap((f) => f.replaces ?? []));
+    // Subclass features that take the place of class features (Ebon Blade's Death Coil for Lay On Hands).
+    if (hasSub) sub!.features.filter((f) => f.level <= cl.level).forEach((f) => f.replaces?.forEach((id) => replaced.add(id)));
     const replacedSub = new Set(optional.filter((f) => f.subclassId).flatMap((f) => f.replaces ?? []));
 
     for (const f of cls.features) {
@@ -491,7 +508,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       const scCtx: Ctx = { ...ctx, spellAbility: sc.ability };
       const maxLevel = slotLevel;
       const cantrips = sc.cantrips?.[cl.level - 1] ?? 0;
-      if (cantrips > 0) walkChoice(`${prefix}/cantrips`, { id: 'cantrips', kind: 'cantrip', count: cantrips, spellList: sc.list, extraSpells: classSpells[cls.id] ? [...classSpells[cls.id]] : undefined, label: 'Cantrips' }, cls, scCtx, 1);
+      if (cantrips > 0) walkChoice(`${prefix}/cantrips`, { id: 'cantrips', kind: 'cantrip', count: cantrips, spellList: sc.list, extraSpells: classSpells[cls.id] || classSpells['*'] ? [...(classSpells[cls.id] ?? []), ...(classSpells['*'] ?? [])] : undefined, label: 'Cantrips' }, cls, scCtx, 1);
       let preparedFrom: string[] | undefined;
       const book = sc.spellbook?.[cl.level - 1] ?? 0;
       if (book > 0) {
@@ -506,7 +523,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       if (prepared > 0) {
         walkChoice(
           `${prefix}/prepared`,
-          { id: 'prepared', kind: 'spell', count: prepared, spellList: sc.list, extraLists: classLists[cls.id] ? [...classLists[cls.id]] : undefined, extraSpells: classSpells[cls.id] ? [...classSpells[cls.id]] : undefined, maxSpellLevel: maxLevel, from: preparedFrom, label: 'Prepared spells' },
+          { id: 'prepared', kind: 'spell', count: prepared, spellList: sc.list, extraLists: classLists[cls.id] ? [...classLists[cls.id]] : undefined, extraSpells: classSpells[cls.id] || classSpells['*'] ? [...(classSpells[cls.id] ?? []), ...(classSpells['*'] ?? [])] : undefined, maxSpellLevel: maxLevel, from: preparedFrom, label: 'Prepared spells' },
           cls,
           scCtx,
           1,
@@ -714,9 +731,13 @@ export function resolve(build: Build, lib: Library): Resolution {
     if (!p) return true;
     if (p.level && level < p.level) return false;
     if (p.anyAbility && !Object.entries(p.anyAbility).some(([a, v]) => abilities[a as Ability] >= (v ?? 0))) return false;
+    if (p.allAbilities && !Object.entries(p.allAbilities).every(([a, v]) => abilities[a as Ability] >= (v ?? 0))) return false;
     if (p.spellcasting && !isCaster && !featureIds.has('pact-magic')) return false;
     if (p.feature && !featureIds.has(p.feature)) return false;
     if (p.armor && !grants.armor.has(p.armor)) return false;
+    if (p.feats?.length && !p.feats.some((id) => feats.some((f) => f.feat.id === id))) return false;
+    if (p.species?.length && !p.species.includes(build.speciesId ?? '')) return false;
+    if (p.classes?.length && !p.classes.some((id) => classes.some((c) => c.def.id === id))) return false;
     return true;
   }
 

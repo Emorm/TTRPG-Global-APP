@@ -8,6 +8,7 @@
  */
 import { ABILITIES, ACTIVATIONS, ARMOR_TRAINING, CONDITIONS, DAMAGE_TYPES, SKILL_LIST, WEAPON_TRAINING } from '../rules/types';
 import type { BackgroundDef, ChoiceDef, ChoiceKind, ContentPack, FeatDef, FeatureDef, Grants, OptionDef, SpeciesDef, StartingItem, SubclassDef, UsesCount } from './types';
+import { FEAT_CATEGORIES } from './types';
 
 /** The kinds of content the editor makes forms for. */
 export const EDITABLE_KINDS = ['species', 'backgrounds', 'feats', 'subclasses'] as const;
@@ -19,7 +20,7 @@ export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'f
 export type PackList = (typeof PACK_LISTS)[number];
 
 /** Built-in pack ids: user packs can't use them. */
-export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger', 'phb2024', 'wow', 'arcanaUnleashed', 'eberron', 'faerun', 'dndbDrops', 'ravenloft'];
+export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger', 'phb2024', 'wow', 'arcanaUnleashed', 'eberron', 'faerun', 'dndbDrops', 'ravenloft', 'lorwyn', 'lamordia', 'ua', 'xge2014', 'astarion'];
 
 /** Marks a file as one of our content packs. */
 export const PACK_FORMAT = 'ttrpg-global-content-pack';
@@ -342,7 +343,7 @@ export function validateItem(kind: EditableKind, item: EditableItem, known?: { f
     }
     case 'feats': {
       needString('text');
-      if (!['origin', 'general', 'fightingStyle', 'epicBoon'].includes(String(x.category))) issues.push({ path: p('category'), code: 'value', detail: String(x.category) });
+      if (!(FEAT_CATEGORIES as readonly string[]).includes(String(x.category))) issues.push({ path: p('category'), code: 'value', detail: String(x.category) });
       issues.push(...validateGrants(x.grants as Grants | undefined, p('grants'), known));
       ((x.choices as ChoiceDef[] | undefined) ?? []).forEach((c, i) => issues.push(...validateChoice(c, p(`choices[${i}]`), known)));
       break;

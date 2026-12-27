@@ -3,7 +3,8 @@ import { View } from 'react-native';
 
 import { loc } from '@/builder/labels';
 import { formatItemLines, parseItemLines, type EditableItem, type EditableKind } from '@/content/packs';
-import type { BackgroundDef, FeatCategory, FeatDef, Size, SpeciesDef, SubclassDef } from '@/content/types';
+import type { BackgroundDef, FeatDef, Size, SpeciesDef, SubclassDef } from '@/content/types';
+import { FEAT_CATEGORIES } from '@/content/types';
 import { useI18n } from '@/i18n';
 import type { Library } from '@/rules/builder';
 import { ABILITIES, SKILL_LIST, type Ability, type Skill } from '@/rules/types';
@@ -14,7 +15,6 @@ import { ChipPicker, NumberBox, TextBox } from './fields';
 import { ChoicesEditor, FeaturesEditor, GrantsEditor } from './parts';
 
 const SIZES: Size[] = ['tiny', 'small', 'medium', 'large'];
-const FEAT_CATEGORIES: FeatCategory[] = ['origin', 'general', 'fightingStyle', 'epicBoon'];
 
 export function ItemForm({ kind, item, onChange, lib }: { kind: EditableKind; item: EditableItem; onChange: (item: EditableItem) => void; lib: Library }) {
   const { t } = useI18n();

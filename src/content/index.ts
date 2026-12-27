@@ -1,5 +1,5 @@
 /** Built-in content packs: the SRD 5.2.1 (CC-BY-4.0), the Ocean Abyss homebrew and the table's optional rules. */
-import { EXTRA_PACKS } from './extra';
+import { EXTRA_PACKS, SPELL_LIST_ADDITIONS } from './extra';
 import { OCEAN_ABYSS } from './oceanAbyss';
 import { SAX_RANGER_PACK } from './saxRanger';
 import { SRD_BACKGROUNDS } from './srd/backgrounds';
@@ -44,9 +44,20 @@ function withExtras(base: ContentPack[], extras: ContentPack[]): ContentPack[] {
       out.push(x);
       continue;
     }
+    same.classes = [...same.classes, ...x.classes];
     same.subclasses = [...same.subclasses, ...x.subclasses];
+    same.species = [...same.species, ...x.species];
+    same.backgrounds = [...same.backgrounds, ...x.backgrounds];
+    same.feats = [...same.feats, ...x.feats];
     same.spells = [...same.spells, ...x.spells];
     same.optionalFeatures = [...(same.optionalFeatures ?? []), ...(x.optionalFeatures ?? [])];
+  }
+  // Put spells on the lists of classes added later (Artificer, Psion), whichever pack the spell is in.
+  for (const p of out) {
+    p.spells = p.spells.map((sp) => {
+      const extra = Object.entries(SPELL_LIST_ADDITIONS).filter(([list, ids]) => ids.includes(sp.id) && !sp.classes.includes(list)).map(([list]) => list);
+      return extra.length ? { ...sp, classes: [...sp.classes, ...extra] } : sp;
+    });
   }
   return out;
 }

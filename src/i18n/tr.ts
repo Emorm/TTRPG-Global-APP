@@ -977,7 +977,7 @@ const tr: Strings = {
       gold: 'Eşyalarla gelen altın (GP)',
       goldInstead: 'Eşyalar yerine altın (GP)',
       category: 'Kategori',
-      categories: { origin: 'Köken (Origin)', general: 'Genel (General)', fightingStyle: 'Dövüş Stili (Fighting Style)', epicBoon: 'Destansı Lütuf (Epic Boon)' },
+      categories: { origin: 'Köken (Origin)', general: 'Genel (General)', fightingStyle: 'Dövüş Stili (Fighting Style)', epicBoon: 'Destansı Lütuf (Epic Boon)', dragonmark: 'Ejder İşareti (Dragonmark)', planarPact: 'Düzlem Antlaşması (Planar Pact)', darkGift: 'Karanlık Armağan (Dark Gift)', wildTalent: 'Vahşi Yetenek (Wild Talent)', villainy: 'Kötülük Yolu (Path of Villainy)', ceremorphosis: 'Seremorfoz (Ceremorphosis)' },
       repeatable: 'Birden fazla kez alınabilir',
       prereqLevel: 'Gereken karakter seviyesi',
       prereqCasting: 'Büyü yapma (Spellcasting) ya da Pact Magic gerekir',

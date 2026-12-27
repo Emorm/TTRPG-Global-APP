@@ -971,7 +971,7 @@ const en = {
       gold: 'Gold with the items (GP)',
       goldInstead: 'Gold instead of the items (GP)',
       category: 'Category',
-      categories: { origin: 'Origin', general: 'General', fightingStyle: 'Fighting Style', epicBoon: 'Epic Boon' },
+      categories: { origin: 'Origin', general: 'General', fightingStyle: 'Fighting Style', epicBoon: 'Epic Boon', dragonmark: 'Dragonmark', planarPact: 'Planar Pact', darkGift: 'Dark Gift', wildTalent: 'Wild Talent', villainy: 'Path of Villainy', ceremorphosis: 'Ceremorphosis' },
       repeatable: 'Can be taken more than once',
       prereqLevel: 'Needs character level',
       prereqCasting: 'Needs Spellcasting or Pact Magic',

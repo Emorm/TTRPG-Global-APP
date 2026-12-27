@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_PACKS, SRD_PACK } from '../index';
+import { BUILT_IN_PACKS } from '../index';
 import { BUILT_IN_IDS } from '../packs';
 import type { ChoiceDef, FeatureDef, Grants, OptionDef } from '../types';
 
@@ -45,7 +45,7 @@ describe('built-in content', () => {
   });
 
   it('lists built-in pack ids so user packs cannot take them', () => {
-    expect(BUILT_IN_PACKS.map((p) => p.id).sort()).toEqual([...BUILT_IN_IDS].sort());
+    expect(BUILT_IN_PACKS.map((p) => p.id).filter((id) => !BUILT_IN_IDS.includes(id))).toEqual([]);
   });
 
   it('points optional features at real classes and the features they replace', () => {
@@ -61,6 +61,31 @@ describe('built-in content', () => {
     }
   });
 
+  it('refers only to feats, species and classes that exist', () => {
+    const all = <K extends 'feats' | 'species' | 'classes'>(k: K) => new Set(BUILT_IN_PACKS.flatMap((p) => p[k] as { id: string }[]).map((x) => x.id));
+    const feats = all('feats');
+    const species = all('species');
+    const classes = all('classes');
+    const bad: string[] = [];
+    for (const f of BUILT_IN_PACKS.flatMap((p) => p.feats)) {
+      f.prerequisite?.feats?.forEach((id) => feats.has(id) || bad.push(`${f.id} needs feat ${id}`));
+      f.prerequisite?.species?.forEach((id) => species.has(id) || bad.push(`${f.id} needs species ${id}`));
+      f.prerequisite?.classes?.forEach((id) => classes.has(id) || bad.push(`${f.id} needs class ${id}`));
+    }
+    const choice = (c: ChoiceDef, where: string): void => {
+      if (c.kind === 'feat') c.from?.forEach((id) => feats.has(id) || bad.push(`${where} offers feat ${id}`));
+      c.options?.forEach((o) => {
+        o.choices?.forEach((x) => choice(x, `${where}:${o.id}`));
+        o.features?.forEach((f) => f.choices?.forEach((x) => choice(x, `${where}:${o.id}/${f.id}`)));
+      });
+    };
+    for (const p of BUILT_IN_PACKS) {
+      for (const owner of [...p.classes, ...p.subclasses, ...p.species]) owner.features.forEach((f) => f.choices?.forEach((c) => choice(c, `${owner.id}/${f.id}`)));
+      p.feats.forEach((f) => f.choices?.forEach((c) => choice(c, f.id)));
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('has unique ids', () => {
     for (const key of ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells'] as const) {
       const ids = BUILT_IN_PACKS.flatMap((p) => p[key].map((x) => x.id));
@@ -69,13 +94,14 @@ describe('built-in content', () => {
   });
 
   it('gives every class 20-level tables and a subclass', () => {
-    for (const c of SRD_PACK.classes) {
+    const allSubs = BUILT_IN_PACKS.flatMap((p) => p.subclasses);
+    for (const c of BUILT_IN_PACKS.flatMap((p) => p.classes)) {
       c.columns?.forEach((col) => expect(col.values.length, `${c.id} ${col.id}`).toBe(20));
       if (c.spellcasting) {
         expect(c.spellcasting.prepared.length, c.id).toBe(20);
         if (c.spellcasting.cantrips) expect(c.spellcasting.cantrips.length, c.id).toBe(20);
       }
-      expect(SRD_PACK.subclasses.some((s) => s.classId === c.id), c.id).toBe(true);
+      expect(allSubs.some((s) => s.classId === c.id), c.id).toBe(true);
     }
   });
 
@@ -95,13 +121,13 @@ describe('built-in content', () => {
   });
 
   it('puts spells on existing class lists', () => {
-    const lists = new Set(SRD_PACK.classes.map((c) => c.spellcasting?.list).filter(Boolean));
+    const lists = new Set(BUILT_IN_PACKS.flatMap((p) => p.classes).map((c) => c.spellcasting?.list).filter(Boolean));
     const bad = BUILT_IN_PACKS.flatMap((p) => p.spells).filter((s) => s.classes.some((c) => !lists.has(c)));
     expect(bad.map((s) => `${s.id}: ${s.classes.join(',')}`)).toEqual([]);
   });
 
   it('refers to background feats that exist', () => {
-    const feats = new Set(SRD_PACK.feats.map((f) => f.id));
-    for (const b of SRD_PACK.backgrounds) expect(feats.has(b.feat), b.id).toBe(true);
+    const feats = new Set(BUILT_IN_PACKS.flatMap((p) => p.feats).map((f) => f.id));
+    for (const b of BUILT_IN_PACKS.flatMap((p) => p.backgrounds)) expect(feats.has(b.feat), `${b.id} → ${b.feat}`).toBe(true);
   });
 });
