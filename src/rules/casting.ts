@@ -1,0 +1,135 @@
+/**
+ * Casting a spell from the sheet: which ways are open right now (free use, spell slot, Pact slot, at
+ * will, ritual), spending the right resource, and keeping track of Concentration (one spell at a time,
+ * a Constitution save when you take damage, lost when you drop to 0 HP or are Incapacitated).
+ * Pure functions: they return a new Character and events for the UI.
+ */
+import { saveBonus } from './proficiency';
+import { pactSlots, pactSlotsAvailable, slotsAvailable, spellSlots } from './spellcasting';
+import type { Character, Spell, SpellCasting } from './types';
+
+export type CastWay =
+  | { kind: 'atWill' }
+  | { kind: 'ritual' }
+  | { kind: 'free'; left: number; max: number }
+  | { kind: 'slot'; level: number; left: number }
+  | { kind: 'pact'; level: number; left: number };
+
+export type CastEvent =
+  /** Casting this ended Concentration on another spell. */
+  | { type: 'concentrationEnded'; name: string }
+  | { type: 'concentrating'; name: string }
+  | { type: 'cast'; name: string; level: number; way: CastWay['kind'] };
+
+/** How a spell is cast; hand-added spells use slots (Pact slots for a Warlock). */
+export function spellCasting(c: Character, spell: Spell): SpellCasting {
+  if (spell.cast) return spell.cast;
+  if (spell.level === 0) return { mode: 'atWill' };
+  const pactOnly = pactSlots(c).count > 0 && spellSlots(c).length === 0;
+  return { mode: pactOnly ? 'pact' : 'slot' };
+}
+
+/**
+ * Every way the spell can be cast right now, cheapest first: at will, free use, ritual (if it has the
+ * tag; costs 10 extra minutes), then Pact slots and spell slots at each level from the spell's own.
+ * In 2024 rules Pact slots and spell slots can both cast any spell you have prepared.
+ */
+export function castWays(c: Character, spell: Spell): CastWay[] {
+  const how = spellCasting(c, spell);
+  if (how.mode === 'atWill') return [{ kind: 'atWill' }];
+  const ways: CastWay[] = [];
+  if (how.mode === 'free' && how.free) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
+  if (spell.ritual) ways.push({ kind: 'ritual' });
+  if (how.mode === 'free' && !how.slots) return ways;
+  const pact = pactSlots(c);
+  if (pact.count > 0 && pact.level >= spell.level) ways.push({ kind: 'pact', level: pact.level, left: pactSlotsAvailable(c) });
+  spellSlots(c).forEach((max, i) => {
+    const level = i + 1;
+    if (max > 0 && level >= spell.level) ways.push({ kind: 'slot', level, left: slotsAvailable(c, level) });
+  });
+  return ways;
+}
+
+/** Ways that can be used now (a free use or slot left). */
+export function usableWays(c: Character, spell: Spell): CastWay[] {
+  return castWays(c, spell).filter((w) => !('left' in w) || w.left > 0);
+}
+
+/** The slot level a way casts at (a free use or ritual casts at the spell's own level). */
+export function castLevel(spell: Spell, way: CastWay): number {
+  return way.kind === 'slot' || way.kind === 'pact' ? way.level : spell.level;
+}
+
+/** Casting `spell` now would end Concentration on this other spell. */
+export function breaksConcentration(c: Character, spell: Spell): string | undefined {
+  if (!spell.concentration || !c.concentration || c.concentration.spellId === spell.id) return undefined;
+  return c.concentration.name;
+}
+
+/** Cast a spell: spend the resource, start Concentration (ending the old one). Undefined if the way isn't open. */
+export function castSpell(c: Character, spellId: string, way: CastWay): { character: Character; events: CastEvent[] } | undefined {
+  const spell = c.spells.find((s) => s.id === spellId);
+  if (!spell) return undefined;
+  if (!usableWays(c, spell).some((w) => w.kind === way.kind && ('level' in w ? 'level' in way && w.level === way.level : true))) return undefined;
+  let next: Character = { ...c, updatedAt: Date.now() };
+  if (way.kind === 'free') {
+    const how = spellCasting(c, spell);
+    const free = how.free!;
+    next.spells = c.spells.map((s) => (s.id === spellId ? { ...s, cast: { ...how, free: { ...free, used: free.used + 1 } } } : s));
+  } else if (way.kind === 'pact') {
+    next.pactSlotsUsed = c.pactSlotsUsed + 1;
+  } else if (way.kind === 'slot') {
+    const used = [...c.slotsUsed];
+    while (used.length < way.level) used.push(0);
+    used[way.level - 1] += 1;
+    next.slotsUsed = used;
+  }
+  const events: CastEvent[] = [{ type: 'cast', name: spell.name, level: castLevel(spell, way), way: way.kind }];
+  if (spell.concentration) {
+    const old = breaksConcentration(c, spell);
+    if (old) events.push({ type: 'concentrationEnded', name: old });
+    next.concentration = { spellId: spell.id, name: spell.name };
+    events.push({ type: 'concentrating', name: spell.name });
+  }
+  return { character: next, events };
+}
+
+export function endConcentration(c: Character): Character {
+  if (!c.concentration) return c;
+  return { ...c, concentration: undefined, updatedAt: Date.now() };
+}
+
+/** Free uses come back on a rest of their kind (a Long Rest brings back both). */
+export function rechargeSpellUses(spells: Spell[], on: 'short' | 'long'): Spell[] {
+  return spells.map((s) =>
+    s.cast?.free && s.cast.free.used > 0 && (on === 'long' || s.cast.free.recharge === 'short')
+      ? { ...s, cast: { ...s.cast, free: { ...s.cast.free, used: 0 } } }
+      : s,
+  );
+}
+
+export function setSpellUsesUsed(c: Character, spellId: string, used: number): Character {
+  return {
+    ...c,
+    spells: c.spells.map((s) =>
+      s.id === spellId && s.cast?.free ? { ...s, cast: { ...s.cast, free: { ...s.cast.free, used: Math.min(Math.max(used, 0), s.cast.free.max) } } } : s,
+    ),
+    updatedAt: Date.now(),
+  };
+}
+
+/** 2024: DC 10 or half the damage (round down), whichever is higher, up to 30. */
+export function concentrationDC(damage: number): number {
+  return Math.min(30, Math.max(10, Math.floor(Math.max(0, damage) / 2)));
+}
+
+/** Constitution saving throw bonus for Concentration (proficiency if the character has the save). */
+export function concentrationSaveBonus(c: Character): number {
+  return saveBonus(c, 'con');
+}
+
+/** Things that end Concentration on their own: 0 HP, Incapacitated (or a condition that includes it). */
+export function concentrationLost(c: Character): boolean {
+  if (c.hp.current === 0) return true;
+  return c.conditions.some((x) => x === 'incapacitated' || x === 'paralyzed' || x === 'petrified' || x === 'stunned' || x === 'unconscious');
+}

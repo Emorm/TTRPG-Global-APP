@@ -9,10 +9,11 @@ import { findArmor, findWeapon } from '../../content/srd/equipment';
 import type { Size } from '../../content/types';
 import { newId } from '../factory';
 import { applyItems, findItemDef, stripItems } from '../items';
-import type { Character, CharacterClass, Feature, Item, Skill, Spell } from '../types';
+import { proficiencyBonus } from '../abilities';
+import type { Character, CharacterClass, Feature, Item, Skill, Spell, SpellCasting } from '../types';
 import type { Build } from './build';
 import type { Library } from './library';
-import { resolve, type Resolution } from './resolve';
+import { resolve, type Resolution, type ResolvedSpell } from './resolve';
 
 export const BUILD_PREFIX = 'b:';
 const isGenerated = (id: string) => id.startsWith(BUILD_PREFIX);
@@ -59,7 +60,23 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
   const oldSpells = new Map(ch.spells.map((s) => [s.id, s]));
   const bySpell = new Map<string, Spell>();
   const castingAbility = first?.spellcasting?.ability;
-  const addSpell = (id: string, opts: { prepared: boolean; alwaysPrepared: boolean; origin: Spell['origin']; ability?: string; source: string }) => {
+  const casterOf = (classId?: string) => classes.find((c) => c.classId === classId)?.caster ?? 'none';
+  /** Class and subclass spells use the class's slots; species, feat and background spells get free casts. */
+  const castFor = (level: number, origin: Spell['origin'], classId: string | undefined, cast: ResolvedSpell['cast'], old?: Spell): SpellCasting => {
+    if (level === 0 || cast?.atWill) return { mode: 'atWill' };
+    if (cast?.free === undefined && (origin === 'class' || origin === 'subclass')) {
+      const kind = casterOf(classId);
+      if (kind === 'pact') return { mode: 'pact' };
+      if (kind !== 'none') return { mode: 'slot' };
+    }
+    const max = cast?.free === 'pb' ? proficiencyBonus(res.level) : (cast?.free ?? 1);
+    const used = Math.min(old?.cast?.free?.used ?? 0, max);
+    return { mode: 'free', free: { max, used, recharge: cast?.recharge ?? 'long' }, slots: !cast?.noSlots };
+  };
+  const addSpell = (
+    id: string,
+    opts: { prepared: boolean; alwaysPrepared: boolean; origin: Spell['origin']; ability?: string; source: string; classId?: string; from?: string; cast?: ResolvedSpell['cast'] },
+  ) => {
     const def = lib.spells[id];
     if (!def) return;
     const sid = `${BUILD_PREFIX}${id}`;
@@ -68,6 +85,11 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     const abilityNote = opts.ability && opts.ability !== castingAbility ? `Casts with ${opts.ability.toUpperCase()}. ` : '';
     bySpell.set(sid, {
       id: sid,
+      spellId: id,
+      classId: opts.classId,
+      from: opts.from,
+      cast: castFor(def.level, opts.origin, opts.classId, opts.cast, oldSpells.get(sid)),
+      school: def.school,
       name: def.name,
       level: def.level,
       prepared: opts.prepared || def.level === 0,
@@ -86,11 +108,11 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     });
   };
   for (const c of res.choices) {
-    if (c.key.endsWith('/spellbook')) for (const id of c.picks) addSpell(id, { prepared: false, alwaysPrepared: false, origin: 'class', source: c.owner });
+    if (c.key.endsWith('/spellbook')) for (const id of c.picks) addSpell(id, { prepared: false, alwaysPrepared: false, origin: 'class', source: c.owner, classId: c.classId, from: c.owner });
   }
   for (const s of res.spells) {
     const fromClassList = s.choiceKey?.endsWith('/prepared') || s.choiceKey?.endsWith('/cantrips');
-    addSpell(s.id, { prepared: true, alwaysPrepared: !fromClassList && s.alwaysPrepared, origin: s.origin, ability: s.ability, source: s.source });
+    addSpell(s.id, { prepared: true, alwaysPrepared: !fromClassList && s.alwaysPrepared, origin: s.origin, ability: s.ability, source: s.source, classId: s.classId, from: fromClassList ? undefined : s.from, cast: s.cast });
   }
 
   // ---- Skills ----
@@ -124,6 +146,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     hitDice: { die: first?.def.hitDie ?? ch.hitDice.die, spent: Math.min(ch.hitDice.spent, res.level) },
     features: [...ch.features.filter((f) => !isGenerated(f.id)), ...generatedFeatures],
     spells: [...ch.spells.filter((s) => !isGenerated(s.id)), ...bySpell.values()],
+    spellBonuses: res.spellBonuses.length ? res.spellBonuses : undefined,
     training: {
       armor: [...res.grants.armor],
       weapons: [...res.grants.weapons],

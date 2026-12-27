@@ -3,6 +3,7 @@
  * Character plus a list of events the UI can show (as i18n keys), and never mutates its input.
  */
 import { abilityModifier } from './abilities';
+import { concentrationDC, rechargeSpellUses } from './casting';
 import type { LongRestPlace, RuleSet } from './modules';
 import type { Character, DamageType, Defenses, Feature, Recharge } from './types';
 
@@ -22,7 +23,11 @@ export type VitalsEvent =
   | { type: 'deathSaveFailed'; failures: number }
   | { type: 'deathSaveSucceeded'; successes: number }
   | { type: 'stabilized' }
-  | { type: 'massiveDamage' };
+  | { type: 'massiveDamage' }
+  /** Taking damage while concentrating: make a CON save against this DC or lose the spell. */
+  | { type: 'concentrationCheck'; dc: number; spell: string }
+  /** Concentration ended because you dropped to 0 HP. */
+  | { type: 'concentrationLost'; spell: string };
 
 export interface VitalsResult {
   character: Character;
@@ -95,11 +100,20 @@ export function takeDamage(c: Character, amount: number, critical = false): Vita
   const toHp = dmg - fromTemp;
   const overflow = toHp - c.hp.current;
   const current = Math.max(0, c.hp.current - toHp);
-  const next = touch({ ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, deathSaves: NO_DEATH_SAVES });
-  if (current === 0 && overflow >= c.hp.max) {
-    return { character: { ...next, deathSaves: { successes: 0, failures: 3 } }, events: [{ type: 'massiveDamage' }, { type: 'died' }] };
+  let next = touch({ ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, deathSaves: NO_DEATH_SAVES });
+  const events: VitalsEvent[] = [];
+  if (c.concentration) {
+    if (current === 0) {
+      next = { ...next, concentration: undefined };
+      events.push({ type: 'concentrationLost', spell: c.concentration.name });
+    } else {
+      events.push({ type: 'concentrationCheck', dc: concentrationDC(dmg), spell: c.concentration.name });
+    }
   }
-  return { character: next, events: [] };
+  if (current === 0 && overflow >= c.hp.max) {
+    return { character: { ...next, deathSaves: { successes: 0, failures: 3 } }, events: [...events, { type: 'massiveDamage' }, { type: 'died' }] };
+  }
+  return { character: next, events };
 }
 
 /**
@@ -199,7 +213,7 @@ export function setFeatureUsed(c: Character, featureId: string, used: number): C
 export function shortRest(c: Character): VitalsResult {
   if (isDead(c)) return { character: c, events: [] };
   return {
-    character: touch({ ...c, pactSlotsUsed: 0, features: rechargeFeatures(c.features, 'short') }),
+    character: touch({ ...c, pactSlotsUsed: 0, features: rechargeFeatures(c.features, 'short'), spells: rechargeSpellUses(c.spells, 'short') }),
     events: [{ type: 'shortRestResources' }],
   };
 }
@@ -240,6 +254,7 @@ export function longRest(
     slotsUsed: [],
     pactSlotsUsed: 0,
     features: rechargeFeatures(c.features, 'long'),
+    spells: rechargeSpellUses(c.spells, 'long'),
     deathSaves: NO_DEATH_SAVES,
   };
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });

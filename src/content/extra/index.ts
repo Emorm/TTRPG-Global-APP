@@ -3,9 +3,10 @@
  * pack per source (Player's Handbook 2024, World of Warcraft homebrew, Arcana Unleashed…), so the
  * content screen can show and switch off each source on its own. All text is in our own words.
  */
-import type { BackgroundDef, ClassDef, ContentPack, FeatDef, ItemDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
+import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
 import { ARTIFICER_SPELL_LIST, ARTIFICER_SUBCLASSES, artificer } from './artificer';
 import { EXTRA_BACKGROUNDS } from './backgrounds';
+import { MM2024_BEASTS } from './beasts-mm2024';
 import { CLERIC_SUBCLASSES } from './cleric';
 import { DRUID_SUBCLASSES } from './druid';
 import { FEATS_1 } from './feats-1';
@@ -32,13 +33,15 @@ import { SUBCLASSES_B } from './subclasses-b';
 import { UA_SUBCLASSES_1 } from './ua-subclasses-1';
 import { UA_SUBCLASSES_2 } from './ua-subclasses-2';
 import { WARLOCK_SUBCLASSES } from './warlock';
-import { LEGACY_BACKGROUNDS, LEGACY_CLASSES, LEGACY_FEATS, LEGACY_ITEMS, LEGACY_OPTIONALS, LEGACY_SPECIES, LEGACY_SPELLS, LEGACY_SUBCLASSES } from '../legacy';
+import { LEGACY_BACKGROUNDS, LEGACY_BEASTS, LEGACY_CLASSES, LEGACY_FEATS, LEGACY_ITEMS, LEGACY_OPTIONALS, LEGACY_SPECIES, LEGACY_SPELLS, LEGACY_SUBCLASSES } from '../legacy';
 
 /** Name and credit of each source; a source missing here still gets a pack named after its id. */
 const SOURCES: Record<string, { name: string; credit: string }> = {
   phb2024: { name: "Player's Handbook (2024)", credit: "Subclasses and spells from the 2024 Player's Handbook, summarised in our own words." },
   wow: { name: 'World of Warcraft (homebrew)', credit: 'World of Warcraft homebrew from dnd2024.wikidot.com, summarised in our own words. Ask your DM.' },
   arcanaUnleashed: { name: 'Arcana Unleashed', credit: 'Arcana Unleashed content, summarised in our own words.' },
+  mm2024: { name: 'Monster Manual (2024)', credit: 'Creature stat blocks from the 2024 Monster Manual, numbers as printed and text in our own words.' },
+  mm2014: { name: 'Monster Manual (2014)', credit: 'Creature stat blocks from the 2014 Monster Manual, numbers as printed and text in our own words.' },
   eberron: { name: 'Eberron: Forge of the Artificer', credit: 'Eberron content, summarised in our own words.' },
   faerun: { name: 'Heroes of Faerûn', credit: 'Heroes of Faerûn content, summarised in our own words.' },
   dndbDrops: { name: 'D&D Beyond Drops', credit: 'D&D Beyond Drops content, summarised in our own words.' },
@@ -102,6 +105,7 @@ const fromAstarion = <T extends { id: string; source: string }>(x: T): T => (AST
 const FEATS: FeatDef[] = [...[...FEATS_1, ...FEATS_2, ...FEATS_3].map(fromAstarion), ...LEGACY_FEATS];
 const BACKGROUNDS: BackgroundDef[] = [...EXTRA_BACKGROUNDS.map(fromAstarion), ...LEGACY_BACKGROUNDS];
 const SPELLS: SpellDef[] = [...EXTRA_SPELLS_0_1, ...EXTRA_SPELLS_2_3, ...EXTRA_SPELLS_4_9, ...UA_SPELLS, ...LEGACY_SPELLS];
+const BEASTS: BeastDef[] = [...MM2024_BEASTS, ...LEGACY_BEASTS];
 const OPTIONALS: OptionalFeatureDef[] = [...RANGER_SUBCLASS_OPTIONALS, ...LEGACY_OPTIONALS];
 const ITEMS: ItemDef[] = [...[...ITEMS_GEAR, ...ITEMS_MAGIC_AB, ...ITEMS_MAGIC_CG, ...ITEMS_MAGIC_HM, ...ITEMS_MAGIC_NR, ...ITEMS_MAGIC_SZ].map(fromAstarion), ...LEGACY_ITEMS];
 
@@ -112,7 +116,7 @@ function packsBySource(): ContentPack[] {
     let p = packs.get(source);
     if (!p) {
       const meta = SOURCES[source] ?? { name: source, credit: '' };
-      p = { id: source, name: meta.name, version: 1, credit: meta.credit, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], optionalFeatures: [], items: [] };
+      p = { id: source, name: meta.name, version: 1, credit: meta.credit, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], optionalFeatures: [], items: [], beasts: [] };
       packs.set(source, p);
     }
     return p;
@@ -125,6 +129,7 @@ function packsBySource(): ContentPack[] {
   for (const s of SPELLS) get(s.source).spells.push(s);
   for (const f of OPTIONALS) get(f.source).optionalFeatures!.push(f);
   for (const i of ITEMS) get(i.source).items!.push(i);
+  for (const b of BEASTS) get(b.source).beasts!.push(b);
   const order = Object.keys(SOURCES);
   return [...packs.values()].sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99));
 }

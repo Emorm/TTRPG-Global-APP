@@ -5,7 +5,7 @@
  *
  * Pure data: no React, no storage. Text is English; `tr` holds optional Turkish.
  */
-import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie, Recharge, Skill, WeaponTraining } from '../rules/types';
+import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie, Recharge, Skill, SpellBonus, WeaponTraining } from '../rules/types';
 
 /** Where content comes from. User packs use their own pack id. */
 export type SourceId = 'srd' | 'oceanAbyss' | (string & {});
@@ -131,8 +131,16 @@ export interface Grants {
   otherWeapons?: string[];
   tools?: string[];
   languages?: string[];
-  /** Spells you always have prepared; `ability` overrides the casting ability for them. */
-  spells?: { id: string; ability?: Ability }[];
+  /**
+   * Spells you always have prepared; `ability` overrides the casting ability for them. How they are cast
+   * defaults by where they come from: class and subclass spells use the class's slots; species, feat and
+   * background spells get one free cast per Long Rest and can also use slots; cantrips are at will.
+   * `free` (a count or 'pb') and `recharge` change the free casts, `atWill` makes it cost nothing,
+   * `noSlots` forbids slots (Mystic Arcanum).
+   */
+  spells?: { id: string; ability?: Ability; free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean }[];
+  /** Changes to healing or damage numbers of spells (label defaults to the feature's name). */
+  spellBonus?: Omit<SpellBonus, 'label'> & { label?: string };
   /** Added to base Speed (feet). */
   speed?: number;
   /** Darkvision range in feet (the highest one counts). */
@@ -547,6 +555,56 @@ export interface ItemDef {
   tr?: Translation;
 }
 
+export const CREATURE_SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;
+export type CreatureSize = (typeof CREATURE_SIZES)[number];
+
+/** One entry of a stat block: a trait, action, bonus action or reaction. */
+export interface StatBlockEntry {
+  name: string;
+  /** What it does, in our own words. */
+  text: string;
+  /** For attacks: the to-hit bonus, e.g. 4. */
+  toHit?: number;
+  /** For attacks: e.g. '1d6 + 2 Piercing'. */
+  damage?: string;
+}
+
+/**
+ * A creature's stat block, for Wild Shape, Polymorph, familiars and companions. Numbers are game
+ * mechanics; every text is in our own words.
+ */
+export interface BeastDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  size: CreatureSize;
+  /** 'Beast' for almost all; Polymorph and Find Familiar sometimes need others. */
+  type: string;
+  /** Challenge Rating as a number: 0, 0.125, 0.25, 0.5, 1, 2… */
+  cr: number;
+  ac: number;
+  hp: number;
+  /** e.g. '2d8 + 2'. */
+  hitDice?: string;
+  /** Feet. */
+  speed: { walk: number; climb?: number; swim?: number; fly?: number; burrow?: number; hover?: boolean };
+  abilities: { str: number; dex: number; con: number; int: number; wis: number; cha: number };
+  /** e.g. 'DEX +5'. */
+  saves?: string;
+  /** e.g. 'Perception +3, Stealth +4'. */
+  skills?: string;
+  /** e.g. 'Darkvision 60 ft., Passive Perception 13'. */
+  senses: string;
+  languages?: string;
+  /** Where it lives, for filtering: 'forest', 'underwater', 'arctic'… */
+  habitats?: string[];
+  traits?: StatBlockEntry[];
+  actions: StatBlockEntry[];
+  bonusActions?: StatBlockEntry[];
+  reactions?: StatBlockEntry[];
+  tr?: Translation;
+}
+
 /** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */
 export interface ContentPack {
   id: SourceId;
@@ -564,4 +622,6 @@ export interface ContentPack {
   optionalFeatures?: OptionalFeatureDef[];
   /** Equipment and magic items (older saved packs may lack it; usablePack fills it in). */
   items: ItemDef[];
+  /** Creatures with stat blocks: Wild Shape and Polymorph forms, familiars (optional). */
+  beasts?: BeastDef[];
 }

@@ -17,7 +17,7 @@
 import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
 import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
 import { abilityModifier, proficiencyBonus } from '../abilities';
-import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill } from '../types';
+import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, optionalEnabled, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
@@ -77,6 +77,10 @@ export type BuildWarning =
 
 export interface ResolvedSpell {
   id: string;
+  /** Feature, trait or feat that gives it. */
+  from?: string;
+  /** How a granted spell is cast, if the content says (see Grants.spells). */
+  cast?: { free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean };
   /** Casting ability override (lineage, feat or class). */
   ability?: Ability;
   alwaysPrepared: boolean;
@@ -142,6 +146,8 @@ export interface Resolution {
   choices: ResolvedChoice[];
   feats: { key: string; feat: FeatDef; ignoreLevel?: boolean }[];
   spells: ResolvedSpell[];
+  /** Healing and damage bonuses for spells, labelled with their feature. */
+  spellBonuses: SpellBonus[];
   grants: AggregateGrants;
   /** Scores after background, species, feat and feature increases. */
   abilities: AbilityScores;
@@ -328,6 +334,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   const rawChoices: Omit<ResolvedChoice, 'available' | 'remaining' | 'notes'>[] = [];
   const feats: { key: string; feat: FeatDef; ignoreLevel?: boolean }[] = [];
   const spells: ResolvedSpell[] = [];
+  const spellBonuses: SpellBonus[] = [];
   const grantList: Grants[] = [];
   /** Where each feature/option/feat grant came from, to tell "you already have this from …". */
   const grantFrom: { key: string; source: string; grants: Grants }[] = [];
@@ -381,8 +388,18 @@ export function resolve(build: Build, lib: Library): Resolution {
         nodeGrants.listSpells.forEach((l) => set.add(l));
       }
       nodeGrants.spells?.forEach((s) =>
-        spells.push({ id: s.id, ability: s.ability ?? here.spellAbility, alwaysPrepared: true, origin, source: here.source, classId: here.classId }),
+        spells.push({
+          id: s.id,
+          ability: s.ability ?? here.spellAbility,
+          alwaysPrepared: true,
+          origin,
+          source: here.source,
+          classId: here.classId,
+          from: node.name,
+          cast: s.free !== undefined || s.atWill || s.noSlots || s.recharge ? { free: s.free, recharge: s.recharge, atWill: s.atWill, noSlots: s.noSlots } : undefined,
+        }),
       );
+      if (nodeGrants.spellBonus) spellBonuses.push({ ...nodeGrants.spellBonus, label: nodeGrants.spellBonus.label ?? node.name });
     }
     for (const def of node.choices ?? []) walkChoice(`${node.key}/${def.id}`, def, node, { ...here, origin }, node.level);
   }
@@ -456,6 +473,7 @@ export function resolve(build: Build, lib: Library): Resolution {
           source: ctx.source,
           classId: ctx.classId,
           choiceKey: key,
+          from: owner.name,
         });
       }
     }
@@ -892,5 +910,5 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
   }
 
-  return { level, classes, features, choices, feats, spells, grants, abilities, maxHp, problems, warnings, pending };
+  return { level, classes, features, choices, feats, spells, spellBonuses, grants, abilities, maxHp, problems, warnings, pending };
 }

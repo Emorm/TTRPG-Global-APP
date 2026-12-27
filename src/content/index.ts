@@ -3,6 +3,7 @@ import { EXTRA_PACKS, SPELL_LIST_ADDITIONS } from './extra';
 import { OCEAN_ABYSS } from './oceanAbyss';
 import { SAX_RANGER_PACK } from './saxRanger';
 import { SRD_BACKGROUNDS } from './srd/backgrounds';
+import { SRD_BEASTS } from './srd/beasts';
 import { barbarian, berserker } from './srd/classes/barbarian';
 import { bard, collegeOfLore } from './srd/classes/bard';
 import { cleric, lifeDomain } from './srd/classes/cleric';
@@ -35,6 +36,7 @@ export const SRD_PACK: ContentPack = {
   feats: SRD_FEATS,
   spells: [...SPELLS_0_3, ...SPELLS_4_9],
   items: [...SRD_WEAPON_ITEMS, ...SRD_ARMOR_ITEMS],
+  beasts: SRD_BEASTS,
 };
 
 /** Add each extra pack to the built-in pack with the same id, or append it as a pack of its own. */
@@ -54,6 +56,7 @@ function withExtras(base: ContentPack[], extras: ContentPack[]): ContentPack[] {
     same.spells = [...same.spells, ...x.spells];
     same.optionalFeatures = [...(same.optionalFeatures ?? []), ...(x.optionalFeatures ?? [])];
     same.items = [...(same.items ?? []), ...(x.items ?? [])];
+    same.beasts = [...(same.beasts ?? []), ...(x.beasts ?? [])];
   }
   // Put spells on the lists of classes added later (Artificer, Psion), whichever pack the spell is in.
   for (const p of out) {

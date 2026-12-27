@@ -1,0 +1,214 @@
+/**
+ * The final healing and damage numbers of a spell at a given slot level: its dice (with cantrip
+ * scaling and upcasting), the casting ability modifier when the spell adds it, and every feature bonus
+ * (Disciple of Life, Supreme Healing, Agonizing Blast, Potent Spellcasting…), each one labelled, so a
+ * player sees exactly where each number comes from.
+ *
+ * The dice come from the spell's short `effect` and `upcast` texts ("Heal 2d8 + mod", "8d6 Fire",
+ * "+1d8 damage for each slot level above 1", "rises to 2d10 at level 5…"). Spells whose text doesn't
+ * follow those patterns get no numbers and the sheet shows the text instead.
+ */
+import { abilityModifier, spellcastingAbility } from './abilities';
+import type { Ability, Character, DamageType, Spell, SpellBonus } from './types';
+import { DAMAGE_TYPES } from './types';
+
+export interface NumberPart {
+  /** 'dice', 'ability' or a feature name. */
+  label: string;
+  /** Dice like '3d8', or a number. */
+  value: string | number;
+}
+
+export interface SpellNumbers {
+  kind: 'heal' | 'damage';
+  dice: { count: number; sides: number };
+  /** Everything added to the dice. */
+  flat: number;
+  /** Dice count as their maximum (Supreme Healing). */
+  maxDice: boolean;
+  type?: DamageType;
+  /** e.g. '3d8 + 7' or '24 (max)'. */
+  formula: string;
+  average: number;
+  min: number;
+  max: number;
+  parts: NumberPart[];
+  /** Several beams/rays/targets each roll this (Eldritch Blast at level 5: 2). */
+  times: number;
+  /** Healing you get yourself as well (Blessed Healer). */
+  selfHeal?: { amount: number; label: string };
+}
+
+const TYPE_WORD = new RegExp(`\\b(${DAMAGE_TYPES.join('|')})\\b`, 'i');
+
+/** Cantrip tier by character level: ×1, ×2 at 5, ×3 at 11, ×4 at 17. */
+export function cantripTier(level: number): number {
+  return 1 + (level >= 5 ? 1 : 0) + (level >= 11 ? 1 : 0) + (level >= 17 ? 1 : 0);
+}
+
+function spellAbilityMod(c: Character, spell: Spell): number {
+  const fromNote = /^Casts with (STR|DEX|CON|INT|WIS|CHA)\./.exec(spell.notes ?? '')?.[1]?.toLowerCase() as Ability | undefined;
+  const fromClass = c.classes?.find((x) => x.classId === spell.classId)?.spellAbility;
+  const ability = fromNote ?? fromClass ?? spellcastingAbility(c);
+  return ability ? abilityModifier(c.abilities[ability]) : 0;
+}
+
+interface Base {
+  kind: 'heal' | 'damage';
+  count: number;
+  sides: number;
+  flat: number;
+  addsMod: boolean;
+  type?: DamageType;
+}
+
+/** The first heal or damage roll in an effect text. */
+export function parseEffect(effect: string | undefined): { heal?: Base; damage?: Base } {
+  if (!effect) return {};
+  const out: { heal?: Base; damage?: Base } = {};
+  const heal = /heal\s+(\d+)d(\d+)\s*(\+\s*(\d+|mod))?/i.exec(effect) ?? /heal\s+(\d+)(?![d\d])/i.exec(effect);
+  if (heal) {
+    if (heal[2] !== undefined && /d/i.test(heal[0])) {
+      const extra = heal[4];
+      out.heal = { kind: 'heal', count: +heal[1], sides: +heal[2], flat: extra && extra !== 'mod' ? +extra : 0, addsMod: extra === 'mod' };
+    } else {
+      out.heal = { kind: 'heal', count: 0, sides: 0, flat: +heal[1], addsMod: false };
+    }
+  }
+  // Damage: dice not part of the heal match, followed by a damage type (or the first dice if no heal).
+  const healStart = heal ? heal.index : -1;
+  const healEnd = heal ? heal.index + heal[0].length : -1;
+  const re = /(\d+)d(\d+)\s*(\+\s*(\d+|mod))?\s*([A-Za-z]+)?/g;
+  for (let m = re.exec(effect); m; m = re.exec(effect)) {
+    if (m.index >= healStart && m.index < healEnd) continue;
+    const typeMatch = TYPE_WORD.exec(m[5] ?? '');
+    if (!typeMatch && heal) continue;
+    if (!typeMatch && !/damage/i.test(effect)) continue;
+    const extra = m[4];
+    out.damage = {
+      kind: 'damage',
+      count: +m[1],
+      sides: +m[2],
+      flat: extra && extra !== 'mod' ? +extra : 0,
+      addsMod: extra === 'mod',
+      type: typeMatch ? (typeMatch[1].toLowerCase() as DamageType) : undefined,
+    };
+    break;
+  }
+  return out;
+}
+
+/** Dice count for a cantrip at this character level, from texts like "rises to 2d10 at level 5, 3d10 at level 11…". */
+function cantripDice(base: Base, upcast: string | undefined, charLevel: number): { count: number; sides: number; times: number } {
+  const text = upcast ?? '';
+  if (/beams?|rays?/i.test(text) && /level 5/.test(text)) return { count: base.count, sides: base.sides, times: cantripTier(charLevel) };
+  const steps = [...text.matchAll(/(\d+)d(\d+)\s+at level (5|11|17)/g)];
+  if (steps.length) {
+    let pick = { count: base.count, sides: base.sides };
+    for (const s of steps) if (charLevel >= +s[3]) pick = { count: +s[1], sides: +s[2] };
+    return { ...pick, times: 1 };
+  }
+  // "The damage die becomes a d10 at level 5…": only the die changes.
+  const dies = [...text.matchAll(/a d(\d+) at level (5|11|17)/g)];
+  if (dies.length) {
+    let sides = base.sides;
+    for (const d of dies) if (charLevel >= +d[2]) sides = +d[1];
+    return { count: base.count, sides, times: 1 };
+  }
+  return { count: base.count, sides: base.sides, times: 1 };
+}
+
+/** Extra dice/flat per slot level above the spell's own: "+2d8 healing for each slot level above 1", "+10 per level". */
+function upcastStep(upcast: string | undefined, kind: 'heal' | 'damage'): { count: number; sides: number; flat: number } | undefined {
+  if (!upcast || !/(each|per)\s+(spell\s+)?slot level/i.test(upcast)) return undefined;
+  const word = kind === 'heal' ? /(heal|hit points|hp)/i : /(damage|[A-Z][a-z]+ damage)/;
+  const dice = /\+\s*(\d+)d(\d+)\s*([^,.;]*)/.exec(upcast);
+  if (dice && (word.test(dice[3]) || !/(heal|damage)/i.test(upcast))) return { count: +dice[1], sides: +dice[2], flat: 0 };
+  const flat = /\+\s*(\d+)(?!d)\s*([^,.;]*)/.exec(upcast);
+  if (flat && (word.test(flat[2]) || word.test(upcast))) return { count: 0, sides: 0, flat: +flat[1] };
+  return undefined;
+}
+
+function applies(b: SpellBonus['damage'], spell: Spell, type: DamageType | undefined): boolean {
+  if (!b) return false;
+  if (b.cantripsOnly && spell.level !== 0) return false;
+  if (b.spells?.length && !b.spells.includes(spell.spellId ?? '')) return false;
+  if (b.schools?.length && !b.schools.includes((spell.school ?? '').toLowerCase())) return false;
+  if (b.types?.length && (!type || !b.types.includes(type))) return false;
+  return true;
+}
+
+/**
+ * Healing and damage of `spell` cast at `slotLevel` (its own level for cantrips and free casts;
+ * `withSlot` false = a free cast or ritual, which skips "only with a spell slot" bonuses).
+ */
+export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level, withSlot = spell.level > 0): SpellNumbers[] {
+  const parsed = parseEffect(spell.effect);
+  const out: SpellNumbers[] = [];
+  const mod = spellAbilityMod(c, spell);
+  for (const base of [parsed.heal, parsed.damage]) {
+    if (!base) continue;
+    let { count, sides } = base;
+    let flat = base.flat;
+    let times = 1;
+    const parts: NumberPart[] = [];
+    if (spell.level === 0 && count > 0) {
+      const d = cantripDice(base, spell.upcast, c.level);
+      count = d.count;
+      sides = d.sides;
+      times = d.times;
+    } else if (slotLevel > spell.level) {
+      const step = upcastStep(spell.upcast, base.kind);
+      if (step) {
+        const above = slotLevel - spell.level;
+        if (step.count && (step.sides === sides || count === 0)) {
+          count += step.count * above;
+          sides = sides || step.sides;
+        }
+        flat += step.flat * above;
+      }
+    }
+    if (count) parts.push({ label: 'dice', value: `${count}d${sides}` });
+    if (base.flat || flat !== base.flat) parts.push({ label: 'base', value: flat });
+    if (base.addsMod && mod) {
+      flat += mod;
+      parts.push({ label: 'ability', value: mod });
+    }
+    let maxDice = false;
+    let selfHeal: SpellNumbers['selfHeal'];
+    for (const b of c.spellBonuses ?? []) {
+      if (base.kind === 'heal' && b.heal) {
+        if (b.heal.slotOnly && !withSlot) continue;
+        const amount = (b.heal.flat ?? 0) + (b.heal.perSlotLevel ?? 0) * slotLevel;
+        if (b.heal.self) {
+          if (amount) selfHeal = { amount, label: b.label };
+          continue;
+        }
+        if (amount) {
+          flat += amount;
+          parts.push({ label: b.label, value: amount });
+        }
+        if (b.heal.maxDice && count) {
+          maxDice = true;
+          parts.push({ label: b.label, value: 'max' });
+        }
+      }
+      if (base.kind === 'damage' && applies(b.damage, spell, base.type)) {
+        const amount = (b.damage!.ability ? abilityModifier(c.abilities[b.damage!.ability]) : 0) + (b.damage!.flat ?? 0);
+        if (amount) {
+          flat += amount;
+          parts.push({ label: b.label, value: amount });
+        }
+      }
+    }
+    const diceMin = count;
+    const diceMax = count * sides;
+    const diceAvg = (count * (sides + 1)) / 2;
+    const min = maxDice ? diceMax + flat : diceMin + flat;
+    const max = diceMax + flat;
+    const average = Math.floor(maxDice ? max : diceAvg + flat);
+    const formula = maxDice ? `${max}` : count ? (flat ? `${count}d${sides} ${flat > 0 ? '+' : '−'} ${Math.abs(flat)}` : `${count}d${sides}`) : `${flat}`;
+    out.push({ kind: base.kind, dice: { count, sides }, flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal });
+  }
+  return out;
+}

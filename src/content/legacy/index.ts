@@ -4,8 +4,9 @@
  * increases or languages, backgrounds reshaped to the 2024 form. Reprinted options keep both versions;
  * the 2014 one is `<id>-2014`, named "X (2014)". All text is in our own words.
  */
-import type { BackgroundDef, ClassDef, FeatDef, ItemDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
+import type { BackgroundDef, BeastDef, ClassDef, FeatDef, ItemDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
 import { BACKGROUNDS_2014_1 } from './backgrounds-1';
+import { BEASTS_2014_AL } from './beasts-al';
 import { BACKGROUNDS_2014_2 } from './backgrounds-2';
 import { CLASSES_2014_1, OPTIONALS_2014_1 } from './classes-1';
 import { CLASSES_2014_2, OPTIONALS_2014_2 } from './classes-2';
@@ -40,4 +41,6 @@ export const LEGACY_BACKGROUNDS: BackgroundDef[] = [...BACKGROUNDS_2014_1, ...BA
 export const LEGACY_FEATS: FeatDef[] = [...FEATS_2014, ...UA_FEATS_2014].map(fixSource);
 export const LEGACY_OPTIONALS: OptionalFeatureDef[] = [...OPTIONALS_2014_1, ...OPTIONALS_2014_2, ...OPTIONALS_2014_3, ...UA_CLASS_OPTIONALS_2014];
 export const LEGACY_SPELLS: SpellDef[] = [...SPELLS_2014_A, ...SPELLS_2014_B, ...UA_SPELLS_2014];
+/** 2014 beasts (Wild Shape, Polymorph); filled in once their files exist. */
+export const LEGACY_BEASTS: BeastDef[] = [...BEASTS_2014_AL];
 export const LEGACY_ITEMS: ItemDef[] = [...ITEMS_2014_AB, ...ITEMS_2014_CG, ...ITEMS_2014_HM, ...ITEMS_2014_NR, ...ITEMS_2014_SZ].map(fixSource);

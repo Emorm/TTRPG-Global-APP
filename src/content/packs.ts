@@ -20,7 +20,7 @@ export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'f
 export type PackList = (typeof PACK_LISTS)[number];
 
 /** Built-in pack ids: user packs can't use them. */
-export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger', 'phb2024', 'wow', 'arcanaUnleashed', 'eberron', 'faerun', 'dndbDrops', 'ravenloft', 'lorwyn', 'lamordia', 'ua', 'xge2014', 'astarion', 'phb2014', 'dmg2014', 'tce2014', 'scag2014', 'mpmm2014', 'egw2014', 'mot2014', 'ftd2014', 'ggr2014', 'vrgr2014', 'bgg2014', 'dsdq2014', 'erlw2014', 'scc2014', 'sais2014', 'psk2014', 'wbtw2014', 'aiAcq2014', 'adv2014', 'al2014', 'planeShift2014', 'ua2014', 'bomt2014'];
+export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger', 'phb2024', 'wow', 'arcanaUnleashed', 'eberron', 'faerun', 'dndbDrops', 'ravenloft', 'lorwyn', 'lamordia', 'ua', 'xge2014', 'astarion', 'phb2014', 'dmg2014', 'tce2014', 'scag2014', 'mpmm2014', 'egw2014', 'mot2014', 'ftd2014', 'ggr2014', 'vrgr2014', 'bgg2014', 'dsdq2014', 'erlw2014', 'scc2014', 'sais2014', 'psk2014', 'wbtw2014', 'aiAcq2014', 'adv2014', 'al2014', 'planeShift2014', 'ua2014', 'bomt2014', 'mm2024', 'mm2014'];
 
 /** Marks a file as one of our content packs. */
 export const PACK_FORMAT = 'ttrpg-global-content-pack';

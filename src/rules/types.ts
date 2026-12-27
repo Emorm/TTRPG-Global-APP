@@ -109,9 +109,63 @@ export interface Feature {
   activation?: Activation;
 }
 
+/**
+ * How a spell is cast. 'slot' = spell slots, 'pact' = Pact Magic slots, 'free' = a few free casts per
+ * rest (species traits, feats, invocations: `slots` says whether a spell slot also works), 'atWill' = no cost.
+ */
+export interface SpellCasting {
+  mode: 'slot' | 'pact' | 'free' | 'atWill';
+  free?: { max: number; used: number; recharge: Recharge };
+  slots?: boolean;
+}
+
+/**
+ * A feature that changes spell numbers: healing (Disciple of Life, Supreme Healing) or damage
+ * (Agonizing Blast, Potent Spellcasting, Empowered Evocation). The sheet adds them up per spell.
+ */
+export interface SpellBonus {
+  /** Feature name shown in the breakdown. */
+  label: string;
+  heal?: {
+    /** Flat extra healing. */
+    flat?: number;
+    /** Extra healing per level of the slot used (Disciple of Life: flat 2 + slot level). */
+    perSlotLevel?: number;
+    /** Healing dice count as their maximum (Supreme Healing). */
+    maxDice?: boolean;
+    /** Only when cast with a spell slot. */
+    slotOnly?: boolean;
+    /** The bonus is for you, not the target (Blessed Healer). */
+    self?: boolean;
+  };
+  damage?: {
+    /** Add this ability modifier to the damage. */
+    ability?: Ability;
+    flat?: number;
+    cantripsOnly?: boolean;
+    /** Only these spells (ids). */
+    spells?: string[];
+    /** Only spells of these schools. */
+    schools?: string[];
+    /** Only damage of these types. */
+    types?: DamageType[];
+    /** Applies to one roll per turn (or once per cast), not to every target/beam. */
+    once?: boolean;
+  };
+}
+
 export interface Spell {
   id: string;
   name: string;
+  /** The content spell this is (lib.spells id); hand-added spells have none. */
+  spellId?: string;
+  /** The class it was learned or prepared for. */
+  classId?: string;
+  /** The feature, trait or feat that gives it (Infernal Legacy, Magic Initiate…). */
+  from?: string;
+  /** How it is cast; missing = with spell slots (or Pact slots for a Warlock). */
+  cast?: SpellCasting;
+  school?: string;
   /** 0 = cantrip. */
   level: number;
   prepared: boolean;
@@ -327,6 +381,10 @@ export interface Character {
   slotsUsed: number[];
   pactSlotsUsed: number;
   spells: Spell[];
+  /** The spell being concentrated on (one at a time). */
+  concentration?: { spellId: string; name: string };
+  /** Features that change healing and damage numbers (set by the builder). */
+  spellBonuses?: SpellBonus[];
   attacks: Attack[];
   features: Feature[];
   training: Training;
