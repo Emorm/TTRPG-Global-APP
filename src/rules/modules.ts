@@ -18,6 +18,8 @@ export interface RuleSet {
   maxStartingScore: number;
   /** Show a doom clock on the campaign screen. */
   doomClock: boolean;
+  /** New builds start with optional class features turned on (each character can still switch them off). */
+  optionalFeatures: boolean;
 }
 
 export interface RuleModule {
@@ -42,6 +44,7 @@ export const CORE_2024: RuleModule = {
     exhaustionOnRevive: false,
     maxStartingScore: 17,
     doomClock: false,
+    optionalFeatures: false,
   },
 };
 
@@ -54,6 +57,7 @@ export const OCEAN_ABYSS: RuleModule = {
     supplies: true,
     exhaustionOnRevive: true,
     doomClock: true,
+    optionalFeatures: true,
   },
 };
 

@@ -786,6 +786,16 @@ const en = {
   },
   builder: {
     title: 'Character builder',
+    optional: {
+      title: 'Optional features',
+      enable: 'Use optional class features',
+      hint: 'Variant and homebrew class features. Each one is added at its level, in place of the features it replaces. Switch off any you don\'t want.',
+      tag: 'Optional',
+      level: 'Level {{level}}',
+      later: 'not reached yet',
+      replaces: 'replaces {{names}}',
+      adds: 'added on top',
+    },
     open: 'Level up / builder',
     steps: { class: 'Class', background: 'Background', species: 'Species', abilities: 'Abilities', equipment: 'Equipment', finish: 'Finish' },
     stepPending: '{{step}} · {{count}}',

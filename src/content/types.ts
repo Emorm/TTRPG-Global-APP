@@ -54,6 +54,8 @@ export interface ChoiceDef {
   spellList?: string;
   /** More spell lists the picks may also come from (Magical Discoveries: Cleric, Druid and Wizard). */
   extraLists?: string[];
+  /** Single spells that also count as on the list (see Grants.listSpells). */
+  extraSpells?: string[];
   /** For 'spell': lowest level allowed (default 1; 0 also allows cantrips). */
   minSpellLevel?: number;
   /**
@@ -143,6 +145,8 @@ export interface Grants {
    * class's spells (Bard Magical Secrets: ['cleric', 'druid', 'wizard']).
    */
   spellLists?: string[];
+  /** Single spells added to the list of the class this comes from (Find Familiar for a Ranger). */
+  listSpells?: string[];
 }
 
 /**
@@ -349,6 +353,20 @@ export interface SpellDef {
   tr?: Translation;
 }
 
+/**
+ * An optional class feature (like D&D Beyond's "Optional Class Features"): a character who turns
+ * optional features on gains it at its level, in place of the features it `replaces`.
+ */
+export interface OptionalFeatureDef extends FeatureDef {
+  /** Unique across all packs, e.g. 'sax-keen-rover'. */
+  source: SourceId;
+  classId: string;
+  /** Set for a subclass's optional feature: it only applies with that subclass. */
+  subclassId?: string;
+  /** Ids of the class's (or subclass's) features this one replaces. */
+  replaces?: string[];
+}
+
 /** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */
 export interface ContentPack {
   id: SourceId;
@@ -362,4 +380,6 @@ export interface ContentPack {
   backgrounds: BackgroundDef[];
   feats: FeatDef[];
   spells: SpellDef[];
+  /** Optional class features (omitted in older packs). */
+  optionalFeatures?: OptionalFeatureDef[];
 }

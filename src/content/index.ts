@@ -1,5 +1,6 @@
-/** Built-in content packs: the SRD 5.2.1 (CC-BY-4.0) and the Ocean Abyss homebrew. */
+/** Built-in content packs: the SRD 5.2.1 (CC-BY-4.0), the Ocean Abyss homebrew and the table's optional rules. */
 import { OCEAN_ABYSS } from './oceanAbyss';
+import { SAX_RANGER_PACK } from './saxRanger';
 import { SRD_BACKGROUNDS } from './srd/backgrounds';
 import { barbarian, berserker } from './srd/classes/barbarian';
 import { bard, collegeOfLore } from './srd/classes/bard';
@@ -33,4 +34,4 @@ export const SRD_PACK: ContentPack = {
   spells: [...SPELLS_0_3, ...SPELLS_4_9],
 };
 
-export const BUILT_IN_PACKS: ContentPack[] = [SRD_PACK, OCEAN_ABYSS];
+export const BUILT_IN_PACKS: ContentPack[] = [SRD_PACK, OCEAN_ABYSS, SAX_RANGER_PACK];

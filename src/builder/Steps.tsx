@@ -12,6 +12,8 @@ import {
   characterLevel,
   pointBuySpent,
   MANUAL_MAX,
+  optionalEnabled,
+  optionalFeaturesOf,
   MANUAL_MIN,
   POINT_BUY_BUDGET,
   POINT_BUY_MIN,
@@ -22,6 +24,8 @@ import {
   setBackgroundBonus,
   setClassLevel,
   setHpRoll,
+  setOptionalEnabled,
+  setOptionalTaken,
   setStartingClass,
   setSubclass,
   STANDARD_ARRAY,
@@ -33,7 +37,7 @@ import {
   type Resolution,
 } from '@/rules/builder';
 import { ABILITIES, type Ability, type Skill } from '@/rules/types';
-import { Button, Card, Chip, Field, MenuRow, Panel, Row, Stepper, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, MenuRow, Panel, Row, Stepper, SwitchRow, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
 import { FeatureList } from './FeatureList';
@@ -120,6 +124,7 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
         );
       })}
 
+      <OptionalFeaturesCard build={build} res={res} lib={lib} update={update} onChoice={onChoice} />
       <HitPointsCard build={build} res={res} lib={lib} update={update} onChoice={onChoice} />
 
       {level < 20 ? <Button kind="secondary" label={t('builder.addClass')} onPress={() => setAdding(true)} /> : null}
@@ -143,6 +148,43 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
           })}
       </Panel>
     </>
+  );
+}
+
+/** D&D Beyond-style "Optional features": one switch for the character, then each feature can be declined. */
+function OptionalFeaturesCard({ build, lib, update }: StepProps) {
+  const { t, language } = useI18n();
+  const groups = build.classes
+    .map((cl) => ({ cl, cls: lib.classes[cl.classId], list: optionalFeaturesOf(lib, cl.classId, cl.subclassId) }))
+    .filter((g) => g.cls && g.list.length);
+  if (!groups.length) return null;
+  const on = optionalEnabled(build);
+  return (
+    <Card title={t('builder.optional.title')}>
+      <SwitchRow label={t('builder.optional.enable')} value={on} onChange={(v) => update(setOptionalEnabled(build, v))} />
+      <T kind="muted">{t('builder.optional.hint')}</T>
+      {on
+        ? groups.map(({ cl, cls, list }) => (
+            <View key={cl.classId} style={{ gap: Space.sm }}>
+              <T kind="label">{loc(cls!, language)}</T>
+              {list.map((f) => {
+                const owner = f.subclassId ? lib.subclasses[f.subclassId] : cls;
+                const replaced = (f.replaces ?? []).map((id) => owner?.features.find((x) => x.id === id)).filter((x) => !!x);
+                const detail = [
+                  t('builder.optional.level', { level: f.level }) + (f.level > cl.level ? ` · ${t('builder.optional.later')}` : ''),
+                  replaced.length ? t('builder.optional.replaces', { names: replaced.map((x) => loc(x!, language)).join(', ') }) : t('builder.optional.adds'),
+                ].join(' · ');
+                return (
+                  <View key={f.id} style={{ gap: Space.xs }}>
+                    <SwitchRow label={loc(f, language)} value={!build.optional?.declined?.includes(f.id)} onChange={(v) => update(setOptionalTaken(build, f.id, v))} />
+                    <T kind="muted">{detail}</T>
+                  </View>
+                );
+              })}
+            </View>
+          ))
+        : null}
+    </Card>
   );
 }
 

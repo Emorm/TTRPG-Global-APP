@@ -13,7 +13,7 @@ import { useCharacter } from '@/data/hooks';
 import { saveCharacter } from '@/db/db';
 import { useI18n } from '@/i18n';
 import { newCharacter, type Character } from '@/rules';
-import { applyStartingEquipment, BUILDER_STEPS, defaultBase, newBuild, pendingByStep, resolve, setChoice, type Build, type BuilderStep } from '@/rules/builder';
+import { applyStartingEquipment, BUILDER_STEPS, defaultBase, newBuild, pendingByStep, resolve, setChoice, setOptionalEnabled, type Build, type BuilderStep } from '@/rules/builder';
 import { Button, Screen, SegmentedTabs, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
@@ -25,9 +25,12 @@ export default function BuilderScreen() {
 }
 
 function ExistingBuilder({ id, step, title }: { id: string; step?: BuilderStep; title: string }) {
-  const { character, update } = useCharacter(id);
-  if (!character) return <Screen title={title}>{null}</Screen>;
-  return <Builder key={character.id} character={character} initialBuild={character.build ?? { ...newBuild(), base: defaultBase() }} initialStep={step ?? 'class'} onUpdate={update} />;
+  const { character, update, rules, loaded } = useCharacter(id);
+  if (!character || !loaded) return <Screen title={title}>{null}</Screen>;
+  const build = character.build ?? { ...newBuild(), base: defaultBase() };
+  // Optional class features start on or off from the campaign's rules; the player can switch them.
+  const initialBuild = build.optional?.enabled === undefined ? setOptionalEnabled(build, rules.optionalFeatures) : build;
+  return <Builder key={character.id} character={character} initialBuild={initialBuild} initialStep={step ?? 'class'} onUpdate={update} />;
 }
 
 function Builder({

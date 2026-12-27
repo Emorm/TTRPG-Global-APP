@@ -19,7 +19,7 @@ export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'f
 export type PackList = (typeof PACK_LISTS)[number];
 
 /** Built-in pack ids: user packs can't use them. */
-export const BUILT_IN_IDS = ['srd', 'oceanAbyss'];
+export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger'];
 
 /** Marks a file as one of our content packs. */
 export const PACK_FORMAT = 'ttrpg-global-content-pack';
@@ -240,6 +240,7 @@ export function importPack(text: string, takenIds: Iterable<string> = []): Impor
     const list = Array.isArray(raw[k]) ? (raw[k] as unknown[]) : [];
     (pack[k] as unknown[]) = list.filter(isObject).map((x) => ({ ...x, source: id }));
   }
+  if (Array.isArray(raw.optionalFeatures)) pack.optionalFeatures = (raw.optionalFeatures as unknown[]).filter(isObject).map((x) => ({ ...x, source: id })) as unknown as ContentPack['optionalFeatures'];
   return { ok: true, pack, issues: validatePack(pack) };
 }
 

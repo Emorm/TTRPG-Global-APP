@@ -792,6 +792,16 @@ const tr: Strings = {
   },
   builder: {
     title: 'Karakter oluşturucu',
+    optional: {
+      title: 'İsteğe bağlı özellikler',
+      enable: 'İsteğe bağlı sınıf özelliklerini kullan',
+      hint: 'Varyant ve ev kuralı sınıf özellikleri. Her biri kendi seviyesinde, yerine geçtiği özelliklerin yerine eklenir. İstemediklerini kapat.',
+      tag: 'İsteğe bağlı',
+      level: 'Seviye {{level}}',
+      later: 'henüz ulaşılmadı',
+      replaces: '{{names}} yerine',
+      adds: 'ek olarak',
+    },
     open: 'Seviye atla / oluşturucu',
     steps: { class: 'Sınıf', background: 'Geçmiş', species: 'Tür', abilities: 'Yetenekler', equipment: 'Ekipman', finish: 'Bitir' },
     stepPending: '{{step}} · {{count}}',

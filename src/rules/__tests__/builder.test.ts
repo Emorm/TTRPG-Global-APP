@@ -25,6 +25,8 @@ import {
   togglePick,
   pendingByStep,
   setAbilityMethod,
+  setOptionalEnabled,
+  setOptionalTaken,
   stepOfChoice,
   type BackgroundBonus,
   type Build,
@@ -467,5 +469,51 @@ describe('ability score caps', () => {
     const b: Build = { ...luna(), method: 'manual', base: { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } };
     expect(resolve(b, lib).problems).toContainEqual({ kind: 'scores' });
     expect(resolve({ ...b, base: { ...b.base, str: 18 } }, lib).problems).not.toContainEqual({ kind: 'scores' });
+  });
+});
+
+describe('optional class features', () => {
+  function ranger(level: number): Build {
+    return { ...fighterBuild(), classes: [{ classId: 'ranger', level, subclassId: level >= 3 ? 'hunter' : undefined }], choices: {} };
+  }
+  const ids = (b: Build) => resolve(b, lib).features.map((f) => f.id);
+
+  it('are off unless the character turns them on', () => {
+    const b = ranger(10);
+    expect(ids(b)).toContain('roving');
+    expect(ids(b)).not.toContain('sax-keen-rover');
+  });
+
+  it('replace the official features they stand in for, at their level', () => {
+    const on = setOptionalEnabled(ranger(10), true);
+    const res = resolve(on, lib);
+    const got = res.features.map((f) => f.id);
+    expect(got).toEqual(expect.arrayContaining(['sax-keen-rover', 'sax-tireless', 'sax-reflexive-hunter', 'sax-natures-veil', 'sax-favored-enemy']));
+    expect(got).not.toContain('roving');
+    expect(got).not.toContain('tireless');
+    expect(got).not.toContain('favored-enemy');
+    expect(got).not.toContain('sax-resilient-hunter'); // level 13
+    expect(res.features.find((f) => f.id === 'sax-keen-rover')).toMatchObject({ optional: true, key: 'c:ranger/opt:sax-keen-rover' });
+    expect(res.spells.map((s) => s.id)).toEqual(expect.arrayContaining(['hunters-mark', 'pass-without-trace']));
+    expect(res.grants.senses).toContain('Advantage on Initiative');
+  });
+
+  it('can be declined one by one', () => {
+    const b = setOptionalTaken(setOptionalEnabled(ranger(10), true), 'sax-keen-rover', false);
+    expect(ids(b)).toContain('roving');
+    expect(ids(b)).not.toContain('sax-keen-rover');
+    expect(ids(b)).toContain('sax-tireless');
+    expect(ids(setOptionalTaken(b, 'sax-keen-rover', true))).toContain('sax-keen-rover');
+  });
+
+  it('add single spells to the class list (Find Familiar for a Ranger)', () => {
+    const prepared = (b: Build) => choice(resolve(b, lib), 'c:ranger/prepared')!.available;
+    expect(prepared(ranger(1))).not.toContain('find-familiar');
+    expect(prepared(setOptionalEnabled(ranger(1), true))).toContain('find-familiar');
+  });
+
+  it('grant saving throws (Resilient Hunter)', () => {
+    expect(resolve(setOptionalEnabled(ranger(13), true), lib).grants.saves.has('con')).toBe(true);
+    expect(resolve(ranger(13), lib).grants.saves.has('con')).toBe(false);
   });
 });

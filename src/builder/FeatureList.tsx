@@ -56,6 +56,7 @@ function FeatureRow({ feature, choices, lib, onChange }: { feature: ResolvedFeat
     <View style={{ gap: Space.sm, padding: Space.md, borderRadius: Radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', gap: Space.sm, alignItems: 'center' }}>
         <T style={{ fontWeight: '700', flex: 1 }}>{loc(feature, language)}</T>
+        {feature.optional ? <T kind="label">{t('builder.optional.tag')}</T> : null}
         {feature.uses ? <T kind="muted">×{feature.uses.max}</T> : null}
         {left > 0 ? (
           <T kind="label" style={{ color: c.accent }}>

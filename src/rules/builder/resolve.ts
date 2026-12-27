@@ -11,6 +11,7 @@
  *   c:<classId>/cantrips | spellbook | prepared
  *   c:<classId>/<featureId>/<choiceId>     a class feature's choice
  *   c:<classId>/sub:<subId>/<featureId>/<choiceId>
+ *   c:<classId>/opt:<optionalFeatureId>/<choiceId>   an optional class feature's choice
  * An option's own choices continue the path with `:<optionId>/…`, a feat's with `=<featId>/…`.
  */
 import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
@@ -18,9 +19,9 @@ import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, OptionDef, Spell
 import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
-import { characterLevel, type Build, type ClassLevels } from './build';
+import { characterLevel, optionalEnabled, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
-import { spellsOnList } from './library';
+import { optionalFeaturesOf, spellsOnList } from './library';
 
 export interface ResolvedFeature {
   /** Stable path; the sheet feature id is `b:` + key. */
@@ -37,6 +38,8 @@ export interface ResolvedFeature {
   hidden?: boolean;
   tr?: Translation;
   classId?: string;
+  /** Comes from an optional class feature. */
+  optional?: boolean;
 }
 
 export interface ResolvedChoice {
@@ -161,6 +164,7 @@ interface Node {
   /** false: walk its grants/choices but don't list it as a feature. */
   listed: boolean;
   origin?: Origin;
+  optional?: boolean;
 }
 
 const SKILL_SET = new Set<string>(SKILL_LIST);
@@ -169,7 +173,7 @@ const SKILL_SET = new Set<string>(SKILL_LIST);
 function spellsFor(def: ChoiceDef, lib: Library, min: number, max: number): string[] {
   const lists = [def.spellList, ...(def.extraLists ?? [])].filter((l): l is string => !!l);
   if (!lists.length) return spellsOnList(lib, undefined, min, max).map((s) => s.id);
-  const seen = new Set<string>();
+  const seen = new Set<string>(def.extraSpells ?? []);
   for (const list of lists) spellsOnList(lib, list, min, max).forEach((s) => seen.add(s.id));
   return spellsOnList(lib, undefined, min, max).filter((s) => seen.has(s.id)).map((s) => s.id);
 }
@@ -267,6 +271,8 @@ export function resolve(build: Build, lib: Library): Resolution {
   const usesToResolve: { feature: ResolvedFeature; count: UsesCount; ctx: Ctx }[] = [];
   /** Extra spell lists per class (Magical Secrets). */
   const classLists: Record<string, Set<string>> = {};
+  /** Single spells added to a class's list (optional features). */
+  const classSpells: Record<string, Set<string>> = {};
   let pendingExtra = 0;
 
   function visit(node: Node, ctx: Ctx): void {
@@ -289,6 +295,7 @@ export function resolve(build: Build, lib: Library): Resolution {
         hidden: node.hidden,
         tr: node.tr,
         classId: here.classId,
+        optional: node.optional,
       };
       features.push(f);
       if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here });
@@ -299,6 +306,10 @@ export function resolve(build: Build, lib: Library): Resolution {
       if (node.grants.spellLists?.length && here.classId) {
         const set = (classLists[here.classId] ??= new Set());
         node.grants.spellLists.forEach((l) => set.add(l));
+      }
+      if (node.grants.listSpells?.length && here.classId) {
+        const set = (classSpells[here.classId] ??= new Set());
+        node.grants.listSpells.forEach((l) => set.add(l));
       }
       node.grants.spells?.forEach((s) =>
         spells.push({ id: s.id, ability: s.ability ?? here.spellAbility, alwaysPrepared: true, origin, source: here.source, classId: here.classId }),
@@ -442,9 +453,25 @@ export function resolve(build: Build, lib: Library): Resolution {
       cls.multiclass.tools?.forEach((c) => walkChoice(`${prefix}/${c.id}`, c, cls, ctx, 1));
     }
 
+    // Optional class features the player takes, and the features they replace.
+    const hasSub = !!sub && cl.level >= cls.subclassLevel;
+    const optional = optionalEnabled(build)
+      ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !build.optional?.declined?.includes(f.id))
+      : [];
+    const replaced = new Set(optional.filter((f) => !f.subclassId).flatMap((f) => f.replaces ?? []));
+    const replacedSub = new Set(optional.filter((f) => f.subclassId).flatMap((f) => f.replaces ?? []));
+
     for (const f of cls.features) {
-      if (f.level > cl.level) continue;
+      if (f.level > cl.level || replaced.has(f.id)) continue;
       visit({ ...f, key: `${prefix}/${f.id}`, listed: !f.hidden }, { ...ctx, source: `${cls.name} ${f.level}` });
+    }
+    for (const f of optional) {
+      if (f.level > cl.level) continue;
+      const fromSub = !!f.subclassId;
+      visit(
+        { ...f, key: `${prefix}/opt:${f.id}`, listed: !f.hidden, optional: true, origin: fromSub ? 'subclass' : undefined },
+        { ...ctx, origin: fromSub ? 'subclass' : 'class', source: `${fromSub ? sub!.name : cls.name} ${f.level}` },
+      );
     }
 
     if (cl.level >= cls.subclassLevel && !sub) {
@@ -453,7 +480,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
     if (sub && cl.level >= cls.subclassLevel) {
       for (const f of sub.features) {
-        if (f.level > cl.level) continue;
+        if (f.level > cl.level || replacedSub.has(f.id)) continue;
         visit({ ...f, key: `${prefix}/sub:${sub.id}/${f.id}`, listed: !f.hidden, origin: 'subclass' }, { ...ctx, origin: 'subclass', source: `${sub.name} ${f.level}` });
       }
     }
@@ -462,7 +489,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       const scCtx: Ctx = { ...ctx, spellAbility: sc.ability };
       const maxLevel = slotLevel;
       const cantrips = sc.cantrips?.[cl.level - 1] ?? 0;
-      if (cantrips > 0) walkChoice(`${prefix}/cantrips`, { id: 'cantrips', kind: 'cantrip', count: cantrips, spellList: sc.list, label: 'Cantrips' }, cls, scCtx, 1);
+      if (cantrips > 0) walkChoice(`${prefix}/cantrips`, { id: 'cantrips', kind: 'cantrip', count: cantrips, spellList: sc.list, extraSpells: classSpells[cls.id] ? [...classSpells[cls.id]] : undefined, label: 'Cantrips' }, cls, scCtx, 1);
       let preparedFrom: string[] | undefined;
       const book = sc.spellbook?.[cl.level - 1] ?? 0;
       if (book > 0) {
@@ -477,7 +504,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       if (prepared > 0) {
         walkChoice(
           `${prefix}/prepared`,
-          { id: 'prepared', kind: 'spell', count: prepared, spellList: sc.list, extraLists: classLists[cls.id] ? [...classLists[cls.id]] : undefined, maxSpellLevel: maxLevel, from: preparedFrom, label: 'Prepared spells' },
+          { id: 'prepared', kind: 'spell', count: prepared, spellList: sc.list, extraLists: classLists[cls.id] ? [...classLists[cls.id]] : undefined, extraSpells: classSpells[cls.id] ? [...classSpells[cls.id]] : undefined, maxSpellLevel: maxLevel, from: preparedFrom, label: 'Prepared spells' },
           cls,
           scCtx,
           1,

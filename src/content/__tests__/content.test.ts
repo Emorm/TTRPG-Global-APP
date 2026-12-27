@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS, SRD_PACK } from '../index';
+import { BUILT_IN_IDS } from '../packs';
 import type { ChoiceDef, FeatureDef, Grants, OptionDef } from '../types';
 
 /** Every spell id content refers to (grants and `from` lists of spell/cantrip choices). */
 function referencedSpells(): { id: string; where: string }[] {
   const out: { id: string; where: string }[] = [];
-  const grants = (g: Grants | undefined, where: string) => g?.spells?.forEach((s) => out.push({ id: s.id, where }));
+  const grants = (g: Grants | undefined, where: string) => {
+    g?.spells?.forEach((s) => out.push({ id: s.id, where }));
+    g?.listSpells?.forEach((id) => out.push({ id, where }));
+  };
   const choice = (c: ChoiceDef, where: string) => {
     if ((c.kind === 'spell' || c.kind === 'cantrip') && c.from) c.from.forEach((id) => out.push({ id, where }));
     c.options?.forEach((o) => option(o, `${where}:${o.id}`));
@@ -23,6 +27,7 @@ function referencedSpells(): { id: string; where: string }[] {
     p.classes.forEach((c) => c.features.forEach((f) => feature(f, c.id)));
     p.subclasses.forEach((c) => c.features.forEach((f) => feature(f, c.id)));
     p.species.forEach((c) => c.features.forEach((f) => feature(f, c.id)));
+    p.optionalFeatures?.forEach((f) => feature(f, `optional:${f.classId}`));
     p.feats.forEach((f) => {
       grants(f.grants, f.id);
       f.choices?.forEach((c) => choice(c, f.id));
@@ -32,11 +37,27 @@ function referencedSpells(): { id: string; where: string }[] {
 }
 
 describe('built-in content', () => {
-  const spellIds = new Set(SRD_PACK.spells.map((s) => s.id));
+  const spellIds = new Set(BUILT_IN_PACKS.flatMap((p) => p.spells.map((s) => s.id)));
 
   it('refers only to spells that exist', () => {
     const missing = referencedSpells().filter((r) => !spellIds.has(r.id));
     expect(missing).toEqual([]);
+  });
+
+  it('lists built-in pack ids so user packs cannot take them', () => {
+    expect(BUILT_IN_PACKS.map((p) => p.id).sort()).toEqual([...BUILT_IN_IDS].sort());
+  });
+
+  it('points optional features at real classes and the features they replace', () => {
+    const classes = new Map(BUILT_IN_PACKS.flatMap((p) => p.classes.map((c) => [c.id, c] as const)));
+    const subclasses = new Map(BUILT_IN_PACKS.flatMap((p) => p.subclasses.map((c) => [c.id, c] as const)));
+    const ids = BUILT_IN_PACKS.flatMap((p) => (p.optionalFeatures ?? []).map((f) => f.id));
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    for (const f of BUILT_IN_PACKS.flatMap((p) => p.optionalFeatures ?? [])) {
+      const owner = f.subclassId ? subclasses.get(f.subclassId) : classes.get(f.classId);
+      expect(owner, f.id).toBeDefined();
+      for (const r of f.replaces ?? []) expect(owner!.features.some((x) => x.id === r), `${f.id} replaces ${r}`).toBe(true);
+    }
   });
 
   it('has unique ids', () => {

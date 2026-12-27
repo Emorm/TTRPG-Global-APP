@@ -73,7 +73,7 @@ export function togglePick(choice: Pick<ResolvedChoice, 'picks' | 'def'>, v: str
 /** Features to list as their own rows (not the ones an option or feat adds under another feature). */
 export function isTopFeature(key: string): boolean {
   if (/^bg\/feat=[^/]+$/.test(key)) return true;
-  const rest = key.replace(/^c:[^/]+\/(sub:[^/]+\/)?/, '').replace(/^(sp|bg)\//, '');
+  const rest = key.replace(/^c:[^/]+\/(sub:[^/]+\/|opt:)?/, '').replace(/^(sp|bg)\//, '');
   return !/[:=/]/.test(rest);
 }
 

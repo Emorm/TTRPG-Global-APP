@@ -37,6 +37,11 @@ export interface Build {
   /** Every pick, keyed by choice path (see resolve.ts). */
   choices: Record<string, string[]>;
   equipment: { classPick?: EquipmentPick; backgroundPick?: EquipmentPick; applied?: boolean };
+  /**
+   * Optional class features. `enabled` undefined = not decided yet (the builder sets it from the
+   * campaign's rules). `declined` = ids of optional features the player turned off one by one.
+   */
+  optional?: { enabled?: boolean; declined?: string[] };
 }
 
 export function newBuild(): Build {
@@ -103,6 +108,21 @@ export function setSubclass(build: Build, classId: string, subclassId: string | 
   const prefix = `c:${classId}/sub:`;
   const choices = Object.fromEntries(Object.entries(build.choices).filter(([k]) => !k.startsWith(prefix)));
   return { ...build, choices, classes: build.classes.map((c) => (c.classId === classId ? { ...c, subclassId } : c)) };
+}
+
+export function optionalEnabled(build: Pick<Build, 'optional'>): boolean {
+  return !!build.optional?.enabled;
+}
+
+export function setOptionalEnabled(build: Build, enabled: boolean): Build {
+  return { ...build, optional: { ...build.optional, enabled } };
+}
+
+/** Take or decline one optional feature. Declining keeps its picks so they come back if re-taken. */
+export function setOptionalTaken(build: Build, featureId: string, taken: boolean): Build {
+  const declined = (build.optional?.declined ?? []).filter((id) => id !== featureId);
+  if (!taken) declined.push(featureId);
+  return { ...build, optional: { ...build.optional, declined } };
 }
 
 export function setHpRoll(build: Build, classId: string, classLevel: number, value: number): Build {
