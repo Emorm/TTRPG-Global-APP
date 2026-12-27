@@ -7,9 +7,9 @@
  */
 import { findArmor, findWeapon } from '../../content/srd/equipment';
 import type { Size } from '../../content/types';
-import { abilityModifier, formatModifier, proficiencyBonus } from '../abilities';
 import { newId } from '../factory';
-import type { Attack, Character, CharacterClass, Feature, Item, Skill, Spell } from '../types';
+import { applyItems, findItemDef, stripItems } from '../items';
+import type { Character, CharacterClass, Feature, Item, Skill, Spell } from '../types';
 import type { Build } from './build';
 import type { Library } from './library';
 import { resolve, type Resolution } from './resolve';
@@ -19,58 +19,9 @@ const isGenerated = (id: string) => id.startsWith(BUILD_PREFIX);
 
 const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large' };
 
-/** AC from equipped armor and shield (+ the Defense fighting style), or the best Unarmored Defense. */
-export function computeArmorClass(c: Pick<Character, 'abilities' | 'inventory'>, featureIds: { id: string; classId?: string }[]): { ac: number; shield: boolean } {
-  const dex = abilityModifier(c.abilities.dex);
-  const equipped = c.inventory.filter((i) => i.equipped).map((i) => findArmor(i.name)).filter((a) => a !== undefined);
-  const body = equipped.filter((a) => a.category !== 'shields').sort((a, b) => b.ac - a.ac)[0];
-  const shield = equipped.some((a) => a.category === 'shields');
-  let ac: number;
-  if (body) {
-    ac = body.ac + (body.dexCap === undefined ? dex : Math.min(dex, body.dexCap));
-    // Defense fighting style: +1 AC while wearing armor.
-    if (featureIds.some((f) => f.id === 'defense')) ac += 1;
-  } else {
-    ac = 10 + dex;
-    for (const f of featureIds) {
-      if (f.id !== 'unarmored-defense') continue;
-      if (f.classId === 'barbarian') ac = Math.max(ac, 10 + dex + abilityModifier(c.abilities.con));
-      if (f.classId === 'monk' && !shield) ac = Math.max(ac, 10 + dex + abilityModifier(c.abilities.wis));
-    }
-  }
-  return { ac: ac + (shield ? 2 : 0), shield };
-}
-
-/** Attack rows for weapons in the inventory the builder recognizes. */
-export function weaponAttacks(c: Pick<Character, 'abilities' | 'inventory' | 'level'>, res: Pick<Resolution, 'grants'>): Attack[] {
-  const pb = proficiencyBonus(c.level);
-  const str = abilityModifier(c.abilities.str);
-  const dex = abilityModifier(c.abilities.dex);
-  const attacks: Attack[] = [];
-  const seen = new Set<string>();
-  for (const item of c.inventory) {
-    const w = findWeapon(item.name);
-    if (!w || seen.has(w.name)) continue;
-    seen.add(w.name);
-    const finesse = w.properties.includes('Finesse');
-    const mod = w.ranged ? dex : finesse ? Math.max(str, dex) : str;
-    const proficient = res.grants.weapons.has(w.category) || res.grants.otherWeapons.has(w.name);
-    const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
-    const notes = [...w.properties, res.grants.masteries.has(w.name) ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : ''].filter(Boolean).join(', ');
-    const [dice, type] = w.damage.split(' ');
-    attacks.push({
-      id: `${BUILD_PREFIX}weapon:${w.name}`,
-      name: w.name,
-      bonus: formatModifier(mod + (proficient ? pb : 0)),
-      damage: `${dice}${mod ? formatModifier(mod) : ''} ${type}`,
-      range,
-      notes,
-    });
-  }
-  return attacks;
-}
-
-export function applyBuild(ch: Character, build: Build, lib: Library, res: Resolution = resolve(build, lib)): Character {
+export function applyBuild(stored: Character, build: Build, lib: Library, res: Resolution = resolve(build, lib)): Character {
+  // Work from the numbers without item effects; applyItems puts them back at the end.
+  const ch = stripItems(stored);
   const species = build.speciesId ? lib.species[build.speciesId] : undefined;
   const bg = build.backgroundId ? lib.backgrounds[build.backgroundId] : undefined;
   const first = res.classes[0];
@@ -179,6 +130,11 @@ export function applyBuild(ch: Character, build: Build, lib: Library, res: Resol
       otherWeapons: [...res.grants.otherWeapons].join(', '),
       tools: [...res.grants.tools].join(', '),
       languages: [...res.grants.languages].join(', '),
+      masteries: [...res.grants.masteries],
+    },
+    acRules: {
+      defense: res.features.some((f) => f.id === 'defense') || undefined,
+      unarmored: res.features.filter((f) => f.id === 'unarmored-defense' && (f.classId === 'barbarian' || f.classId === 'monk')).map((f) => f.classId as 'barbarian' | 'monk'),
     },
     senses,
     defenses: {
@@ -190,13 +146,7 @@ export function applyBuild(ch: Character, build: Build, lib: Library, res: Resol
     build,
     updatedAt: Date.now(),
   };
-  const { ac, shield } = computeArmorClass(base, res.features);
-  return {
-    ...base,
-    armorClass: ac,
-    shield,
-    attacks: [...ch.attacks.filter((a) => !isGenerated(a.id)), ...weaponAttacks(base, res)],
-  };
+  return applyItems({ ...base, attacks: ch.attacks.filter((a) => !isGenerated(a.id)) }, lib);
 }
 
 /** The starting items and gold the build's equipment picks give. */
@@ -220,12 +170,14 @@ export function startingEquipment(build: Build, lib: Library): { items: Item[]; 
       const it = toolPick && /same as above/i.test(raw.name) ? { ...raw, name: toolPick } : raw;
       const armor = findArmor(it.name);
       const weapon = findWeapon(it.name);
+      const def = findItemDef(lib, it);
       items.push({
         id: newId(),
+        itemId: def?.id,
         name: it.name,
         kind: it.kind ?? 'gear',
         quantity: it.quantity ?? 1,
-        weight: it.weight ?? armor?.weight ?? weapon?.weight ?? 0,
+        weight: it.weight ?? def?.weight ?? armor?.weight ?? weapon?.weight ?? 0,
         equipped: !!armor || !!weapon,
         requiresAttunement: false,
         attuned: false,

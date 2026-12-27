@@ -126,6 +126,30 @@ describe('built-in content', () => {
     expect(bad.map((s) => `${s.id}: ${s.classes.join(',')}`)).toEqual([]);
   });
 
+  it('has a consistent item catalogue', () => {
+    const items = BUILT_IN_PACKS.flatMap((p) => p.items ?? []);
+    const ids = new Map<string, number>();
+    for (const i of items) ids.set(i.id, (ids.get(i.id) ?? 0) + 1);
+    expect([...ids].filter(([, n]) => n > 1).map(([id]) => id)).toEqual([]);
+    const spells = new Set(BUILT_IN_PACKS.flatMap((p) => p.spells).map((s) => s.id));
+    const classes = new Set(BUILT_IN_PACKS.flatMap((p) => p.classes).map((c) => c.id));
+    const species = new Set(BUILT_IN_PACKS.flatMap((p) => p.species).map((s) => s.id));
+    const mundane = new Map(items.filter((i) => !i.rarity).map((i) => [i.id, i]));
+    for (const i of items) {
+      expect(i.text.trim().length, `${i.id} text`).toBeGreaterThan(0);
+      for (const sp of i.spells ?? []) expect(spells.has(sp.id), `${i.id} → spell ${sp.id}`).toBe(true);
+      if (i.attunement && i.attunement !== true) {
+        for (const c of i.attunement.classes ?? []) expect(classes.has(c), `${i.id} → class ${c}`).toBe(true);
+        for (const sp of i.attunement.species ?? []) expect(species.has(sp), `${i.id} → species ${sp}`).toBe(true);
+      }
+      for (const o of i.baseItem?.options ?? []) {
+        if (o.includes(':') || o === 'weapon' || o === 'armor' || o === 'ammunition') continue;
+        expect(mundane.has(o), `${i.id} → base ${o}`).toBe(true);
+      }
+      if (i.rarity) expect(i.weapon || i.armor ? !!i.baseItem || !!i.weapon || !!i.armor : true).toBe(true);
+    }
+  });
+
   it('refers to background feats that exist', () => {
     const feats = new Set(BUILT_IN_PACKS.flatMap((p) => p.feats).map((f) => f.id));
     for (const b of BUILT_IN_PACKS.flatMap((p) => p.backgrounds)) expect(feats.has(b.feat), `${b.id} → ${b.feat}`).toBe(true);

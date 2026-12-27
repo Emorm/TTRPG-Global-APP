@@ -399,6 +399,127 @@ export interface OptionalFeatureDef extends FeatureDef {
   partOf?: string;
 }
 
+// ---- Items ----
+
+export const ITEM_CATEGORIES = [
+  'weapon', 'armor', 'shield', 'ammunition', 'gear', 'tool', 'focus', 'pack', 'clothing', 'container', 'light', 'food',
+  'mount', 'vehicle', 'tack', 'poison', 'trinket', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous',
+] as const;
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
+
+export const RARITIES = ['common', 'uncommon', 'rare', 'veryRare', 'legendary', 'artifact', 'varies'] as const;
+export type Rarity = (typeof RARITIES)[number];
+
+/** Where a worn item goes. You can wear two rings and one of everything else. */
+export const ITEM_SLOTS = ['head', 'eyes', 'neck', 'cloak', 'body', 'bracers', 'gloves', 'ring', 'belt', 'boots'] as const;
+export type ItemSlot = (typeof ITEM_SLOTS)[number];
+
+export type WeaponMastery = 'cleave' | 'graze' | 'nick' | 'push' | 'sap' | 'slow' | 'topple' | 'vex';
+
+export interface WeaponStats {
+  category: WeaponTraining;
+  ranged: boolean;
+  /** e.g. "1d8 Slashing". */
+  damage: string;
+  /** Finesse, Light, Heavy, Two-Handed, Versatile (1d10), Thrown (20/60), Reach, Ammunition (80/320), Loading. */
+  properties: string[];
+  mastery: WeaponMastery;
+}
+
+export interface ArmorStats {
+  category: 'light' | 'medium' | 'heavy' | 'shield';
+  /** Base AC (for a Shield: the bonus). */
+  ac: number;
+  /** Highest DEX modifier that counts: undefined = all of it, 2 = medium, 0 = heavy. */
+  dexCap?: number;
+  /** Strength score needed to wear it without losing 10 ft of Speed. */
+  strength?: number;
+  stealthDisadvantage?: boolean;
+}
+
+/**
+ * What a magic item does to the sheet while it is active (equipped, and attuned when it needs
+ * attunement). Anything that can't be counted goes in the text only.
+ */
+export interface ItemEffects {
+  /** The "+N" of a weapon (attack and damage), armor or shield (AC) or ammunition. */
+  bonus?: number;
+  /** Flat bonus to AC (Ring of Protection). */
+  ac?: number;
+  /** The AC bonus only counts when you wear no armor, carry no shield, or both. */
+  acWhen?: 'noArmor' | 'noShield' | 'noArmorNoShield';
+  /** Bonus to every saving throw. */
+  saves?: number;
+  /** Bonus to spell attack rolls and to your spell save DC. */
+  spellAttack?: number;
+  spellDc?: number;
+  initiative?: number;
+  /** The score becomes this unless it is already higher (Gauntlets of Ogre Power: STR 19). */
+  setScore?: Partial<Record<Ability, number>>;
+  /** Added to the score, up to `scoreMax` (default 20). */
+  scoreBonus?: Partial<Record<Ability, number>>;
+  scoreMax?: number;
+  /** Added to walking Speed. */
+  speed?: number;
+  /** Other speeds: a number of feet, or 'walk' for "equal to your Speed". */
+  fly?: number | 'walk';
+  swim?: number | 'walk';
+  climb?: number | 'walk';
+  darkvision?: number;
+  resistances?: DamageType[];
+  immunities?: DamageType[];
+  vulnerabilities?: DamageType[];
+  conditionImmunities?: Condition[];
+  /** Armor made of mithral and the like: no Strength requirement, no Stealth Disadvantage. */
+  noStrength?: boolean;
+  noStealthPenalty?: boolean;
+  /** Short notes for the sheet, e.g. "Advantage on Stealth checks". */
+  notes?: string[];
+}
+
+/** Who can attune: `true` = anyone; otherwise every listed limit must match. */
+export type AttunementRule =
+  | true
+  | {
+      classes?: string[];
+      species?: string[];
+      spellcaster?: boolean;
+      /** The book's wording, for limits the app can't check (alignment, "a druid or ranger"). */
+      text?: string;
+    };
+
+/** An item in the catalogue: mundane gear and magic items alike. */
+export interface ItemDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  category: ItemCategory;
+  /** Cost in gp (0.1 = 1 sp). Magic items: the usual price, if any. */
+  cost?: number;
+  /** Weight in pounds. */
+  weight?: number;
+  weapon?: WeaponStats;
+  armor?: ArmorStats;
+  /** Magic items only. */
+  rarity?: Rarity;
+  attunement?: AttunementRule;
+  /**
+   * A magic weapon, armor or ammunition made from a mundane one: the ids it can be, or filters
+   * ('weapon', 'weapon:martial', 'weapon:melee', 'weapon:ranged', 'weapon:Slashing', 'weapon:Finesse',
+   * 'armor', 'armor:light', 'armor:medium', 'armor:heavy', 'ammunition'). Empty filters = any weapon.
+   */
+  baseItem?: { kind: 'weapon' | 'armor' | 'ammunition'; options?: string[] };
+  slot?: ItemSlot;
+  charges?: { max: number; recharge?: 'dawn' | 'dusk' | 'shortRest' | 'longRest'; regain?: string };
+  /** Spells the item casts: `cost` in charges, `level` the slot level it casts at. */
+  spells?: { id: string; cost?: number; level?: number }[];
+  effects?: ItemEffects;
+  /** Can be used up (potions, scrolls, ammunition, rations). */
+  consumable?: boolean;
+  text: string;
+  tr?: Translation;
+}
+
 /** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */
 export interface ContentPack {
   id: SourceId;
@@ -414,4 +535,6 @@ export interface ContentPack {
   spells: SpellDef[];
   /** Optional class features (omitted in older packs). */
   optionalFeatures?: OptionalFeatureDef[];
+  /** Equipment and magic items (omitted in older packs). */
+  items?: ItemDef[];
 }

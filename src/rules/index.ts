@@ -2,6 +2,7 @@ export * from './abilities';
 export * from './dice';
 export * from './factory';
 export * from './inventory';
+export * from './items';
 export * from './modules';
 export * from './proficiency';
 export * from './spellcasting';

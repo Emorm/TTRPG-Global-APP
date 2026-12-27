@@ -60,7 +60,7 @@ export function skillBonus(c: Character, skill: Skill): number {
 }
 
 export function saveBonus(c: Character, ability: Ability): number {
-  return abilityModifier(c.abilities[ability]) + (c.savingThrows.includes(ability) ? proficiencyBonus(c.level) : 0);
+  return abilityModifier(c.abilities[ability]) + (c.savingThrows.includes(ability) ? proficiencyBonus(c.level) : 0) + (c.itemEffects?.saves ?? 0);
 }
 
 export function abilityCheck(c: Character, ability: Ability): D20TestInfo {
@@ -76,7 +76,7 @@ export function savingThrow(c: Character, ability: Ability): D20TestInfo {
 }
 
 export function initiativeBonus(c: Character): number {
-  return abilityModifier(c.abilities.dex);
+  return abilityModifier(c.abilities.dex) + (c.itemEffects?.initiative ?? 0);
 }
 
 /** Passive Perception: 10 + Perception bonus. Exhaustion lowers it too (it is a D20 Test value). */

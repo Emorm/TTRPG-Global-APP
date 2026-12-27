@@ -156,6 +156,8 @@ export interface Training {
   otherWeapons: string;
   tools: string;
   languages: string;
+  /** Weapons whose Mastery property you can use (names). */
+  masteries?: string[];
 }
 
 export type Standing = 'ally' | 'neutral' | 'hostile';
@@ -220,6 +222,40 @@ export interface Item {
   requiresAttunement: boolean;
   attuned: boolean;
   notes: string;
+  /** The catalogue item this is (content ItemDef id); hand-made items have none. */
+  itemId?: string;
+  /** For a magic weapon or armor made from a mundane one: that item's id (Flame Tongue → longsword). */
+  baseItemId?: string;
+  /** Charges spent, for items with charges. */
+  chargesUsed?: number;
+}
+
+/**
+ * What equipped and attuned items added to the stored numbers, so they can be taken off again
+ * (stripItems) before anything is recomputed. Written by applyItems only.
+ */
+export interface ItemEffectsApplied {
+  abilities: Partial<Record<Ability, number>>;
+  ac: number;
+  speed: number;
+  saves: number;
+  spellAttack: number;
+  spellDc: number;
+  initiative: number;
+  resistances: DamageType[];
+  immunities: DamageType[];
+  vulnerabilities: DamageType[];
+  conditionImmunities: Condition[];
+  /** Text appended to `senses`. */
+  senses: string;
+}
+
+/** How AC is worked out when it is computed from armor (characters made in the builder). */
+export interface AcRules {
+  /** Defense fighting style: +1 AC while wearing armor. */
+  defense?: boolean;
+  /** Unarmored Defense of these classes. */
+  unarmored?: ('barbarian' | 'monk')[];
 }
 
 export const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const;
@@ -264,6 +300,10 @@ export interface Character {
   savingThrows: Ability[];
   skills: Partial<Record<Skill, ProficiencyLevel>>;
   armorClass: number;
+  /** Set by the builder: AC is computed from worn armor and these rules; otherwise armorClass is typed in. */
+  acRules?: AcRules;
+  /** What items currently add (see ItemEffectsApplied). */
+  itemEffects?: ItemEffectsApplied;
   /** Base walking speed in feet, before Exhaustion. */
   speed: number;
   hp: { max: number; current: number; temp: number };

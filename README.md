@@ -43,7 +43,7 @@ A campaign holds a list of enabled module ids. `buildRuleSet()` in `src/rules/mo
 
 ## Content and licensing
 
-Only content from the System Reference Document 5.2.1 (CC-BY-4.0) and our own homebrew may be shipped. Never copy text from the Player's Handbook, Dungeon Master's Guide or Monster Manual.
+Content beyond the SRD 5.2.1 (CC-BY-4.0) and our homebrew is built in by the owner's decision, one pack per source (`src/content/extra/`), so any source can be switched off per character or dropped before a public release. Everything is written in our own words. Never copy text from the Player's Handbook, Dungeon Master's Guide or Monster Manual.
 
 This app includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC-BY-4.0. It is not affiliated with Wizards of the Coast.
 
@@ -53,6 +53,8 @@ This app includes material from the System Reference Document 5.2.1 ("SRD 5.2.1"
 2. ✅ Character sheet: fixed header (AC, Initiative, HP, Inspiration, Conditions), one section at a time (abilities, skills, actions, spells, inventory, features, defenses, training, background, notes), dice tray, rests, print/PDF on the table's own sheet
 3. ✅ Character builder: class (any level 1–20, multiclass, subclass, every feature choice), background (strict +2/+1 or +1/+1/+1), species, Standard Array / Point Buy / rolled scores, starting equipment, level up from the sheet.
 3b. ✅ Every subclass from the table's books (59 in all), every spell from the All Spells book (536), optional class features (on by default in Ocean Abyss), ability score caps checked one increase at a time.
+3c. ✅ The 2024 wiki and UA catalogue (Artificer, Psion, 121 subclasses, 49 species, 77 backgrounds, 258 feats, 554 spells), a per-character source filter, and interaction warnings (spells a species already grants, saves you already have, untrained masteries, sources switched off).
+3d. ✅ Item catalogue (904 items: weapons, armor, gear, tools, packs, foci, mounts, vehicles, poisons and every 2024 magic item) with an item picker in the inventory. Equipped and attuned items work out AC, attacks, scores, saves, spell attack/DC, initiative, speeds, senses and defenses on every save, and warn about armor or shields without training, missing Strength, Stealth Disadvantage, a second armor or shield, full worn slots, a fourth attunement, unmet attunement requirements and duplicate items.
 4. ✅ Content editor (Settings → Content packs): your own species, backgrounds, feats and subclasses in packs you can turn on or off, copy-and-fix of built-in content (a copy replaces the original in the builder), editing as JSON, and sharing/importing pack files.
 5. Compendium: SRD 5.2.1 content + Ocean Abyss homebrew (items, loot tables, NPCs, lore)
 6. DM tools: party view, initiative tracker, loot, session notes

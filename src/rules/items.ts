@@ -1,0 +1,414 @@
+/**
+ * Items on the sheet: finds each inventory item's catalogue entry, works out what equipped and
+ * attuned items do (AC, attacks, scores, saves, speeds, defenses, senses) and what is wrong with them
+ * (armor without training, too little Strength, a fourth attunement, two cloaks…).
+ *
+ * Stored numbers stay simple: applyItems adds the item effects to the character and remembers what it
+ * added in `itemEffects`, so stripItems can take them off again before anything is recomputed.
+ */
+import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
+import { abilityModifier, formatModifier, proficiencyBonus } from './abilities';
+import type { Library } from './builder/library';
+import { newId } from './factory';
+import { MAX_ATTUNED } from './inventory';
+import { ABILITIES, type Ability, type AbilityScores, type Attack, type Character, type Condition, type DamageType, type Item, type ItemEffectsApplied } from './types';
+
+/** Prefix of attack rows made from weapons; they are rebuilt on every applyItems. */
+export const WEAPON_ATTACK_PREFIX = 'b:weapon:';
+
+export const SLOT_LIMITS: Record<ItemSlot, number> = { head: 1, eyes: 1, neck: 1, cloak: 1, body: 1, bracers: 1, gloves: 1, ring: 2, belt: 1, boots: 1 };
+
+type ItemLib = Pick<Library, 'items'>;
+
+const nameIndexCache = new WeakMap<object, Map<string, ItemDef>>();
+function nameIndex(lib: ItemLib): Map<string, ItemDef> {
+  let idx = nameIndexCache.get(lib.items);
+  if (!idx) {
+    idx = new Map();
+    for (const def of Object.values(lib.items)) {
+      const n = def.name.toLowerCase();
+      if (!idx.has(n)) idx.set(n, def);
+      if (n.endsWith(' armor') && !idx.has(n.slice(0, -6))) idx.set(n.slice(0, -6), def);
+    }
+    nameIndexCache.set(lib.items, idx);
+  }
+  return idx;
+}
+
+/** The catalogue entry of an inventory item: by its id, or else by its name (older and hand-typed items). */
+export function findItemDef(lib: ItemLib, item: Pick<Item, 'itemId' | 'name'>): ItemDef | undefined {
+  if (item.itemId && lib.items[item.itemId]) return lib.items[item.itemId];
+  return nameIndex(lib).get(item.name.trim().toLowerCase());
+}
+
+/** Mundane items a magic item with `baseItem` can be made from. */
+export function baseItemOptions(lib: ItemLib, def: ItemDef): ItemDef[] {
+  const b = def.baseItem;
+  if (!b) return [];
+  const pool = Object.values(lib.items).filter((x) => !x.rarity && (b.kind === 'weapon' ? !!x.weapon : b.kind === 'armor' ? !!x.armor && x.armor.category !== 'shield' : x.category === 'ammunition'));
+  const opts = b.options ?? [];
+  if (!opts.length) return pool;
+  return pool.filter((x) =>
+    opts.some((o) => {
+      if (o === x.id) return true;
+      const [kind, filter] = o.split(':');
+      if (!filter) return kind === b.kind;
+      if (x.weapon) {
+        const w = x.weapon;
+        return filter === w.category || (filter === 'melee' && !w.ranged) || (filter === 'ranged' && w.ranged) || w.damage.endsWith(filter) || w.properties.some((p) => p.startsWith(filter));
+      }
+      return x.armor?.category === filter;
+    }),
+  );
+}
+
+/** A new inventory item for a catalogue entry (and, for a magic weapon or armor, the mundane item it is). */
+export function itemFromDef(def: ItemDef, base?: ItemDef): Item {
+  const consumable = def.consumable || def.category === 'potion' || def.category === 'scroll' || def.category === 'ammunition';
+  return {
+    id: newId(),
+    itemId: def.id,
+    baseItemId: base?.id,
+    name: base && !def.name.toLowerCase().includes(base.name.toLowerCase()) ? `${def.name} (${base.name})` : def.name,
+    kind: consumable ? 'consumable' : 'gear',
+    quantity: 1,
+    weight: def.weight ?? base?.weight ?? 0,
+    equipped: false,
+    requiresAttunement: !!def.attunement,
+    attuned: false,
+    notes: '',
+  };
+}
+
+/** An inventory item with what the catalogue knows about it. */
+export interface ResolvedItem {
+  item: Item;
+  def?: ItemDef;
+  base?: ItemDef;
+  weapon?: WeaponStats;
+  armor?: ArmorStats;
+  /** Its effects count: equipped, and attuned if it needs attunement. */
+  active: boolean;
+  effects?: ItemEffects;
+}
+
+export function resolveItems(c: Pick<Character, 'inventory'>, lib: ItemLib): ResolvedItem[] {
+  return c.inventory.map((item) => {
+    const def = findItemDef(lib, item);
+    const base = item.baseItemId ? lib.items[item.baseItemId] : undefined;
+    const needsAttunement = def ? !!def.attunement : item.requiresAttunement;
+    // Items that need attunement work while attuned (a Luckstone in your pocket); the rest while equipped.
+    const active = needsAttunement ? item.attuned : item.equipped;
+    return { item, def, base, weapon: def?.weapon ?? base?.weapon, armor: def?.armor ?? base?.armor, active, effects: def?.effects };
+  });
+}
+
+export type ItemWarning =
+  | { type: 'armorUntrained'; item: string; category: string }
+  | { type: 'shieldUntrained'; item: string }
+  | { type: 'strength'; item: string; need: number }
+  | { type: 'stealth'; item: string }
+  | { type: 'twoArmors'; items: string[] }
+  | { type: 'twoShields'; items: string[] }
+  | { type: 'slot'; slot: ItemSlot; items: string[]; max: number }
+  | { type: 'attunedMax'; count: number }
+  | { type: 'attuneRule'; item: string; rule: string }
+  | { type: 'notAttuned'; item: string }
+  | { type: 'duplicate'; item: string }
+  | { type: 'weaponUntrained'; item: string };
+
+/** Everything equipped and attuned items do to a character. */
+export interface ItemSummary {
+  items: ResolvedItem[];
+  /** Ability scores with item effects. */
+  abilities: AbilityScores;
+  /** Full AC from armor (characters with acRules) or undefined when AC is typed in. */
+  ac?: number;
+  /** AC from item bonuses alone (Ring of Protection, +1 armor…), for typed-in AC. */
+  acBonus: number;
+  shield: boolean;
+  /** Speed change in feet (heavy armor without the Strength: −10). */
+  speed: number;
+  saves: number;
+  spellAttack: number;
+  spellDc: number;
+  initiative: number;
+  resistances: DamageType[];
+  immunities: DamageType[];
+  vulnerabilities: DamageType[];
+  conditionImmunities: Condition[];
+  /** Senses and speeds from items, e.g. "Darkvision 60 ft (Goggles of Night)". */
+  senses: string[];
+  /** "Item: note" lines for the sheet. */
+  notes: string[];
+  stealthDisadvantage: boolean;
+  attacks: Attack[];
+  warnings: ItemWarning[];
+}
+
+function attunementProblem(c: Character, rule: AttunementRule | undefined): string | undefined {
+  if (!rule || rule === true) return undefined;
+  const classIds = new Set([...(c.classes ?? []).map((x) => x.classId), c.className.trim().toLowerCase()]);
+  const species = [c.build?.speciesId, c.species.trim().toLowerCase()].filter(Boolean) as string[];
+  const caster = (c.classes ?? []).some((x) => x.caster !== 'none') || (!!c.casterType && c.casterType !== 'none') || !!c.spellcastingAbility;
+  const fails: string[] = [];
+  if (rule.classes?.length && !rule.classes.some((x) => classIds.has(x))) fails.push(rule.classes.join('/'));
+  if (rule.species?.length && !rule.species.some((x) => species.includes(x))) fails.push(rule.species.join('/'));
+  if (rule.spellcaster && !caster) fails.push('spellcaster');
+  return fails.length ? (rule.text ?? fails.join(', ')) : undefined;
+}
+
+/** What items do to the character, from its base numbers (call on a stripped character). */
+export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
+  const items = resolveItems(c, lib);
+  const warnings: ItemWarning[] = [];
+  const notes: string[] = [];
+  const senses: string[] = [];
+
+  // One copy of the same magic item counts (effects with the same name don't stack).
+  const seen = new Set<string>();
+  const active = items.filter((r) => {
+    if (!r.active || !r.effects) return r.active;
+    const key = r.def?.id ?? r.item.name;
+    if (seen.has(key)) {
+      warnings.push({ type: 'duplicate', item: r.item.name });
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+  const eff = (r: ResolvedItem) => (active.includes(r) ? r.effects : undefined);
+
+  // ---- Ability scores ----
+  const abilities = { ...c.abilities };
+  for (const a of ABILITIES) {
+    let v = c.abilities[a];
+    for (const r of active) {
+      const bonus = r.effects?.scoreBonus?.[a];
+      if (bonus) v = Math.min(v + bonus, Math.max(v, r.effects?.scoreMax ?? 20));
+    }
+    for (const r of active) {
+      const set = r.effects?.setScore?.[a];
+      if (set && set > v) v = set;
+    }
+    abilities[a] = v;
+  }
+  const dex = abilityModifier(abilities.dex);
+
+  // ---- Armor and shield ----
+  const training = new Set(c.training.armor);
+  const worn = items.filter((r) => r.item.equipped && r.armor && r.armor.category !== 'shield');
+  const shields = items.filter((r) => r.item.equipped && r.armor?.category === 'shield');
+  if (worn.length > 1) warnings.push({ type: 'twoArmors', items: worn.map((r) => r.item.name) });
+  if (shields.length > 1) warnings.push({ type: 'twoShields', items: shields.map((r) => r.item.name) });
+  const armorAc = (r: ResolvedItem) => r.armor!.ac + (eff(r)?.bonus ?? 0);
+  const body = [...worn].sort((a, b) => armorAc(b) - armorAc(a))[0];
+  const shield = shields.sort((a, b) => armorAc(b) - armorAc(a))[0];
+  let speed = 0;
+  let stealthDisadvantage = false;
+  if (body) {
+    const a = body.armor!;
+    if (!training.has(a.category as 'light' | 'medium' | 'heavy')) warnings.push({ type: 'armorUntrained', item: body.item.name, category: a.category });
+    if (a.strength && abilities.str < a.strength && !body.def?.effects?.noStrength) {
+      warnings.push({ type: 'strength', item: body.item.name, need: a.strength });
+      speed -= 10;
+    }
+    if (a.stealthDisadvantage && !body.def?.effects?.noStealthPenalty) {
+      stealthDisadvantage = true;
+      warnings.push({ type: 'stealth', item: body.item.name });
+    }
+  }
+  const shieldCounts = !!shield && training.has('shields');
+  if (shield && !shieldCounts) warnings.push({ type: 'shieldUntrained', item: shield.item.name });
+
+  // Flat AC bonuses (Ring of Protection; Bracers of Defense without armor or shield).
+  let flatAc = 0;
+  for (const r of active) {
+    const e = r.effects;
+    if (!e?.ac) continue;
+    if ((e.acWhen === 'noArmor' || e.acWhen === 'noArmorNoShield') && body) continue;
+    if ((e.acWhen === 'noShield' || e.acWhen === 'noArmorNoShield') && shield) continue;
+    flatAc += e.ac;
+  }
+  const magicArmorBonus = (body ? (eff(body)?.bonus ?? 0) : 0) + (shield && shieldCounts ? (eff(shield)?.bonus ?? 0) : 0);
+
+  let ac: number | undefined;
+  if (c.acRules) {
+    if (body) {
+      const a = body.armor!;
+      ac = armorAc(body) + (a.dexCap === undefined ? dex : Math.min(dex, a.dexCap));
+      if (c.acRules.defense) ac += 1;
+    } else {
+      ac = 10 + dex;
+      if (c.acRules.unarmored?.includes('barbarian')) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.con));
+      if (c.acRules.unarmored?.includes('monk') && !shield) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.wis));
+    }
+    if (shield && shieldCounts) ac += armorAc(shield);
+    ac += flatAc;
+  }
+
+  // ---- Slots and attunement ----
+  const bySlot = new Map<ItemSlot, string[]>();
+  for (const r of items) {
+    if (!r.def?.slot || !(r.item.equipped || r.item.attuned)) continue;
+    bySlot.set(r.def.slot, [...(bySlot.get(r.def.slot) ?? []), r.item.name]);
+  }
+  for (const [slot, names] of bySlot) if (names.length > SLOT_LIMITS[slot]) warnings.push({ type: 'slot', slot, items: names, max: SLOT_LIMITS[slot] });
+  const attuned = items.filter((r) => r.item.attuned);
+  if (attuned.length > MAX_ATTUNED) warnings.push({ type: 'attunedMax', count: attuned.length });
+  for (const r of items) {
+    if (r.item.attuned) {
+      const rule = attunementProblem(c, r.def?.attunement);
+      if (rule) warnings.push({ type: 'attuneRule', item: r.item.name, rule });
+    } else if (r.item.equipped && r.def?.attunement && r.effects) {
+      warnings.push({ type: 'notAttuned', item: r.item.name });
+    }
+  }
+
+  // ---- Other effects ----
+  const sum = (k: 'saves' | 'spellAttack' | 'spellDc' | 'initiative' | 'speed') => active.reduce((n, r) => n + (r.effects?.[k] ?? 0), 0);
+  const collect = <T extends string>(k: 'resistances' | 'immunities' | 'vulnerabilities' | 'conditionImmunities') => [...new Set(active.flatMap((r) => (r.effects?.[k] ?? []) as T[]))];
+  for (const r of active) {
+    const e = r.effects;
+    if (!e) continue;
+    const name = r.item.name;
+    if (e.darkvision) senses.push(`Darkvision ${e.darkvision} ft (${name})`);
+    for (const k of ['fly', 'swim', 'climb'] as const) {
+      const v = e[k];
+      if (v) senses.push(`${k[0].toUpperCase()}${k.slice(1)} Speed ${v === 'walk' ? 'equal to Speed' : `${v} ft`} (${name})`);
+    }
+    for (const n of e.notes ?? []) notes.push(`${name}: ${n}`);
+  }
+
+  return {
+    items,
+    abilities,
+    ac,
+    acBonus: flatAc + magicArmorBonus,
+    shield: !!shield && shieldCounts,
+    speed: speed + sum('speed'),
+    saves: sum('saves'),
+    spellAttack: sum('spellAttack'),
+    spellDc: sum('spellDc'),
+    initiative: sum('initiative'),
+    resistances: collect('resistances'),
+    immunities: collect('immunities'),
+    vulnerabilities: collect('vulnerabilities'),
+    conditionImmunities: collect('conditionImmunities'),
+    senses,
+    notes,
+    stealthDisadvantage,
+    attacks: weaponAttacksFor(c, items, abilities, warnings),
+    warnings,
+  };
+}
+
+/** Attack rows for equipped weapons: proficiency, finesse, magic bonus and Mastery included. */
+function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: AbilityScores, warnings: ItemWarning[]): Attack[] {
+  const pb = proficiencyBonus(c.level);
+  const str = abilityModifier(abilities.str);
+  const dex = abilityModifier(abilities.dex);
+  const other = c.training.otherWeapons.toLowerCase();
+  const masteries = new Set((c.training.masteries ?? []).map((m) => m.toLowerCase()));
+  const out: Attack[] = [];
+  for (const r of items) {
+    const w = r.weapon;
+    if (!w || !r.item.equipped) continue;
+    const baseName = (r.base ?? r.def)?.name ?? r.item.name;
+    const finesse = w.properties.includes('Finesse');
+    const mod = w.ranged && !w.properties.some((p) => p.startsWith('Thrown')) ? dex : finesse ? Math.max(str, dex) : str;
+    const proficient = c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
+    if (!proficient) warnings.push({ type: 'weaponUntrained', item: r.item.name });
+    const magic = r.active ? (r.effects?.bonus ?? 0) : 0;
+    const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
+    const notes = [...w.properties, masteries.has(baseName.toLowerCase()) ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : ''].filter(Boolean).join(', ');
+    const [dice, ...type] = w.damage.split(' ');
+    const dmg = mod + magic;
+    out.push({
+      id: `${WEAPON_ATTACK_PREFIX}${r.item.id}`,
+      name: r.item.name,
+      bonus: formatModifier(mod + magic + (proficient ? pb : 0)),
+      damage: `${dice}${dmg ? formatModifier(dmg) : ''} ${type.join(' ')}`.trim(),
+      range,
+      notes,
+    });
+  }
+  return out;
+}
+
+const EMPTY: ItemEffectsApplied = { abilities: {}, ac: 0, speed: 0, saves: 0, spellAttack: 0, spellDc: 0, initiative: 0, resistances: [], immunities: [], vulnerabilities: [], conditionImmunities: [], senses: '' };
+
+/** Take what items added off the stored numbers (before editing or recomputing). */
+export function stripItems(c: Character): Character {
+  const e = c.itemEffects;
+  if (!e) return c;
+  const abilities = { ...c.abilities };
+  for (const a of ABILITIES) abilities[a] -= e.abilities[a] ?? 0;
+  const without = <T extends string>(list: T[], added: string[]) => list.filter((x) => !added.includes(x));
+  const senses = e.senses && c.senses.endsWith(e.senses) ? c.senses.slice(0, -e.senses.length) : c.senses;
+  return {
+    ...c,
+    abilities,
+    armorClass: c.armorClass - e.ac,
+    speed: c.speed - e.speed,
+    senses,
+    defenses: {
+      resistances: without(c.defenses.resistances, e.resistances),
+      immunities: without(c.defenses.immunities, e.immunities),
+      vulnerabilities: without(c.defenses.vulnerabilities, e.vulnerabilities),
+      conditionImmunities: without(c.defenses.conditionImmunities, e.conditionImmunities),
+    },
+    itemEffects: undefined,
+  };
+}
+
+/**
+ * Put item effects onto the stored numbers (and remember them). Safe to call again and again: it
+ * strips the old effects first. Weapon attack rows are rebuilt.
+ */
+export function applyItems(ch: Character, lib: ItemLib): Character {
+  const c = stripItems(ch);
+  const s = summarizeItems(c, lib);
+  const abilities: Partial<Record<Ability, number>> = {};
+  for (const a of ABILITIES) if (s.abilities[a] !== c.abilities[a]) abilities[a] = s.abilities[a] - c.abilities[a];
+  const baseAc = s.ac !== undefined ? s.ac : c.armorClass;
+  const acDelta = s.ac !== undefined ? 0 : s.acBonus;
+  const added = <T extends string>(have: T[], extra: T[]) => extra.filter((x) => !have.includes(x));
+  const applied: ItemEffectsApplied = {
+    ...EMPTY,
+    abilities,
+    ac: acDelta,
+    speed: s.speed,
+    saves: s.saves,
+    spellAttack: s.spellAttack,
+    spellDc: s.spellDc,
+    initiative: s.initiative,
+    resistances: added(c.defenses.resistances, s.resistances),
+    immunities: added(c.defenses.immunities, s.immunities),
+    vulnerabilities: added(c.defenses.vulnerabilities, s.vulnerabilities),
+    conditionImmunities: added(c.defenses.conditionImmunities, s.conditionImmunities),
+    senses: s.senses.length ? `${c.senses.trim() ? '; ' : ''}${s.senses.join('; ')}` : '',
+  };
+  return {
+    ...c,
+    abilities: s.abilities,
+    armorClass: baseAc + acDelta,
+    shield: c.acRules ? s.shield : c.shield,
+    speed: c.speed + s.speed,
+    senses: c.senses + applied.senses,
+    defenses: {
+      resistances: [...c.defenses.resistances, ...applied.resistances],
+      immunities: [...c.defenses.immunities, ...applied.immunities],
+      vulnerabilities: [...c.defenses.vulnerabilities, ...applied.vulnerabilities],
+      conditionImmunities: [...c.defenses.conditionImmunities, ...applied.conditionImmunities],
+    },
+    attacks: [...c.attacks.filter((a) => !a.id.startsWith(WEAPON_ATTACK_PREFIX)), ...s.attacks],
+    itemEffects: applied,
+  };
+}
+
+/** Charges left on an item (undefined if it has none). */
+export function chargesLeft(lib: ItemLib, item: Item): number | undefined {
+  const max = findItemDef(lib, item)?.charges?.max;
+  return max === undefined ? undefined : Math.max(0, max - (item.chargesUsed ?? 0));
+}

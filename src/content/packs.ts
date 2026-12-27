@@ -243,6 +243,7 @@ export function importPack(text: string, takenIds: Iterable<string> = []): Impor
     (pack[k] as unknown[]) = list.filter(isObject).map((x) => ({ ...x, source: id }));
   }
   if (Array.isArray(raw.optionalFeatures)) pack.optionalFeatures = (raw.optionalFeatures as unknown[]).filter(isObject).map((x) => ({ ...x, source: id })) as unknown as ContentPack['optionalFeatures'];
+  if (Array.isArray(raw.items)) pack.items = (raw.items as unknown[]).filter(isObject).map((x) => ({ ...x, source: id })) as unknown as ContentPack['items'];
   return { ok: true, pack, issues: validatePack(pack) };
 }
 

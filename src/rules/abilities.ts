@@ -32,13 +32,13 @@ export function spellcastingAbility(c: Pick<Character, 'className' | 'spellcasti
 export function spellSaveDC(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return 8 + proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]);
+  return 8 + proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellDc ?? 0);
 }
 
 export function spellAttackBonus(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]);
+  return proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0);
 }
 
 // ---- Point buy (2024 PHB / SRD 5.2.1): 27 points, scores 8–15 before background bonuses ----

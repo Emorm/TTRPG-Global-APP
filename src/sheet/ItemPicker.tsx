@@ -1,0 +1,100 @@
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import type { ItemCategory, ItemDef } from '@/content/types';
+import type { TKey } from '@/i18n';
+import { baseItemOptions, itemFromDef, type Item } from '@/rules';
+import type { Library } from '@/rules/builder';
+import { Button, Card, Chip, Field, Row, T } from '@/ui/kit';
+import { Radius, Space, useColors } from '@/ui/theme';
+
+type TFn = (key: TKey, params?: Record<string, string | number>) => string;
+
+/** Filter groups shown as chips. */
+const GROUPS = {
+  all: [],
+  weapons: ['weapon', 'ammunition'],
+  armor: ['armor', 'shield'],
+  gear: ['gear', 'pack', 'clothing', 'container', 'light', 'food', 'focus', 'trinket', 'poison'],
+  tools: ['tool'],
+  mounts: ['mount', 'vehicle', 'tack'],
+  magic: [],
+} as const satisfies Record<string, readonly ItemCategory[]>;
+type Group = keyof typeof GROUPS;
+
+const PAGE = 40;
+
+/** "Uncommon wondrous item · attunement" and the like. */
+export function itemSubtitle(t: TFn, def: ItemDef): string {
+  const parts = [t(`items.categories.${def.category}`)];
+  if (def.rarity) parts.unshift(t(`items.rarities.${def.rarity}`));
+  if (def.attunement) parts.push(t('items.attunement'));
+  if (def.cost !== undefined && !def.rarity) parts.push(def.cost >= 1 ? `${def.cost} GP` : `${Math.round(def.cost * 100) / 10} SP`);
+  return parts.join(' · ');
+}
+
+/** Search the item catalogue and add an item (picking the mundane base of a magic weapon or armor). */
+export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; lib: Library; disabledSources?: string[]; onDone: (item?: Item) => void }) {
+  const c = useColors();
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState<Group>('all');
+  const [limit, setLimit] = useState(PAGE);
+  const [pending, setPending] = useState<ItemDef>();
+
+  const all = useMemo(() => Object.values(lib.items).filter((d) => !disabledSources.includes(d.source)).sort((a, b) => a.name.localeCompare(b.name)), [lib, disabledSources]);
+  const q = query.trim().toLowerCase();
+  const matches = all.filter((d) => {
+    if (group === 'magic' ? !d.rarity : group !== 'all' && !(GROUPS[group] as readonly string[]).includes(d.category)) return false;
+    return !q || d.name.toLowerCase().includes(q) || (d.tr?.name ?? '').toLowerCase().includes(q);
+  });
+
+  if (pending) {
+    const options = baseItemOptions(lib, pending);
+    return (
+      <Card title={t('items.pickBase', { name: pending.name })}>
+        <Row>
+          {options.map((b) => (
+            <Chip key={b.id} label={b.name} selected={false} onPress={() => onDone({ ...itemFromDef(pending, b) })} />
+          ))}
+        </Row>
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => setPending(undefined)} />
+      </Card>
+    );
+  }
+
+  return (
+    <Card title={t('items.catalogue')}>
+      <Field label={t('items.search')} value={query} onChangeText={(v) => {
+          setQuery(v);
+          setLimit(PAGE);
+        }} autoFocus />
+      <Row>
+        {(Object.keys(GROUPS) as Group[]).map((g) => (
+          <Chip key={g} label={t(`items.groups.${g}`)} selected={group === g} onPress={() => {
+              setGroup(g);
+              setLimit(PAGE);
+            }} />
+        ))}
+      </Row>
+      <T kind="muted">{t('items.found', { count: matches.length })}</T>
+      {matches.slice(0, limit).map((d) => (
+        <Pressable
+          key={d.id}
+          accessibilityRole="button"
+          onPress={() => {
+            const bases = d.baseItem ? baseItemOptions(lib, d) : [];
+            if (bases.length > 1) setPending(d);
+            else onDone(itemFromDef(d, bases[0]));
+          }}
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.sm, borderRadius: Radius.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}>
+          <T style={{ fontWeight: '600' }}>{d.name}</T>
+          <T kind="muted">{itemSubtitle(t, d)}</T>
+        </Pressable>
+      ))}
+      <View style={{ gap: Space.sm }}>
+        {matches.length > limit ? <Button kind="secondary" label={t('items.more')} onPress={() => setLimit(limit + PAGE)} /> : null}
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => onDone()} />
+      </View>
+    </Card>
+  );
+}

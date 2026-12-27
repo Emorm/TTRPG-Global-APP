@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
+import { useLibrary } from '@/builder/useLibrary';
+import type { TKey } from '@/i18n';
 import {
   attunedCount,
   canAttune,
+  chargesLeft,
+  findItemDef,
+  stripItems,
+  summarizeItems,
   carriedWeight,
   carryingCapacity,
   COINS,
@@ -17,16 +23,20 @@ import {
   type Coin,
   type Item,
   type ItemKind,
+  type ItemWarning,
 } from '@/rules';
+import type { Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, NumberField, Row, SwitchRow, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { ItemPicker, itemSubtitle } from './ItemPicker';
 
 export function InventoryTab({ ctx }: { ctx: SheetContext }) {
   const { ch, rules, t } = ctx;
   const c = useColors();
-  const [adding, setAdding] = useState(false);
+  const lib = useLibrary();
+  const [adding, setAdding] = useState<'catalogue' | 'custom'>();
   const weight = carriedWeight(ch, rules.supplies);
   const capacity = carryingCapacity(ch);
 
@@ -39,27 +49,85 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
         </Row>
       </Card>
 
+      <ItemEffectsCard ctx={ctx} lib={lib} />
+
       <Coins ctx={ctx} />
 
-      {adding ? (
+      {adding === 'custom' ? (
         <ItemForm
           ctx={ctx}
           onDone={(item) => {
             if (item) ctx.save(upsertItem(ch, item));
-            setAdding(false);
+            setAdding(undefined);
+          }}
+        />
+      ) : adding === 'catalogue' ? (
+        <ItemPicker
+          t={t}
+          lib={lib}
+          disabledSources={ch.build?.disabledSources}
+          onDone={(item) => {
+            if (item) ctx.save(upsertItem(ch, item));
+            setAdding(undefined);
           }}
         />
       ) : (
-        <Button label={`+ ${t('inventory.add')}`} onPress={() => setAdding(true)} />
+        <Row>
+          <Button label={`+ ${t('items.fromCatalogue')}`} onPress={() => setAdding('catalogue')} />
+          <Button kind="secondary" label={`+ ${t('items.custom')}`} onPress={() => setAdding('custom')} />
+        </Row>
       )}
 
       <Card>
         {ch.inventory.length === 0 ? <T kind="muted">{t('inventory.empty')}</T> : null}
         {ch.inventory.map((item) => (
-          <ItemRow key={item.id} ctx={ctx} item={item} />
+          <ItemRow key={item.id} ctx={ctx} item={item} lib={lib} />
         ))}
       </Card>
     </>
+  );
+}
+
+/** One line for an item warning. */
+export function itemWarningText(t: (key: TKey, params?: Record<string, string | number>) => string, w: ItemWarning): string {
+  switch (w.type) {
+    case 'twoArmors':
+    case 'twoShields':
+      return t(`items.warnings.${w.type}`, { items: w.items.join(', ') });
+    case 'slot':
+      return t('items.warnings.slot', { slot: t(`items.slots.${w.slot}`), items: w.items.join(', '), max: w.max });
+    case 'attunedMax':
+      return t('items.warnings.attunedMax', { count: w.count });
+    case 'strength':
+      return t('items.warnings.strength', { item: w.item, need: w.need });
+    case 'armorUntrained':
+      return t('items.warnings.armorUntrained', { item: w.item, category: t(`training.${w.category}` as TKey) });
+    case 'attuneRule':
+      return t('items.warnings.attuneRule', { item: w.item, rule: w.rule });
+    default:
+      return t(`items.warnings.${w.type}`, { item: w.item });
+  }
+}
+
+/** Warnings about worn and attuned items, and what active items add that the sheet can't show elsewhere. */
+function ItemEffectsCard({ ctx, lib }: { ctx: SheetContext; lib: Library }) {
+  const { ch, t } = ctx;
+  const c = useColors();
+  const s = summarizeItems(stripItems(ch), lib);
+  if (!s.warnings.length && !s.notes.length && !s.senses.length) return null;
+  return (
+    <Card title={t('items.effects')}>
+      {s.warnings.map((w, i) => (
+        <T key={`w${i}`} style={{ color: c.danger }}>
+          ⚠ {itemWarningText(t, w)}
+        </T>
+      ))}
+      {[...s.senses, ...s.notes].map((n) => (
+        <T key={n} kind="muted">
+          {n}
+        </T>
+      ))}
+    </Card>
   );
 }
 
@@ -100,10 +168,12 @@ function Coins({ ctx }: { ctx: SheetContext }) {
   );
 }
 
-function ItemRow({ ctx, item }: { ctx: SheetContext; item: Item }) {
+function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Library }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
   const [open, setOpen] = useState(false);
+  const def = findItemDef(lib, item);
+  const charges = chargesLeft(lib, item);
   const badges = [item.equipped ? t('inventory.equipped') : '', item.attuned ? t('inventory.attuned') : ''].filter(Boolean).join(' · ');
 
   return (
@@ -118,13 +188,23 @@ function ItemRow({ ctx, item }: { ctx: SheetContext; item: Item }) {
             {item.name}
             {item.quantity !== 1 ? ` ×${item.quantity}` : ''}
           </T>
+          {def ? <T kind="muted">{itemSubtitle(t, def)}</T> : null}
           {badges ? <T kind="muted">{badges}</T> : null}
         </View>
         <T kind="muted">{item.weight * item.quantity} lb</T>
       </Pressable>
       {open ? (
         <View style={{ padding: Space.sm, gap: Space.sm }}>
+          {def ? <T>{def.text}</T> : null}
+          {def?.weapon ? <T kind="muted">{[def.weapon.damage, ...def.weapon.properties].join(', ')}</T> : null}
           {item.notes ? <T kind="muted">{item.notes}</T> : null}
+          {charges !== undefined && def?.charges ? (
+            <Row>
+              <T style={{ flex: 1 }}>{t('items.charges', { left: charges, max: def.charges.max })}</T>
+              <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={charges <= 0} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: (item.chargesUsed ?? 0) + 1 }))} />
+              <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={charges >= def.charges.max} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: Math.max(0, (item.chargesUsed ?? 0) - 1) }))} />
+            </Row>
+          ) : null}
           <Row>
             <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />
             <T kind="big" style={{ minWidth: 40, textAlign: 'center' }}>

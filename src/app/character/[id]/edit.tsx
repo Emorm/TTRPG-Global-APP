@@ -13,6 +13,7 @@ import {
   CLASS_SPELLCASTING,
   fixedMaxHp,
   SKILL_LIST,
+  stripItems,
   SKILLS,
   type Ability,
   type CasterType,
@@ -34,7 +35,8 @@ export default function EditCharacter() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { character, update } = useCharacter(id);
   if (!character) return <Screen>{null}</Screen>;
-  return <EditForm key={character.id} initial={character} update={update} />;
+  // Edit the numbers without item effects (a +1 ring isn't part of the typed-in AC); saving puts them back.
+  return <EditForm key={character.id} initial={stripItems(character)} update={update} />;
 }
 
 function EditForm({ initial, update }: { initial: Character; update: (next: Character) => Promise<void> }) {
@@ -131,6 +133,7 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
           ))}
         </Row>
         <NumberField label={t('sheet.armorClass')} value={draft.armorClass || undefined} onChange={(v) => set({ armorClass: clamp(v ?? 0, 0, 40) })} />
+        {draft.acRules ? <T kind="muted">{t('edit.acAuto')}</T> : null}
         <SwitchRow label={t('edit.shield')} value={!!draft.shield} onChange={(shield) => set({ shield })} />
         <NumberField label={t('sheet.speed')} value={draft.speed} onChange={(v) => set({ speed: clamp(v ?? 0, 0, 200) })} />
         <Field label={t('edit.size')} placeholder={t('edit.sizePlaceholder')} value={draft.size ?? ''} onChangeText={(size) => set({ size: size || undefined })} />

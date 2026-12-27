@@ -3,7 +3,7 @@
  * pack per source (Player's Handbook 2024, World of Warcraft homebrew, Arcana Unleashed…), so the
  * content screen can show and switch off each source on its own. All text is in our own words.
  */
-import type { BackgroundDef, ClassDef, ContentPack, FeatDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
+import type { BackgroundDef, ClassDef, ContentPack, FeatDef, ItemDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
 import { ARTIFICER_SPELL_LIST, ARTIFICER_SUBCLASSES, artificer } from './artificer';
 import { EXTRA_BACKGROUNDS } from './backgrounds';
 import { CLERIC_SUBCLASSES } from './cleric';
@@ -11,6 +11,12 @@ import { DRUID_SUBCLASSES } from './druid';
 import { FEATS_1 } from './feats-1';
 import { FEATS_2 } from './feats-2';
 import { FEATS_3 } from './feats-3';
+import { ITEMS_MAGIC_AB } from './items-magic-ab';
+import { ITEMS_MAGIC_CG } from './items-magic-cg';
+import { ITEMS_MAGIC_HM } from './items-magic-hm';
+import { ITEMS_MAGIC_NR } from './items-magic-nr';
+import { ITEMS_MAGIC_SZ } from './items-magic-sz';
+import { ITEMS_GEAR } from '../srd/items-gear';
 import { PHB_ARCANE_SUBCLASSES } from './phb-arcane';
 import { PHB_MARTIAL_SUBCLASSES } from './phb-martial';
 import { PSION_SPELL_LIST, PSION_SUBCLASSES, psion } from './psion';
@@ -72,6 +78,7 @@ const FEATS: FeatDef[] = [...FEATS_1, ...FEATS_2, ...FEATS_3].map(fromAstarion);
 const BACKGROUNDS: BackgroundDef[] = EXTRA_BACKGROUNDS.map(fromAstarion);
 const SPELLS: SpellDef[] = [...EXTRA_SPELLS_0_1, ...EXTRA_SPELLS_2_3, ...EXTRA_SPELLS_4_9, ...UA_SPELLS];
 const OPTIONALS: OptionalFeatureDef[] = RANGER_SUBCLASS_OPTIONALS;
+const ITEMS: ItemDef[] = [...ITEMS_GEAR, ...ITEMS_MAGIC_AB, ...ITEMS_MAGIC_CG, ...ITEMS_MAGIC_HM, ...ITEMS_MAGIC_NR, ...ITEMS_MAGIC_SZ].map(fromAstarion);
 
 /** One pack per source id, in a fixed order. Pack ids are `extra-<source>` except where a pack exists already. */
 function packsBySource(): ContentPack[] {
@@ -80,7 +87,7 @@ function packsBySource(): ContentPack[] {
     let p = packs.get(source);
     if (!p) {
       const meta = SOURCES[source] ?? { name: source, credit: '' };
-      p = { id: source, name: meta.name, version: 1, credit: meta.credit, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], optionalFeatures: [] };
+      p = { id: source, name: meta.name, version: 1, credit: meta.credit, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], optionalFeatures: [], items: [] };
       packs.set(source, p);
     }
     return p;
@@ -92,6 +99,7 @@ function packsBySource(): ContentPack[] {
   for (const f of FEATS) get(f.source).feats.push(f);
   for (const s of SPELLS) get(s.source).spells.push(s);
   for (const f of OPTIONALS) get(f.source).optionalFeatures!.push(f);
+  for (const i of ITEMS) get(i.source).items!.push(i);
   const order = Object.keys(SOURCES);
   return [...packs.values()].sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99));
 }
