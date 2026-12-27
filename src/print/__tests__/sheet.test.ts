@@ -78,3 +78,34 @@ describe('printable sheet', () => {
     expect([1, 2, 6, 17].map(wildShapeUses)).toEqual([0, 2, 3, 4]);
   });
 });
+
+describe('printable sheet with builder characters', async () => {
+  const { BUILT_IN_PACKS } = await import('../../content');
+  const { applyBuild, buildLibrary, newBuild } = await import('../../rules/builder');
+  const { toggleKnownForm, wildShapeLimits } = await import('../../rules');
+  const lib = buildLibrary(BUILT_IN_PACKS);
+  const make = (classId: string, level: number, subclassId?: string) =>
+    applyBuild(
+      newCharacter({ name: 'P' }),
+      { ...newBuild(), speciesId: 'human', size: 'medium', backgroundId: 'acolyte', base: { str: 10, dex: 14, con: 14, int: 10, wis: 16, cha: 12 }, classes: [{ classId, level, subclassId }] },
+      lib,
+    );
+
+  it('prints final healing numbers and where spells come from', () => {
+    const c = make('cleric', 5, 'life');
+    const html = buildSheetHtml(c, { ...defaultPrintOptions(c, 'en'), sections: { ...all(false), spells: true } }, lib.beasts);
+    expect(html).toContain('Heals 2d8 + 6'); // WIS +3, Disciple of Life +3
+    expect(html).toContain('From Life Domain Spells');
+  });
+
+  it('fills the Wild Shape page from known forms', () => {
+    let c = make('druid', 4);
+    const l = wildShapeLimits(c)!;
+    c = toggleKnownForm(toggleKnownForm(c, 'wolf', l), 'cat', l);
+    const opts = defaultPrintOptions(c, 'en');
+    expect(opts.sections.wildShape).toBe(true);
+    const html = buildSheetHtml(c, { ...opts, sections: { ...all(false), wildShape: true } }, lib.beasts);
+    expect(html).toContain(lib.beasts['wolf'].name);
+    expect(html).toContain('Bite');
+  });
+});

@@ -3,12 +3,15 @@
  * Pure TypeScript, no React Native, so it can be unit tested and previewed in a desktop browser.
  * The layout follows the table's own 22-page fan-made sheet; every label goes through translate().
  */
+import type { BeastDef } from '../content/types';
 import { translate, type Language, type TKey, type TParams } from '../i18n/translate';
 import {
   ABILITIES,
   abilityModifier,
   ACTIVATIONS,
   ARMOR_TRAINING,
+  beastSpeeds,
+  formatCr,
   formatModifier,
   initiativeBonus,
   ORIGINS,
@@ -17,10 +20,14 @@ import {
   saveBonus,
   skillBonus,
   spellAttackBonus,
+  spellCasting,
   spellcastingAbility,
+  spellNumbers,
   spellSaveDC,
   spellSlots,
   WEAPON_TRAINING,
+  wildShapeLimits,
+  wildShapeUsesLeft,
   type Ability,
   type Character,
   type Feature,
@@ -87,7 +94,7 @@ export function defaultPrintOptions(ch: Character, language: Language): PrintOpt
       features: true,
       spells: casts,
       companions: false,
-      wildShape: isDruid(ch) && ch.level >= 2,
+      wildShape: !!wildShapeLimits(ch) || (isDruid(ch) && ch.level >= 2),
       notes: true,
       gear: true,
     },
@@ -113,7 +120,10 @@ const diamond = (on: boolean) => `<span class="dia${on ? ' on' : ''}"></span>`;
 /** The d20 emblem used in page headers (original artwork, drawn here). */
 const EMBLEM = `<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#7b1e1e" stroke-width="5" stroke-linejoin="round"><polygon points="50,4 90,27 90,73 50,96 10,73 10,27"/><polygon points="50,26 74,66 26,66"/><path d="M50,4 50,26 M90,27 74,66 M10,27 26,66 M50,96 74,66 M50,96 26,66 M90,73 74,66 M10,73 26,66 M90,27 50,26 M10,27 50,26"/></g></svg>`;
 
-export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions): string {
+/**
+ * `beasts` (the content library's) lets the Wild Shape page print the stat blocks of the known forms.
+ */
+export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, beasts: Record<string, BeastDef> = {}): string {
   const lang = opts.language;
   const t = (key: TKey, params?: TParams) => translate(lang, key, params);
   const filled = opts.mode === 'filled' && ch !== undefined;
@@ -267,16 +277,45 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions): s
     const list: (Spell | undefined)[] = c ? [...c.spells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)) : [];
     const blanks = c ? opts.extraCards : BLANK_CARDS + opts.extraCards;
     for (let i = 0; i < blanks; i++) list.push(undefined);
+    /** How the spell is cast and what it comes from, e.g. "Pact slot · From Fiend Patron". */
+    const castNote = (s: Spell) => {
+      if (!c) return '';
+      const how = spellCasting(c, s);
+      const res =
+        how.mode === 'atWill'
+          ? t('spells.atWill')
+          : how.mode === 'pact'
+            ? t('spells.pactSlot')
+            : how.mode === 'free' && how.free
+              ? t('spells.freeUses', { left: how.free.max - how.free.used, max: how.free.max, rest: how.free.recharge === 'short' ? t('print.sr') : t('print.lr') })
+              : t('spells.spellSlot');
+      return [res, s.from ? t('spells.fromSource', { source: s.from }) : ''].filter(Boolean).join(' · ');
+    };
+    /** Final healing/damage with every bonus, or the spell's own effect text. */
+    const effectText = (s: Spell | undefined) => {
+      if (!s || !c) return s?.effect;
+      const nums = spellNumbers(c, s);
+      if (!nums.length) return s.effect;
+      return nums
+        .map((n) => {
+          const formula = n.times > 1 ? `${n.times} × ${n.formula}` : n.formula;
+          return n.kind === 'heal' ? t('spells.heals', { formula }) : n.type ? t('spells.dealsTyped', { formula, type: t(`damageTypes.${n.type}`) }) : t('spells.deals', { formula });
+        })
+        .join(' / ');
+    };
     const cards = list
       .map((s) => {
         const comp = s?.components;
+        const how = s && c ? spellCasting(c, s) : undefined;
+        const free = how?.mode === 'free' ? how.free : undefined;
+        const note = s ? [castNote(s), s.notes].filter(Boolean).join('\n') : undefined;
         return `<div class="card"><div class="kv"><span>${esc(t('print.spell'))}</span><span><b>${esc(s?.name)}</b></span><span>${esc(t('print.lvl'))}</span><span class="short">${s ? (s.level === 0 ? '0' : s.level) : ''}</span></div>
           <div class="row">${check(!!s?.prepared, t('print.prepared'))} ${check(!!s?.alwaysPrepared, t('print.always'))} ${check(!!s?.concentration, t('print.conc'))} ${check(!!s?.ritual, t('print.ritual'))}</div>
           <div class="row red">${esc(t('print.from'))}: ${ORIGINS.filter((o) => o !== 'background').map((o) => check(s?.origin === o, t(`origins.${o}`))).join(' ')}</div>
           <div class="g3s">${field(t('print.time'), s?.castingTime)}${field(t('print.range'), s?.range)}${field(t('print.duration'), s?.duration)}<div class="row">${check(!!comp?.v, 'V')} ${check(!!comp?.s, 'S')} ${check(!!comp?.m, 'M')}</div></div>
-          <div class="kv"><span>${esc(t('print.atkSave'))}</span><span>${esc(s?.attackOrSave)}</span><span class="red">${esc(t('print.damageEffect'))}</span><span>${esc(s?.effect)}</span></div>
-          ${lines(s?.notes, 3)}
-          <div class="kv dashed"><span>${esc(t('print.upcast'))}</span><span>${esc(s?.upcast)}</span><span>${esc(t('print.freeCasts'))} ${dots(3)} ${check(false, t('print.sr'))} ${check(false, t('print.lr'))}</span></div></div>`;
+          <div class="kv"><span>${esc(t('print.atkSave'))}</span><span>${esc(s?.attackOrSave)}</span><span class="red">${esc(t('print.damageEffect'))}</span><span>${esc(effectText(s))}</span></div>
+          ${lines(note, 3)}
+          <div class="kv dashed"><span>${esc(t('print.upcast'))}</span><span>${esc(s?.upcast)}</span><span>${esc(t('print.freeCasts'))} ${free ? dots(free.max, free.used) : dots(3)} ${check(free?.recharge === 'short', t('print.sr'))} ${check(!!free && free.recharge !== 'short', t('print.lr'))}</span></div></div>`;
       })
       .join('');
     sections.push(`<section class="page">${header(t('print.spellsTitle'), t('print.spellsIntro'))}
@@ -315,17 +354,36 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions): s
 
   // ---------- Wild Shape ----------
   if (opts.sections.wildShape) {
-    const uses = c && isDruid(c) ? wildShapeUses(c.level) : 4;
-    const druidLevel = c && isDruid(c) ? c.level : undefined;
-    const tracker = `<div class="row">${esc(t('print.uses'))} ${dots(uses)}</div>${field(t('print.wsDuration'), druidLevel ? Math.floor(druidLevel / 2) : '')}${field(t('print.wsTempHp'), druidLevel ?? '')}<small>${esc(t('print.wsUsesHint'))}</small>`;
-    const forms = `<table class="grid"><thead><tr><th>${esc(t('print.beast'))}</th><th>${esc(t('print.cr'))}</th><th>${esc(t('print.fly'))}</th><th>${esc(t('print.page'))}</th></tr></thead><tbody>${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(8)}</tbody></table><small>${esc(t('print.formsHint'))}</small>`;
-    const beast = () =>
-      `<div class="card"><div class="g6">${[t('print.beastForm'), t('print.cr'), t('print.size'), t('sheet.armorClass'), 'HP', t('print.speeds')].map((l) => field(l, '')).join('')}</div>
-      <div class="g6">${['STR', 'DEX', 'CON', t('print.senses'), '', t('print.skills')].map((l) => (l ? field(l, '') : '<div></div>')).join('')}</div>
-      <table class="grid"><thead><tr><th>${esc(t('print.attack'))}</th><th>${esc(t('print.toHit'))}</th><th>${esc(t('print.damageType'))}</th><th>${esc(t('print.effect'))}</th></tr></thead><tbody>${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(2)}</tbody></table>
-      <div class="kv"><span>${esc(t('print.traits'))}</span><span></span></div>${lines(undefined, 3)}</div>`;
+    const limits = c ? wildShapeLimits(c) : undefined;
+    const tracked = c ? wildShapeUsesLeft(c) : undefined;
+    const uses = tracked?.max ?? (c && isDruid(c) ? wildShapeUses(c.level) : 4);
+    const druidLevel = limits?.druidLevel ?? (c && isDruid(c) ? c.level : undefined);
+    const tempHp = limits ? limits.tempHp || '' : (druidLevel ?? '');
+    const tracker = `<div class="row">${esc(t('print.uses'))} ${dots(uses, tracked ? tracked.max - tracked.left : 0)}</div>${field(t('print.wsDuration'), druidLevel ? Math.floor(druidLevel / 2) : '')}${field(t('print.wsTempHp'), tempHp)}<small>${esc(t('print.wsUsesHint'))}</small>`;
+    const known = (c?.wildShape?.known ?? []).map((id) => beasts[id]).filter((b): b is BeastDef => !!b);
+    const formRows = Array.from({ length: Math.max(8, known.length) }, (_, i) => {
+      const b = known[i];
+      return `<tr><td>${esc(b?.name)}</td><td>${b ? formatCr(b.cr) : ''}</td><td>${b ? (b.speed.fly ? '✓' : '—') : ''}</td><td>${b ? `${t('wildShape.ac')} ${b.ac} · ${t('wildShape.hp')} ${b.hp}` : ''}</td></tr>`;
+    }).join('');
+    const forms = `<table class="grid"><thead><tr><th>${esc(t('print.beast'))}</th><th>${esc(t('print.cr'))}</th><th>${esc(t('print.fly'))}</th><th>${esc(t('print.page'))}</th></tr></thead><tbody>${formRows}</tbody></table><small>${esc(t('print.formsHint'))}</small>`;
+    const beast = (b?: BeastDef) => {
+      const attacks = b ? b.actions.filter((a) => a.toHit !== undefined || a.damage) : [];
+      const rows = Array.from({ length: Math.max(2, attacks.length) }, (_, i) => {
+        const a = attacks[i];
+        return `<tr><td>${esc(a?.name)}</td><td>${a?.toHit !== undefined ? formatModifier(a.toHit) : ''}</td><td>${esc(a?.damage)}</td><td>${esc(a?.text)}</td></tr>`;
+      }).join('');
+      const traits = b ? [...(b.traits ?? []), ...b.actions.filter((a) => a.toHit === undefined && !a.damage), ...(b.bonusActions ?? []), ...(b.reactions ?? [])].map((e) => `${e.name}. ${e.text}`).join('\n') : undefined;
+      const mod = (a: 'str' | 'dex' | 'con') => (b ? `${b.abilities[a]} (${formatModifier(abilityModifier(b.abilities[a]))})` : '');
+      return `<div class="card"><div class="g6">${field(t('print.beastForm'), b?.name)}${field(t('print.cr'), b ? formatCr(b.cr) : '')}${field(t('print.size'), b ? t(`wildShape.sizes.${b.size}`) : '')}${field(t('sheet.armorClass'), b?.ac)}${field('HP', b?.hp)}${field(t('print.speeds'), b ? beastSpeeds(b) : '')}</div>
+      <div class="g6">${field('STR', mod('str'))}${field('DEX', mod('dex'))}${field('CON', mod('con'))}${field(t('print.senses'), b?.senses)}<div></div>${field(t('print.skills'), b?.skills)}</div>
+      <table class="grid"><thead><tr><th>${esc(t('print.attack'))}</th><th>${esc(t('print.toHit'))}</th><th>${esc(t('print.damageType'))}</th><th>${esc(t('print.effect'))}</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="kv"><span>${esc(t('print.traits'))}</span><span></span></div><div class="lines" style="min-height:${3 * 6.2}mm">${esc(traits)}</div></div>`;
+    };
+    const active = c?.wildShape?.active ? beasts[c.wildShape.active.beastId] : undefined;
+    const cardsFor: (BeastDef | undefined)[] = [active, ...known.filter((b) => b !== active)].filter((b): b is BeastDef => !!b);
+    while (cardsFor.length < 3) cardsFor.push(undefined);
     const reminder = opts.reference ? `<div class="note"><b>${esc(t('print.whileShiftedTitle'))}</b><p>${esc(t('print.whileShifted'))}</p></div>` : '';
-    sections.push(`<section class="page">${header(t('print.wildShapeTitle'), t('print.wildShapeIntro'))}<div class="g-ws">${box(t('print.wildShapeTracker'), tracker)}${box(t('print.knownForms'), forms, '', t('print.knownFormsHint'))}</div>${beast()}${beast()}${beast()}${reminder}${footer(t('print.sectionWildShape'))}</section>`);
+    sections.push(`<section class="page">${header(t('print.wildShapeTitle'), t('print.wildShapeIntro'))}<div class="g-ws">${box(t('print.wildShapeTracker'), tracker)}${box(t('print.knownForms'), forms, '', t('print.knownFormsHint'))}</div>${cardsFor.map((b) => beast(b)).join('')}${reminder}${footer(t('print.sectionWildShape'))}</section>`);
   }
 
   // ---------- Notes ----------
@@ -402,7 +460,7 @@ header.title{display:flex;align-items:center;justify-content:space-between;margi
 header.title div{text-align:center}
 header.title h1{font-size:20pt;margin:0;letter-spacing:.25em}
 header.title p{margin:0;color:#7b1e1e;font-style:italic;font-family:Georgia,serif}
-header.ph{display:flex;align-items:center;gap:3mm;border-bottom:2pt solid #222;padding-bottom:1.5mm;margin-bottom:3mm}
+header.ph{display:flex;align-items:center;gap:3mm;border-bottom:3pt double #7b1e1e;padding-bottom:1.5mm;margin-bottom:3mm}
 header.ph h1{font-size:15pt;margin:0;white-space:nowrap}
 header.ph p{margin:0;font-size:7pt;color:#444}
 footer{text-align:center;font-size:6pt;color:#7b1e1e;margin-top:2mm}

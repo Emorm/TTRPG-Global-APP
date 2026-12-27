@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform } from 'react-native';
 
+import { useLibrary } from '@/builder/useLibrary';
 import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
 import { LANGUAGES, type Language } from '@/i18n/translate';
@@ -36,10 +37,11 @@ function PrintForm({ ch }: { ch: Character }) {
   const { t, language } = useI18n();
   const [opts, setOpts] = useState<PrintOptions>(() => defaultPrintOptions(ch, language));
   const [busy, setBusy] = useState(false);
+  const lib = useLibrary();
   const set = (patch: Partial<PrintOptions>) => setOpts({ ...opts, ...patch });
 
   const job = () => ({
-    html: buildSheetHtml(ch, opts),
+    html: buildSheetHtml(ch, opts, lib.beasts),
     ...PAPER_SIZE[opts.paper],
     ...(Platform.OS === 'ios' ? { margins: IOS_MARGINS } : {}),
   });
