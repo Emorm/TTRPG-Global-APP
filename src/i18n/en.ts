@@ -883,6 +883,23 @@ const en = {
       abilityCap: 'An increase to {{ability}} would go past {{max}}; pick another ability.',
       duplicate: '{{value}} is chosen more than once.',
       optionPrerequisite: '{{name}} no longer meets its prerequisite; pick another.',
+      size: "That size isn't one your species can be; pick another.",
+    },
+    notes: {
+      alreadyHave: 'You already have this from {{from}}.',
+      notTrained: "You aren't proficient with this weapon, so its Mastery won't work.",
+      sourceOff: '{{source}} is switched off for this character.',
+    },
+    warnings: {
+      title: 'Worth a second look',
+      choice: '{{value}}: {{note}}',
+      sourceOff: '{{name}} comes from {{source}}, which is switched off.',
+    },
+    sources: {
+      title: 'Sources',
+      hint: 'Switch off books you don\'t use. Their classes, species, backgrounds, feats and spells are hidden in the builder.',
+      core: 'Core rules (always on)',
+      counts: '{{count}} items',
     },
   },
   content: {

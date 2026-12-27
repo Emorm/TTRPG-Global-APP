@@ -42,6 +42,8 @@ export interface Build {
    * campaign's rules). `declined` = ids of optional features the player turned off one by one.
    */
   optional?: { enabled?: boolean; declined?: string[] };
+  /** Content sources (pack ids) switched off for this character: hidden from every list in the builder. */
+  disabledSources?: string[];
 }
 
 export function newBuild(): Build {
@@ -123,6 +125,15 @@ export function setOptionalTaken(build: Build, featureId: string, taken: boolean
   const declined = (build.optional?.declined ?? []).filter((id) => id !== featureId);
   if (!taken) declined.push(featureId);
   return { ...build, optional: { ...build.optional, declined } };
+}
+
+export function setSourceEnabled(build: Build, source: string, enabled: boolean): Build {
+  const rest = (build.disabledSources ?? []).filter((s) => s !== source);
+  return { ...build, disabledSources: enabled ? rest : [...rest, source] };
+}
+
+export function sourceEnabled(build: Pick<Build, 'disabledSources'>, source: string): boolean {
+  return !build.disabledSources?.includes(source);
 }
 
 export function setHpRoll(build: Build, classId: string, classLevel: number, value: number): Build {

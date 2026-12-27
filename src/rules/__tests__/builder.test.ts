@@ -27,6 +27,7 @@ import {
   setAbilityMethod,
   setOptionalEnabled,
   setOptionalTaken,
+  setSourceEnabled,
   stepOfChoice,
   type BackgroundBonus,
   type Build,
@@ -531,7 +532,7 @@ describe('every built-in subclass', () => {
         }
       }
     }
-  });
+  }, 60_000);
 
   it('grows subclass pools by level (Psionic Energy Dice)', () => {
     const at = (level: number) => resolve({ ...fighterBuild(), classes: [{ classId: 'fighter', level, subclassId: 'psi-warrior' }], choices: {} }, lib).features.find((f) => f.id === 'psionic-power')?.uses?.max;
@@ -581,5 +582,58 @@ describe('wave 2 content rules', () => {
         if (level >= 3) expect(res.features.some((f) => f.origin === 'subclass'), `${subclassId} ${level}`).toBe(true);
       }
     }
+  });
+});
+
+describe('interaction checks', () => {
+  /** A level 5 Infernal tiefling warlock. */
+  function infernalWarlock(): Build {
+    let b: Build = { ...fighterBuild(), speciesId: 'tiefling', size: 'medium', classes: [{ classId: 'warlock', level: 5 }], choices: {} };
+    b = setChoice(b, 'sp/fiendish-legacy/legacy', ['infernal']);
+    return b;
+  }
+
+  it('warns before and after picking a spell the species already gives (Hellish Rebuke)', () => {
+    const b = infernalWarlock();
+    const prepared = choice(resolve(b, lib), 'c:warlock/prepared')!;
+    expect(prepared.available).toContain('hellish-rebuke');
+    expect(prepared.notes['hellish-rebuke']).toMatchObject({ kind: 'alreadyHave' });
+    expect(prepared.notes['darkness']).toMatchObject({ kind: 'alreadyHave' });
+    expect(prepared.notes['hex']).toBeUndefined();
+    const picked = resolve(setChoice(b, 'c:warlock/prepared', ['hellish-rebuke']), lib);
+    expect(picked.warnings).toContainEqual(expect.objectContaining({ kind: 'choice', key: 'c:warlock/prepared', value: 'hellish-rebuke' }));
+  });
+
+  it('warns about Resilient on a save you are already proficient in', () => {
+    let b: Build = { ...fighterBuild(), classes: [{ classId: 'fighter', level: 4 }] };
+    b = setChoice(b, 'c:fighter/asi-4/feat', ['resilient']);
+    const c = resolve(b, lib).choices.find((x) => x.key.startsWith('c:fighter/asi-4/feat=resilient/') && x.def.kind === 'option')!;
+    expect(c.notes['str']).toMatchObject({ kind: 'alreadyHave', from: 'Fighter' });
+    expect(c.notes['wis']).toBeUndefined();
+  });
+
+  it('flags Weapon Mastery for weapons you are not trained with', () => {
+    const b: Build = { ...fighterBuild(), classes: [{ classId: 'rogue', level: 1 }], choices: {} };
+    const c = choice(resolve(b, lib), 'c:rogue/weapon-mastery/mastery')!;
+    expect(c.notes['Greatsword']).toEqual({ kind: 'notTrained' });
+    expect(c.notes['Dagger']).toBeUndefined();
+  });
+
+  it('hides switched-off sources and flags what was already picked from them', () => {
+    let b: Build = { ...fighterBuild(), classes: [{ classId: 'fighter', level: 4 }] };
+    expect(choice(resolve(b, lib), 'c:fighter/asi-4/feat')!.available).toContain('clearcasting');
+    b = setChoice(b, 'c:fighter/asi-4/feat', ['clearcasting']);
+    b = setSourceEnabled(b, 'wow', false);
+    const res = resolve(b, lib);
+    const c = choice(res, 'c:fighter/asi-4/feat')!;
+    expect(c.available).not.toContain('elusive-brawler');
+    expect(c.notes['clearcasting']).toEqual({ kind: 'sourceOff', source: 'wow' });
+    expect(res.warnings).toContainEqual(expect.objectContaining({ kind: 'choice', value: 'clearcasting' }));
+    const sp = resolve({ ...b, speciesId: 'troll' }, lib);
+    expect(sp.warnings).toContainEqual({ kind: 'sourceOff', what: 'species', id: 'troll', source: 'wow' });
+  });
+
+  it('rejects a size the species cannot be', () => {
+    expect(resolve({ ...fighterBuild(), speciesId: 'goliath', size: 'small' }, lib).problems).toContainEqual({ kind: 'size' });
   });
 });

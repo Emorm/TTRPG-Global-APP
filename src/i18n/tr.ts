@@ -889,6 +889,23 @@ const tr: Strings = {
       abilityCap: '{{ability}} artışı {{max}} sınırını aşar; başka bir yetenek seç.',
       duplicate: '{{value}} birden fazla kez seçilmiş.',
       optionPrerequisite: '{{name}} artık ön koşulunu karşılamıyor; başka birini seç.',
+      size: 'Bu boyut türünün olabileceği boyutlardan biri değil; başka birini seç.',
+    },
+    notes: {
+      alreadyHave: 'Bu zaten {{from}} kaynağından sende var.',
+      notTrained: 'Bu silahta yeterliliğin yok, bu yüzden Ustalığı (Mastery) çalışmaz.',
+      sourceOff: '{{source}} bu karakter için kapalı.',
+    },
+    warnings: {
+      title: 'Bir daha bakmaya değer',
+      choice: '{{value}}: {{note}}',
+      sourceOff: '{{name}}, kapalı olan {{source}} kaynağından geliyor.',
+    },
+    sources: {
+      title: 'Kaynaklar',
+      hint: 'Kullanmadığın kitapları kapat. Sınıfları, türleri, geçmişleri, yetenekleri (feats) ve büyüleri oluşturucuda gizlenir.',
+      core: 'Temel kurallar (her zaman açık)',
+      counts: '{{count}} öğe',
     },
   },
   content: {

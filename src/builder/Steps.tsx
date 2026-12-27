@@ -25,6 +25,8 @@ import {
   setClassLevel,
   setHpRoll,
   setOptionalEnabled,
+  setSourceEnabled,
+  sourceEnabled,
   setOptionalTaken,
   setStartingClass,
   setSubclass,
@@ -40,6 +42,7 @@ import { ABILITIES, type Ability, type Skill } from '@/rules/types';
 import { Button, Card, Chip, Field, MenuRow, Panel, Row, Stepper, SwitchRow, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
+import { noteText, sourceName } from './ChoiceCard';
 import { FeatureList } from './FeatureList';
 import { loc, locSummary } from './labels';
 
@@ -60,11 +63,15 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
   const c = useColors();
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
-  const classes = Object.values(lib.classes).sort((a, b) => a.name.localeCompare(b.name));
+  const classes = Object.values(lib.classes)
+    .filter((x) => sourceEnabled(build, x.source) || build.classes.some((cl) => cl.classId === x.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const level = characterLevel(build);
 
   if (!build.classes.length || picking) {
     return (
+      <>
+      <SourcesCard build={build} res={res} lib={lib} update={update} onChoice={onChoice} />
       <Card title={t('builder.chooseClass')}>
         {classes.map((cls) => (
           <MenuRow
@@ -79,17 +86,19 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
           />
         ))}
       </Card>
+      </>
     );
   }
 
   return (
     <>
+      <SourcesCard build={build} res={res} lib={lib} update={update} onChoice={onChoice} />
       {build.classes.map((cl, index) => {
         const cls = lib.classes[cl.classId];
         if (!cls) return null;
         const others = level - cl.level;
         const mcProblem = res.problems.find((p): p is Extract<BuildProblem, { kind: 'multiclass' }> => p.kind === 'multiclass' && p.classId === cls.id);
-        const subs = subclassesOf(lib, cls.id);
+        const subs = subclassesOf(lib, cls.id).filter((s) => sourceEnabled(build, s.source) || cl.subclassId === s.id);
         return (
           <Card key={cls.id} title={`${loc(cls, language)} ${cl.level}`}>
             <Row>
@@ -149,6 +158,42 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
       </Panel>
     </>
   );
+}
+
+/** Switch whole content sources (books) on or off for this character. */
+function SourcesCard({ build, lib, update }: StepProps) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const packs = lib.packs.filter((p) => p.id !== 'srd');
+  const offCount = (build.disabledSources ?? []).length;
+  const size = (p: (typeof packs)[number]) => p.classes.length + p.subclasses.length + p.species.length + p.backgrounds.length + p.feats.length + p.spells.length + (p.optionalFeatures?.length ?? 0);
+  return (
+    <Card title={offCount ? `${t('builder.sources.title')} · −${offCount}` : t('builder.sources.title')}>
+      <Button kind="secondary" label={open ? '▴' : '▾'} onPress={() => setOpen(!open)} />
+      {open ? (
+        <>
+          <T kind="muted">{t('builder.sources.hint')}</T>
+          <T kind="muted">✓ {t('builder.sources.core')}</T>
+          {packs.map((p) => (
+            <View key={p.id} style={{ gap: Space.xs }}>
+              <SwitchRow label={p.name} value={sourceEnabled(build, p.id)} onChange={(v) => update(setSourceEnabled(build, p.id, v))} />
+              <T kind="muted">{t('builder.sources.counts', { count: size(p) })}</T>
+            </View>
+          ))}
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Every warning of the build, in words. */
+export function warningText(w: Resolution['warnings'][number], lib: Library, t: ReturnType<typeof useI18n>['t'], language: ReturnType<typeof useI18n>['language']): string {
+  if (w.kind === 'sourceOff') {
+    const item = w.what === 'class' ? lib.classes[w.id] : w.what === 'subclass' ? lib.subclasses[w.id] : w.what === 'species' ? lib.species[w.id] : lib.backgrounds[w.id];
+    return t('builder.warnings.sourceOff', { name: item ? loc(item, language) : w.id, source: sourceName(lib, w.source) });
+  }
+  const named = lib.spells[w.value] ?? lib.feats[w.value];
+  return t('builder.warnings.choice', { value: named ? loc(named, language) : w.value, note: noteText(w.note, lib, t) });
 }
 
 /** D&D Beyond-style "Optional features": one switch for the character, then each feature can be declined. */
@@ -235,7 +280,9 @@ export function BackgroundStep({ build, res, lib, update, onChoice }: StepProps)
     return (
       <>
         <Card title={t('builder.chooseBackground')}>
-          {Object.values(lib.backgrounds).map((b) => (
+          {Object.values(lib.backgrounds)
+            .filter((b) => sourceEnabled(build, b.source) || build.backgroundId === b.id)
+            .map((b) => (
             <MenuRow
               key={b.id}
               label={loc(b, language)}
@@ -314,7 +361,9 @@ export function SpeciesStep({ build, res, lib, update, onChoice }: StepProps) {
   if (!sp || picking) {
     return (
       <Card title={t('builder.chooseSpecies')}>
-        {Object.values(lib.species).map((s) => (
+        {Object.values(lib.species)
+          .filter((s) => sourceEnabled(build, s.source) || build.speciesId === s.id)
+          .map((s) => (
           <MenuRow
             key={s.id}
             label={`${loc(s, language)}${s.source !== 'srd' ? ` · ${lib.packs.find((p) => p.id === s.source)?.name ?? s.source}` : ''}`}
@@ -484,6 +533,8 @@ export function problemText(p: BuildProblem, lib: Library, t: ReturnType<typeof 
       return t('builder.problems.abilityCap', { ability: t(`abilities.${p.ability}`), max: p.max });
     case 'optionPrerequisite':
       return t('builder.problems.optionPrerequisite', { name: p.option ? loc(p.option, language) : lib.spells[p.value] ? loc(lib.spells[p.value], language) : p.value });
+    case 'size':
+      return t('builder.problems.size');
   }
 }
 
@@ -510,6 +561,12 @@ export function FinishStep({
           </T>
         ))}
         <T kind="muted">{pending ? t('builder.stillOpen', { count: pending }) : t('builder.allDone')}</T>
+        {res.warnings.length ? <T kind="label">⚠ {t('builder.warnings.title')}</T> : null}
+        {res.warnings.map((w, i) => (
+          <T key={`w${i}`} style={{ color: c.danger }}>
+            • {warningText(w, lib, t, language)}
+          </T>
+        ))}
         <Button label={isNew ? t('builder.save') : t('builder.saveChanges')} onPress={() => onSave(name.trim())} disabled={!name.trim()} />
       </Card>
     </>

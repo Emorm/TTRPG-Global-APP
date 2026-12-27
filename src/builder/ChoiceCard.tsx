@@ -3,11 +3,23 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useI18n } from '@/i18n';
-import { togglePick, type Library, type ResolvedChoice } from '@/rules/builder';
+import { togglePick, type ChoiceNote, type Library, type ResolvedChoice } from '@/rules/builder';
 import { Button, Chip, Field, Panel, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { choiceTitle, valueDetail, valueLabel } from './labels';
+
+/** Name of a content source (pack id), for messages. */
+export function sourceName(lib: Library, id: string): string {
+  return lib.packs.find((p) => p.id === id)?.name ?? id;
+}
+
+/** The text of a heads-up about one value of a choice. */
+export function noteText(note: ChoiceNote, lib: Library, t: ReturnType<typeof useI18n>['t']): string {
+  if (note.kind === 'alreadyHave') return t('builder.notes.alreadyHave', { from: note.from });
+  if (note.kind === 'notTrained') return t('builder.notes.notTrained');
+  return t('builder.notes.sourceOff', { source: sourceName(lib, note.source) });
+}
 
 /** Kinds that read better as a list with descriptions than as chips. */
 const LIST_KINDS = new Set(['cantrip', 'spell', 'feat', 'option']);
@@ -17,7 +29,7 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
   const c = useColors();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const { def, picks, available, remaining } = choice;
+  const { def, picks, available, remaining, notes } = choice;
   const label = (v: string) => valueLabel(def, v, lib, t, language);
   const asList = LIST_KINDS.has(def.kind) || available.length > 14;
   const repeat = def.kind === 'ability' && def.allowRepeat;
@@ -35,6 +47,14 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
         </T>
       </Row>
 
+      {[...new Set(picks)]
+        .filter((p) => notes[p])
+        .map((p) => (
+          <T key={`note-${p}`} style={{ color: c.danger }}>
+            ⚠ {label(p)}: {noteText(notes[p], lib, t)}
+          </T>
+        ))}
+
       {asList ? (
         <>
           {picks.length ? (
@@ -50,7 +70,7 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
         <>
           <Row>
             {available.map((v) => (
-              <Chip key={v} label={label(v)} selected={!repeat && picks.includes(v)} onPress={() => onChange(choice.key, togglePick(choice, v))} />
+              <Chip key={v} label={notes[v] ? `⚠ ${label(v)}` : label(v)} selected={!repeat && picks.includes(v)} onPress={() => onChange(choice.key, togglePick(choice, v))} />
             ))}
           </Row>
           {repeat && picks.length ? (
@@ -97,6 +117,7 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
                   {detail}
                 </T>
               ) : null}
+              {notes[v] ? <T style={{ fontSize: 13, color: c.danger }}>⚠ {noteText(notes[v], lib, t)}</T> : null}
             </Pressable>
           );
         })}

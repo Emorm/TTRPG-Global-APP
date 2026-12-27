@@ -58,7 +58,22 @@ export interface ResolvedChoice {
   /** Every value that may be picked now (includes the current picks). */
   available: string[];
   remaining: number;
+  /** Heads-ups about single values, shown before picking (you already have this spell, can't use this weapon…). */
+  notes: Record<string, ChoiceNote>;
 }
+
+export type ChoiceNote =
+  /** You already have it from `from` (Infernal Legacy's Hellish Rebuke, a save you are already proficient in). */
+  | { kind: 'alreadyHave'; from: string }
+  /** Weapon Mastery for a weapon you aren't proficient with. */
+  | { kind: 'notTrained' }
+  /** Its source is switched off for this character. */
+  | { kind: 'sourceOff'; source: string };
+
+/** Things that are allowed but probably a mistake. They don't block saving. */
+export type BuildWarning =
+  | { kind: 'choice'; key: string; value: string; note: ChoiceNote }
+  | { kind: 'sourceOff'; what: 'class' | 'subclass' | 'species' | 'background'; id: string; source: string };
 
 export interface ResolvedSpell {
   id: string;
@@ -90,7 +105,9 @@ export type BuildProblem =
   | { kind: 'featPrerequisite'; key: string; featId: string }
   | { kind: 'duplicate'; key: string; value: string }
   /** A picked option (or known cantrip) no longer meets its prerequisite. */
-  | { kind: 'optionPrerequisite'; key: string; value: string; option?: OptionDef };
+  | { kind: 'optionPrerequisite'; key: string; value: string; option?: OptionDef }
+  /** The chosen size isn't one the species can be. */
+  | { kind: 'size' };
 
 export interface AggregateGrants {
   skills: Set<Skill>;
@@ -123,6 +140,7 @@ export interface Resolution {
   abilities: AbilityScores;
   maxHp: number;
   problems: BuildProblem[];
+  warnings: BuildWarning[];
   /** Picks still to make + required things still missing. */
   pending: number;
 }
@@ -272,11 +290,15 @@ function addGrants(g: AggregateGrants, x: Grants | undefined): void {
 export function resolve(build: Build, lib: Library): Resolution {
   const level = characterLevel(build);
   const features: ResolvedFeature[] = [];
-  const rawChoices: Omit<ResolvedChoice, 'available' | 'remaining'>[] = [];
+  const rawChoices: Omit<ResolvedChoice, 'available' | 'remaining' | 'notes'>[] = [];
   const feats: { key: string; feat: FeatDef }[] = [];
   const spells: ResolvedSpell[] = [];
   const grantList: Grants[] = [];
+  /** Where each feature/option/feat grant came from, to tell "you already have this from …". */
+  const grantFrom: { key: string; source: string; grants: Grants }[] = [];
+  const off = new Set(build.disabledSources ?? []);
   const problems: BuildProblem[] = [];
+  const warnings: BuildWarning[] = [];
   const usesToResolve: { feature: ResolvedFeature; count: UsesCount; ctx: Ctx }[] = [];
   /** Extra spell lists per class (Magical Secrets). */
   const classLists: Record<string, Set<string>> = {};
@@ -312,6 +334,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
     if (node.grants) {
       grantList.push(node.grants);
+      grantFrom.push({ key: node.key, source: node.name, grants: node.grants });
       if (node.grants.spellLists?.length && here.classId) {
         const set = (classLists[here.classId] ??= new Set());
         node.grants.spellLists.forEach((l) => set.add(l));
@@ -405,6 +428,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   // ---- Species ----
   const species = build.speciesId ? lib.species[build.speciesId] : undefined;
   if (!species) problems.push({ kind: 'missing', what: 'species' });
+  else if (build.size && !species.sizes.includes(build.size)) problems.push({ kind: 'size' });
   else {
     const ctx: Ctx = { origin: 'species', source: species.name, gate: level };
     for (const f of species.features) {
@@ -419,6 +443,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   else {
     const ctx: Ctx = { origin: 'background', source: bg.name, gate: level };
     grantList.push({ skills: [...bg.skills], tools: typeof bg.tool === 'string' ? [bg.tool] : undefined });
+    grantFrom.push({ key: 'bg', source: bg.name, grants: { skills: [...bg.skills] } });
     if (typeof bg.tool !== 'string') walkChoice('bg/tool', bg.tool, bg, ctx, 1);
     const feat = bg.featOptions?.length ? undefined : lib.feats[bg.feat];
     if (bg.featOptions?.length) {
@@ -462,6 +487,7 @@ export function resolve(build: Build, lib: Library): Resolution {
 
     if (index === 0) {
       grantList.push({ saves: cls.saves, armor: cls.armor, weapons: cls.weapons, otherWeapons: cls.otherWeapons, tools: cls.tools });
+      grantFrom.push({ key: prefix, source: cls.name, grants: { saves: cls.saves, armor: cls.armor, weapons: cls.weapons } });
       walkChoice(`${prefix}/skills`, { id: 'skills', kind: 'skill', count: cls.skills.count, from: cls.skills.from }, cls, ctx, 1);
       cls.toolChoices?.forEach((c) => walkChoice(`${prefix}/${c.id}`, c, cls, ctx, 1));
     } else {
@@ -473,7 +499,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     // Optional class features the player takes, and the features they replace.
     const hasSub = !!sub && cl.level >= cls.subclassLevel;
     const optional = optionalEnabled(build)
-      ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !build.optional?.declined?.some((id) => id === f.id || id === f.partOf))
+      ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !off.has(f.source) && !build.optional?.declined?.some((id) => id === f.id || id === f.partOf))
       : [];
     const replaced = new Set(optional.filter((f) => !f.subclassId).flatMap((f) => f.replaces ?? []));
     // Subclass features that take the place of class features (Ebon Blade's Death Coil for Lay On Hands).
@@ -707,7 +733,49 @@ export function resolve(build: Build, lib: Library): Resolution {
         available = [...available, p];
       }
     }
-    return { ...c, available, remaining: Math.max(0, Math.min(c.def.count - c.picks.length, c.def.count)) };
+    // ---- Universal interaction checks: heads-ups on single values ----
+    const notes: Record<string, ChoiceNote> = {};
+    const fromOthers = grantFrom.filter((g) => !g.key.startsWith(`${c.key}:`) && !g.key.startsWith(`${c.key}=`));
+    const haveFrom = (pick: (g: Grants) => readonly string[] | undefined, v: string) => fromOthers.find((g) => pick(g.grants)?.includes(v))?.source;
+    // Sources switched off for this character: hide their feats and spells (keep, and flag, what's already picked).
+    if (off.size && (c.def.kind === 'feat' || c.def.kind === 'spell' || c.def.kind === 'cantrip')) {
+      const sourceOf = (v: string) => lib.feats[v]?.source ?? lib.spells[v]?.source;
+      available = available.filter((v) => !off.has(sourceOf(v) ?? '') || c.picks.includes(v));
+      for (const v of c.picks) if (off.has(sourceOf(v) ?? '')) notes[v] = { kind: 'sourceOff', source: sourceOf(v)! };
+    }
+    if (c.def.kind === 'spell' || (c.def.kind === 'cantrip' && !c.def.fromKnown)) {
+      // A spell you already have from somewhere else (Infernal Legacy's Hellish Rebuke, Magic Initiate…).
+      for (const v of available) {
+        const other = spells.find((s) => s.id === v && s.choiceKey !== c.key);
+        if (other && !notes[v]) notes[v] = { kind: 'alreadyHave', from: other.source };
+      }
+    }
+    if (c.def.kind === 'option') {
+      // An option whose saves, resistances, skills or spells you already all have (Resilient on a proficient save).
+      for (const o of c.def.options ?? []) {
+        const g = o.grants;
+        if (!g || !available.includes(o.id)) continue;
+        const kinds: [string[] | undefined, (x: Grants) => readonly string[] | undefined][] = [
+          [g.saves, (x) => x.saves],
+          [g.resistances, (x) => x.resistances],
+          [g.skills, (x) => x.skills],
+          [g.spells?.map((s) => s.id), (x) => x.spells?.map((s) => s.id)],
+        ];
+        const relevant = kinds.filter(([vals]) => vals?.length);
+        if (relevant.length && relevant.every(([vals, pick]) => vals!.every((v) => haveFrom(pick, v)))) {
+          notes[o.id] = { kind: 'alreadyHave', from: haveFrom(relevant[0][1], relevant[0][0]![0])! };
+        }
+      }
+    }
+    if (c.def.kind === 'weaponMastery') {
+      // Mastery needs proficiency with the weapon.
+      for (const v of available) {
+        const w = WEAPONS.find((x) => x.name === v);
+        if (w && !grants.weapons.has(w.category) && !grants.otherWeapons.has(w.name)) notes[v] = { kind: 'notTrained' };
+      }
+    }
+    for (const p of new Set(c.picks)) if (notes[p]) warnings.push({ kind: 'choice', key: c.key, value: p, note: notes[p] });
+    return { ...c, available, notes, remaining: Math.max(0, Math.min(c.def.count - c.picks.length, c.def.count)) };
   });
 
   /** An option's prerequisite: class level, another option of the group, a known cantrip of a sort. */
@@ -770,5 +838,16 @@ export function resolve(build: Build, lib: Library): Resolution {
   maxHp = Math.max(1, maxHp);
 
   const pending = pendingExtra + choices.reduce((s, c) => s + c.remaining, 0) + problems.filter((p) => p.kind === 'missing' && p.what !== 'subclass').length;
-  return { level, classes, features, choices, feats, spells, grants, abilities, maxHp, problems, pending };
+  // ---- Picked classes, subclasses, species or background whose source is switched off ----
+  if (off.size) {
+    if (species && off.has(species.source)) warnings.push({ kind: 'sourceOff', what: 'species', id: species.id, source: species.source });
+    if (bg && off.has(bg.source)) warnings.push({ kind: 'sourceOff', what: 'background', id: bg.id, source: bg.source });
+    for (const rc of classes) {
+      if (off.has(rc.def.source)) warnings.push({ kind: 'sourceOff', what: 'class', id: rc.def.id, source: rc.def.source });
+      const sub = rc.subclassId ? lib.subclasses[rc.subclassId] : undefined;
+      if (sub && off.has(sub.source)) warnings.push({ kind: 'sourceOff', what: 'subclass', id: sub.id, source: sub.source });
+    }
+  }
+
+  return { level, classes, features, choices, feats, spells, grants, abilities, maxHp, problems, warnings, pending };
 }
