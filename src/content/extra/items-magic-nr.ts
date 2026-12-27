@@ -1146,6 +1146,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'ring',
     rarity: 'rare',
     slot: 'ring',
+    effects: { chooseResistance: [] },
     text: 'While you wear it, you have Resistance to one damage type shown by its gem (DM\'s choice or d10): acid (pearl), cold (tourmaline), fire (garnet), force (sapphire), lightning (citrine), necrotic (jet), poison (amethyst), psychic (jade), radiant (topaz) or thunder (spinel).',
   },
   {
@@ -1322,7 +1323,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'legendary',
     attunement: { classes: ['sorcerer', 'warlock', 'wizard'] },
     slot: 'body',
-    effects: { spellAttack: 2, spellDc: 2, notes: ['Base AC 15 + DEX modifier without armor', 'Advantage on saves against spells and magical effects'] },
+    effects: { spellAttack: 2, spellDc: 2, baseAc: 15, notes: ['Advantage on saves against spells and magical effects'] },
     text: 'While you wear it: with no armor, your base AC is 15 plus your Dexterity modifier; you have Advantage on saving throws against spells and other magical effects; and your spell save DC and spell attack bonus each increase by 2.',
   },
   {

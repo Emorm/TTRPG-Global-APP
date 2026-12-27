@@ -16,7 +16,7 @@ import {
   type DamageType,
   type Defenses,
 } from '@/rules';
-import { Button, Card, Chip, CommitField, Row, T } from '@/ui/kit';
+import { Button, Card, Chip, CommitField, Row, SwitchRow, T } from '@/ui/kit';
 
 import type { SheetContext } from './context';
 import { Abilities, QuickStats } from './Overview';
@@ -90,6 +90,11 @@ export function DefensesSection({ ctx }: { ctx: SheetContext }) {
           onToggle={(x) => setDefenses({ conditionImmunities: flip(d.conditionImmunities, x) })}
           none={t('layout.none')}
         />
+        {editing ? (
+          <SwitchRow label={t('defenses.exhaustionImmune')} value={!!d.exhaustionImmune} onChange={(v) => setDefenses({ exhaustionImmune: v || undefined })} />
+        ) : d.exhaustionImmune ? (
+          <T>{t('defenses.exhaustionImmune')}</T>
+        ) : null}
         <Button kind="secondary" label={editing ? t('layout.done') : t('layout.edit')} onPress={() => setEditing(!editing)} />
       </Card>
 

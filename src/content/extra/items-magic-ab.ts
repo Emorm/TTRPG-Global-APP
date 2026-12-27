@@ -248,6 +248,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'armor', options: ['armor:light', 'armor:medium', 'armor:heavy'] },
+    effects: { chooseResistance: [] },
     text: 'While worn, gives Resistance to one damage type chosen by the DM or rolled on 1d10: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder.',
   },
   {
@@ -368,7 +369,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: ASHEN(50),
     slot: 'ring',
-    effects: { spellAttack: 3, spellDc: 3, notes: ['Spell damage dice: treat 1s as 2s', '+2 to spellcasting ability (max 30)', '+3 to one damage roll of each spell'] },
+    effects: { spellAttack: 3, spellDc: 3, castingScore: { bonus: 2, max: 30 }, notes: ['Spell damage dice: treat 1s as 2s', '+3 to one damage roll of each spell'] },
     text: 'Made for Charisma, Intelligence or Wisdom. Has the Unmatched band\'s benefits (+3 spell attack and DC, spell damage 1s count as 2s); in addition, that spellcasting ability score rises by 2 (max 30) and you add +3 to one damage roll of each spell you cast. The +2 to the score is not counted automatically: add it in the editor.',
   },
   {
@@ -500,7 +501,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: ASHEN(50),
     slot: 'ring',
-    effects: { notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half', 'Touch spells without attack rolls can reach 30 ft.', '+2 to spellcasting ability (max 30)'] },
+    effects: { notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half', 'Touch spells without attack rolls can reach 30 ft.'], castingScore: { bonus: 2, max: 30 } },
     text: 'Made for Charisma, Intelligence or Wisdom. Has all the lower Wisdom bands\' benefits, and that spellcasting ability score rises by 2 (max 30). The +2 is not counted automatically: add it in the editor.',
   },
   {
@@ -799,7 +800,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     spells: [{ id: 'animate-dead' }, { id: 'circle-of-death' }, { id: 'dominate-monster' }, { id: 'finger-of-death' }],
-    effects: { notes: ['Immune to Exhaustion while carrying the book'] },
+    effects: { exhaustionImmunity: true },
     text: 'A tome of evil lore. A non-Fiend, non-Undead creature that attunes must pass a DC 17 Charisma save or become a Larva (only Wish reverses it). 80 hours of study unlock its powers; it leaves you if you go 10 days without an evil act or do a good one, and if you die attuned your soul is claimed. Powers: one score +2 (max 24) and another −2 (min 3), once; Immunity to Exhaustion while carried; cast Animate Dead, Circle of Death, Dominate Monster and Finger of Death (DC 18), each once per dawn; Advantage on Intelligence checks about evil lore; Vile Speech (Magic action): you take 1d12 Psychic and every non-Fiend, non-Undead creature within 15 feet takes 3d6 Psychic. Random properties: 3 minor and 1 major beneficial, 3 minor and 2 major detrimental. A solar tearing it in two scatters it for 1d100 years.',
   },
   {

@@ -120,5 +120,6 @@ export const SAX_RANGER_PACK: ContentPack = {
   backgrounds: [],
   feats: [],
   spells: [],
+  items: [],
   optionalFeatures: SAX_RANGER_FEATURES,
 };

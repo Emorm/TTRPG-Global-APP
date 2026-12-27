@@ -758,6 +758,7 @@ const oathOfTheNobleGenies: SubclassDef = {
       name: "Genie's Splendor",
       level: 3,
       text: 'While you wear no armor, your base AC is 10 + your DEX and CHA modifiers (a Shield still works). You also gain proficiency in Acrobatics, Intimidation, Performance or Persuasion.',
+      grants: { unarmoredAc: { abilities: ['cha'] } },
       choices: [{ id: 'skill', kind: 'skill', count: 1, from: ['acrobatics', 'intimidation', 'performance', 'persuasion'] }],
     },
     {

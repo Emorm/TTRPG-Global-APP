@@ -134,14 +134,17 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     },
     acRules: {
       defense: res.features.some((f) => f.id === 'defense') || undefined,
-      unarmored: res.features.filter((f) => f.id === 'unarmored-defense' && (f.classId === 'barbarian' || f.classId === 'monk')).map((f) => f.classId as 'barbarian' | 'monk'),
+      formulas: res.grants.unarmoredAc.length ? res.grants.unarmoredAc : undefined,
+      bonus: res.grants.ac || undefined,
     },
     senses,
     defenses: {
       ...ch.defenses,
       resistances: union(ch.defenses.resistances, res.grants.resistances),
       immunities: union(ch.defenses.immunities, res.grants.immunities),
+      vulnerabilities: union(ch.defenses.vulnerabilities, res.grants.vulnerabilities),
       conditionImmunities: union(ch.defenses.conditionImmunities, res.grants.conditionImmunities),
+      exhaustionImmune: res.grants.exhaustionImmunity || ch.defenses.exhaustionImmune || undefined,
     },
     build,
     updatedAt: Date.now(),

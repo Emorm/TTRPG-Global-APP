@@ -140,6 +140,17 @@ export interface Grants {
   conditionImmunities?: Condition[];
   /** Extra max HP per character level (e.g. +1 per level). */
   hpPerLevel?: number;
+  /** Without armor, AC can be 10 + DEX + these ability modifiers (+ Proficiency Bonus); `noShield`: only without a shield. */
+  unarmoredAc?: { abilities: Ability[]; pb?: boolean; noShield?: boolean };
+  /** Flat AC bonus (Warforged Integrated Protection). */
+  ac?: number;
+  /** Flat increase to max HP (Boon of Fortitude: 40). */
+  hp?: number;
+  vulnerabilities?: DamageType[];
+  /** You can't gain Exhaustion levels. */
+  exhaustionImmunity?: boolean;
+  /** Grants that start at a character level (feat spells "from character level 3"). */
+  atLevel?: { level: number; grants: Grants }[];
   /** Flat increases, e.g. a capstone giving +4 STR; `max` raises the score cap for these. */
   abilityBonus?: { ability: Ability; amount: number; max?: number }[];
   /** Free text for anything else that should show on the sheet's Senses line, e.g. "Swim Speed 30 ft". */
@@ -470,6 +481,13 @@ export interface ItemEffects {
   immunities?: DamageType[];
   vulnerabilities?: DamageType[];
   conditionImmunities?: Condition[];
+  /** Without armor your base AC is this + DEX (Robe of the Archmagi: 15). */
+  baseAc?: number;
+  /** Added to your spellcasting ability score, up to `max` (default 20). */
+  castingScore?: { bonus: number; max?: number };
+  /** Resistance to one damage type the owner picks (from these, or any when empty). */
+  chooseResistance?: DamageType[];
+  exhaustionImmunity?: boolean;
   /** Armor made of mithral and the like: no Strength requirement, no Stealth Disadvantage. */
   noStrength?: boolean;
   noStealthPenalty?: boolean;
@@ -535,6 +553,6 @@ export interface ContentPack {
   spells: SpellDef[];
   /** Optional class features (omitted in older packs). */
   optionalFeatures?: OptionalFeatureDef[];
-  /** Equipment and magic items (omitted in older packs). */
-  items?: ItemDef[];
+  /** Equipment and magic items (older saved packs may lack it; usablePack fills it in). */
+  items: ItemDef[];
 }

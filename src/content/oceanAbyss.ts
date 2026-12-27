@@ -15,6 +15,7 @@ export const OCEAN_ABYSS: ContentPack = {
   backgrounds: [],
   feats: [],
   spells: [],
+  items: [],
   species: [
     {
       id: 'naga',
@@ -26,7 +27,7 @@ export const OCEAN_ABYSS: ContentPack = {
       sizes: ['medium'],
       speed: 20,
       features: [
-        { id: 'natural-armour', name: 'Natural Armour', level: 1, text: 'While you wear no armor, your AC equals 10 + your DEX modifier + your Proficiency Bonus.' },
+        { id: 'natural-armour', name: 'Natural Armour', level: 1, text: 'While you wear no armor, your AC equals 10 + your DEX modifier + your Proficiency Bonus.', grants: { unarmoredAc: { abilities: [], pb: true } } },
         { id: 'slow-on-land', name: 'Slow on Land', level: 1, text: 'Your Speed is 20 feet, rising by 5 feet at levels 6, 11 and 16 (25, 30 and 35 feet).' },
         { id: 'slow-on-land-6', name: 'Slow on Land (level 6)', level: 6, hidden: true, text: 'Your Speed rises by 5 feet.', grants: { speed: 5 } },
         { id: 'slow-on-land-11', name: 'Slow on Land (level 11)', level: 11, hidden: true, text: 'Your Speed rises by 5 feet.', grants: { speed: 5 } },
@@ -45,7 +46,7 @@ export const OCEAN_ABYSS: ContentPack = {
           text: 'You have Darkvision 30 feet on land and 90 feet underwater.',
           grants: { darkvision: 30, senses: ['Darkvision 90 ft underwater'] },
         },
-        { id: 'weak-to-fire', name: 'Weak to Fire', level: 1, text: 'You have Vulnerability to Fire damage (you take double). Resistance to Fire from any source cancels it out.' },
+        { id: 'weak-to-fire', name: 'Weak to Fire', level: 1, text: 'You have Vulnerability to Fire damage (you take double). Resistance to Fire from any source cancels it out.', grants: { vulnerabilities: ['fire'] } },
         { id: 'venom-blood', name: 'Venom Blood', level: 1, text: 'You have Resistance to Poison damage.', grants: { resistances: ['poison'] } },
         {
           id: 'slick-body',

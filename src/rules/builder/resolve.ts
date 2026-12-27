@@ -125,6 +125,13 @@ export interface AggregateGrants {
   immunities: Set<string>;
   conditionImmunities: Set<string>;
   hpPerLevel: number;
+  hp: number;
+  /** Unarmored AC formulas (Unarmored Defense, Draconic Resilience, natural armor). */
+  unarmoredAc: { abilities: Ability[]; pb?: boolean; noShield?: boolean }[];
+  /** Flat AC bonus. */
+  ac: number;
+  vulnerabilities: Set<string>;
+  exhaustionImmunity: boolean;
   senses: string[];
 }
 
@@ -262,6 +269,11 @@ function emptyGrants(): AggregateGrants {
     immunities: new Set(),
     conditionImmunities: new Set(),
     hpPerLevel: 0,
+    hp: 0,
+    unarmoredAc: [],
+    ac: 0,
+    vulnerabilities: new Set(),
+    exhaustionImmunity: false,
     senses: [],
   };
 }
@@ -282,9 +294,32 @@ function addGrants(g: AggregateGrants, x: Grants | undefined): void {
   g.speed += x.speed ?? 0;
   g.darkvision = Math.max(g.darkvision, x.darkvision ?? 0);
   g.hpPerLevel += x.hpPerLevel ?? 0;
+  g.hp += x.hp ?? 0;
+  g.ac += x.ac ?? 0;
+  if (x.unarmoredAc) g.unarmoredAc.push(x.unarmoredAc);
+  x.vulnerabilities?.forEach((s) => g.vulnerabilities.add(s));
+  if (x.exhaustionImmunity) g.exhaustionImmunity = true;
   x.senses?.forEach((s) => {
     if (!g.senses.includes(s)) g.senses.push(s);
   });
+}
+
+/** Grants with their `atLevel` parts that the character level has reached folded in. */
+export function grantsAtLevel(g: Grants, level: number): Grants {
+  if (!g.atLevel?.length) return g;
+  const out: Record<string, unknown> = { ...g, atLevel: undefined };
+  for (const step of g.atLevel) {
+    if (level < step.level) continue;
+    const sub = grantsAtLevel(step.grants, level) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(sub)) {
+      if (v === undefined) continue;
+      const have = out[k];
+      if (Array.isArray(v)) out[k] = [...((have as unknown[]) ?? []), ...v];
+      else if (typeof v === 'number') out[k] = k === 'darkvision' ? Math.max((have as number) ?? 0, v) : ((have as number) ?? 0) + v;
+      else out[k] = v;
+    }
+  }
+  return out as Grants;
 }
 
 export function resolve(build: Build, lib: Library): Resolution {
@@ -332,19 +367,20 @@ export function resolve(build: Build, lib: Library): Resolution {
       if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here });
       if (f.uses === undefined && node.uses) f.uses = { max: 1, recharge: node.uses.recharge };
     }
-    if (node.grants) {
-      grantList.push(node.grants);
-      grantFrom.push({ key: node.key, source: node.name, grants: node.grants });
-      if (node.grants.spellLists?.length && here.classId) {
+    const nodeGrants = node.grants && grantsAtLevel(node.grants, level);
+    if (nodeGrants) {
+      grantList.push(nodeGrants);
+      grantFrom.push({ key: node.key, source: node.name, grants: nodeGrants });
+      if (nodeGrants.spellLists?.length && here.classId) {
         const set = (classLists[here.classId] ??= new Set());
-        node.grants.spellLists.forEach((l) => set.add(l));
+        nodeGrants.spellLists.forEach((l) => set.add(l));
       }
-      if (node.grants.listSpells?.length) {
+      if (nodeGrants.listSpells?.length) {
         // From a feat or species trait (no class): the spells join every class's list (Spells of the Mark).
         const set = (classSpells[here.classId ?? '*'] ??= new Set());
-        node.grants.listSpells.forEach((l) => set.add(l));
+        nodeGrants.listSpells.forEach((l) => set.add(l));
       }
-      node.grants.spells?.forEach((s) =>
+      nodeGrants.spells?.forEach((s) =>
         spells.push({ id: s.id, ability: s.ability ?? here.spellAbility, alwaysPrepared: true, origin, source: here.source, classId: here.classId }),
       );
     }
@@ -834,7 +870,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       maxHp += Math.max(1, gain + conMod);
     }
   });
-  maxHp += grants.hpPerLevel * level;
+  maxHp += grants.hpPerLevel * level + grants.hp;
   maxHp = Math.max(1, maxHp);
 
   const pending = pendingExtra + choices.reduce((s, c) => s + c.remaining, 0) + problems.filter((p) => p.kind === 'missing' && p.what !== 'subclass').length;

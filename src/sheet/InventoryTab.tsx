@@ -13,6 +13,7 @@ import {
   carriedWeight,
   carryingCapacity,
   COINS,
+  DAMAGE_TYPES,
   ITEM_KINDS,
   MAX_ATTUNED,
   newId,
@@ -198,6 +199,16 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
           {def ? <T>{def.text}</T> : null}
           {def?.weapon ? <T kind="muted">{[def.weapon.damage, ...def.weapon.properties].join(', ')}</T> : null}
           {item.notes ? <T kind="muted">{item.notes}</T> : null}
+          {def?.effects?.chooseResistance ? (
+            <>
+              <T kind="label">{t('items.resistanceType')}</T>
+              <Row>
+                {(def.effects.chooseResistance.length ? def.effects.chooseResistance : DAMAGE_TYPES).map((dt) => (
+                  <Chip key={dt} label={t(`damageTypes.${dt}`)} selected={item.choice === dt} onPress={() => save(upsertItem(ch, { ...item, choice: dt }))} />
+                ))}
+              </Row>
+            </>
+          ) : null}
           {charges !== undefined && def?.charges ? (
             <Row>
               <T style={{ flex: 1 }}>{t('items.charges', { left: charges, max: def.charges.max })}</T>

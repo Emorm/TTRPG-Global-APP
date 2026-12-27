@@ -7,16 +7,16 @@
  * Pure data: no React, no storage.
  */
 import { ABILITIES, ACTIVATIONS, ARMOR_TRAINING, CONDITIONS, DAMAGE_TYPES, SKILL_LIST, WEAPON_TRAINING } from '../rules/types';
-import type { BackgroundDef, ChoiceDef, ChoiceKind, ContentPack, FeatDef, FeatureDef, Grants, OptionDef, SpeciesDef, StartingItem, SubclassDef, UsesCount } from './types';
-import { FEAT_CATEGORIES } from './types';
+import type { BackgroundDef, ChoiceDef, ChoiceKind, ContentPack, FeatDef, FeatureDef, Grants, ItemDef, OptionDef, SpeciesDef, StartingItem, SubclassDef, UsesCount } from './types';
+import { FEAT_CATEGORIES, ITEM_CATEGORIES, RARITIES } from './types';
 
 /** The kinds of content the editor makes forms for. */
-export const EDITABLE_KINDS = ['species', 'backgrounds', 'feats', 'subclasses'] as const;
+export const EDITABLE_KINDS = ['species', 'backgrounds', 'feats', 'subclasses', 'items'] as const;
 export type EditableKind = (typeof EDITABLE_KINDS)[number];
-export type EditableItem = SpeciesDef | BackgroundDef | FeatDef | SubclassDef;
+export type EditableItem = SpeciesDef | BackgroundDef | FeatDef | SubclassDef | ItemDef;
 
 /** Every list a pack has. */
-export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells'] as const;
+export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items'] as const;
 export type PackList = (typeof PACK_LISTS)[number];
 
 /** Built-in pack ids: user packs can't use them. */
@@ -51,16 +51,16 @@ export function uniqueId(name: string, taken: Iterable<string>, fallback = 'item
 
 export function emptyPack(name: string, takenIds: Iterable<string>): ContentPack {
   const id = uniqueId(`pack-${name}`, [...takenIds, ...BUILT_IN_IDS], 'pack');
-  return { id, name: name.trim() || 'My content', version: 1, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [] };
+  return { id, name: name.trim() || 'My content', version: 1, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], items: [] };
 }
 
 /** Items of one kind in a pack. */
 export function itemsOf(pack: ContentPack, kind: PackList): { id: string; name: string }[] {
-  return pack[kind];
+  return pack[kind] ?? [];
 }
 
 export function packCounts(pack: ContentPack): Record<PackList, number> {
-  return Object.fromEntries(PACK_LISTS.map((k) => [k, pack[k].length])) as Record<PackList, number>;
+  return Object.fromEntries(PACK_LISTS.map((k) => [k, (pack[k] ?? []).length])) as Record<PackList, number>;
 }
 
 /** A blank item to start from. `taken` = ids already used for that kind (pack + library). */
@@ -84,6 +84,8 @@ export function newItem(kind: EditableKind, name: string, packId: string, taken:
       return { ...base, category: 'general', text: '' } satisfies FeatDef;
     case 'subclasses':
       return { ...base, classId, summary: '', features: [] } satisfies SubclassDef;
+    case 'items':
+      return { ...base, category: 'gear', text: '' } satisfies ItemDef;
   }
 }
 
@@ -111,14 +113,14 @@ function structuredCloneJson<T>(x: T): T {
 
 /** Add or replace an item (matched by `previousId`, or its own id). */
 export function upsertItem<K extends PackList>(pack: ContentPack, kind: K, item: ContentPack[K][number], previousId = item.id): ContentPack {
-  const list = pack[kind] as { id: string }[];
+  const list = (pack[kind] ?? []) as { id: string }[];
   const at = list.findIndex((x) => x.id === previousId);
   const next = at >= 0 ? list.map((x, i) => (i === at ? item : x)) : [...list, item];
   return { ...pack, [kind]: next.filter((x, i) => x === item || x.id !== item.id || i === at) };
 }
 
 export function removeItem(pack: ContentPack, kind: PackList, id: string): ContentPack {
-  return { ...pack, [kind]: (pack[kind] as { id: string }[]).filter((x) => x.id !== id) };
+  return { ...pack, [kind]: ((pack[kind] ?? []) as { id: string }[]).filter((x) => x.id !== id) };
 }
 
 /**
@@ -144,7 +146,7 @@ export function tidy<T>(x: T, depth = 0): T {
 /** Lists that may be dropped when empty (required ones like `features` stay). */
 const OPTIONAL_LISTS = new Set([
   'choices', 'skills', 'expertise', 'saves', 'armor', 'weapons', 'otherWeapons', 'tools', 'languages', 'spells', 'resistances',
-  'immunities', 'conditionImmunities', 'abilityBonus', 'senses', 'spellLists', 'from', 'extraLists', 'featCategories', 'options',
+  'immunities', 'vulnerabilities', 'atLevel', 'conditionImmunities', 'abilityBonus', 'senses', 'spellLists', 'from', 'extraLists', 'featCategories', 'options',
 ]);
 
 // ---- Form text helpers ----
@@ -237,13 +239,13 @@ export function importPack(text: string, takenIds: Iterable<string> = []): Impor
     backgrounds: [],
     feats: [],
     spells: [],
+    items: [],
   };
   for (const k of PACK_LISTS) {
     const list = Array.isArray(raw[k]) ? (raw[k] as unknown[]) : [];
     (pack[k] as unknown[]) = list.filter(isObject).map((x) => ({ ...x, source: id }));
   }
   if (Array.isArray(raw.optionalFeatures)) pack.optionalFeatures = (raw.optionalFeatures as unknown[]).filter(isObject).map((x) => ({ ...x, source: id })) as unknown as ContentPack['optionalFeatures'];
-  if (Array.isArray(raw.items)) pack.items = (raw.items as unknown[]).filter(isObject).map((x) => ({ ...x, source: id })) as unknown as ContentPack['items'];
   return { ok: true, pack, issues: validatePack(pack) };
 }
 
@@ -268,7 +270,7 @@ export function validatePack(pack: ContentPack, known?: KnownIds): PackIssue[] {
   };
   for (const k of PACK_LISTS) {
     const seen = new Set<string>();
-    (pack[k] as unknown as Record<string, unknown>[]).forEach((item, i) => {
+    ((pack[k] ?? []) as unknown as Record<string, unknown>[]).forEach((item, i) => {
       const at = `${k}[${i}]`;
       if (typeof item.id !== 'string' || !item.id) issues.push({ path: `${at}.id`, code: 'required', detail: 'id' });
       else if (seen.has(item.id)) issues.push({ path: `${at}.id`, code: 'duplicateId', detail: item.id });
@@ -292,7 +294,7 @@ export function isBreaking(issue: PackIssue): boolean {
 export function usablePack(pack: ContentPack): ContentPack {
   const out = { ...pack };
   for (const k of PACK_LISTS) {
-    const list = pack[k] as unknown as Record<string, unknown>[];
+    const list = (pack[k] ?? []) as unknown as Record<string, unknown>[];
     (out[k] as unknown[]) = list.filter((item) => {
       if (typeof item.id !== 'string' || typeof item.name !== 'string') return false;
       if (!isEditable(k)) return true;
@@ -347,6 +349,16 @@ export function validateItem(kind: EditableKind, item: EditableItem, known?: { f
       if (!(FEAT_CATEGORIES as readonly string[]).includes(String(x.category))) issues.push({ path: p('category'), code: 'value', detail: String(x.category) });
       issues.push(...validateGrants(x.grants as Grants | undefined, p('grants'), known));
       ((x.choices as ChoiceDef[] | undefined) ?? []).forEach((c, i) => issues.push(...validateChoice(c, p(`choices[${i}]`), known)));
+      break;
+    }
+    case 'items': {
+      needString('text');
+      if (!(ITEM_CATEGORIES as readonly string[]).includes(String(x.category))) issues.push({ path: p('category'), code: 'value', detail: String(x.category) });
+      if (x.rarity !== undefined && !(RARITIES as readonly string[]).includes(String(x.rarity))) issues.push({ path: p('rarity'), code: 'value', detail: String(x.rarity) });
+      const eff = (isObject(x.effects) ? x.effects : {}) as Record<string, unknown>;
+      for (const f of ['resistances', 'immunities', 'vulnerabilities', 'chooseResistance'])
+        ((eff[f] as string[] | undefined) ?? []).forEach((v) => !(DAMAGE_TYPES as readonly string[]).includes(v) && issues.push({ path: p(`effects.${f}`), code: 'value', detail: v }));
+      if (known) ((x.spells as { id: string }[] | undefined) ?? []).forEach((s) => !known.spells.has(s.id) && issues.push({ path: p('spells'), code: 'unknownSpell', detail: s.id }));
       break;
     }
     case 'subclasses': {
@@ -410,7 +422,9 @@ function validateGrants(g: Grants | undefined, at: string, known?: { feats: Set<
   check('weapons', WEAPON_TRAINING);
   check('resistances', DAMAGE_TYPES);
   check('immunities', DAMAGE_TYPES);
+  check('vulnerabilities', DAMAGE_TYPES);
   check('conditionImmunities', CONDITIONS);
   if (known) spells?.forEach((s) => !known.spells.has(s.id) && issues.push({ path: `${at}.spells`, code: 'unknownSpell', detail: s.id }));
+  (g as Grants).atLevel?.forEach((step, i) => issues.push(...validateGrants(step.grants, `${at}.atLevel[${i}].grants`, known)));
   return issues;
 }

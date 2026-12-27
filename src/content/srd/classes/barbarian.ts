@@ -42,6 +42,7 @@ export const barbarian: ClassDef = {
       level: 1,
       activation: 'always',
       text: 'While wearing no armor, your AC equals 10 + Dexterity modifier + Constitution modifier. You can still use a Shield.',
+      grants: { unarmoredAc: { abilities: ['con'] } },
     },
     {
       id: 'weapon-mastery',

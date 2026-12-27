@@ -10,6 +10,7 @@ export const MAX_EXHAUSTION = 6;
 
 export type VitalsEvent =
   | { type: 'exhaustionGained'; level: number }
+  | { type: 'exhaustionImmune' }
   | { type: 'exhaustionRemoved'; level: number }
   | { type: 'died' }
   | { type: 'hpRestored' }
@@ -59,6 +60,7 @@ export function isDying(c: Character): boolean {
 }
 
 export function changeExhaustion(c: Character, delta: number): VitalsResult {
+  if (delta > 0 && c.defenses.exhaustionImmune) return { character: c, events: [{ type: 'exhaustionImmune' }] };
   const level = Math.min(Math.max(c.exhaustion + delta, 0), MAX_EXHAUSTION);
   const events: VitalsEvent[] = [];
   if (level > c.exhaustion) events.push({ type: 'exhaustionGained', level });

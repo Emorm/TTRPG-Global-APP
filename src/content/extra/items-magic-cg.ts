@@ -716,7 +716,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'armor', options: ['scale-mail'] },
-    effects: { bonus: 1, notes: ["Advantage on saves against Dragons' breath weapons"] },
+    effects: { bonus: 1, chooseResistance: ['acid', 'cold', 'fire', 'lightning', 'poison'], notes: ["Advantage on saves against Dragons' breath weapons"] },
     text: "Scale mail made from one kind of dragon. +1 AC, Advantage on saves against dragon breath weapons, and Resistance to the matching damage type: Acid (black, copper), Lightning (blue, bronze), Fire (brass, gold, red), Poison (green) or Cold (silver, white). Once per dawn, as a Magic action, sense the distance and direction to the nearest dragon of that kind within 30 miles.",
   },
   {

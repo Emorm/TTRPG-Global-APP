@@ -141,4 +141,20 @@ describe('content packs', () => {
     if (!res.ok) return;
     expect(usablePack(res.pack).species.map((s) => s.id)).toEqual(['fine']);
   });
+  it('imports and checks items', () => {
+    const res = importPack(
+      JSON.stringify({
+        id: 'loot',
+        name: 'Loot',
+        items: [
+          { id: 'lucky-ring', name: 'Lucky Ring', category: 'ring', rarity: 'rare', attunement: true, effects: { saves: 1 }, text: 'Shiny.' },
+          { id: 'bad', name: 'Bad', category: 'spaceship', effects: { resistances: ['sparkle'] }, text: 'x' },
+        ],
+      }),
+    );
+    if (!res.ok) throw new Error('import failed');
+    expect(res.pack.items.map((i) => i.source)).toEqual(['loot', 'loot']);
+    expect(res.issues.map((i) => i.detail)).toEqual(expect.arrayContaining(['spaceship', 'sparkle']));
+    expect(usablePack({ ...res.pack, items: undefined as never }).items).toEqual([]);
+  });
 });

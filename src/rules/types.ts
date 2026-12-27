@@ -77,6 +77,8 @@ export interface Defenses {
   immunities: DamageType[];
   vulnerabilities: DamageType[];
   conditionImmunities: Condition[];
+  /** Can't gain Exhaustion levels. */
+  exhaustionImmune?: boolean;
 }
 
 export type HitDie = 6 | 8 | 10 | 12;
@@ -228,6 +230,8 @@ export interface Item {
   baseItemId?: string;
   /** Charges spent, for items with charges. */
   chargesUsed?: number;
+  /** The owner's pick for the item, e.g. the damage type of a Ring of Resistance. */
+  choice?: string;
 }
 
 /**
@@ -248,14 +252,20 @@ export interface ItemEffectsApplied {
   conditionImmunities: Condition[];
   /** Text appended to `senses`. */
   senses: string;
+  /** Items made the character immune to Exhaustion. */
+  exhaustionImmune?: boolean;
 }
 
 /** How AC is worked out when it is computed from armor (characters made in the builder). */
 export interface AcRules {
   /** Defense fighting style: +1 AC while wearing armor. */
   defense?: boolean;
-  /** Unarmored Defense of these classes. */
+  /** Unarmored Defense of these classes (older saves; new ones use `formulas`). */
   unarmored?: ('barbarian' | 'monk')[];
+  /** Without armor: 10 + DEX + these ability modifiers (+ Proficiency Bonus). */
+  formulas?: { abilities: Ability[]; pb?: boolean; noShield?: boolean }[];
+  /** Flat AC bonus from features. */
+  bonus?: number;
 }
 
 export const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const;

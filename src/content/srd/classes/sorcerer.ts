@@ -184,7 +184,7 @@ export const draconicSorcery: SubclassDef = {
       name: 'Draconic Resilience',
       level: 3,
       text: 'Your Hit Point maximum increases by 3, and by 1 more for each Sorcerer level after 3. While you wear no armor, your base AC is 10 + DEX modifier + CHA modifier.',
-      grants: { hpPerLevel: 1 },
+      grants: { unarmoredAc: { abilities: ['cha'] }, hpPerLevel: 1 },
     },
     {
       id: 'draconic-spells-3',

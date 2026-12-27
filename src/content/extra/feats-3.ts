@@ -94,13 +94,13 @@ const DRAGONMARKS: FeatDef[] = [
     'mark-of-detection',
     'Mark of Detection',
     `Deductive Intuition: add 1d4 to Intelligence (Investigation) and Wisdom (Insight) checks. Magical Detection: Detect Magic and Detect Poison and Disease are always prepared; cast each ${ONCE}. From character level 3, See Invisibility works the same way. ${MARK_SPELLS} Detect Evil and Good, Identify (1); Detect Thoughts, Find Traps (2); Clairvoyance, Nondetection (3); Arcane Eye, Divination (4); Legend Lore (5).`,
-    { grants: { spells: sp('detect-magic', 'detect-poison-and-disease'), listSpells: ['detect-evil-and-good', 'identify', 'detect-thoughts', 'find-traps', 'clairvoyance', 'nondetection', 'arcane-eye', 'divination', 'legend-lore'] } },
+    { grants: { atLevel: [{ level: 3, grants: { spells: sp('see-invisibility') } }], spells: sp('detect-magic', 'detect-poison-and-disease'), listSpells: ['detect-evil-and-good', 'identify', 'detect-thoughts', 'find-traps', 'clairvoyance', 'nondetection', 'arcane-eye', 'divination', 'legend-lore'] } },
   ),
   mark(
     'mark-of-finding',
     'Mark of Finding',
     `Hunter's Intuition: add 1d4 to Wisdom (Perception) and Wisdom (Survival) checks. Finder's Magic: Hunter's Mark is always prepared; cast it ${ONCE}. From character level 3, Locate Object works the same way. ${MARK_SPELLS} Faerie Fire, Longstrider (1); Locate Animals or Plants, Mind Spike (2); Clairvoyance, Speak with Plants (3); Divination, Locate Creature (4); Commune with Nature (5).`,
-    { grants: { spells: sp('hunters-mark'), listSpells: ['faerie-fire', 'longstrider', 'locate-animals-or-plants', 'mind-spike', 'clairvoyance', 'speak-with-plants', 'divination', 'locate-creature', 'commune-with-nature'] } },
+    { grants: { atLevel: [{ level: 3, grants: { spells: sp('locate-object') } }], spells: sp('hunters-mark'), listSpells: ['faerie-fire', 'longstrider', 'locate-animals-or-plants', 'mind-spike', 'clairvoyance', 'speak-with-plants', 'divination', 'locate-creature', 'commune-with-nature'] } },
   ),
   mark(
     'mark-of-handling',
@@ -112,13 +112,13 @@ const DRAGONMARKS: FeatDef[] = [
     'mark-of-healing',
     'Mark of Healing',
     `Medical Intuition: add 1d4 to Wisdom (Medicine) checks and Herbalism Kit checks. Healing Touch: Cure Wounds is always prepared; cast it ${ONCE}. From character level 3, Lesser Restoration works the same way. ${MARK_SPELLS} False Life, Healing Word (1); Arcane Vigor, Prayer of Healing (2); Aura of Vitality, Mass Healing Word (3); Aura of Life, Aura of Purity (4); Greater Restoration (5).`,
-    { grants: { spells: sp('cure-wounds'), listSpells: ['false-life', 'healing-word', 'arcane-vigor', 'prayer-of-healing', 'aura-of-vitality', 'mass-healing-word', 'aura-of-life', 'aura-of-purity', 'greater-restoration'] } },
+    { grants: { atLevel: [{ level: 3, grants: { spells: sp('lesser-restoration') } }], spells: sp('cure-wounds'), listSpells: ['false-life', 'healing-word', 'arcane-vigor', 'prayer-of-healing', 'aura-of-vitality', 'mass-healing-word', 'aura-of-life', 'aura-of-purity', 'greater-restoration'] } },
   ),
   mark(
     'mark-of-hospitality',
     'Mark of Hospitality',
     `Ever Hospitable: add 1d4 to Charisma (Persuasion) checks and checks with Brewer's Supplies or Cook's Utensils. Innkeeper's Magic: Purify Food and Drink and Unseen Servant are always prepared; cast each ${ONCE}. From character level 3, Calm Emotions works the same way. ${MARK_SPELLS} Goodberry, Sleep (1); Aid, Enhance Ability (2); Create Food and Water, Tiny Hut (3); Aura of Purity, Private Sanctum (4); Hallow (5).`,
-    { grants: { spells: sp('purify-food-and-drink', 'unseen-servant'), listSpells: ['goodberry', 'sleep', 'aid', 'enhance-ability', 'create-food-and-water', 'tiny-hut', 'aura-of-purity', 'private-sanctum', 'hallow'] } },
+    { grants: { atLevel: [{ level: 3, grants: { spells: sp('calm-emotions') } }], spells: sp('purify-food-and-drink', 'unseen-servant'), listSpells: ['goodberry', 'sleep', 'aid', 'enhance-ability', 'create-food-and-water', 'tiny-hut', 'aura-of-purity', 'private-sanctum', 'hallow'] } },
   ),
   mark(
     'mark-of-making',
@@ -136,7 +136,7 @@ const DRAGONMARKS: FeatDef[] = [
     'mark-of-scribing',
     'Mark of Scribing',
     `Gifted Scribe: add 1d4 to Intelligence (History) checks and Calligrapher's Supplies checks. Scribe's Insight: you know Message, and Comprehend Languages is always prepared; cast it ${ONCE}. From character level 3, Magic Mouth works the same way. ${MARK_SPELLS} Command, Illusory Script (1); Animal Messenger, Silence (2); Sending, Tongues (3); Arcane Eye, Confusion (4); Dream (5).`,
-    { grants: { spells: sp('message', 'comprehend-languages'), listSpells: ['command', 'illusory-script', 'animal-messenger', 'silence', 'sending', 'tongues', 'arcane-eye', 'confusion', 'dream'] } },
+    { grants: { atLevel: [{ level: 3, grants: { spells: sp('magic-mouth') } }], spells: sp('message', 'comprehend-languages'), listSpells: ['command', 'illusory-script', 'animal-messenger', 'silence', 'sending', 'tongues', 'arcane-eye', 'confusion', 'dream'] } },
   ),
   mark(
     'mark-of-sentinel',
@@ -154,13 +154,13 @@ const DRAGONMARKS: FeatDef[] = [
     'mark-of-storm',
     'Mark of Storm',
     `Windwright's Intuition: add 1d4 to Dexterity (Acrobatics) checks and Navigator's Tools checks. Storm's Boon: Resistance to Lightning damage. Storm Magic: you know Thunderclap; from character level 3, Gust of Wind is always prepared and you can cast it ${ONCE}. ${MARK_SPELLS} Feather Fall, Fog Cloud (1); Levitate, Shatter (2); Sleet Storm, Wind Wall (3); Conjure Minor Elementals, Control Water (4); Conjure Elemental (5).`,
-    { grants: { resistances: ['lightning'], spells: sp('thunderclap'), listSpells: ['feather-fall', 'fog-cloud', 'levitate', 'shatter', 'sleet-storm', 'wind-wall', 'conjure-minor-elementals', 'control-water', 'conjure-elemental'] } },
+    { grants: { atLevel: [{ level: 3, grants: { spells: sp('gust-of-wind') } }], resistances: ['lightning'], spells: sp('thunderclap'), listSpells: ['feather-fall', 'fog-cloud', 'levitate', 'shatter', 'sleet-storm', 'wind-wall', 'conjure-minor-elementals', 'control-water', 'conjure-elemental'] } },
   ),
   mark(
     'mark-of-warding',
     'Mark of Warding',
     `Warder's Intuition: add 1d4 to Intelligence (Investigation) checks and Thieves' Tools checks. Wards and Seals: Alarm and Mage Armor are always prepared; cast each ${ONCE}. From character level 3, Arcane Lock works the same way. ${MARK_SPELLS} Armor of Agathys, Sanctuary (1); Arcanist's Magic Aura, Knock (2); Glyph of Warding, Magic Circle (3); Faithful Hound, Secret Chest (4); Antilife Shell (5).`,
-    { grants: { spells: sp('alarm', 'mage-armor'), listSpells: ['armor-of-agathys', 'sanctuary', 'arcanists-magic-aura', 'knock', 'glyph-of-warding', 'magic-circle', 'faithful-hound', 'secret-chest', 'antilife-shell'] } },
+    { grants: { atLevel: [{ level: 3, grants: { spells: sp('arcane-lock') } }], spells: sp('alarm', 'mage-armor'), listSpells: ['armor-of-agathys', 'sanctuary', 'arcanists-magic-aura', 'knock', 'glyph-of-warding', 'magic-circle', 'faithful-hound', 'secret-chest', 'antilife-shell'] } },
   ),
   // Greater marks: General feats from level 4.
   greaterMark(
@@ -292,7 +292,7 @@ const PLANAR_PACTS: FeatDef[] = [
     category: 'general',
     prerequisite: { level: 4, feats: ['fey-pact'] },
     text: 'Fading Target: once per Long Rest, when an enemy misses you, use your Reaction to turn Invisible until the start of your next turn or until you attack, deal damage or cast a spell. Fey Shift: when you Dash, you can trade the extra movement for a teleport of up to half your Speed to an empty space you can see. Nature’s Roots: Entangle is always prepared; cast it once per Long Rest without a slot, or with slots (using the ability this feat raised). From character level 5, Plant Growth works the same way.',
-    grants: { spells: sp('entangle') },
+    grants: { atLevel: [{ level: 5, grants: { spells: sp('plant-growth') } }], spells: sp('entangle') },
     choices: [plusOne(MENTAL)],
   },
   {
@@ -304,7 +304,7 @@ const PLANAR_PACTS: FeatDef[] = [
     text: 'Faerie Time Warp: once per Long Rest, as a Bonus Action, up to three creatures you can see within 60 ft make a Wisdom save (DC 8 + the raised ability’s modifier + Proficiency Bonus) or lose 10 ft of Speed and take −2 AC until the end of your next turn. Hag’s Hex: Hex is always prepared; cast it once per Long Rest without a slot, or with slots (using the raised ability). From character level 5, Bestow Curse works the same way.',
     activation: 'bonus',
     uses: { count: 1, recharge: 'long' },
-    grants: { spells: sp('hex') },
+    grants: { atLevel: [{ level: 5, grants: { spells: sp('bestow-curse') } }], spells: sp('hex') },
     choices: [plusOne(MENTAL)],
   },
   {
@@ -484,16 +484,16 @@ function talent(id: string, name: string, text: string, extra: Partial<FeatDef> 
 const FREE = 'castable once per Long Rest without a slot, or with your slots';
 
 const WILD_TALENTS: FeatDef[] = [
-  talent('atmokinesis', 'Atmokinesis', `Lightning Jolt: once per turn, when a spell or attack you hit with deals Bludgeoning, Piercing, Slashing or Psychic damage, you can make it Lightning. Psionic Talent: you know Shocking Grasp, and Fog Cloud is always prepared, ${FREE}; from character level 3, Gust of Wind works the same way. These spells need no Verbal or Material components (Intelligence, Wisdom or Charisma).`, { grants: { spells: sp('shocking-grasp', 'fog-cloud') } }),
-  talent('biokinesis', 'Biokinesis', `Bend Life Energy: when a spell you cast restores Hit Points, add 1d4 to the total (Proficiency Bonus uses per Long Rest). Psionic Talent: you know Spare the Dying, and Healing Word is always prepared, ${FREE}; from character level 3, Arcane Vigor works the same way. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { spells: sp('spare-the-dying', 'healing-word') } }),
-  talent('clairsentience', 'Clairsentience', `Minor Foreknowledge: when you take the Search action, you have Advantage on its checks (Proficiency Bonus uses per Long Rest). Psionic Talent: you know Guidance, and Detect Evil and Good is always prepared, ${FREE}; from character level 3, See Invisibility works the same way. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { spells: sp('guidance', 'detect-evil-and-good') } }),
+  talent('atmokinesis', 'Atmokinesis', `Lightning Jolt: once per turn, when a spell or attack you hit with deals Bludgeoning, Piercing, Slashing or Psychic damage, you can make it Lightning. Psionic Talent: you know Shocking Grasp, and Fog Cloud is always prepared, ${FREE}; from character level 3, Gust of Wind works the same way. These spells need no Verbal or Material components (Intelligence, Wisdom or Charisma).`, { grants: { atLevel: [{ level: 3, grants: { spells: sp('gust-of-wind') } }], spells: sp('shocking-grasp', 'fog-cloud') } }),
+  talent('biokinesis', 'Biokinesis', `Bend Life Energy: when a spell you cast restores Hit Points, add 1d4 to the total (Proficiency Bonus uses per Long Rest). Psionic Talent: you know Spare the Dying, and Healing Word is always prepared, ${FREE}; from character level 3, Arcane Vigor works the same way. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { atLevel: [{ level: 3, grants: { spells: sp('arcane-vigor') } }], spells: sp('spare-the-dying', 'healing-word') } }),
+  talent('clairsentience', 'Clairsentience', `Minor Foreknowledge: when you take the Search action, you have Advantage on its checks (Proficiency Bonus uses per Long Rest). Psionic Talent: you know Guidance, and Detect Evil and Good is always prepared, ${FREE}; from character level 3, See Invisibility works the same way. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { atLevel: [{ level: 3, grants: { spells: sp('see-invisibility') } }], spells: sp('guidance', 'detect-evil-and-good') } }),
   talent('cryokinesis', 'Cryokinesis', `Ice Manipulation: once per turn, when a spell or attack you hit with deals Bludgeoning, Piercing, Slashing or Psychic damage, you can make it Cold. Psionic Talent: you know Ray of Frost, and Armor of Agathys and Ice Knife are always prepared, each ${FREE}. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { grants: { spells: sp('ray-of-frost', 'armor-of-agathys', 'ice-knife') } }),
-  talent('empath', 'Empath', `Emotional Sense: when you take the Influence action, you have Advantage on its checks (Proficiency Bonus uses per Long Rest). Psionic Talent: Charm Person is always prepared, ${FREE}; from character level 3, Calm Emotions works the same way. No Verbal components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { spells: sp('charm-person') } }),
-  talent('flesh-morpher', 'Flesh Morpher', `Flexible Flesh: add your Intelligence modifier (min +1) to a Dexterity (Acrobatics or Sleight of Hand) check (Proficiency Bonus uses per Long Rest). Psionic Talent: Longstrider is always prepared, ${FREE}; from character level 3, Alter Self works the same way. No Verbal components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { spells: sp('longstrider') } }),
+  talent('empath', 'Empath', `Emotional Sense: when you take the Influence action, you have Advantage on its checks (Proficiency Bonus uses per Long Rest). Psionic Talent: Charm Person is always prepared, ${FREE}; from character level 3, Calm Emotions works the same way. No Verbal components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { atLevel: [{ level: 3, grants: { spells: sp('calm-emotions') } }], spells: sp('charm-person') } }),
+  talent('flesh-morpher', 'Flesh Morpher', `Flexible Flesh: add your Intelligence modifier (min +1) to a Dexterity (Acrobatics or Sleight of Hand) check (Proficiency Bonus uses per Long Rest). Psionic Talent: Longstrider is always prepared, ${FREE}; from character level 3, Alter Self works the same way. No Verbal components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { atLevel: [{ level: 3, grants: { spells: sp('alter-self') } }], spells: sp('longstrider') } }),
   talent('mind-whisperer', 'Mind Whisperer', `Limited Telepathy: once per Short or Long Rest, as a Magic action, link telepathically with a creature you can see within 120 ft for 1 hour; you can talk mind to mind within 120 ft if you share a language. Psionic Talent: you know Mind Sliver, and Dissonant Whispers is always prepared, ${FREE}. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { uses: { count: 1, recharge: 'short' }, grants: { spells: sp('mind-sliver', 'dissonant-whispers') } }),
   talent('psi-trickster', 'Psi Trickster', `Cunning Mind: add your Intelligence modifier (min +1) to a Charisma (Deception or Persuasion) check (Proficiency Bonus uses per Long Rest). Psionic Talent: you know Minor Illusion, and Disguise Self is always prepared, ${FREE}. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { spells: sp('minor-illusion', 'disguise-self') } }),
   talent('psykineticist', 'Psykineticist', `Psi Boost: when you take the Dash action, your Speed rises by 10 ft until the start of your next turn (Proficiency Bonus uses per Long Rest). Psionic Talent: you know Telekinetic Fling, and Thunderwave is always prepared, ${FREE}. No Verbal components (Intelligence, Wisdom or Charisma).`, { uses: { count: 'pb', recharge: 'long' }, grants: { spells: sp('telekinetic-fling', 'thunderwave') } }),
-  talent('pyrokinesis', 'Pyrokinesis', `Firestarter: once per turn, when a spell or attack you hit with deals Bludgeoning, Piercing, Slashing or Psychic damage, you can make it Fire. Psionic Talent: you know Produce Flame, and Burning Hands is always prepared, ${FREE}; from character level 3, Scorching Ray works the same way. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { grants: { spells: sp('produce-flame', 'burning-hands') } }),
+  talent('pyrokinesis', 'Pyrokinesis', `Firestarter: once per turn, when a spell or attack you hit with deals Bludgeoning, Piercing, Slashing or Psychic damage, you can make it Fire. Psionic Talent: you know Produce Flame, and Burning Hands is always prepared, ${FREE}; from character level 3, Scorching Ray works the same way. No Verbal or Material components (Intelligence, Wisdom or Charisma).`, { grants: { atLevel: [{ level: 3, grants: { spells: sp('scorching-ray') } }], spells: sp('produce-flame', 'burning-hands') } }),
 ];
 
 // ---- Paths of Villainy (UA: Villainous Options) ----

@@ -101,6 +101,7 @@ export const monk: ClassDef = {
       name: 'Unarmored Defense',
       level: 1,
       text: 'While you wear no armor and wield no Shield, your base Armor Class is 10 + your Dexterity modifier + your Wisdom modifier.',
+      grants: { unarmoredAc: { abilities: ['wis'], noShield: true } },
     },
     {
       id: 'monks-focus',

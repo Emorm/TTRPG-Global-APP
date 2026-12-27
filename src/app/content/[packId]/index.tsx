@@ -14,7 +14,7 @@ import { Button, Card, CommitField, Field, MenuRow, Panel, Screen, SwitchRow, T,
 
 /** Library items of a kind, by id. */
 function libraryItems(lib: Library, kind: EditableKind): Record<string, EditableItem> {
-  return kind === 'species' ? lib.species : kind === 'backgrounds' ? lib.backgrounds : kind === 'feats' ? lib.feats : lib.subclasses;
+  return kind === 'species' ? lib.species : kind === 'backgrounds' ? lib.backgrounds : kind === 'feats' ? lib.feats : kind === 'items' ? lib.items : lib.subclasses;
 }
 
 export default function PackScreen() {

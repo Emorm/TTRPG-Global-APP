@@ -20,6 +20,9 @@ const MAGIC: ItemDef[] = [
   { id: 'rod-of-the-pact-keeper-plus-1', name: 'Rod of the Pact Keeper, +1', source: 'srd', category: 'rod', rarity: 'uncommon', attunement: { classes: ['warlock'] }, effects: { spellAttack: 1, spellDc: 1 }, text: '' },
   { id: 'winged-boots', name: 'Winged Boots', source: 'srd', category: 'wondrous', rarity: 'uncommon', attunement: true, slot: 'boots', effects: { fly: 'walk' }, text: '' },
   { id: 'mithral-armor', name: 'Mithral Armor', source: 'srd', category: 'armor', rarity: 'uncommon', baseItem: { kind: 'armor', options: ['armor:medium', 'armor:heavy'] }, effects: { noStrength: true, noStealthPenalty: true }, text: '' },
+  { id: 'robe-of-the-archmagi', name: 'Robe of the Archmagi', source: 'srd', category: 'wondrous', rarity: 'legendary', attunement: { classes: ['wizard'] }, slot: 'body', effects: { baseAc: 15, spellAttack: 2, spellDc: 2 }, text: '' },
+  { id: 'ring-of-resistance', name: 'Ring of Resistance', source: 'srd', category: 'ring', rarity: 'rare', slot: 'ring', effects: { chooseResistance: [] }, text: '' },
+  { id: 'ashen-band', name: 'Ashen Band', source: 'wow', category: 'ring', rarity: 'legendary', attunement: true, slot: 'ring', effects: { castingScore: { bonus: 2, max: 30 }, exhaustionImmunity: true }, text: '' },
   { id: 'sentinel-shield', name: 'Sentinel Shield', source: 'srd', category: 'shield', rarity: 'uncommon', armor: { category: 'shield', ac: 2 }, effects: { initiative: 0, notes: ['Advantage on Initiative rolls'] }, text: '' },
 ];
 const lib = { items: Object.fromEntries([...SRD_WEAPON_ITEMS, ...SRD_ARMOR_ITEMS, ...MAGIC].map((d) => [d.id, d])) };
@@ -130,6 +133,32 @@ describe('item effects', () => {
     const on = applyItems(c, lib);
     expect(on.armorClass).toBe(16);
     expect(stripItems(on).armorClass).toBe(15);
+  });
+});
+
+describe('more item effects', () => {
+  it('Robe of the Archmagi sets base AC 15 + DEX without armor', () => {
+    const c = hero({ inventory: [worn('robe-of-the-archmagi', { attuned: true })] });
+    expect(applyItems(c, lib).armorClass).toBe(17);
+    const armored = hero({ inventory: [worn('robe-of-the-archmagi', { attuned: true }), worn('leather-armor')] });
+    expect(applyItems(armored, lib).armorClass).toBe(13);
+  });
+
+  it('raises the spellcasting ability and grants Exhaustion immunity, and takes both off again', () => {
+    const c = hero({ spellcastingAbility: 'wis', inventory: [worn('ashen-band', { attuned: true })] });
+    const on = applyItems(c, lib);
+    expect(on.abilities.wis).toBe(14);
+    expect(on.defenses.exhaustionImmune).toBe(true);
+    const off = stripItems(on);
+    expect(off.abilities.wis).toBe(12);
+    expect(off.defenses.exhaustionImmune).toBeUndefined();
+  });
+
+  it('gives the picked resistance, and warns until one is picked', () => {
+    const none = hero({ inventory: [worn('ring-of-resistance')] });
+    expect(summarizeItems(none, lib).warnings).toContainEqual({ type: 'choiceMissing', item: 'Ring of Resistance' });
+    const fire = hero({ inventory: [worn('ring-of-resistance', { choice: 'fire' })] });
+    expect(applyItems(fire, lib).defenses.resistances).toEqual(['fire']);
   });
 });
 

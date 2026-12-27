@@ -7,7 +7,7 @@
  * added in `itemEffects`, so stripItems can take them off again before anything is recomputed.
  */
 import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
-import { abilityModifier, formatModifier, proficiencyBonus } from './abilities';
+import { abilityModifier, formatModifier, proficiencyBonus, spellcastingAbility } from './abilities';
 import type { Library } from './builder/library';
 import { newId } from './factory';
 import { MAX_ATTUNED } from './inventory';
@@ -115,7 +115,8 @@ export type ItemWarning =
   | { type: 'attuneRule'; item: string; rule: string }
   | { type: 'notAttuned'; item: string }
   | { type: 'duplicate'; item: string }
-  | { type: 'weaponUntrained'; item: string };
+  | { type: 'weaponUntrained'; item: string }
+  | { type: 'choiceMissing'; item: string };
 
 /** Everything equipped and attuned items do to a character. */
 export interface ItemSummary {
@@ -142,6 +143,7 @@ export interface ItemSummary {
   /** "Item: note" lines for the sheet. */
   notes: string[];
   stealthDisadvantage: boolean;
+  exhaustionImmune: boolean;
   attacks: Attack[];
   warnings: ItemWarning[];
 }
@@ -181,11 +183,14 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
 
   // ---- Ability scores ----
   const abilities = { ...c.abilities };
+  const casting = spellcastingAbility(c);
   for (const a of ABILITIES) {
     let v = c.abilities[a];
     for (const r of active) {
       const bonus = r.effects?.scoreBonus?.[a];
       if (bonus) v = Math.min(v + bonus, Math.max(v, r.effects?.scoreMax ?? 20));
+      const cs = r.effects?.castingScore;
+      if (cs && a === casting) v = Math.min(v + cs.bonus, Math.max(v, cs.max ?? 20));
     }
     for (const r of active) {
       const set = r.effects?.setScore?.[a];
@@ -240,11 +245,16 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       if (c.acRules.defense) ac += 1;
     } else {
       ac = 10 + dex;
+      for (const r of active) if (r.effects?.baseAc) ac = Math.max(ac, r.effects.baseAc + dex);
       if (c.acRules.unarmored?.includes('barbarian')) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.con));
       if (c.acRules.unarmored?.includes('monk') && !shield) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.wis));
+      for (const f of c.acRules.formulas ?? []) {
+        if (f.noShield && shield) continue;
+        ac = Math.max(ac, 10 + dex + f.abilities.reduce((n, a) => n + abilityModifier(abilities[a]), 0) + (f.pb ? proficiencyBonus(c.level) : 0));
+      }
     }
     if (shield && shieldCounts) ac += armorAc(shield);
-    ac += flatAc;
+    ac += flatAc + (c.acRules.bonus ?? 0);
   }
 
   // ---- Slots and attunement ----
@@ -268,10 +278,16 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   // ---- Other effects ----
   const sum = (k: 'saves' | 'spellAttack' | 'spellDc' | 'initiative' | 'speed') => active.reduce((n, r) => n + (r.effects?.[k] ?? 0), 0);
   const collect = <T extends string>(k: 'resistances' | 'immunities' | 'vulnerabilities' | 'conditionImmunities') => [...new Set(active.flatMap((r) => (r.effects?.[k] ?? []) as T[]))];
+  const chosen: DamageType[] = [];
   for (const r of active) {
     const e = r.effects;
     if (!e) continue;
     const name = r.item.name;
+    if (e.chooseResistance) {
+      const pick = r.item.choice as DamageType | undefined;
+      if (pick && (!e.chooseResistance.length || e.chooseResistance.includes(pick))) chosen.push(pick);
+      else warnings.push({ type: 'choiceMissing', item: name });
+    }
     if (e.darkvision) senses.push(`Darkvision ${e.darkvision} ft (${name})`);
     for (const k of ['fly', 'swim', 'climb'] as const) {
       const v = e[k];
@@ -291,13 +307,14 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     spellAttack: sum('spellAttack'),
     spellDc: sum('spellDc'),
     initiative: sum('initiative'),
-    resistances: collect('resistances'),
+    resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen])],
     immunities: collect('immunities'),
     vulnerabilities: collect('vulnerabilities'),
     conditionImmunities: collect('conditionImmunities'),
     senses,
     notes,
     stealthDisadvantage,
+    exhaustionImmune: active.some((r) => r.effects?.exhaustionImmunity),
     attacks: weaponAttacksFor(c, items, abilities, warnings),
     warnings,
   };
@@ -357,6 +374,7 @@ export function stripItems(c: Character): Character {
       immunities: without(c.defenses.immunities, e.immunities),
       vulnerabilities: without(c.defenses.vulnerabilities, e.vulnerabilities),
       conditionImmunities: without(c.defenses.conditionImmunities, e.conditionImmunities),
+      exhaustionImmune: e.exhaustionImmune ? undefined : c.defenses.exhaustionImmune,
     },
     itemEffects: undefined,
   };
@@ -388,6 +406,7 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
     vulnerabilities: added(c.defenses.vulnerabilities, s.vulnerabilities),
     conditionImmunities: added(c.defenses.conditionImmunities, s.conditionImmunities),
     senses: s.senses.length ? `${c.senses.trim() ? '; ' : ''}${s.senses.join('; ')}` : '',
+    exhaustionImmune: s.exhaustionImmune && !c.defenses.exhaustionImmune ? true : undefined,
   };
   return {
     ...c,
@@ -401,6 +420,7 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
       immunities: [...c.defenses.immunities, ...applied.immunities],
       vulnerabilities: [...c.defenses.vulnerabilities, ...applied.vulnerabilities],
       conditionImmunities: [...c.defenses.conditionImmunities, ...applied.conditionImmunities],
+      exhaustionImmune: c.defenses.exhaustionImmune || applied.exhaustionImmune || undefined,
     },
     attacks: [...c.attacks.filter((a) => !a.id.startsWith(WEAPON_ATTACK_PREFIX)), ...s.attacks],
     itemEffects: applied,

@@ -37,6 +37,7 @@ export const dance: SubclassDef = {
       name: 'Dazzling Footwork',
       level: 3,
       text: 'While you wear no armor and carry no Shield: you have Advantage on Charisma (Performance) checks that involve dancing; your base AC is 10 + DEX modifier + CHA modifier; when you spend Bardic Inspiration as part of an action, Bonus Action or Reaction, you can also make one Unarmed Strike; and your Unarmed Strikes can use DEX and deal Bludgeoning damage equal to a roll of your Bardic Inspiration die + DEX modifier (without spending it).',
+      grants: { unarmoredAc: { abilities: ['cha'], noShield: true } },
     },
     {
       id: 'inspiring-movement',

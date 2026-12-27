@@ -3,11 +3,11 @@ import { View } from 'react-native';
 
 import { loc } from '@/builder/labels';
 import { formatItemLines, parseItemLines, type EditableItem, type EditableKind } from '@/content/packs';
-import type { BackgroundDef, FeatDef, Size, SpeciesDef, SubclassDef } from '@/content/types';
-import { FEAT_CATEGORIES } from '@/content/types';
+import type { BackgroundDef, FeatDef, ItemDef, ItemEffects, Size, SpeciesDef, SubclassDef } from '@/content/types';
+import { FEAT_CATEGORIES, ITEM_CATEGORIES, ITEM_SLOTS, RARITIES } from '@/content/types';
 import { useI18n } from '@/i18n';
 import type { Library } from '@/rules/builder';
-import { ABILITIES, SKILL_LIST, type Ability, type Skill } from '@/rules/types';
+import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type Skill } from '@/rules/types';
 import { Card, SwitchRow, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
@@ -28,9 +28,9 @@ export function ItemForm({ kind, item, onChange, lib }: { kind: EditableKind; it
           <T>{item.id}</T>
           <T kind="muted">{t('content.fields.idHint')}</T>
         </View>
-        {kind !== 'feats' ? <TextBox label={t('content.fields.summary')} value={common.summary} onChange={(summary) => onChange({ ...item, summary } as EditableItem)} /> : null}
+        {kind !== 'feats' && kind !== 'items' ? <TextBox label={t('content.fields.summary')} value={common.summary} onChange={(summary) => onChange({ ...item, summary } as EditableItem)} /> : null}
         <TextBox label={t('content.fields.nameTr')} value={common.tr?.name} onChange={(name) => onChange({ ...item, tr: { ...common.tr, name: name || undefined } })} />
-        {kind !== 'feats' ? (
+        {kind !== 'feats' && kind !== 'items' ? (
           <TextBox label={t('content.fields.summaryTr')} value={common.tr?.summary} onChange={(summary) => onChange({ ...item, tr: { ...common.tr, summary: summary || undefined } } as EditableItem)} />
         ) : null}
       </Card>
@@ -38,6 +38,7 @@ export function ItemForm({ kind, item, onChange, lib }: { kind: EditableKind; it
       {kind === 'backgrounds' ? <BackgroundFields item={item as BackgroundDef} onChange={onChange} lib={lib} /> : null}
       {kind === 'feats' ? <FeatFields item={item as FeatDef} onChange={onChange} lib={lib} /> : null}
       {kind === 'subclasses' ? <SubclassFields item={item as SubclassDef} onChange={onChange} lib={lib} /> : null}
+      {kind === 'items' ? <ItemFields item={item as ItemDef} onChange={onChange} /> : null}
     </>
   );
 }
@@ -142,6 +143,55 @@ function SubclassFields({ item, onChange, lib }: { item: SubclassDef; onChange: 
       </Card>
       <Card>
         <FeaturesEditor title={t('content.fields.features')} features={item.features} defaultLevel={cls?.subclassLevel ?? 3} onChange={(features) => onChange({ ...item, features })} lib={lib} />
+      </Card>
+    </>
+  );
+}
+
+/** Catalogue item: category, rarity, attunement, worn slot and the effects the sheet counts. */
+function ItemFields({ item, onChange }: { item: ItemDef; onChange: (x: ItemDef) => void }) {
+  const { t } = useI18n();
+  const eff = item.effects ?? {};
+  const setEff = (patch: Partial<ItemEffects>) => onChange({ ...item, effects: { ...eff, ...patch } });
+  const num = (label: string, key: 'bonus' | 'ac' | 'saves' | 'spellAttack' | 'spellDc' | 'speed') => (
+    <NumberBox label={label} value={eff[key]} onChange={(v) => setEff({ [key]: v || undefined })} />
+  );
+  return (
+    <>
+      <Card>
+        <ChipPicker label={t('content.fields.itemCategory')} values={ITEM_CATEGORIES} selected={[item.category]} single onChange={([category]) => onChange({ ...item, category })} labelOf={(k) => t(`items.categories.${k}`)} />
+        <ChipPicker
+          label={t('content.fields.rarity')}
+          values={['none', ...RARITIES] as const}
+          selected={[item.rarity ?? 'none']}
+          single
+          onChange={([r]) => onChange({ ...item, rarity: r === 'none' ? undefined : r })}
+          labelOf={(k) => (k === 'none' ? t('content.fields.rarityNone') : t(`items.rarities.${k}`))}
+        />
+        <SwitchRow label={t('content.fields.attunement')} value={!!item.attunement} onChange={(on) => onChange({ ...item, attunement: on ? true : undefined })} />
+        <ChipPicker
+          label={t('content.fields.slot')}
+          values={['none', ...ITEM_SLOTS] as const}
+          selected={[item.slot ?? 'none']}
+          single
+          onChange={([s]) => onChange({ ...item, slot: s === 'none' ? undefined : s })}
+          labelOf={(k) => (k === 'none' ? t('content.fields.slotNone') : t(`items.slots.${k}`))}
+        />
+        <NumberBox label={t('content.fields.cost')} value={item.cost} onChange={(cost) => onChange({ ...item, cost })} />
+        <NumberBox label={t('content.fields.weight')} value={item.weight} onChange={(weight) => onChange({ ...item, weight })} />
+        <TextBox label={t('content.fields.text')} value={item.text} multiline onChange={(text) => onChange({ ...item, text })} />
+        <TextBox label={t('content.fields.textTr')} value={item.tr?.text} multiline onChange={(text) => onChange({ ...item, tr: { ...item.tr, text: text || undefined } })} />
+      </Card>
+      <Card title={t('content.fields.effects')}>
+        {num(t('content.fields.bonus'), 'bonus')}
+        {num(t('content.fields.acBonus'), 'ac')}
+        {num(t('content.fields.saveBonus'), 'saves')}
+        {num(t('content.fields.spellAttack'), 'spellAttack')}
+        {num(t('content.fields.spellDc'), 'spellDc')}
+        {num(t('content.fields.speedBonus'), 'speed')}
+        <ChipPicker label={t('defenses.resistances')} values={DAMAGE_TYPES} selected={eff.resistances ?? []} onChange={(resistances) => setEff({ resistances: resistances.length ? resistances : undefined })} labelOf={(k) => t(`damageTypes.${k}`)} />
+        <ChipPicker label={t('defenses.immunities')} values={DAMAGE_TYPES} selected={eff.immunities ?? []} onChange={(immunities) => setEff({ immunities: immunities.length ? immunities : undefined })} labelOf={(k) => t(`damageTypes.${k}`)} />
+        <T kind="muted">{t('content.fields.itemStatsHint')}</T>
       </Card>
     </>
   );

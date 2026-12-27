@@ -160,7 +160,7 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions): s
       defenseRow(t('defenses.resistances'), d?.resistances.map((x) => t(`damageTypes.${x}`))),
       defenseRow(t('defenses.immunities'), d?.immunities.map((x) => t(`damageTypes.${x}`))),
       defenseRow(t('defenses.vulnerabilities'), d?.vulnerabilities.map((x) => t(`damageTypes.${x}`))),
-      defenseRow(t('defenses.conditionImmunities'), d?.conditionImmunities.map((x) => t(`conditions.${x}.name`))),
+      defenseRow(t('defenses.conditionImmunities'), d && [...d.conditionImmunities.map((x) => t(`conditions.${x}.name`)), ...(d.exhaustionImmune ? [t('sheet.exhaustion')] : [])]),
     ].join('');
     const training = `<div class="row">${esc(t('training.armor'))}: ${ARMOR_TRAINING.map((a) => check(!!c?.training.armor.includes(a), t(`training.${a}`))).join(' ')} &nbsp; ${esc(t('training.weapons'))}: ${WEAPON_TRAINING.map((w) => check(!!c?.training.weapons.includes(w), t(`training.${w}`))).join(' ')}</div>
       <div class="kv"><span>${esc(t('training.otherWeapons'))}</span><span>${v(c?.training.otherWeapons)}</span></div>

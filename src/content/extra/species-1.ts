@@ -225,7 +225,7 @@ export const SPECIES_1: SpeciesDef[] = [
         text: 'You have Resistance to Poison damage and Advantage on saving throws to avoid or end the Poisoned condition.',
         grants: { resistances: ['poison'] },
       },
-      { id: 'integrated-protection', name: 'Integrated Protection', level: 1, text: "You gain +1 AC, and your armor can't be removed against your will while you live." },
+      { id: 'integrated-protection', name: 'Integrated Protection', level: 1, text: "You gain +1 AC, and your armor can't be removed against your will while you live.", grants: { ac: 1 } },
       {
         id: 'sentrys-rest',
         name: "Sentry's Rest",

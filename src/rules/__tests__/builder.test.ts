@@ -21,6 +21,7 @@ import {
   validStandardArray,
   assignStandardArray,
   groupChoices,
+  grantsAtLevel,
   isTopFeature,
   togglePick,
   pendingByStep,
@@ -34,6 +35,7 @@ import {
 } from '../builder';
 import { newCharacter } from '../factory';
 import { multiclassCasterLevel, pactSlots, spellSlots } from '../spellcasting';
+import { changeExhaustion } from '../vitals';
 import type { Ability } from '../types';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
@@ -635,5 +637,50 @@ describe('interaction checks', () => {
 
   it('rejects a size the species cannot be', () => {
     expect(resolve({ ...fighterBuild(), speciesId: 'goliath', size: 'small' }, lib).problems).toContainEqual({ kind: 'size' });
+  });
+});
+
+describe('level-gated grants, HP, AC formulas, vulnerabilities and Exhaustion', () => {
+  it('folds in grants from the character level they start at', () => {
+    const g = { spells: [{ id: 'cure-wounds' }], atLevel: [{ level: 3, grants: { spells: [{ id: 'lesser-restoration' }] } }] };
+    expect(grantsAtLevel(g, 2).spells?.map((s) => s.id)).toEqual(['cure-wounds']);
+    expect(grantsAtLevel(g, 3).spells?.map((s) => s.id)).toEqual(['cure-wounds', 'lesser-restoration']);
+  });
+
+  it('gives a feat its later spell once the character level is reached (Fey Sentinel: Plant Growth at 5)', () => {
+    let b: Build = { ...fighterBuild(), classes: [{ classId: 'fighter', level: 6 }] };
+    b = setChoice(b, 'c:fighter/asi-4/feat', ['fey-pact']);
+    b = setChoice(b, 'c:fighter/asi-6/feat', ['fey-sentinel']);
+    const ids = resolve(b, lib).spells.map((s) => s.id);
+    expect(ids).toEqual(expect.arrayContaining(['entangle', 'plant-growth']));
+  });
+
+  it('adds flat max HP (Boon of Fortitude +40)', () => {
+    const b: Build = { ...fighterBuild(), classes: [{ classId: 'fighter', level: 19 }] };
+    const without = resolve(b, lib).maxHp;
+    const withBoon = resolve(setChoice(b, 'c:fighter/epic-boon/feat', ['boon-of-fortitude']), lib).maxHp;
+    expect(withBoon - without).toBe(40);
+  });
+
+  it('works out unarmored AC from feature formulas (Barbarian, naga Natural Armour)', () => {
+    const barb: Build = { ...fighterBuild(), classes: [{ classId: 'barbarian', level: 1 }], choices: {} };
+    const ch = applyBuild(newCharacter({ name: 'Brute' }), barb, lib);
+    const r = resolve(barb, lib);
+    const mod = (a: Ability) => Math.floor((r.abilities[a] - 10) / 2);
+    expect(ch.armorClass).toBe(10 + mod('dex') + mod('con'));
+
+    const naga: Build = { ...fighterBuild(), speciesId: 'naga', classes: [{ classId: 'paladin', level: 5 }], choices: {} };
+    const n = applyBuild(newCharacter({ name: 'Naga' }), naga, lib);
+    const rn = resolve(naga, lib);
+    expect(n.armorClass).toBe(10 + Math.floor((rn.abilities.dex - 10) / 2) + 3);
+    expect(n.defenses.vulnerabilities).toContain('fire');
+  });
+
+  it('stops Exhaustion for a character immune to it', () => {
+    const c = newCharacter({ name: 'Tireless', defenses: { resistances: [], immunities: [], vulnerabilities: [], conditionImmunities: [], exhaustionImmune: true } });
+    const r = changeExhaustion(c, 1);
+    expect(r.character.exhaustion).toBe(0);
+    expect(r.events).toEqual([{ type: 'exhaustionImmune' }]);
+    expect(changeExhaustion({ ...c, defenses: { ...c.defenses, exhaustionImmune: false } }, 1).character.exhaustion).toBe(1);
   });
 });

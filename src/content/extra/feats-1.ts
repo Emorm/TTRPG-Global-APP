@@ -445,7 +445,7 @@ export const FEATS_1: FeatDef[] = [
     activation: 'action',
     uses: { count: 1, recharge: 'long' },
   }),
-  boon('boon-of-fortitude', 'Boon of Fortitude', 'phb2024', 'Your Hit Point maximum increases by 40. Once per turn when you regain Hit Points, you regain extra equal to your Constitution modifier.'),
+  boon('boon-of-fortitude', 'Boon of Fortitude', 'phb2024', 'Your Hit Point maximum increases by 40. Once per turn when you regain Hit Points, you regain extra equal to your Constitution modifier.', ALL, { grants: { hp: 40 } }),
   boon('boon-of-fortunes-favor', 'Boon of Fortune’s Favor', 'faerun', 'When you fail a saving throw, you can reroll it and must use the new roll. Once you do, you can’t again until the start of your next turn.'),
   boon('boon-of-looming-shadows', 'Boon of Looming Shadows', 'dndbDrops', 'When you take the Attack action, your reach with Melee weapons increases by 10 feet until the end of the turn. You can take the Dodge action as a Bonus Action.', ALL, {
     activation: 'bonus',

@@ -250,7 +250,7 @@ export const freedomDomain: SubclassDef = {
       name: 'Unencumbered Grace',
       level: 3,
       text: 'Without armor, your base AC is 10 + DEX mod + WIS mod (a Shield still works). Gain proficiency in Acrobatics, or Expertise if you already have it.',
-      grants: { skills: ['acrobatics'] },
+      grants: { unarmoredAc: { abilities: ['wis'] }, skills: ['acrobatics'] },
     },
     {
       id: 'unstoppable',
