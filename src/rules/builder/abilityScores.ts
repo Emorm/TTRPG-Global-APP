@@ -93,3 +93,14 @@ export function setBackgroundBonus(bonus: BackgroundBonus, allowed: readonly Abi
 }
 
 export const MAX_SCORE = 20;
+
+/** Manual / rolled scores: 4d6-drop-lowest gives 3–18 before any increase. */
+export const MANUAL_MIN = 3;
+export const MANUAL_MAX = 18;
+
+/** Whether the base scores are legal for the chosen method. */
+export function baseScoresValid(method: 'standard' | 'pointBuy' | 'manual', base: AbilityScores): boolean {
+  if (method === 'standard') return validStandardArray(base);
+  if (method === 'pointBuy') return validPointBuy(base);
+  return (Object.values(base) as number[]).every((v) => Number.isInteger(v) && v >= MANUAL_MIN && v <= MANUAL_MAX);
+}

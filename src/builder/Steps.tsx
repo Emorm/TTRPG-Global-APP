@@ -11,6 +11,8 @@ import {
   canRaisePointBuy,
   characterLevel,
   pointBuySpent,
+  MANUAL_MAX,
+  MANUAL_MIN,
   POINT_BUY_BUDGET,
   POINT_BUY_MIN,
   removeClass,
@@ -369,7 +371,7 @@ export function AbilitiesStep({ build, res, update }: StepProps) {
             ) : null}
             {build.method === 'manual' ? (
               <Row style={{ justifyContent: 'space-between' }}>
-                <Stepper label={t('builder.base')} value={base} min={3} max={20} onChange={(v) => update({ ...build, base: { ...build.base, [a]: v } })} />
+                <Stepper label={t('builder.base')} value={base} min={MANUAL_MIN} max={MANUAL_MAX} onChange={(v) => update({ ...build, base: { ...build.base, [a]: v } })} />
                 <Button kind="secondary" label={`${t('builder.roll')} 4d6`} onPress={() => update({ ...build, base: { ...build.base, [a]: rollAbilityScore() } })} />
               </Row>
             ) : null}
@@ -436,6 +438,8 @@ export function problemText(p: BuildProblem, lib: Library, t: ReturnType<typeof 
       return t('builder.problems.featPrerequisite', { name: lib.feats[p.featId] ? loc(lib.feats[p.featId], language) : p.featId });
     case 'duplicate':
       return t('builder.problems.duplicate', { value: lib.spells[p.value] ? loc(lib.spells[p.value], language) : lib.feats[p.value] ? loc(lib.feats[p.value], language) : p.value });
+    case 'abilityCap':
+      return t('builder.problems.abilityCap', { ability: t(`abilities.${p.ability}`), max: p.max });
     case 'optionPrerequisite':
       return t('builder.problems.optionPrerequisite', { name: p.option ? loc(p.option, language) : lib.spells[p.value] ? loc(lib.spells[p.value], language) : p.value });
   }

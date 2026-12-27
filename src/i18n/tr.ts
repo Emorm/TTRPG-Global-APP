@@ -876,6 +876,7 @@ const tr: Strings = {
       bgBonus: 'Geçmişin yetenek artışını tamamla.',
       multiclass: '{{name}} için multiclass yapmak {{abilities}} 13 veya üstü gerektirir.',
       featPrerequisite: '{{name}} için ön koşulu artık karşılamıyorsun.',
+      abilityCap: '{{ability}} artışı {{max}} sınırını aşar; başka bir yetenek seç.',
       duplicate: '{{value}} birden fazla kez seçilmiş.',
       optionPrerequisite: '{{name}} artık ön koşulunu karşılamıyor; başka birini seç.',
     },

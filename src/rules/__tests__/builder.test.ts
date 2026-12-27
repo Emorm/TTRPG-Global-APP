@@ -423,3 +423,49 @@ describe('rules that used to be text only', () => {
     expect(disc.available).not.toContain('vicious-mockery'); // Bard only
   });
 });
+
+describe('ability score caps', () => {
+  /** A level 8 cleric with WIS 17 from the start (15 + 2 from the background). */
+  function luna(): Build {
+    return {
+      ...fighterBuild(),
+      backgroundId: 'acolyte',
+      bgBonus: { wis: 2, int: 1 },
+      base: { str: 10, dex: 13, con: 14, int: 12, wis: 15, cha: 8 },
+      classes: [{ classId: 'cleric', level: 8 }],
+      choices: {},
+    };
+  }
+  const asi4 = 'c:cleric/asi-4/feat';
+  const asi8 = 'c:cleric/asi-8/feat';
+
+  it('stops offering an ability once its increases would pass 20', () => {
+    let b = setChoice(luna(), asi4, ['ability-score-improvement']);
+    b = setChoice(b, `${asi4}=ability-score-improvement/ability`, ['wis', 'wis']); // 17 → 19
+    b = setChoice(b, asi8, ['ability-score-improvement']);
+    const res = resolve(b, lib);
+    expect(res.abilities.wis).toBe(19);
+    const second = choice(res, `${asi8}=ability-score-improvement/ability`)!;
+    expect(second.available).toContain('wis'); // one more point fits
+    b = setChoice(b, second.key, ['wis']);
+    const after = choice(resolve(b, lib), second.key)!;
+    expect(after.available).not.toContain('wis'); // 20 reached: no second +1
+    expect(after.available).toContain('con');
+  });
+
+  it('flags a pick that would go past the cap and does not apply it', () => {
+    let b = setChoice(luna(), asi4, ['ability-score-improvement']);
+    b = setChoice(b, `${asi4}=ability-score-improvement/ability`, ['wis', 'wis']);
+    b = setChoice(b, asi8, ['ability-score-improvement']);
+    b = setChoice(b, `${asi8}=ability-score-improvement/ability`, ['wis', 'wis']); // 19 → 21?
+    const res = resolve(b, lib);
+    expect(res.abilities.wis).toBe(20);
+    expect(res.problems).toContainEqual(expect.objectContaining({ kind: 'abilityCap', ability: 'wis', max: 20 }));
+  });
+
+  it('keeps manual scores between 3 and 18', () => {
+    const b: Build = { ...luna(), method: 'manual', base: { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } };
+    expect(resolve(b, lib).problems).toContainEqual({ kind: 'scores' });
+    expect(resolve({ ...b, base: { ...b.base, str: 18 } }, lib).problems).not.toContainEqual({ kind: 'scores' });
+  });
+});

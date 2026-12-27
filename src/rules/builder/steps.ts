@@ -1,6 +1,6 @@
 /** The builder's steps and the bookkeeping the screens need (pure, no React). */
 import { ABILITIES, type Ability, type AbilityScores } from '../types';
-import { STANDARD_ARRAY, validPointBuy, validStandardArray, type AbilityMethod } from './abilityScores';
+import { baseScoresValid, STANDARD_ARRAY, type AbilityMethod } from './abilityScores';
 import type { Build } from './build';
 import type { ResolvedChoice, ResolvedFeature, Resolution } from './resolve';
 
@@ -15,9 +15,7 @@ export function stepOfChoice(key: string): BuilderStep {
 }
 
 export function scoresValid(build: Pick<Build, 'method' | 'base'>): boolean {
-  if (build.method === 'standard') return validStandardArray(build.base);
-  if (build.method === 'pointBuy') return validPointBuy(build.base);
-  return ABILITIES.every((a) => build.base[a] >= 3 && build.base[a] <= 20);
+  return baseScoresValid(build.method, build.base);
 }
 
 /** How many things are still to do on each step. */
@@ -27,6 +25,9 @@ export function pendingByStep(build: Build, res: Resolution): Record<BuilderStep
   for (const p of res.problems) {
     if (p.kind === 'missing') out[p.what === 'subclass' ? 'class' : p.what] += 1;
     else if (p.kind === 'bgBonus') out.background += 1;
+    else if (p.kind === 'multiclass') out.class += 1;
+    // Any problem tied to a choice counts on that choice's step (picks that no longer fit, caps…).
+    else if ('key' in p) out[p.key === 'bg' ? 'background' : p.key === 'grant' ? 'class' : stepOfChoice(p.key)] += 1;
   }
   if (!scoresValid(build)) out.abilities += 1;
   if (!build.equipment.applied) {

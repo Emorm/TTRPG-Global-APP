@@ -17,7 +17,7 @@ import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd
 import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
 import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill } from '../types';
-import { backgroundBonusComplete, backgroundBonusProblem, MAX_SCORE } from './abilityScores';
+import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
 import { spellsOnList } from './library';
@@ -81,6 +81,8 @@ export type BuildProblem =
   | { kind: 'missing'; what: 'class' | 'species' | 'background' | 'subclass'; classId?: string }
   | { kind: 'bgBonus' }
   | { kind: 'scores' }
+  /** An ability increase that would take the score past its cap (it is not applied). */
+  | { kind: 'abilityCap'; key: string; ability: Ability; max: number }
   | { kind: 'multiclass'; classId: string; requires: Ability[] }
   | { kind: 'featPrerequisite'; key: string; featId: string }
   | { kind: 'duplicate'; key: string; value: string }
@@ -487,7 +489,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   // ---- Aggregate grants and choice picks ----
   const grants = emptyGrants();
   for (const g of grantList) addGrants(grants, g);
-  const abilityPicks: { def: ChoiceDef; picks: string[] }[] = [];
+  const abilityPicks: { key: string; def: ChoiceDef; picks: string[] }[] = [];
   for (const c of rawChoices) {
     for (const p of c.picks) {
       if (c.def.kind === 'skill') grants.skills.add(p as Skill);
@@ -500,21 +502,43 @@ export function resolve(build: Build, lib: Library): Resolution {
       else if (c.def.kind === 'language') grants.languages.add(p);
       else if (c.def.kind === 'weaponMastery') grants.masteries.add(p);
     }
-    if (c.def.kind === 'ability') abilityPicks.push({ def: c.def, picks: c.picks });
+    if (c.def.kind === 'ability') abilityPicks.push({ key: c.key, def: c.def, picks: c.picks });
   }
 
   // ---- Ability scores ----
-  const abilities = { ...build.base };
-  if (bg && !backgroundBonusProblem(build.bgBonus, bg.abilities)) {
-    for (const a of ABILITIES) abilities[a] = Math.min(MAX_SCORE, abilities[a] + (build.bgBonus[a] ?? 0));
-  }
-  for (const { def, picks } of abilityPicks) {
-    const max = def.max ?? MAX_SCORE;
-    for (const a of picks as Ability[]) abilities[a] = Math.max(abilities[a], Math.min(max, abilities[a] + (def.amount ?? 1)));
+  // Every increase is applied in order (base, background, then each pick in the order the choices
+  // come, then fixed bonuses) and checked against its own cap. One function, so the problems list and
+  // what a choice offers always agree.
+  if (!baseScoresValid(build.method, build.base)) problems.push({ kind: 'scores' });
+  const increases: { key: string; ability: Ability; amount: number; max: number; fixed?: boolean }[] = [];
+  for (const { key, def, picks } of abilityPicks) {
+    for (const a of picks as Ability[]) increases.push({ key, ability: a, amount: def.amount ?? 1, max: def.max ?? MAX_SCORE });
   }
   for (const g of grantList) {
-    for (const b of g.abilityBonus ?? []) abilities[b.ability] = Math.max(abilities[b.ability], Math.min(b.max ?? MAX_SCORE, abilities[b.ability] + b.amount));
+    for (const b of g.abilityBonus ?? []) increases.push({ key: 'grant', ability: b.ability, amount: b.amount, max: b.max ?? MAX_SCORE, fixed: true });
   }
+  function scoresWithout(skipKey?: string): { scores: AbilityScores; over: { key: string; ability: Ability; max: number }[] } {
+    const scores = { ...build.base };
+    const over: { key: string; ability: Ability; max: number }[] = [];
+    if (bg && !backgroundBonusProblem(build.bgBonus, bg.abilities)) {
+      for (const a of ABILITIES) {
+        const next = scores[a] + (build.bgBonus[a] ?? 0);
+        if (next > MAX_SCORE) over.push({ key: 'bg', ability: a, max: MAX_SCORE });
+        scores[a] = Math.min(MAX_SCORE, next);
+      }
+    }
+    for (const inc of increases) {
+      if (inc.key === skipKey) continue;
+      const next = scores[inc.ability] + inc.amount;
+      if (next <= inc.max) scores[inc.ability] = next;
+      else if (inc.fixed) scores[inc.ability] = Math.max(scores[inc.ability], inc.max);
+      else over.push({ key: inc.key, ability: inc.ability, max: inc.max });
+    }
+    return { scores, over };
+  }
+  const applied = scoresWithout();
+  const abilities = applied.scores;
+  for (const o of applied.over) problems.push({ kind: 'abilityCap', key: o.key, ability: o.ability, max: o.max });
 
   // ---- Uses ----
   const pb = proficiencyBonus(level);
@@ -601,8 +625,13 @@ export function resolve(build: Build, lib: Library): Resolution {
         break;
       }
       case 'ability': {
+        // What this choice may still add, given every other increase.
         const max = c.def.max ?? MAX_SCORE;
-        available = available.filter((a) => abilities[a as Ability] < max || c.picks.includes(a));
+        const amount = c.def.amount ?? 1;
+        const others = scoresWithout(c.key).scores;
+        const n = (a: string) => c.picks.filter((p) => p === a).length;
+        const repeat = !!c.def.allowRepeat;
+        available = available.filter((a) => (!repeat && c.picks.includes(a)) || others[a as Ability] + amount * (n(a) + 1) <= max);
         break;
       }
       case 'weaponMastery': {
@@ -620,6 +649,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       available = available.filter((v) => repeatable.has(v) || !taken.has(v));
     }
     for (const p of c.picks) {
+      if (c.def.kind === 'ability') continue; // checked one increase at a time above (abilityCap)
       if (!available.includes(p) && c.def.fromKnown) {
         problems.push({ kind: 'optionPrerequisite', key: c.key, value: p });
         available = [...available, p];
