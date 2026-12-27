@@ -576,16 +576,6 @@ export const BEASTS_2014_MZ: BeastDef[] = [
     ],
   },
   {
-    id: 'wolf-of-the-overworld', name: 'Wolf of the Overworld', source: 'adv2014', size: 'medium', type: 'Beast', cr: 0.25,
-    ac: 13, hp: 11, hitDice: '2d8 + 2', speed: { walk: 40 },
-    abilities: { str: 12, dex: 15, con: 12, int: 3, wis: 12, cha: 6 },
-    skills: 'Perception +5, Stealth +4', senses: 'Passive Perception 15', habitats: ['forest', 'grassland'],
-    traits: [{ name: 'Pack Tactics', text: 'Advantage on attack rolls against a creature if an ally of this creature is within 5 feet of it and not Incapacitated.' }],
-    actions: [
-      { name: 'Bite', toHit: 4, damage: '2d4 + 2 Piercing', text: 'Melee, reach 5 ft. A creature hit must make a DC 11 Strength save or have the Prone condition.' },
-    ],
-  },
-  {
     id: 'spiderfrog', name: 'Spiderfrog', source: 'adv2014', size: 'small', type: 'Beast', cr: 0.25,
     ac: 13, hp: 13, hitDice: '2d8 + 4', speed: { walk: 30, climb: 30 },
     abilities: { str: 10, dex: 16, con: 14, int: 3, wis: 12, cha: 4 },
