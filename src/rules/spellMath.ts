@@ -61,6 +61,8 @@ interface Base {
   flat: number;
   addsMod: boolean;
   type?: DamageType;
+  /** Darts, spheres…: each one rolls this. */
+  times?: number;
 }
 
 /** The first heal or damage roll in an effect text. */
@@ -76,15 +78,28 @@ export function parseEffect(effect: string | undefined): { heal?: Base; damage?:
       out.heal = { kind: 'heal', count: 0, sides: 0, flat: +heal[1], addsMod: false };
     }
   }
+  // Several darts/spheres: "3 × (1d4+1) Force", "6 spheres, 3d6 each".
+  const darts = /^(\d+)\s*×\s*\((\d+)d(\d+)\s*(?:\+\s*(\d+))?\)\s*([A-Za-z]+)?/.exec(effect) ?? /^(\d+)\s+(?:darts|spheres|rays|beams)\D*?(\d+)d(\d+)()\s*each\s*([A-Za-z]+)?/i.exec(effect);
+  if (darts) {
+    const typeMatch = TYPE_WORD.exec(darts[5] ?? '');
+    out.damage = { kind: 'damage', count: +darts[2], sides: +darts[3], flat: darts[4] ? +darts[4] : 0, addsMod: false, type: typeMatch ? (typeMatch[1].toLowerCase() as DamageType) : undefined, times: +darts[1] };
+    return out;
+  }
   // Damage: dice not part of the heal match, followed by a damage type (or the first dice if no heal).
+  // Dice after a sign are bonuses to rolls (Bless +1d4), not damage; "4d4 + 2d4 Acid" keeps the first roll.
+  const untyped = !heal && /damage|chosen type|elemental|varies|random type|crushed/i.test(effect) && !/temp hp|summon/i.test(effect);
   const healStart = heal ? heal.index : -1;
   const healEnd = heal ? heal.index + heal[0].length : -1;
-  const re = /(\d+)d(\d+)\s*(\+\s*(\d+|mod))?\s*([A-Za-z]+)?/g;
+  const re = /(\d+)d(\d+)\s*(\+\s*(\d+(?![\d\s]*d)|mod))?\s*(?:\+\s*\d+d\d+\s*)?(?:\([^)]*\)\s*)?([A-Za-z]+)?/g;
   for (let m = re.exec(effect); m; m = re.exec(effect)) {
     if (m.index >= healStart && m.index < healEnd) continue;
-    const typeMatch = TYPE_WORD.exec(m[5] ?? '');
+    const word = m[5] ?? '';
+    // Abbreviations like "Bludg." count too.
+    const short = word.length >= 4 ? DAMAGE_TYPES.find((d) => d.startsWith(word.toLowerCase())) : undefined;
+    const typeMatch = TYPE_WORD.exec(word) ?? (short ? ([short, short] as unknown as RegExpExecArray) : null);
+    if (!typeMatch && /[+\-−]\s*$/.test(effect.slice(0, m.index))) continue;
     if (!typeMatch && heal) continue;
-    if (!typeMatch && !/damage/i.test(effect)) continue;
+    if (!typeMatch && !untyped) continue;
     const extra = m[4];
     out.damage = {
       kind: 'damage',
@@ -109,6 +124,8 @@ function cantripDice(base: Base, upcast: string | undefined, charLevel: number):
     for (const s of steps) if (charLevel >= +s[3]) pick = { count: +s[1], sides: +s[2] };
     return { ...pick, times: 1 };
   }
+  // "One extra die at level 5, 11 and 17".
+  if (/extra die at level 5/i.test(text)) return { count: base.count * cantripTier(charLevel), sides: base.sides, times: 1 };
   // "The damage die becomes a d10 at level 5…": only the die changes.
   const dies = [...text.matchAll(/a d(\d+) at level (5|11|17)/g)];
   if (dies.length) {
@@ -123,8 +140,10 @@ function cantripDice(base: Base, upcast: string | undefined, charLevel: number):
 function upcastStep(upcast: string | undefined, kind: 'heal' | 'damage'): { count: number; sides: number; flat: number } | undefined {
   if (!upcast || !/(each|per)\s+(spell\s+)?slot level/i.test(upcast)) return undefined;
   const word = kind === 'heal' ? /(heal|hit points|hp)/i : /(damage|[A-Z][a-z]+ damage)/;
-  const dice = /\+\s*(\d+)d(\d+)\s*([^,.;]*)/.exec(upcast);
-  if (dice && (word.test(dice[3]) || !/(heal|damage)/i.test(upcast))) return { count: +dice[1], sides: +dice[2], flat: 0 };
+  const healText = /heal|hit points|\bhp\b|temporary/i;
+  // "+2d8 healing for each slot level", "Damage rises by 1d8 for each slot level".
+  const dice = /(?:\+|\bby)\s*(\d+)d(\d+)\s*([^,.;]*)/.exec(upcast);
+  if (dice && (kind === 'heal' ? healText.test(dice[3]) || (healText.test(upcast) && !/damage/i.test(upcast)) : !healText.test(dice[3]))) return { count: +dice[1], sides: +dice[2], flat: 0 };
   const flat = /\+\s*(\d+)(?!d)\s*([^,.;]*)/.exec(upcast);
   if (flat && (word.test(flat[2]) || word.test(upcast))) return { count: 0, sides: 0, flat: +flat[1] };
   return undefined;
@@ -152,13 +171,15 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     if (!base) continue;
     let { count, sides } = base;
     let flat = base.flat;
-    let times = 1;
+    let times = base.times ?? 1;
     const parts: NumberPart[] = [];
     if (spell.level === 0 && count > 0) {
       const d = cantripDice(base, spell.upcast, c.level);
       count = d.count;
       sides = d.sides;
       times = d.times;
+    } else if (slotLevel > spell.level && base.times && /(one|1) more (dart|sphere|ray|beam)/i.test(spell.upcast ?? '')) {
+      times += slotLevel - spell.level;
     } else if (slotLevel > spell.level) {
       const step = upcastStep(spell.upcast, base.kind);
       if (step) {

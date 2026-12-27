@@ -39,6 +39,17 @@ describe('spell math parsing', () => {
     expect(parseEffect('1d10 Force per beam').damage).toMatchObject({ count: 1, sides: 10, type: 'force' });
   });
 
+  it('reads darts, untyped and two-part damage, and skips roll buffs', () => {
+    expect(parseEffect('3 × (1d4+1) Force').damage).toMatchObject({ count: 1, sides: 4, flat: 1, times: 3, type: 'force' });
+    expect(parseEffect('3d8 chosen type').damage).toMatchObject({ count: 3, sides: 8 });
+    expect(parseEffect('4d4 + 2d4 Acid').damage).toMatchObject({ count: 4, sides: 4, flat: 0, type: 'acid' });
+    expect(parseEffect('1d8 (1d12 if hurt) Necrotic').damage).toMatchObject({ count: 1, sides: 8, type: 'necrotic' });
+    expect(parseEffect('2d10 Bludg. + 4d6 Cold').damage).toMatchObject({ count: 2, sides: 10, type: 'bludgeoning' });
+    expect(parseEffect('+3d8 Radiant, Blinded').damage).toMatchObject({ count: 3, sides: 8, type: 'radiant' });
+    expect(parseEffect('Buff +1d4').damage).toBeUndefined();
+    expect(parseEffect('2d4+4 Temp HP').damage).toBeUndefined();
+  });
+
   it('scales cantrips by character level', () => {
     expect([1, 5, 11, 17].map(cantripTier)).toEqual([1, 2, 3, 4]);
   });
