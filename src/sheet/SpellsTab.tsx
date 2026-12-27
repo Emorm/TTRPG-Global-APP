@@ -1,23 +1,38 @@
+/**
+ * The Spells section: casting stats and slots, then every spell grouped by level. Each spell says how
+ * it is cast (at will, free uses, Pact slot or spell slot) and where it comes from, and shows its final
+ * healing or damage with every feature bonus. Casting spends the chosen resource, rolls the numbers and
+ * warns before it would end the current Concentration.
+ */
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   abilityModifier,
-  castOptions,
+  breaksConcentration,
+  castLevel,
+  castSpell,
+  castWays,
   formatModifier,
   newId,
   ORIGINS,
   pactSlots,
   pactSlotsAvailable,
+  rollNumbers,
   setPactSlotsUsed,
   setSlotsUsed,
+  setSpellUsesUsed,
   slotsAvailable,
   spellAttackBonus,
+  spellCasting,
   spellcastingAbility,
+  spellNumbers,
   spellSaveDC,
   spellSlots,
-  spendSlot,
+  type CastWay,
+  type Character,
   type Spell,
+  type SpellNumbers,
 } from '@/rules';
 import { Button, Card, Chip, Field, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -25,20 +40,72 @@ import { Radius, Space, useColors } from '@/ui/theme';
 import type { SheetContext } from './context';
 
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+type TFn = SheetContext['t'];
+type Filter = number | 'all' | 'free';
+
+/** Spells cast without a slot (at will or with free uses), not counting cantrips. */
+function isFreeSpell(ch: Character, s: Spell): boolean {
+  const mode = spellCasting(ch, s).mode;
+  return s.level > 0 && (mode === 'atWill' || mode === 'free');
+}
+
+function resourceLabel(t: TFn, ch: Character, spell: Spell): string {
+  const how = spellCasting(ch, spell);
+  if (how.mode === 'atWill') return t('spells.atWill');
+  if (how.mode === 'pact') return t('spells.pactSlot');
+  if (how.mode === 'slot' || !how.free) return t('spells.spellSlot');
+  const f = how.free;
+  const rest = f.recharge === 'short' ? t('features.rechargeShort') : t('features.rechargeLong');
+  const base = t('spells.freeUses', { left: Math.max(0, f.max - f.used), max: f.max, rest });
+  return how.slots ? `${base} · ${t('spells.orSlot')}` : base;
+}
+
+function wayLabel(t: TFn, w: CastWay): string {
+  switch (w.kind) {
+    case 'atWill':
+      return t('spells.atWill');
+    case 'ritual':
+      return t('spells.ritualWay');
+    case 'free':
+      return t('spells.freeWay', { left: w.left });
+    case 'slot':
+      return t('spells.slotWay', { level: w.level, left: w.left });
+    case 'pact':
+      return t('spells.pactWay', { level: w.level, left: w.left });
+  }
+}
+
+function numbersText(t: TFn, n: SpellNumbers): string {
+  const formula = n.times > 1 ? `${n.times} × ${n.formula}` : n.formula;
+  const main =
+    n.kind === 'heal' ? t('spells.heals', { formula }) : n.type ? t('spells.dealsTyped', { formula, type: t(`damageTypes.${n.type}`) }) : t('spells.deals', { formula });
+  return n.maxDice ? main : `${main} · ${t('spells.average', { avg: n.average })}`;
+}
+
+function partsText(t: TFn, n: SpellNumbers): string {
+  return n.parts
+    .map((p) => {
+      const label = p.label === 'dice' ? t('spells.partDice') : p.label === 'base' ? t('spells.partBase') : p.label === 'ability' ? t('spells.partAbility') : p.label;
+      const value = p.value === 'max' ? t('spells.partMax') : typeof p.value === 'number' && p.label !== 'base' ? formatModifier(p.value) : String(p.value);
+      return `${label} ${value}`;
+    })
+    .join(' · ');
+}
 
 export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save } = ctx;
   const slots = spellSlots(ch);
   const pact = pactSlots(ch);
   const [adding, setAdding] = useState(false);
-  const [only, setOnly] = useState<number | 'all'>('all');
+  const [only, setOnly] = useState<Filter>('all');
   const levels = LEVELS.filter((l) => ch.spells.some((s) => s.level === l));
-  const shown = only === 'all' ? levels : [only];
+  const hasFree = ch.spells.some((s) => isFreeSpell(ch, s));
   const preparedCount = ch.spells.filter((s) => s.level > 0 && s.prepared && !s.alwaysPrepared).length;
   const ability = spellcastingAbility(ch);
   const dc = spellSaveDC(ch);
   const attack = spellAttackBonus(ch);
   const levelName = (l: number) => (l === 0 ? t('spells.cantrips') : t('spells.levelN', { level: l }));
+  const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name);
 
   return (
     <>
@@ -90,26 +157,40 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
 
       {ch.spells.length === 0 ? <T kind="muted">{t('spells.noSpells')}</T> : <T kind="muted">{t('spells.preparedCount', { count: preparedCount })}</T>}
 
-      {levels.length > 1 ? (
+      {levels.length > 1 || hasFree ? (
         <Row>
           <Chip label={t('layout.all')} selected={only === 'all'} onPress={() => setOnly('all')} />
+          {hasFree ? <Chip label={t('spells.filterFree')} selected={only === 'free'} onPress={() => setOnly('free')} /> : null}
           {levels.map((l) => (
             <Chip key={l} label={l === 0 ? t('spells.cantrips') : String(l)} selected={only === l} onPress={() => setOnly(l)} />
           ))}
         </Row>
       ) : null}
 
-      {only !== 'all' && !levels.includes(only) ? <T kind="muted">{t('layout.noSpellsAtLevel')}</T> : null}
-      {shown.filter((l) => levels.includes(l)).map((level) => (
-        <Card key={level} title={levelName(level)}>
+      {only === 'free' ? (
+        <Card title={t('spells.filterFree')}>
           {ch.spells
-            .filter((s) => s.level === level)
-            .sort((a, b) => a.name.localeCompare(b.name))
+            .filter((s) => isFreeSpell(ch, s))
+            .sort(byName)
             .map((spell) => (
               <SpellRow key={spell.id} ctx={ctx} spell={spell} />
             ))}
         </Card>
-      ))}
+      ) : (
+        <>
+          {only !== 'all' && !levels.includes(only) ? <T kind="muted">{t('layout.noSpellsAtLevel')}</T> : null}
+          {(only === 'all' ? levels : levels.filter((l) => l === only)).map((level) => (
+            <Card key={level} title={levelName(level)}>
+              {ch.spells
+                .filter((s) => s.level === level)
+                .sort(byName)
+                .map((spell) => (
+                  <SpellRow key={spell.id} ctx={ctx} spell={spell} />
+                ))}
+            </Card>
+          ))}
+        </>
+      )}
     </>
   );
 }
@@ -118,59 +199,178 @@ function SpellRow({ ctx, spell }: { ctx: SheetContext; spell: Spell }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
   const [open, setOpen] = useState(false);
-  const options = castOptions(ch, spell.level);
-  const tags = [spell.concentration ? 'C' : '', spell.ritual ? 'R' : ''].filter(Boolean).join(' ');
+  const [wayIdx, setWayIdx] = useState(0);
+  const [confirm, setConfirm] = useState(false);
 
-  const updateSpell = (patch: Partial<Spell>) =>
-    save({ ...ch, spells: ch.spells.map((s) => (s.id === spell.id ? { ...s, ...patch } : s)) });
+  const how = spellCasting(ch, spell);
+  const summary = spellNumbers(ch, spell)[0];
+  const tags = [spell.concentration ? 'C' : '', spell.ritual ? 'R' : ''].filter(Boolean).join(' ');
+  const resourceColor = how.mode === 'atWill' ? c.success : how.mode === 'free' ? c.accent : c.muted;
+  const sub = [resourceLabel(t, ch, spell), spell.from ? t('spells.fromSource', { source: spell.from }) : ''].filter(Boolean).join(' · ');
+
+  const updateSpell = (patch: Partial<Spell>) => save({ ...ch, spells: ch.spells.map((s) => (s.id === spell.id ? { ...s, ...patch } : s)) });
 
   return (
     <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent' }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${spell.name}, ${sub}`}
         onPress={() => setOpen(!open)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 44, paddingHorizontal: Space.sm }}>
+        style={styles.rowHead}>
         {spell.level > 0 ? (
-          <T style={{ color: spell.prepared || spell.alwaysPrepared ? c.accent : c.muted, width: 20 }}>{spell.prepared || spell.alwaysPrepared ? '●' : '○'}</T>
+          <T style={{ color: spell.prepared || spell.alwaysPrepared ? c.accent : c.muted, width: 18 }}>{spell.prepared || spell.alwaysPrepared ? '●' : '○'}</T>
         ) : null}
-        <T style={{ flex: 1, fontWeight: '600' }}>{spell.name}</T>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ color: c.text, fontWeight: '700', fontSize: 16 }}>
+            {spell.name}
+          </Text>
+          <Text numberOfLines={1} style={{ color: resourceColor, fontSize: 12, fontWeight: '600' }}>
+            {sub}
+          </Text>
+        </View>
+        {summary ? (
+          <Text style={{ color: summary.kind === 'heal' ? c.success : c.danger, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+            {summary.times > 1 ? `${summary.times}×` : ''}
+            {summary.formula}
+          </Text>
+        ) : null}
         {tags ? <T kind="muted">{tags}</T> : null}
       </Pressable>
       {open ? (
-        <View style={{ padding: Space.sm, gap: Space.sm }}>
-          {spell.notes ? <T kind="muted">{spell.notes}</T> : null}
-          {spell.level === 0 ? (
-            <Button label={t('spells.cast')} onPress={() => report([t('spells.castCantrip', { name: spell.name })])} />
-          ) : options.length === 0 ? (
-            <T style={{ color: c.danger }}>{t('spells.noSlotsLeft')}</T>
-          ) : (
-            <Row>
-              {options.map((o) => (
-                <Button
-                  key={`${o.kind}-${o.level}`}
-                  label={`${t('spells.cast')}: ${o.kind === 'pact' ? t('spells.castPact', { level: o.level }) : t('spells.castAt', { level: o.level })}`}
-                  onPress={() => {
-                    const next = spendSlot(ch, o);
-                    if (next) {
-                      save(next);
-                      report([t('spells.castMessage', { name: spell.name, level: o.level })]);
-                    }
-                  }}
-                />
-              ))}
-            </Row>
-          )}
-          {spell.level > 0 && !spell.alwaysPrepared ? (
-            <SwitchRow label={t('spells.prepared')} value={spell.prepared} onChange={(prepared) => updateSpell({ prepared })} />
-          ) : null}
-          <Button
-            kind="secondary"
-            label={t('common.delete')}
-            onPress={() => save({ ...ch, spells: ch.spells.filter((s) => s.id !== spell.id) })}
-          />
-        </View>
+        <SpellDetails
+          ctx={ctx}
+          spell={spell}
+          wayIdx={wayIdx}
+          setWayIdx={setWayIdx}
+          confirm={confirm}
+          setConfirm={setConfirm}
+          onCast={(lines, next) => {
+            save(next);
+            report(lines);
+          }}
+          onUpdate={updateSpell}
+          onDelete={() => save({ ...ch, spells: ch.spells.filter((s) => s.id !== spell.id) })}
+          onFreeUses={(used) => save(setSpellUsesUsed(ch, spell.id, used))}
+          howFree={how.mode === 'free' ? how.free : undefined}
+        />
       ) : null}
+    </View>
+  );
+}
+
+function SpellDetails({
+  ctx,
+  spell,
+  wayIdx,
+  setWayIdx,
+  confirm,
+  setConfirm,
+  onCast,
+  onUpdate,
+  onDelete,
+  onFreeUses,
+  howFree,
+}: {
+  ctx: SheetContext;
+  spell: Spell;
+  wayIdx: number;
+  setWayIdx: (i: number) => void;
+  confirm: boolean;
+  setConfirm: (v: boolean) => void;
+  onCast: (lines: string[], next: Character) => void;
+  onUpdate: (patch: Partial<Spell>) => void;
+  onDelete: () => void;
+  onFreeUses: (used: number) => void;
+  howFree?: { max: number; used: number };
+}) {
+  const { ch, t } = ctx;
+  const c = useColors();
+  const ways = castWays(ch, spell);
+  const way: CastWay | undefined = ways[Math.min(wayIdx, ways.length - 1)];
+  const level = way ? castLevel(spell, way) : spell.level;
+  const numbers = spellNumbers(ch, spell, level, way?.kind === 'slot' || way?.kind === 'pact');
+  const usable = !!way && (!('left' in way) || way.left > 0);
+  const conflict = breaksConcentration(ch, spell);
+  const comp = spell.components;
+  const facts = [
+    spell.castingTime,
+    spell.range,
+    spell.duration,
+    comp ? [comp.v ? 'V' : '', comp.s ? 'S' : '', comp.m ? 'M' : ''].filter(Boolean).join(', ') : '',
+    spell.attackOrSave,
+  ].filter(Boolean);
+
+  const cast = () => {
+    if (!way) return;
+    const res = castSpell(ch, spell.id, way);
+    if (!res) return;
+    const lines = [t('spells.castDone', { name: spell.name, how: wayLabel(t, way) })];
+    for (const n of numbers) {
+      const rolls = rollNumbers(n).join(', ');
+      lines.push(t(n.kind === 'heal' ? 'spells.rolledHeal' : 'spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));
+      if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
+    }
+    for (const e of res.events) if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
+    setConfirm(false);
+    onCast(lines, res.character);
+  };
+
+  return (
+    <View style={{ padding: Space.sm, gap: Space.sm }}>
+      {facts.length ? <T kind="muted">{facts.join(' · ')}</T> : null}
+      {numbers.map((n, i) => (
+        <View key={i} style={[styles.numbers, { borderColor: n.kind === 'heal' ? c.success : c.danger }]}>
+          <Text style={{ color: n.kind === 'heal' ? c.success : c.danger, fontWeight: '800', fontSize: 16 }}>{numbersText(t, n)}</Text>
+          <Text style={{ color: c.muted, fontSize: 13 }}>{partsText(t, n)}</Text>
+          {n.selfHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount })}</Text> : null}
+        </View>
+      ))}
+      {numbers.length === 0 && spell.effect ? <T>{spell.effect}</T> : null}
+      {spell.upcast ? <T kind="muted">{`${t('spells.upcast')}: ${spell.upcast}`}</T> : null}
+      {spell.notes ? <T kind="muted">{spell.notes}</T> : null}
+
+      {howFree ? (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T>{t('spells.freeUsesLabel')}</T>
+          <PipButtons label={t('spells.freeUsesLabel')} total={howFree.max} available={howFree.max - howFree.used} onChange={(available) => onFreeUses(howFree.max - available)} />
+        </Row>
+      ) : null}
+
+      {ways.length === 0 ? (
+        <T style={{ color: c.danger }}>{t('spells.noSlotsLeft')}</T>
+      ) : (
+        <>
+          {ways.length > 1 ? (
+            <>
+              <T kind="label">{t('spells.castWith')}</T>
+              <Row>
+                {ways.map((w, i) => (
+                  <Chip key={`${w.kind}-${'level' in w ? w.level : ''}`} label={wayLabel(t, w)} selected={w === way} onPress={() => setWayIdx(i)} />
+                ))}
+              </Row>
+            </>
+          ) : null}
+          {confirm && conflict ? (
+            <View style={[styles.warn, { borderColor: c.danger }]}>
+              <T style={{ color: c.danger, fontWeight: '700' }}>{t('spells.breaksConcentration', { name: conflict })}</T>
+              <Row>
+                <Button kind="danger" label={t('spells.castAnyway')} onPress={cast} />
+                <Button kind="secondary" label={t('common.cancel')} onPress={() => setConfirm(false)} />
+              </Row>
+            </View>
+          ) : (
+            <Button
+              label={`${t('spells.cast')}${ways.length === 1 && way ? ` · ${wayLabel(t, way)}` : ''}`}
+              disabled={!usable}
+              onPress={() => (conflict ? setConfirm(true) : cast())}
+            />
+          )}
+          {conflict && !confirm ? <T style={{ color: c.danger }}>{t('spells.breaksConcentration', { name: conflict })}</T> : null}
+        </>
+      )}
+      {spell.level > 0 && !spell.alwaysPrepared ? <SwitchRow label={t('spells.prepared')} value={spell.prepared} onChange={(prepared) => onUpdate({ prepared })} /> : null}
+      <Button kind="secondary" label={t('common.delete')} onPress={onDelete} />
     </View>
   );
 }
@@ -239,3 +439,9 @@ function SpellForm({ ctx, initial, onDone }: { ctx: SheetContext; initial?: Spel
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 52, paddingHorizontal: Space.sm, paddingVertical: Space.xs },
+  numbers: { borderLeftWidth: 3, paddingLeft: Space.sm, gap: 2 },
+  warn: { borderWidth: 1.5, borderRadius: Radius.md, padding: Space.sm, gap: Space.sm },
+});

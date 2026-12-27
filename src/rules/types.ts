@@ -386,7 +386,8 @@ export interface Character {
   pactSlotsUsed: number;
   spells: Spell[];
   /** The spell being concentrated on (one at a time). */
-  concentration?: { spellId: string; name: string };
+  /** The spell being concentrated on; checkDC = a CON save is owed after taking damage. */
+  concentration?: { spellId: string; name: string; checkDC?: number };
   /** Features that change healing and damage numbers (set by the builder). */
   spellBonuses?: SpellBonus[];
   attacks: Attack[];

@@ -107,7 +107,9 @@ export function takeDamage(c: Character, amount: number, critical = false): Vita
       next = { ...next, concentration: undefined };
       events.push({ type: 'concentrationLost', spell: c.concentration.name });
     } else {
-      events.push({ type: 'concentrationCheck', dc: concentrationDC(dmg), spell: c.concentration.name });
+      const dc = concentrationDC(dmg);
+      next = { ...next, concentration: { ...c.concentration, checkDC: Math.max(c.concentration.checkDC ?? 0, dc) } };
+      events.push({ type: 'concentrationCheck', dc, spell: c.concentration.name });
     }
   }
   if (current === 0 && overflow >= c.hp.max) {

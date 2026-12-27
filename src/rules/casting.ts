@@ -94,6 +94,14 @@ export function castSpell(c: Character, spellId: string, way: CastWay): { charac
   return { character: next, events };
 }
 
+/** Settle the owed Concentration save with a rolled total: keep the spell (clearing the DC) or lose it. */
+export function resolveConcentrationSave(c: Character, total: number): { character: Character; kept: boolean } {
+  const conc = c.concentration;
+  if (!conc?.checkDC) return { character: c, kept: true };
+  const kept = total >= conc.checkDC;
+  return { character: { ...c, concentration: kept ? { spellId: conc.spellId, name: conc.name } : undefined, updatedAt: Date.now() }, kept };
+}
+
 export function endConcentration(c: Character): Character {
   if (!c.concentration) return c;
   return { ...c, concentration: undefined, updatedAt: Date.now() };

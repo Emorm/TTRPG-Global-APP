@@ -19,6 +19,7 @@ export interface SheetContext {
 
 export function describeEvent(t: T, e: VitalsEvent): string {
   const key = `events.${e.type}` as TKey;
+  if ('spell' in e) return t(key, { spell: e.spell, dc: 'dc' in e ? e.dc : 0 });
   if ('level' in e) return t(key, { level: e.level });
   if ('left' in e) return t(key, { left: e.left });
   if ('failures' in e) return t(key, { failures: e.failures });

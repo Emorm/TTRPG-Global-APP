@@ -9,8 +9,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import {
+  concentrationSaveBonus,
+  endConcentration,
   exhaustionD20Penalty,
   formatModifier,
+  resolveConcentrationSave,
   initiativeBonus,
   isDead,
   poolExpression,
@@ -89,6 +92,8 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         />
       </View>
 
+      {ch.concentration ? <ConcentrationBanner ctx={ctx} /> : null}
+
       <Row style={{ flexWrap: 'nowrap', gap: Space.xs }}>
         <Button kind="secondary" label="☰" accessibilityLabel={t('layout.sections')} onPress={() => setPanel('sections')} style={{ minWidth: 44, paddingHorizontal: 0 }} />
         <View style={{ flex: 1 }}>
@@ -129,6 +134,44 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         ))}
       </Panel>
     </>
+  );
+}
+
+/**
+ * Always on top while concentrating: which spell, an End button, and after taking damage the CON save
+ * that is owed (DC and bonus) with a button that rolls it and keeps or drops the spell.
+ */
+function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, save, report } = ctx;
+  const c = useColors();
+  const conc = ch.concentration;
+  if (!conc) return null;
+  const bonus = concentrationSaveBonus(ch);
+  const owed = conc.checkDC;
+  const tint = owed ? c.danger : c.accent;
+  return (
+    <View accessibilityLiveRegion="polite" style={[styles.conc, { borderColor: tint, backgroundColor: c.surface }]}>
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ color: tint, fontWeight: '800' }}>
+          ◎ {t('concentration.concentrating', { name: conc.name })}
+        </Text>
+        {owed ? <Text style={{ color: c.text, fontSize: 13 }}>{t('concentration.saveOwed', { dc: owed, bonus: formatModifier(bonus) })}</Text> : null}
+      </View>
+      {owed ? (
+        <Button
+          kind="danger"
+          label={t('concentration.roll')}
+          style={styles.concButton}
+          onPress={() => {
+            const r = rollD20(bonus + exhaustionD20Penalty(ch.exhaustion));
+            const res = resolveConcentrationSave(ch, r.total);
+            save(res.character);
+            report([t(res.kept ? 'concentration.kept' : 'concentration.lost', { total: r.total, dc: owed, name: conc.name })]);
+          }}
+        />
+      ) : null}
+      <Button kind="secondary" label={t('concentration.end')} style={styles.concButton} onPress={() => save(endConcentration(ch))} />
+    </View>
   );
 }
 
@@ -240,6 +283,8 @@ function describeRoll(r: RollResult): string {
 
 const styles = StyleSheet.create({
   vitals: { flexDirection: 'row', gap: Space.xs },
+  conc: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: Space.xs, paddingLeft: Space.sm, paddingRight: Space.xs },
+  concButton: { minHeight: 40, paddingHorizontal: Space.sm },
   vital: { minHeight: 60, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, paddingHorizontal: 2, paddingVertical: Space.xs, alignItems: 'center', justifyContent: 'center' },
   vitalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   vitalLabel: { fontSize: 10, fontWeight: '700', textAlign: 'center', lineHeight: 12 },

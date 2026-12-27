@@ -9,6 +9,7 @@
  * follow those patterns get no numbers and the sheet shows the text instead.
  */
 import { abilityModifier, spellcastingAbility } from './abilities';
+import { roll, type Rng } from './dice';
 import type { Ability, Character, DamageType, Spell, SpellBonus } from './types';
 import { DAMAGE_TYPES } from './types';
 
@@ -212,4 +213,9 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     out.push({ kind: base.kind, dice: { count, sides }, flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal });
   }
   return out;
+}
+
+/** Roll the numbers: one total per beam/ray (maximised dice need no roll). */
+export function rollNumbers(n: SpellNumbers, rng: Rng = Math.random): number[] {
+  return Array.from({ length: n.times }, () => (n.maxDice || !n.dice.count ? n.max : roll(`${n.dice.count}d${n.dice.sides}`, rng).total + n.flat));
 }
