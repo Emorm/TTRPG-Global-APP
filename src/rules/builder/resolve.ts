@@ -127,7 +127,7 @@ export interface AggregateGrants {
   hpPerLevel: number;
   hp: number;
   /** Unarmored AC formulas (Unarmored Defense, Draconic Resilience, natural armor). */
-  unarmoredAc: { abilities: Ability[]; pb?: boolean; noShield?: boolean }[];
+  unarmoredAc: { abilities: Ability[]; pb?: boolean; noShield?: boolean; base?: number; noDex?: boolean }[];
   /** Flat AC bonus. */
   ac: number;
   vulnerabilities: Set<string>;
@@ -140,7 +140,7 @@ export interface Resolution {
   classes: ResolvedClass[];
   features: ResolvedFeature[];
   choices: ResolvedChoice[];
-  feats: { key: string; feat: FeatDef }[];
+  feats: { key: string; feat: FeatDef; ignoreLevel?: boolean }[];
   spells: ResolvedSpell[];
   grants: AggregateGrants;
   /** Scores after background, species, feat and feature increases. */
@@ -326,7 +326,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   const level = characterLevel(build);
   const features: ResolvedFeature[] = [];
   const rawChoices: Omit<ResolvedChoice, 'available' | 'remaining' | 'notes'>[] = [];
-  const feats: { key: string; feat: FeatDef }[] = [];
+  const feats: { key: string; feat: FeatDef; ignoreLevel?: boolean }[] = [];
   const spells: ResolvedSpell[] = [];
   const grantList: Grants[] = [];
   /** Where each feature/option/feat grant came from, to tell "you already have this from …". */
@@ -427,7 +427,7 @@ export function resolve(build: Build, lib: Library): Resolution {
         const feat = lib.feats[id];
         if (!feat) continue;
         const featKey = `${key}=${feat.id}`;
-        feats.push({ key: featKey, feat });
+        feats.push({ key: featKey, feat, ignoreLevel: def.ignoreLevel });
         visit(
           {
             key: featKey,
@@ -724,7 +724,7 @@ export function resolve(build: Build, lib: Library): Resolution {
           const feat = lib.feats[id];
           if (!feat) return false;
           if (taken.has(id) && !feat.repeatable) return false;
-          return qualifies(feat);
+          return qualifies(feat, c.def.ignoreLevel);
         });
         break;
       }
@@ -837,10 +837,10 @@ export function resolve(build: Build, lib: Library): Resolution {
     return true;
   }
 
-  function qualifies(feat: FeatDef): boolean {
+  function qualifies(feat: FeatDef, ignoreLevel = false): boolean {
     const p = feat.prerequisite;
     if (!p) return true;
-    if (p.level && level < p.level) return false;
+    if (p.level && !ignoreLevel && level < p.level) return false;
     if (p.anyAbility && !Object.entries(p.anyAbility).some(([a, v]) => abilities[a as Ability] >= (v ?? 0))) return false;
     if (p.allAbilities && !Object.entries(p.allAbilities).every(([a, v]) => abilities[a as Ability] >= (v ?? 0))) return false;
     if (p.spellcasting && !isCaster && !featureIds.has('pact-magic')) return false;
@@ -853,7 +853,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   }
 
   for (const f of feats) {
-    if (!qualifies(f.feat) && !f.key.startsWith('bg/')) problems.push({ kind: 'featPrerequisite', key: f.key, featId: f.feat.id });
+    if (!qualifies(f.feat, f.ignoreLevel) && !f.key.startsWith('bg/')) problems.push({ kind: 'featPrerequisite', key: f.key, featId: f.feat.id });
   }
 
   // ---- Multiclass prerequisites (13 in the listed abilities, for every class once multiclassed) ----

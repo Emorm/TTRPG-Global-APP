@@ -263,7 +263,7 @@ export interface AcRules {
   /** Unarmored Defense of these classes (older saves; new ones use `formulas`). */
   unarmored?: ('barbarian' | 'monk')[];
   /** Without armor: 10 + DEX + these ability modifiers (+ Proficiency Bonus). */
-  formulas?: { abilities: Ability[]; pb?: boolean; noShield?: boolean }[];
+  formulas?: { abilities: Ability[]; pb?: boolean; noShield?: boolean; base?: number; noDex?: boolean }[];
   /** Flat AC bonus from features. */
   bonus?: number;
 }

@@ -88,6 +88,8 @@ export interface ChoiceDef {
   group?: string;
   /** For spells chosen through a choice: they are always prepared. */
   alwaysPrepared?: boolean;
+  /** For 'feat': ignore the feats' level prerequisite (2014 Variant Human and Custom Lineage take a general feat at level 1). */
+  ignoreLevel?: boolean;
   /** Label shown above the choice, e.g. "Choose 2 skills". Omit to generate one. */
   label?: string;
   tr?: { label?: string };
@@ -140,8 +142,8 @@ export interface Grants {
   conditionImmunities?: Condition[];
   /** Extra max HP per character level (e.g. +1 per level). */
   hpPerLevel?: number;
-  /** Without armor, AC can be 10 + DEX + these ability modifiers (+ Proficiency Bonus); `noShield`: only without a shield. */
-  unarmoredAc?: { abilities: Ability[]; pb?: boolean; noShield?: boolean };
+  /** Without armor, AC can be `base` (default 10) + DEX (unless `noDex`) + these ability modifiers (+ Proficiency Bonus); `noShield`: only without a shield. Tortle shell: base 17, noDex. */
+  unarmoredAc?: { abilities: Ability[]; pb?: boolean; noShield?: boolean; base?: number; noDex?: boolean };
   /** Flat AC bonus (Warforged Integrated Protection). */
   ac?: number;
   /** Flat increase to max HP (Boon of Fortitude: 40). */

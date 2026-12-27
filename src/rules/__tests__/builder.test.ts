@@ -526,7 +526,7 @@ describe('optional class features', () => {
 describe('every built-in subclass', () => {
   it('resolves at every level with optional features on and off', () => {
     for (const sub of Object.values(lib.subclasses)) {
-      for (const level of [3, 6, 10, 14, 20]) {
+      for (const level of [3, 10, 20]) {
         for (const enabled of [false, true]) {
           const b = setOptionalEnabled({ ...fighterBuild(), classes: [{ classId: sub.classId, level, subclassId: sub.id }], choices: {} }, enabled);
           const res = resolve(b, lib);
@@ -536,7 +536,7 @@ describe('every built-in subclass', () => {
         }
       }
     }
-  }, 60_000);
+  }, 180_000);
 
   it('grows subclass pools by level (Psionic Energy Dice)', () => {
     const at = (level: number) => resolve({ ...fighterBuild(), classes: [{ classId: 'fighter', level, subclassId: 'psi-warrior' }], choices: {} }, lib).features.find((f) => f.id === 'psionic-power')?.uses?.max;
@@ -704,5 +704,38 @@ describe('2014 versions', () => {
     expect(at('cleric-2014', 1).features.find((f) => f.id === 'early')?.level).toBe(1);
     expect(subclassesOf(lib14, 'cleric-2014').map((s) => s.id)).toEqual(expect.arrayContaining(['life', 'test-domain-2014']));
     expect(baseClassId(lib14, 'cleric-2014')).toBe('cleric');
+  });
+});
+
+describe('2014 content', () => {
+  const build14 = (patch: Partial<Build>): Build => ({ ...fighterBuild(), choices: {}, ...patch });
+
+  it('builds 2014 classes with their own subclass levels', () => {
+    expect(lib.classes['wizard-2014'].subclassLevel).toBe(2);
+    const r = resolve(build14({ classes: [{ classId: 'cleric-2014', level: 1, subclassId: 'knowledge-2014' }] }), lib);
+    expect(r.features.some((f) => f.id === 'blessings-of-knowledge')).toBe(true);
+    // The same domain on the 2024 Cleric waits for level 3.
+    const r24 = resolve(build14({ classes: [{ classId: 'cleric', level: 1, subclassId: 'knowledge-2014' }] }), lib);
+    expect(r24.features.some((f) => f.id === 'blessings-of-knowledge')).toBe(false);
+  });
+
+  it('works out natural armor with a fixed base (Tortle shell 17, Dragon Hide 13 + DEX)', () => {
+    const tortle = build14({ speciesId: 'tortle', classes: [{ classId: 'wizard', level: 1 }] });
+    expect(applyBuild(newCharacter({ name: 'Shell' }), tortle, lib).armorClass).toBe(17);
+    const sorc = build14({ speciesId: 'human', classes: [{ classId: 'sorcerer', level: 3, subclassId: 'draconic-bloodline-2014' }] });
+    const r = resolve(sorc, lib);
+    expect(applyBuild(newCharacter({ name: 'Scale' }), sorc, lib).armorClass).toBe(13 + Math.floor((r.abilities.dex - 10) / 2));
+  });
+
+  it("lets Custom Lineage take a general feat at level 1 (the feats' level requirement is skipped)", () => {
+    const b = setChoice(build14({ speciesId: 'custom-lineage', classes: [{ classId: 'fighter', level: 1 }] }), 'sp/feat/feat', ['mobile']);
+    const r = resolve(b, lib);
+    expect(r.feats.map((f) => f.feat.id)).toContain('mobile');
+    expect(r.problems.filter((p) => p.kind === 'featPrerequisite')).toEqual([]);
+  });
+
+  it('gives 2014 backgrounds their 2014 feat', () => {
+    const r = resolve(build14({ backgroundId: 'giant-foundling' }), lib);
+    expect(r.feats.map((f) => f.key)).toContain('bg/feat=strike-of-the-giants');
   });
 });

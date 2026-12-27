@@ -32,6 +32,7 @@ import { SUBCLASSES_B } from './subclasses-b';
 import { UA_SUBCLASSES_1 } from './ua-subclasses-1';
 import { UA_SUBCLASSES_2 } from './ua-subclasses-2';
 import { WARLOCK_SUBCLASSES } from './warlock';
+import { LEGACY_BACKGROUNDS, LEGACY_CLASSES, LEGACY_FEATS, LEGACY_ITEMS, LEGACY_OPTIONALS, LEGACY_SPECIES, LEGACY_SPELLS, LEGACY_SUBCLASSES } from '../legacy';
 
 /** Name and credit of each source; a source missing here still gets a pack named after its id. */
 const SOURCES: Record<string, { name: string; credit: string }> = {
@@ -67,12 +68,14 @@ const SOURCES: Record<string, { name: string; credit: string }> = {
   aiAcq2014: { name: "Acquisitions Incorporated (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
   adv2014: { name: "Adventure books (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
   al2014: { name: "Adventurers League (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Organized-play options; ask your DM." },
+  bomt2014: { name: "The Book of Many Things (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
+  ua2014: { name: "Unearthed Arcana 2014 (playtest)", credit: "2014 playtest content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Playtest material, often revised or replaced in later books; ask your DM." },
   planeShift2014: { name: "Plane Shift (2014, unofficial)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Unofficial Magic: The Gathering supplements; ask your DM." },
   oceanAbyss: { name: 'Ocean Abyss', credit: 'Ocean Abyss homebrew.' },
   saxRanger: { name: 'Ranger [Remastered] (Sax)', credit: 'Optional Ranger features based on "Ranger [Remastered] 5.24e" by Sax (Homebrewery), summarised in our own words.' },
 };
 
-const CLASSES: ClassDef[] = [artificer, psion];
+const CLASSES: ClassDef[] = [artificer, psion, ...LEGACY_CLASSES];
 const SUBCLASSES: SubclassDef[] = [
   ...PHB_MARTIAL_SUBCLASSES,
   ...PHB_ARCANE_SUBCLASSES,
@@ -86,8 +89,9 @@ const SUBCLASSES: SubclassDef[] = [
   ...UA_SUBCLASSES_2,
   ...ARTIFICER_SUBCLASSES,
   ...PSION_SUBCLASSES,
+  ...LEGACY_SUBCLASSES,
 ];
-const SPECIES: SpeciesDef[] = [...SPECIES_1, ...SPECIES_WOW];
+const SPECIES: SpeciesDef[] = [...SPECIES_1, ...SPECIES_WOW, ...LEGACY_SPECIES];
 /** Items the wiki lists under D&D Beyond Drops that come from Astarion's Book of Hungers. */
 const ASTARION = new Set([
   'carouser', 'vampire-devotee', 'vampire-survivor',
@@ -95,11 +99,11 @@ const ASTARION = new Set([
   'bloodlust', 'bomber', 'cloying-mists', 'delicious-pain', 'light-bringer', 'love-bites', 'putrefy', 'rebuke', 'treacherous-allure', 'vampire-touched',
 ]);
 const fromAstarion = <T extends { id: string; source: string }>(x: T): T => (ASTARION.has(x.id) && x.source === 'dndbDrops' ? { ...x, source: 'astarion' } : x);
-const FEATS: FeatDef[] = [...FEATS_1, ...FEATS_2, ...FEATS_3].map(fromAstarion);
-const BACKGROUNDS: BackgroundDef[] = EXTRA_BACKGROUNDS.map(fromAstarion);
-const SPELLS: SpellDef[] = [...EXTRA_SPELLS_0_1, ...EXTRA_SPELLS_2_3, ...EXTRA_SPELLS_4_9, ...UA_SPELLS];
-const OPTIONALS: OptionalFeatureDef[] = RANGER_SUBCLASS_OPTIONALS;
-const ITEMS: ItemDef[] = [...ITEMS_GEAR, ...ITEMS_MAGIC_AB, ...ITEMS_MAGIC_CG, ...ITEMS_MAGIC_HM, ...ITEMS_MAGIC_NR, ...ITEMS_MAGIC_SZ].map(fromAstarion);
+const FEATS: FeatDef[] = [...[...FEATS_1, ...FEATS_2, ...FEATS_3].map(fromAstarion), ...LEGACY_FEATS];
+const BACKGROUNDS: BackgroundDef[] = [...EXTRA_BACKGROUNDS.map(fromAstarion), ...LEGACY_BACKGROUNDS];
+const SPELLS: SpellDef[] = [...EXTRA_SPELLS_0_1, ...EXTRA_SPELLS_2_3, ...EXTRA_SPELLS_4_9, ...UA_SPELLS, ...LEGACY_SPELLS];
+const OPTIONALS: OptionalFeatureDef[] = [...RANGER_SUBCLASS_OPTIONALS, ...LEGACY_OPTIONALS];
+const ITEMS: ItemDef[] = [...[...ITEMS_GEAR, ...ITEMS_MAGIC_AB, ...ITEMS_MAGIC_CG, ...ITEMS_MAGIC_HM, ...ITEMS_MAGIC_NR, ...ITEMS_MAGIC_SZ].map(fromAstarion), ...LEGACY_ITEMS];
 
 /** One pack per source id, in a fixed order. Pack ids are `extra-<source>` except where a pack exists already. */
 function packsBySource(): ContentPack[] {

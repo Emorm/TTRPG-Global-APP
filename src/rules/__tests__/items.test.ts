@@ -4,7 +4,7 @@ import { SRD_ARMOR_ITEMS, SRD_WEAPON_ITEMS } from '../../content/srd/items';
 import type { ItemDef } from '../../content/types';
 import { spellSaveDC } from '../abilities';
 import { newCharacter } from '../factory';
-import { applyItems, baseItemOptions, findItemDef, itemFromDef, stripItems, summarizeItems } from '../items';
+import { applyItems, baseItemOptions, findItemDef, itemFromDef, stripItems, summarizeItems, unversioned } from '../items';
 import { initiativeBonus, saveBonus } from '../proficiency';
 import type { Character, Item } from '../types';
 
@@ -210,5 +210,15 @@ describe('item warnings', () => {
   it('flags an attunement the character does not qualify for', () => {
     const c = hero({ inventory: [worn('rod-of-the-pact-keeper-plus-1', { attuned: true })] });
     expect(summarizeItems(c, lib).warnings).toContainEqual({ type: 'attuneRule', item: 'Rod of the Pact Keeper, +1', rule: 'warlock' });
+  });
+});
+
+describe('unversioned', () => {
+  it('lets 2014 class and species versions meet attunement rules', () => {
+    expect(unversioned('cleric-2014')).toBe('cleric');
+    expect(unversioned('ranger-revised-ua2014')).toBe('ranger');
+    expect(unversioned('elf-2014')).toBe('elf');
+    expect(unversioned('cleric (2014)')).toBe('cleric');
+    expect(unversioned('fighter')).toBe('fighter');
   });
 });

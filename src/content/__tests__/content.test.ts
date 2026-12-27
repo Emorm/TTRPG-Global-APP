@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../index';
 import { BUILT_IN_IDS } from '../packs';
+import { subclassFits } from '../../rules/builder/library';
 import type { ChoiceDef, FeatureDef, Grants, OptionDef } from '../types';
 
 /** Every spell id content refers to (grants and `from` lists of spell/cantrip choices). */
@@ -101,19 +102,22 @@ describe('built-in content', () => {
         expect(c.spellcasting.prepared.length, c.id).toBe(20);
         if (c.spellcasting.cantrips) expect(c.spellcasting.cantrips.length, c.id).toBe(20);
       }
-      expect(allSubs.some((s) => s.classId === c.id), c.id).toBe(true);
+      expect(allSubs.some((s) => subclassFits(c, s)), c.id).toBe(true);
     }
   });
 
   it('gives every subclass a real class and features within its levels', () => {
-    const classes = new Map(BUILT_IN_PACKS.flatMap((p) => p.classes.map((c) => [c.id, c] as const)));
+    const all = BUILT_IN_PACKS.flatMap((p) => p.classes);
+    const classes = new Map(all.map((c) => [c.id, c] as const));
     for (const sub of BUILT_IN_PACKS.flatMap((p) => p.subclasses)) {
       const cls = classes.get(sub.classId);
       expect(cls, `${sub.id} → ${sub.classId}`).toBeDefined();
+      // 2014 subclasses keep their 2014 levels: the lowest subclass level of any class version they fit.
+      const minLevel = Math.min(...all.filter((c) => subclassFits(c, sub)).map((c) => c.subclassLevel));
       const ids = sub.features.map((f) => f.id);
       expect(ids.filter((id, i) => ids.indexOf(id) !== i), sub.id).toEqual([]);
       for (const f of sub.features) {
-        expect(f.level >= cls!.subclassLevel && f.level <= 20, `${sub.id}/${f.id} level ${f.level}`).toBe(true);
+        expect(f.level >= minLevel && f.level <= 20, `${sub.id}/${f.id} level ${f.level}`).toBe(true);
         expect(f.text.length, `${sub.id}/${f.id} text`).toBeGreaterThan(0);
       }
       if (sub.spellcasting) expect(sub.spellcasting.prepared.length, sub.id).toBe(20);

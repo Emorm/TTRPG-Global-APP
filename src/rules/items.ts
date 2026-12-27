@@ -148,10 +148,17 @@ export interface ItemSummary {
   warnings: ItemWarning[];
 }
 
+/** A class or species id without its version: 'cleric-2014' and 'ranger-revised-ua2014' count as 'cleric' and 'ranger'. */
+export function unversioned(id: string): string {
+  return id.replace(/(?:-revised)?-(?:ua)?2014$/, '').replace(/ \((?:revised, )?(?:ua )?2014\)$/, '');
+}
+
 function attunementProblem(c: Character, rule: AttunementRule | undefined): string | undefined {
   if (!rule || rule === true) return undefined;
-  const classIds = new Set([...(c.classes ?? []).map((x) => x.classId), c.className.trim().toLowerCase()]);
-  const species = [c.build?.speciesId, c.species.trim().toLowerCase()].filter(Boolean) as string[];
+  const raw = [...(c.classes ?? []).map((x) => x.classId), c.className.trim().toLowerCase()];
+  const classIds = new Set([...raw, ...raw.map(unversioned)]);
+  const rawSpecies = [c.build?.speciesId, c.species.trim().toLowerCase()].filter(Boolean) as string[];
+  const species = [...rawSpecies, ...rawSpecies.map(unversioned)];
   const caster = (c.classes ?? []).some((x) => x.caster !== 'none') || (!!c.casterType && c.casterType !== 'none') || !!c.spellcastingAbility;
   const fails: string[] = [];
   if (rule.classes?.length && !rule.classes.some((x) => classIds.has(x))) fails.push(rule.classes.join('/'));
@@ -250,7 +257,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       if (c.acRules.unarmored?.includes('monk') && !shield) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.wis));
       for (const f of c.acRules.formulas ?? []) {
         if (f.noShield && shield) continue;
-        ac = Math.max(ac, 10 + dex + f.abilities.reduce((n, a) => n + abilityModifier(abilities[a]), 0) + (f.pb ? proficiencyBonus(c.level) : 0));
+        ac = Math.max(ac, (f.base ?? 10) + (f.noDex ? 0 : dex) + f.abilities.reduce((n, a) => n + abilityModifier(abilities[a]), 0) + (f.pb ? proficiencyBonus(c.level) : 0));
       }
     }
     if (shield && shieldCounts) ac += armorAc(shield);
