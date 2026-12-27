@@ -8,5 +8,6 @@ export * from './modules';
 export * from './proficiency';
 export * from './spellcasting';
 export * from './spellMath';
+export * from './wildShape';
 export * from './types';
 export * from './vitals';

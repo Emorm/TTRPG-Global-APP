@@ -388,6 +388,11 @@ export interface Character {
   /** The spell being concentrated on (one at a time). */
   /** The spell being concentrated on; checkDC = a CON save is owed after taking damage. */
   concentration?: { spellId: string; name: string; checkDC?: number };
+  /** Wild Shape forms the Druid knows, and the Beast form the character is in now. */
+  wildShape?: {
+    known: string[];
+    active?: { beastId: string; name: string; how: 'wildShape' | 'polymorph'; formHp?: { current: number; max: number } };
+  };
   /** Features that change healing and damage numbers (set by the builder). */
   spellBonuses?: SpellBonus[];
   attacks: Attack[];

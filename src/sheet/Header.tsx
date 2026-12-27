@@ -14,6 +14,8 @@ import {
   exhaustionD20Penalty,
   formatModifier,
   resolveConcentrationSave,
+  revertShape,
+  wildShapeLimits,
   initiativeBonus,
   isDead,
   poolExpression,
@@ -40,8 +42,9 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
   const close = () => setPanel(null);
   const atZero = ch.hp.current === 0;
   const conditionCount = ch.conditions.length + (ch.exhaustion > 0 ? 1 : 0);
+  const shapes = !!wildShapeLimits(ch) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
 
-  const go = (path: 'edit' | 'print' | 'build') => {
+  const go = (path: 'edit' | 'print' | 'build' | 'wildshape') => {
     close();
     router.push(path === 'build' ? `/character/build/${ch.id}` : `/character/${ch.id}/${path}`);
   };
@@ -93,6 +96,16 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
       </View>
 
       {ch.concentration ? <ConcentrationBanner ctx={ctx} /> : null}
+      {ch.wildShape?.active ? (
+        <View style={[styles.conc, { borderColor: c.success, backgroundColor: c.surface }]}>
+          <Text numberOfLines={1} style={{ color: c.success, fontWeight: '800', flex: 1 }}>
+            🐾 {t('wildShape.active', { name: ch.wildShape.active.name })}
+            {ch.wildShape.active.formHp ? ` · ${ch.wildShape.active.formHp.current}/${ch.wildShape.active.formHp.max}` : ''}
+          </Text>
+          <Button kind="secondary" label="⋯" accessibilityLabel={t('wildShape.open')} style={styles.concButton} onPress={() => go('wildshape')} />
+          <Button kind="secondary" label={t('wildShape.revert')} style={styles.concButton} onPress={() => save(revertShape(ch))} />
+        </View>
+      ) : null}
 
       <Row style={{ flexWrap: 'nowrap', gap: Space.xs }}>
         <Button kind="secondary" label="☰" accessibilityLabel={t('layout.sections')} onPress={() => setPanel('sections')} style={{ minWidth: 44, paddingHorizontal: 0 }} />
@@ -119,6 +132,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         <MenuRow label={t('builder.open')} onPress={() => go('build')} />
         <MenuRow label={t('layout.editCharacter')} onPress={() => go('edit')} />
         <MenuRow label={t('layout.printPdf')} onPress={() => go('print')} />
+        {shapes ? <MenuRow label={t('wildShape.open')} onPress={() => go('wildshape')} /> : null}
       </Panel>
       <Panel visible={panel === 'sections'} title={t('layout.sections')} onClose={close}>
         {SECTIONS.map((key) => (

@@ -6,6 +6,8 @@ import { newCharacter } from '../factory';
 import { cantripTier, parseEffect, spellNumbers } from '../spellMath';
 import type { Character, Spell } from '../types';
 import { shortRest, takeDamage } from '../vitals';
+import { polymorphProblems, revertShape, setFormHp, toggleKnownForm, transform, wildShapeLimits, wildShapeProblems, wildShapeUsesLeft } from '../wildShape';
+import { CREATURE_SIZES } from '../../content/types';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 
@@ -160,5 +162,70 @@ describe('concentration', () => {
     expect(concentrationDC(100)).toBe(30);
     const down = takeDamage(c, c.hp.current + c.hp.temp);
     expect(down.character.concentration).toBeUndefined();
+  });
+});
+
+describe('beasts', () => {
+  const all = Object.values(lib.beasts);
+  it('has sane stat blocks with unique ids', () => {
+    expect(all.length).toBeGreaterThan(150);
+    for (const b of all) {
+      expect(b.hp, b.id).toBeGreaterThan(0);
+      expect(b.ac, b.id).toBeGreaterThan(0);
+      expect(b.cr, b.id).toBeGreaterThanOrEqual(0);
+      expect(CREATURE_SIZES, b.id).toContain(b.size);
+      expect(b.speed.walk, b.id).toBeGreaterThanOrEqual(0);
+      expect(Array.isArray(b.actions), b.id).toBe(true);
+      for (const v of Object.values(b.abilities)) expect(v, b.id).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('Wild Shape', () => {
+  const druid = (level: number, sub?: string) => make(build('druid', level, sub));
+  const wolf = lib.beasts['wolf'];
+  const eagle = lib.beasts['hawk'];
+  const bear = lib.beasts['brown-bear'];
+
+  it('follows the 2024 limits by Druid level', () => {
+    const l2 = wildShapeLimits(druid(2))!;
+    expect(l2).toMatchObject({ maxCr: 0.25, fly: false, knownForms: 4, tempHp: 2 });
+    expect(wildShapeProblems(wolf, l2)).toEqual([]);
+    expect(wildShapeProblems(bear, l2)).toEqual(['cr']);
+    expect(wildShapeProblems(eagle, wildShapeLimits(druid(8))!)).toEqual([]);
+    expect(wildShapeProblems(eagle, wildShapeLimits(druid(4))!)).toContain('fly');
+    expect(wildShapeLimits(druid(1))).toBeUndefined();
+  });
+
+  it('gives Circle of the Moon bigger forms and more Temporary Hit Points', () => {
+    const moon = wildShapeLimits(druid(9, 'moon'))!;
+    expect(moon).toMatchObject({ moon: true, maxCr: 3, tempHp: 27 });
+  });
+
+  it('uses the 2014 rules for the 2014 Druid', () => {
+    const l = wildShapeLimits(make(build('druid-2014', 2)))!;
+    expect(l).toMatchObject({ edition: '2014', maxCr: 0.25, swim: false, replacesHp: true });
+  });
+
+  it('learns forms up to the limit, transforms and reverts', () => {
+    let c = druid(2);
+    const l = wildShapeLimits(c)!;
+    for (const id of ['wolf', 'cat', 'rat', 'owl', 'frog']) c = toggleKnownForm(c, id, l);
+    expect(c.wildShape?.known).toEqual(['wolf', 'cat', 'rat', 'owl']);
+    const before = wildShapeUsesLeft(c)!;
+    c = transform(c, wolf, 'wildShape', l);
+    expect(c.wildShape?.active?.name).toBe(wolf.name);
+    expect(c.hp.temp).toBe(2);
+    expect(wildShapeUsesLeft(c)!.left).toBe(before.left - 1);
+    expect(revertShape(c).wildShape).toEqual({ known: ['wolf', 'cat', 'rat', 'owl'] });
+  });
+
+  it('tracks the form HP for Polymorph and ends the form at 0', () => {
+    let c = transform(druid(7), bear, 'polymorph');
+    expect(c.wildShape?.active?.formHp).toEqual({ current: bear.hp, max: bear.hp });
+    c = setFormHp(c, 5);
+    expect(c.wildShape?.active?.formHp?.current).toBe(5);
+    expect(setFormHp(c, 0).wildShape?.active).toBeUndefined();
+    expect(polymorphProblems(lib.beasts['tyrannosaurus-rex'], 7)).toEqual(['cr']);
   });
 });

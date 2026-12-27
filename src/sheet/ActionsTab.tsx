@@ -1,7 +1,8 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ACTIVATIONS, newId, type Attack, type TurnNotes } from '@/rules';
+import { ACTIVATIONS, newId, wildShapeLimits, type Attack, type TurnNotes } from '@/rules';
 import { Button, Card, CommitField, Field, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -17,8 +18,11 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
     .map((a) => ({ a, features: ch.features.filter((f) => f.activation === a) }))
     .filter((g) => g.features.length > 0);
 
+  const shapes = !!wildShapeLimits(ch) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
+
   return (
     <>
+      {shapes ? <Button label={`🐾 ${t('wildShape.open')}`} onPress={() => router.push(`/character/${ch.id}/wildshape`)} /> : null}
       <Card title={t('attacks.title')}>
         {ch.attacks.length === 0 && !adding ? <T kind="muted">{t('attacks.none')}</T> : null}
         {ch.attacks.map((a) => (
