@@ -21,7 +21,7 @@ import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, 
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, optionalEnabled, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
-import { optionalFeaturesOf, spellsOnList } from './library';
+import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
 
 export interface ResolvedFeature {
   /** Stable path; the sheet feature id is `b:` + key. */
@@ -481,6 +481,10 @@ export function resolve(build: Build, lib: Library): Resolution {
     grantList.push({ skills: [...bg.skills], tools: typeof bg.tool === 'string' ? [bg.tool] : undefined });
     grantFrom.push({ key: 'bg', source: bg.name, grants: { skills: [...bg.skills] } });
     if (typeof bg.tool !== 'string') walkChoice('bg/tool', bg.tool, bg, ctx, 1);
+    for (const f of bg.features ?? []) {
+      if (f.level > level) continue;
+      visit({ ...f, key: `bg/${f.id}`, listed: !f.hidden }, ctx);
+    }
     const feat = bg.featOptions?.length ? undefined : lib.feats[bg.feat];
     if (bg.featOptions?.length) {
       // A choice of origin feats: its picks and their own choices use the same keys (bg/feat=<id>/…).
@@ -513,7 +517,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     if (!cls) return;
     const found = cl.subclassId ? lib.subclasses[cl.subclassId] : undefined;
     // A subclass of another class (or one removed from the library) counts as not chosen.
-    const sub = found?.classId === cls.id ? found : undefined;
+    const sub = found && subclassFits(cls, found) ? found : undefined;
     const rc: ResolvedClass = { def: cls, level: cl.level, subclassId: sub?.id, subclassName: sub?.name, spellcasting: cls.spellcasting ?? (sub && cl.level >= (sub.spellcasting?.fromLevel ?? 1) ? sub.spellcasting : undefined) };
     classes.push(rc);
     const prefix = `c:${cls.id}`;
@@ -539,7 +543,9 @@ export function resolve(build: Build, lib: Library): Resolution {
       : [];
     const replaced = new Set(optional.filter((f) => !f.subclassId).flatMap((f) => f.replaces ?? []));
     // Subclass features that take the place of class features (Ebon Blade's Death Coil for Lay On Hands).
-    if (hasSub) sub!.features.filter((f) => f.level <= cl.level).forEach((f) => f.replaces?.forEach((id) => replaced.add(id)));
+    // A subclass feature below the class's subclass level (2014 subclasses on 2024 classes) comes at that level.
+    const subLevel = (f: { level: number }) => Math.max(f.level, cls.subclassLevel);
+    if (hasSub) sub!.features.filter((f) => subLevel(f) <= cl.level).forEach((f) => f.replaces?.forEach((id) => replaced.add(id)));
     const replacedSub = new Set(optional.filter((f) => f.subclassId).flatMap((f) => f.replaces ?? []));
 
     for (const f of cls.features) {
@@ -561,8 +567,9 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
     if (sub && cl.level >= cls.subclassLevel) {
       for (const f of sub.features) {
-        if (f.level > cl.level || replacedSub.has(f.id)) continue;
-        visit({ ...f, key: `${prefix}/sub:${sub.id}/${f.id}`, listed: !f.hidden, origin: 'subclass' }, { ...ctx, origin: 'subclass', source: `${sub.name} ${f.level}` });
+        const lvl = subLevel(f);
+        if (lvl > cl.level || replacedSub.has(f.id)) continue;
+        visit({ ...f, level: lvl, key: `${prefix}/sub:${sub.id}/${f.id}`, listed: !f.hidden, origin: 'subclass' }, { ...ctx, origin: 'subclass', source: `${sub.name} ${lvl}` });
       }
     }
 

@@ -256,6 +256,11 @@ export interface ClassDef {
   spellcasting?: Spellcasting;
   /** Level the subclass is chosen at. */
   subclassLevel: number;
+  /**
+   * Another version of a class (Fighter (2014) → 'fighter'): it uses that class's subclasses, and the
+   * two can't be multiclassed together.
+   */
+  subclassesFrom?: string;
   /** Per-level table values, 20 entries each (e.g. rages, sneak attack dice). */
   columns?: { id: string; name: string; values: (number | string)[]; tr?: { name?: string } }[];
   /**
@@ -314,6 +319,8 @@ export interface BackgroundDef {
   /** A fixed tool, or a choice (e.g. one kind of Gaming Set). */
   tool: string | ChoiceDef;
   equipment: StartingEquipment;
+  /** Background features (2014 backgrounds: Shelter of the Faithful and the like). */
+  features?: FeatureDef[];
   tr?: Translation & { summary?: string };
 }
 

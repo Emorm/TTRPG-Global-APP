@@ -36,7 +36,18 @@ export function filterSources<T extends { source: SourceId }>(items: Record<stri
 }
 
 export function subclassesOf(lib: Library, classId: string): SubclassDef[] {
-  return Object.values(lib.subclasses).filter((s) => s.classId === classId);
+  const cls = lib.classes[classId];
+  return Object.values(lib.subclasses).filter((s) => (cls ? subclassFits(cls, s) : s.classId === classId));
+}
+
+/** A subclass works with its own class and with other versions of it (Fighter (2014) uses Fighter subclasses). */
+export function subclassFits(cls: Pick<ClassDef, 'id' | 'subclassesFrom'>, sub: Pick<SubclassDef, 'classId'>): boolean {
+  return sub.classId === cls.id || (!!cls.subclassesFrom && sub.classId === cls.subclassesFrom);
+}
+
+/** The class a version belongs to: 'fighter' for both Fighter and Fighter (2014). */
+export function baseClassId(lib: Library, classId: string): string {
+  return lib.classes[classId]?.subclassesFrom ?? classId;
 }
 
 /** Optional features for a class (and its subclass, if given), in level order. */

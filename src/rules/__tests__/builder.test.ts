@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../../content';
 import {
   addClass,
+  baseClassId,
+  subclassesOf,
   applyBuild,
   applyStartingEquipment,
   backgroundBonusComplete,
@@ -682,5 +684,25 @@ describe('level-gated grants, HP, AC formulas, vulnerabilities and Exhaustion', 
     expect(r.character.exhaustion).toBe(0);
     expect(r.events).toEqual([{ type: 'exhaustionImmune' }]);
     expect(changeExhaustion({ ...c, defenses: { ...c.defenses, exhaustionImmune: false } }, 1).character.exhaustion).toBe(1);
+  });
+});
+
+describe('2014 versions', () => {
+  const cleric = lib.classes.cleric;
+  const oldSub = { id: 'test-domain-2014', name: 'Test Domain (2014)', source: 'phb2014', classId: 'cleric', summary: '', features: [{ id: 'early', name: 'Early Gift', level: 1, text: 'x' }, { id: 'later', name: 'Later Gift', level: 6, text: 'y' }] };
+  const cleric2014 = { ...cleric, id: 'cleric-2014', name: 'Cleric (2014)', source: 'phb2014', subclassLevel: 1, subclassesFrom: 'cleric' };
+  const lib14 = buildLibrary([...BUILT_IN_PACKS, { id: 'test14', name: 'Test', version: 1, classes: [cleric2014], subclasses: [oldSub], species: [], backgrounds: [], feats: [], spells: [], items: [] }]);
+  const at = (classId: string, level: number) => resolve({ ...fighterBuild(), classes: [{ classId, level, subclassId: 'test-domain-2014' }], choices: {} }, lib14);
+
+  it('moves 2014 subclass features below the subclass level up to it on a 2024 class', () => {
+    expect(at('cleric', 2).features.some((f) => f.id === 'early')).toBe(false);
+    expect(at('cleric', 3).features.find((f) => f.id === 'early')?.level).toBe(3);
+    expect(at('cleric', 6).features.find((f) => f.id === 'later')?.level).toBe(6);
+  });
+
+  it('lets a 2014 class use its class subclasses at its own subclass level', () => {
+    expect(at('cleric-2014', 1).features.find((f) => f.id === 'early')?.level).toBe(1);
+    expect(subclassesOf(lib14, 'cleric-2014').map((s) => s.id)).toEqual(expect.arrayContaining(['life', 'test-domain-2014']));
+    expect(baseClassId(lib14, 'cleric-2014')).toBe('cleric');
   });
 });

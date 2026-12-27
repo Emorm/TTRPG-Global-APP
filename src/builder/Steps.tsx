@@ -32,6 +32,7 @@ import {
   setSubclass,
   STANDARD_ARRAY,
   stepOfChoice,
+  baseClassId,
   subclassesOf,
   type BuildProblem,
   type Build,
@@ -139,7 +140,8 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
       {level < 20 ? <Button kind="secondary" label={t('builder.addClass')} onPress={() => setAdding(true)} /> : null}
       <Panel visible={adding} title={t('builder.addClass')} onClose={() => setAdding(false)}>
         {classes
-          .filter((cls) => !build.classes.some((x) => x.classId === cls.id))
+          // Not the same class twice, nor another version of it (Fighter and Fighter (2014)).
+          .filter((cls) => !build.classes.some((x) => baseClassId(lib, x.classId) === baseClassId(lib, cls.id)))
           .map((cls) => {
             const req = cls.multiclass.requires;
             const ok = cls.multiclass.requireAny ? req.some((a) => res.abilities[a] >= 13) : req.every((a) => res.abilities[a] >= 13);
