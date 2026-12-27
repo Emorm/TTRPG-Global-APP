@@ -734,6 +734,15 @@ describe('2014 content', () => {
     expect(r.problems.filter((p) => p.kind === 'featPrerequisite')).toEqual([]);
   });
 
+  it('builds the playtest classes: Revised Ranger (with its own conclaves and the 2024 subclasses) and Mystic', () => {
+    expect(subclassesOf(lib, 'ranger-revised-ua2014').map((s) => s.id)).toEqual(expect.arrayContaining(['beast-conclave-ua2014', 'hunter']));
+    const rr = resolve(build14({ classes: [{ classId: 'ranger-revised-ua2014', level: 3, subclassId: 'hunter-conclave-ua2014' }] }), lib);
+    expect(rr.problems.filter((p) => p.kind === 'missing' && p.what === 'subclass')).toEqual([]);
+    expect(rr.features.some((f) => f.origin === 'subclass')).toBe(true);
+    const mystic = resolve(build14({ classes: [{ classId: 'mystic-ua2014', level: 1, subclassId: 'order-of-the-awakened-ua2014' }] }), lib);
+    expect(mystic.features.some((f) => f.origin === 'subclass')).toBe(true);
+  });
+
   it('gives 2014 backgrounds their 2014 feat', () => {
     const r = resolve(build14({ backgroundId: 'giant-foundling' }), lib);
     expect(r.feats.map((f) => f.key)).toContain('bg/feat=strike-of-the-giants');
