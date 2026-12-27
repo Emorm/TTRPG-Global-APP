@@ -26,7 +26,7 @@ npx expo lint
 |---|---|
 | `src/rules/` | The rules engine. Pure TypeScript, no React, fully unit tested. Dice, ability scores, HP, Hit Dice, Exhaustion, rests, doom clocks, rule modules. |
 | `src/rules/builder/` | The character builder engine: a `Build` (the player's choices) is resolved against content into features, choices with their legal options, scores and HP, then applied to the sheet. |
-| `src/content/` | Game content as data: SRD 5.2.1 classes, subclasses, species, backgrounds, feats, spells and equipment, plus the Ocean Abyss pack. Rules text is our own wording. |
+| `src/content/` | Game content as data: SRD 5.2.1 classes, subclasses, species, backgrounds, feats, spells and equipment, plus the Ocean Abyss pack, the 2024 Player's Handbook subclasses and spells and the table's supplement/homebrew books (`extra/`, one pack per source), and optional features (Sax's Remastered Ranger). Rules text is our own wording. |
 | `src/builder/` | The builder's screens (step views, choice pickers). |
 | `src/editor/` | The content editor's forms (features, grants, choices) and pack file import/export. `src/content/packs.ts` holds its pure rules. |
 | `src/i18n/` | English (`en.ts`, the source of keys) and Turkish (`tr.ts`). A test fails if a key or placeholder is missing. |
@@ -52,6 +52,7 @@ This app includes material from the System Reference Document 5.2.1 ("SRD 5.2.1"
 1. ✅ Foundation: rules engine, EN/TR, local database, dice, basic sheet, campaigns with modules and doom clocks
 2. ✅ Character sheet: fixed header (AC, Initiative, HP, Inspiration, Conditions), one section at a time (abilities, skills, actions, spells, inventory, features, defenses, training, background, notes), dice tray, rests, print/PDF on the table's own sheet
 3. ✅ Character builder: class (any level 1–20, multiclass, subclass, every feature choice), background (strict +2/+1 or +1/+1/+1), species, Standard Array / Point Buy / rolled scores, starting equipment, level up from the sheet.
+3b. ✅ Every subclass from the table's books (59 in all), every spell from the All Spells book (536), optional class features (on by default in Ocean Abyss), ability score caps checked one increase at a time.
 4. ✅ Content editor (Settings → Content packs): your own species, backgrounds, feats and subclasses in packs you can turn on or off, copy-and-fix of built-in content (a copy replaces the original in the builder), editing as JSON, and sharing/importing pack files.
 5. Compendium: SRD 5.2.1 content + Ocean Abyss homebrew (items, loot tables, NPCs, lore)
 6. DM tools: party view, initiative tracker, loot, session notes

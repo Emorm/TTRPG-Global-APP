@@ -45,5 +45,5 @@ Docs: https://docs.expo.dev/eas/index.md
 - Read `README.md` for the layout. Game rules belong in `src/rules/` as pure, tested functions (no React imports); screens only call them.
 - Every user-visible string goes through `t()` with keys in `src/i18n/en.ts` **and** `src/i18n/tr.ts` (Turkish keeps English game terms in brackets where the Player's Guide does).
 - House rules are rule modules (`src/rules/modules.ts`), never `if (campaign.name === ...)` checks.
-- Ship only SRD 5.2.1 (CC-BY-4.0) or original/homebrew content. Never copy text from the PHB, DMG or MM.
+- Content beyond the SRD 5.2.1 (CC-BY-4.0) is built in by the owner's decision, one pack per source (`src/content/extra/`). Always write it in our own words: never copy text from the PHB, DMG, MM or other books.
 - Run `npm test`, `npm run typecheck` and `npx expo lint` before declaring work done.
