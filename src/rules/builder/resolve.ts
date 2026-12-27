@@ -435,7 +435,9 @@ export function resolve(build: Build, lib: Library): Resolution {
   build.classes.forEach((cl: ClassLevels, index: number) => {
     const cls = lib.classes[cl.classId];
     if (!cls) return;
-    const sub = cl.subclassId ? lib.subclasses[cl.subclassId] : undefined;
+    const found = cl.subclassId ? lib.subclasses[cl.subclassId] : undefined;
+    // A subclass of another class (or one removed from the library) counts as not chosen.
+    const sub = found?.classId === cls.id ? found : undefined;
     const rc: ResolvedClass = { def: cls, level: cl.level, subclassId: sub?.id, subclassName: sub?.name, spellcasting: cls.spellcasting ?? (sub && cl.level >= (sub.spellcasting?.fromLevel ?? 1) ? sub.spellcasting : undefined) };
     classes.push(rc);
     const prefix = `c:${cls.id}`;
@@ -456,7 +458,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     // Optional class features the player takes, and the features they replace.
     const hasSub = !!sub && cl.level >= cls.subclassLevel;
     const optional = optionalEnabled(build)
-      ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !build.optional?.declined?.includes(f.id))
+      ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !build.optional?.declined?.some((id) => id === f.id || id === f.partOf))
       : [];
     const replaced = new Set(optional.filter((f) => !f.subclassId).flatMap((f) => f.replaces ?? []));
     const replacedSub = new Set(optional.filter((f) => f.subclassId).flatMap((f) => f.replaces ?? []));
@@ -572,6 +574,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   for (const { feature, count, ctx } of usesToResolve) {
     let max: number;
     if (typeof count === 'number') max = count;
+    else if (Array.isArray(count)) max = count[Math.min(count.length, ctx.classLevel ?? level) - 1] ?? 1;
     else if (count === 'pb') max = pb;
     else if (count.startsWith('mod:')) max = abilityModifier(abilities[count.slice(4) as Ability]);
     else {

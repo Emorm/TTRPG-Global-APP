@@ -19,7 +19,7 @@ export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'f
 export type PackList = (typeof PACK_LISTS)[number];
 
 /** Built-in pack ids: user packs can't use them. */
-export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger'];
+export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger', 'phb2024', 'wow', 'arcanaUnleashed', 'eberron', 'faerun', 'dndbDrops', 'ravenloft'];
 
 /** Marks a file as one of our content packs. */
 export const PACK_FORMAT = 'ttrpg-global-content-pack';
@@ -175,9 +175,10 @@ export function formatItemLines(items: StartingItem[]): string {
   return items.map((i) => (i.quantity && i.quantity > 1 ? `${i.quantity}x ${i.name}` : i.name)).join('\n');
 }
 
-/** "3" → 3, "pb", "mod:wis", "col:rages"; anything else → undefined. */
+/** "3" → 3, "pb", "mod:wis", "col:rages", "4,4,5,…" (by class level); anything else → undefined. */
 export function parseUses(text: string): UsesCount | undefined {
   const v = text.trim().toLowerCase();
+  if (/^\d+(\s*,\s*\d+)+$/.test(v)) return v.split(',').map((n) => Math.max(1, Number(n.trim())));
   if (/^\d+$/.test(v)) return Math.max(1, Number(v));
   if (v === 'pb') return 'pb';
   const mod = /^mod:(str|dex|con|int|wis|cha)$/.exec(v);

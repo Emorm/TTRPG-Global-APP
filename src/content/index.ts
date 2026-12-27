@@ -1,4 +1,5 @@
 /** Built-in content packs: the SRD 5.2.1 (CC-BY-4.0), the Ocean Abyss homebrew and the table's optional rules. */
+import { EXTRA_PACKS } from './extra';
 import { OCEAN_ABYSS } from './oceanAbyss';
 import { SAX_RANGER_PACK } from './saxRanger';
 import { SRD_BACKGROUNDS } from './srd/backgrounds';
@@ -34,4 +35,20 @@ export const SRD_PACK: ContentPack = {
   spells: [...SPELLS_0_3, ...SPELLS_4_9],
 };
 
-export const BUILT_IN_PACKS: ContentPack[] = [SRD_PACK, OCEAN_ABYSS, SAX_RANGER_PACK];
+/** Add each extra pack to the built-in pack with the same id, or append it as a pack of its own. */
+function withExtras(base: ContentPack[], extras: ContentPack[]): ContentPack[] {
+  const out = base.map((p) => ({ ...p }));
+  for (const x of extras) {
+    const same = out.find((p) => p.id === x.id);
+    if (!same) {
+      out.push(x);
+      continue;
+    }
+    same.subclasses = [...same.subclasses, ...x.subclasses];
+    same.spells = [...same.spells, ...x.spells];
+    same.optionalFeatures = [...(same.optionalFeatures ?? []), ...(x.optionalFeatures ?? [])];
+  }
+  return out;
+}
+
+export const BUILT_IN_PACKS: ContentPack[] = withExtras([SRD_PACK, OCEAN_ABYSS, SAX_RANGER_PACK], EXTRA_PACKS);

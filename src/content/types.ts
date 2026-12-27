@@ -151,9 +151,10 @@ export interface Grants {
 
 /**
  * How many uses a feature has: a number, your Proficiency Bonus ('pb'), an ability modifier ('mod:wis'),
- * or a value from one of the class's table columns ('col:rages'). Always at least 1.
+ * a value from one of the class's table columns ('col:rages'), or a list of 20 values by class level
+ * (a subclass pool that grows, e.g. Psionic Energy Dice). Always at least 1.
  */
-export type UsesCount = number | 'pb' | `mod:${Ability}` | `col:${string}`;
+export type UsesCount = number | 'pb' | `mod:${Ability}` | `col:${string}` | number[];
 
 export interface FeatureDef {
   /** Unique within its owner, e.g. 'rage'. */
@@ -365,6 +366,8 @@ export interface OptionalFeatureDef extends FeatureDef {
   subclassId?: string;
   /** Ids of the class's (or subclass's) features this one replaces. */
   replaces?: string[];
+  /** Id of the optional feature this one belongs to: it shares that feature's switch (later-level subclass spells). */
+  partOf?: string;
 }
 
 /** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */

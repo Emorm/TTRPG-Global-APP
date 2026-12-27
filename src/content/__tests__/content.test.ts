@@ -57,6 +57,7 @@ describe('built-in content', () => {
       const owner = f.subclassId ? subclasses.get(f.subclassId) : classes.get(f.classId);
       expect(owner, f.id).toBeDefined();
       for (const r of f.replaces ?? []) expect(owner!.features.some((x) => x.id === r), `${f.id} replaces ${r}`).toBe(true);
+      if (f.partOf) expect(ids, `${f.id} partOf`).toContain(f.partOf);
     }
   });
 
@@ -78,9 +79,24 @@ describe('built-in content', () => {
     }
   });
 
+  it('gives every subclass a real class and features within its levels', () => {
+    const classes = new Map(BUILT_IN_PACKS.flatMap((p) => p.classes.map((c) => [c.id, c] as const)));
+    for (const sub of BUILT_IN_PACKS.flatMap((p) => p.subclasses)) {
+      const cls = classes.get(sub.classId);
+      expect(cls, `${sub.id} → ${sub.classId}`).toBeDefined();
+      const ids = sub.features.map((f) => f.id);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i), sub.id).toEqual([]);
+      for (const f of sub.features) {
+        expect(f.level >= cls!.subclassLevel && f.level <= 20, `${sub.id}/${f.id} level ${f.level}`).toBe(true);
+        expect(f.text.length, `${sub.id}/${f.id} text`).toBeGreaterThan(0);
+      }
+      if (sub.spellcasting) expect(sub.spellcasting.prepared.length, sub.id).toBe(20);
+    }
+  });
+
   it('puts spells on existing class lists', () => {
     const lists = new Set(SRD_PACK.classes.map((c) => c.spellcasting?.list).filter(Boolean));
-    const bad = SRD_PACK.spells.filter((s) => s.classes.some((c) => !lists.has(c)));
+    const bad = BUILT_IN_PACKS.flatMap((p) => p.spells).filter((s) => s.classes.some((c) => !lists.has(c)));
     expect(bad.map((s) => `${s.id}: ${s.classes.join(',')}`)).toEqual([]);
   });
 

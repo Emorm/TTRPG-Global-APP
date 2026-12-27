@@ -517,3 +517,31 @@ describe('optional class features', () => {
     expect(resolve(ranger(13), lib).grants.saves.has('con')).toBe(false);
   });
 });
+
+describe('every built-in subclass', () => {
+  it('resolves at every level with optional features on and off', () => {
+    for (const sub of Object.values(lib.subclasses)) {
+      for (const level of [3, 6, 10, 14, 20]) {
+        for (const enabled of [false, true]) {
+          const b = setOptionalEnabled({ ...fighterBuild(), classes: [{ classId: sub.classId, level, subclassId: sub.id }], choices: {} }, enabled);
+          const res = resolve(b, lib);
+          expect(res.problems.filter((p) => p.kind === 'missing' && p.what === 'subclass'), `${sub.id} ${level}`).toEqual([]);
+          expect(res.features.some((f) => f.origin === 'subclass'), `${sub.id} ${level} has features`).toBe(true);
+          for (const f of res.features) expect(f.uses?.max ?? 1, `${sub.id}/${f.id} uses`).toBeGreaterThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('grows subclass pools by level (Psionic Energy Dice)', () => {
+    const at = (level: number) => resolve({ ...fighterBuild(), classes: [{ classId: 'fighter', level, subclassId: 'psi-warrior' }], choices: {} }, lib).features.find((f) => f.id === 'psionic-power')?.uses?.max;
+    expect(at(3)).toBe(4);
+    expect(at(9)).toBe(8);
+    expect(at(17)).toBe(12);
+  });
+
+  it('ignores a subclass that belongs to another class', () => {
+    const res = resolve({ ...fighterBuild(), classes: [{ classId: 'fighter', level: 3, subclassId: 'life' }], choices: {} }, lib);
+    expect(res.problems).toContainEqual(expect.objectContaining({ kind: 'missing', what: 'subclass' }));
+  });
+});

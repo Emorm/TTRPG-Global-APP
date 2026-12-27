@@ -155,7 +155,7 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
 function OptionalFeaturesCard({ build, lib, update }: StepProps) {
   const { t, language } = useI18n();
   const groups = build.classes
-    .map((cl) => ({ cl, cls: lib.classes[cl.classId], list: optionalFeaturesOf(lib, cl.classId, cl.subclassId) }))
+    .map((cl) => ({ cl, cls: lib.classes[cl.classId], list: optionalFeaturesOf(lib, cl.classId, cl.subclassId).filter((f) => !f.partOf) }))
     .filter((g) => g.cls && g.list.length);
   if (!groups.length) return null;
   const on = optionalEnabled(build);
