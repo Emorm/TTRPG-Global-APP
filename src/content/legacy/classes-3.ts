@@ -202,7 +202,7 @@ const BLAST: Partial<OptionDef> = { prerequisite: { cantrip: 'attack' } };
 
 /** Every 2014 Eldritch Invocation: PHB, XGE and TCE. */
 const INVOCATION_ROWS: InvRow[] = [
-  ['Agonizing Blast', 'Prerequisite: Eldritch Blast. Add your CHA modifier to the damage of each Eldritch Blast beam that hits.', BLAST],
+  ['Agonizing Blast', 'Prerequisite: Eldritch Blast. Add your CHA modifier to the damage of each Eldritch Blast beam that hits.', { ...BLAST, grants: { spellBonus: { label: 'Agonizing Blast', damage: { ability: 'cha', spells: ['eldritch-blast-2014', 'eldritch-blast'] } } } }],
   ['Armor of Shadows', 'Cast Mage Armor on yourself at will, with no spell slot or material components.', { grants: spell('mage-armor') }],
   ['Ascendant Step', 'Prerequisite: level 9. Cast Levitate on yourself at will, with no spell slot or material components.', { ...lvl(9), grants: spell('levitate') }],
   ['Aspect of the Moon', 'Prerequisite: Pact of the Tome. You don’t need sleep and can’t be magically put to sleep; you can spend a Long Rest’s 8 hours on light activity, like reading your Book of Shadows and keeping watch. (XGE)', pact('pact-of-the-tome')],
@@ -262,7 +262,13 @@ const INVOCATION_ROWS: InvRow[] = [
   ['Witch Sight', 'Prerequisite: level 15. Within 30 feet and line of sight, you see the true form of shapechangers and of creatures hidden by illusion or transmutation magic.', { ...lvl(15), grants: { senses: ['Witch Sight 30 ft'] } }],
 ];
 
-const INVOCATIONS_2014: OptionDef[] = INVOCATION_ROWS.map(([name, text, extra]) => ({ id: slug(name), name, text, ...extra }));
+/** "At will" invocations cost nothing; "once per Long Rest … with no spell slot" ones get one free cast. */
+const castOf = (text: string) => (/at will/i.test(text) ? { atWill: true } : /once per long rest, cast .* with no spell slot/i.test(text) ? { free: 1, noSlots: true } : undefined);
+const INVOCATIONS_2014: OptionDef[] = INVOCATION_ROWS.map(([name, text, extra]) => {
+  const cast = castOf(text);
+  const grants = cast && extra?.grants?.spells ? { ...extra?.grants, spells: extra?.grants.spells.map((s) => ({ ...s, ...cast })) } : extra?.grants;
+  return { id: slug(name), name, text, ...extra, ...(grants ? { grants } : {}) };
+});
 
 const invocations = (level: number, count: number): FeatureDef => ({
   id: level === 2 ? 'eldritch-invocations' : `invocations-${level}`,
@@ -279,12 +285,11 @@ const arcanum = (level: number, spellLevel: number): FeatureDef => ({
   id: `mystic-arcanum-${spellLevel}`,
   name: `Mystic Arcanum (level ${spellLevel})`,
   level,
-  uses: { count: 1, recharge: 'long' },
   text:
     spellLevel === 6
       ? 'Pick one level 6 Warlock spell as your arcanum: cast it once without a spell slot, regained on a Long Rest. You gain a level 7, 8 and 9 arcanum at Warlock levels 13, 15 and 17.'
       : `Pick one level ${spellLevel} Warlock spell; cast it once per Long Rest without a spell slot.`,
-  choices: [{ id: 'spell', kind: 'spell', count: 1, spellList: 'warlock', maxSpellLevel: spellLevel, alwaysPrepared: true, label: `Choose a level ${spellLevel} Warlock spell` }],
+  choices: [{ id: 'spell', kind: 'spell', count: 1, spellList: 'warlock', maxSpellLevel: spellLevel, alwaysPrepared: true, cast: { free: 1, noSlots: true }, label: `Choose a level ${spellLevel} Warlock spell` }],
 });
 
 export const warlock2014: ClassDef = {

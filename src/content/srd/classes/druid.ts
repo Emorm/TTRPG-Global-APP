@@ -117,6 +117,7 @@ export const druid: ClassDef = {
               id: 'potent-spellcasting',
               name: 'Potent Spellcasting',
               text: 'Add your Wisdom modifier to the damage of any Druid cantrip. At level 15, Druid cantrips with a range of 10 feet or more gain +300 feet of range.',
+              grants: { spellBonus: { label: 'Potent Spellcasting', damage: { ability: 'wis', cantripsOnly: true, classes: ['druid'] } } },
             },
             {
               id: 'primal-strike',

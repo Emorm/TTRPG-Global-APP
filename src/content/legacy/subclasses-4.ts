@@ -1285,6 +1285,7 @@ const evocation: SubclassDef = {
       name: 'Empowered Evocation',
       level: 10,
       text: 'Add your INT modifier to one damage roll of any Wizard Evocation spell you cast.',
+      grants: { spellBonus: { damage: { ability: 'int', schools: ['evocation'], classes: ['wizard'], once: true } } },
     },
     {
       id: 'overchannel',

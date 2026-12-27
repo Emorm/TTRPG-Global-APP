@@ -145,6 +145,10 @@ export interface SpellBonus {
     cantripsOnly?: boolean;
     /** Only these spells (ids). */
     spells?: string[];
+    /** Content only: fill `spells` from this choice of the same feature (Agonizing Blast's cantrip). */
+    spellsFromChoice?: string;
+    /** Only spells of these classes (ids without the -2014 suffix). */
+    classes?: string[];
     /** Only spells of these schools. */
     schools?: string[];
     /** Only damage of these types. */

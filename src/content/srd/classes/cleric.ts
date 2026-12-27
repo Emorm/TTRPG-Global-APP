@@ -120,6 +120,7 @@ export const cleric: ClassDef = {
               id: 'potent-spellcasting',
               name: 'Potent Spellcasting',
               text: 'Add your Wisdom modifier to the damage of any Cleric cantrip. At level 14, when you deal damage with a Cleric cantrip you can also give yourself or a creature within 60 feet Temporary Hit Points equal to twice your Wisdom modifier.',
+              grants: { spellBonus: { label: 'Potent Spellcasting', damage: { ability: 'wis', cantripsOnly: true, classes: ['cleric'] } } },
             },
           ],
         },
@@ -182,6 +183,7 @@ export const lifeDomain: SubclassDef = {
       level: 3,
       activation: 'always',
       text: 'When a spell you cast with a spell slot restores Hit Points to a creature, it regains extra Hit Points equal to 2 + the slot\'s level.',
+      grants: { spellBonus: { heal: { flat: 2, perSlotLevel: 1, slotOnly: true } } },
     },
     {
       id: 'life-domain-spells-3',
@@ -227,6 +229,7 @@ export const lifeDomain: SubclassDef = {
       level: 6,
       activation: 'always',
       text: 'When you cast a spell with a spell slot that restores Hit Points to a creature other than you, you regain Hit Points equal to 2 + the slot\'s level.',
+      grants: { spellBonus: { heal: { flat: 2, perSlotLevel: 1, slotOnly: true, self: true } } },
     },
     {
       id: 'supreme-healing',
@@ -234,6 +237,7 @@ export const lifeDomain: SubclassDef = {
       level: 17,
       activation: 'always',
       text: 'When you would roll dice to restore Hit Points with a spell or Channel Divinity, use the highest possible number on each die instead.',
+      grants: { spellBonus: { heal: { maxDice: true } } },
     },
   ],
 };

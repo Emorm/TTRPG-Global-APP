@@ -134,6 +134,7 @@ function applies(b: SpellBonus['damage'], spell: Spell, type: DamageType | undef
   if (b.cantripsOnly && spell.level !== 0) return false;
   if (b.spells?.length && !b.spells.includes(spell.spellId ?? '')) return false;
   if (b.schools?.length && !b.schools.includes((spell.school ?? '').toLowerCase())) return false;
+  if (b.classes?.length && !b.classes.includes((spell.classId ?? '').replace(/-2014$/, ''))) return false;
   if (b.types?.length && (!type || !b.types.includes(type))) return false;
   return true;
 }

@@ -89,9 +89,8 @@ export const paladin: ClassDef = {
       id: 'paladins-smite',
       name: "Paladin's Smite",
       level: 2,
-      uses: { count: 1, recharge: 'long' },
       text: 'You always have Divine Smite prepared. You can cast it once without expending a spell slot, regaining this use on a Long Rest.',
-      grants: { spells: [{ id: 'divine-smite' }] },
+      grants: { spells: [{ id: 'divine-smite', free: 1 }] },
     },
     {
       id: 'channel-divinity',
@@ -107,9 +106,8 @@ export const paladin: ClassDef = {
       id: 'faithful-steed',
       name: 'Faithful Steed',
       level: 5,
-      uses: { count: 1, recharge: 'long' },
       text: 'You always have Find Steed prepared, and you can cast it once without a spell slot, regaining this use on a Long Rest.',
-      grants: { spells: [{ id: 'find-steed' }] },
+      grants: { spells: [{ id: 'find-steed', free: 1 }] },
     },
     {
       id: 'aura-of-protection',

@@ -399,7 +399,12 @@ export function resolve(build: Build, lib: Library): Resolution {
           cast: s.free !== undefined || s.atWill || s.noSlots || s.recharge ? { free: s.free, recharge: s.recharge, atWill: s.atWill, noSlots: s.noSlots } : undefined,
         }),
       );
-      if (nodeGrants.spellBonus) spellBonuses.push({ ...nodeGrants.spellBonus, label: nodeGrants.spellBonus.label ?? node.name });
+      if (nodeGrants.spellBonus) {
+        const b = nodeGrants.spellBonus;
+        const fromChoice = b.damage?.spellsFromChoice;
+        const damage = fromChoice ? { ...b.damage, spellsFromChoice: undefined, spells: build.choices[`${node.key}/${fromChoice}`] ?? [] } : b.damage;
+        spellBonuses.push({ ...b, damage, label: b.label ?? node.name });
+      }
     }
     for (const def of node.choices ?? []) walkChoice(`${node.key}/${def.id}`, def, node, { ...here, origin }, node.level);
   }
@@ -474,6 +479,7 @@ export function resolve(build: Build, lib: Library): Resolution {
           classId: ctx.classId,
           choiceKey: key,
           from: owner.name,
+          cast: def.cast,
         });
       }
     }

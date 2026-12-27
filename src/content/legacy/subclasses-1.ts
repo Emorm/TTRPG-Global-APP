@@ -37,6 +37,7 @@ const POTENT_SPELLCASTING: FeatureDef = {
   level: 8,
   replaces: ['blessed-strikes', 'improved-blessed-strikes'],
   text: 'Add your Wisdom modifier to the damage you deal with any Cleric cantrip.',
+  grants: { spellBonus: { damage: { ability: 'wis', cantripsOnly: true, classes: ['cleric'] } } },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1153,6 +1154,7 @@ const life: SubclassDef = {
       name: 'Disciple of Life',
       level: 1,
       text: "When a spell of level 1 or higher restores Hit Points, the creature regains extra HP equal to 2 + the spell's level.",
+      grants: { spellBonus: { heal: { flat: 2, perSlotLevel: 1, slotOnly: true } } },
     },
     ...domainSpells('life', 'Life Domain Spells', 'Level 1: Bless, Cure Wounds. Level 3: Lesser Restoration, Spiritual Weapon. Level 5: Beacon of Hope, Revivify. Level 7: Death Ward, Guardian of Faith. Level 9: Mass Cure Wounds, Raise Dead.', [
       [1, ['bless', 'cure-wounds']],
@@ -1173,6 +1175,7 @@ const life: SubclassDef = {
       name: 'Blessed Healer',
       level: 6,
       text: "When a spell of level 1 or higher you cast restores HP to a creature other than you, you regain 2 + the spell's level HP.",
+      grants: { spellBonus: { heal: { flat: 2, perSlotLevel: 1, slotOnly: true, self: true } } },
     },
     divineStrike('Radiant damage'),
     {
@@ -1180,6 +1183,7 @@ const life: SubclassDef = {
       name: 'Supreme Healing',
       level: 17,
       text: 'When you would roll dice to restore Hit Points with a spell, use the highest number on each die instead.',
+      grants: { spellBonus: { heal: { maxDice: true } } },
     },
   ],
 };
@@ -1707,6 +1711,7 @@ const solidarity: SubclassDef = {
       name: 'Supreme Healing',
       level: 17,
       text: 'When you would roll dice to restore Hit Points with a spell, use the highest number on each die instead.',
+      grants: { spellBonus: { heal: { maxDice: true } } },
     },
   ],
 };

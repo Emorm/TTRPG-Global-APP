@@ -42,6 +42,7 @@ const POTENT_SPELLCASTING: FeatureDef = {
   level: 8,
   replaces: ['blessed-strikes', 'improved-blessed-strikes'],
   text: 'Add your Wisdom modifier to the damage you deal with any Cleric cantrip.',
+  grants: { spellBonus: { damage: { ability: 'wis', cantripsOnly: true, classes: ['cleric'] } } },
 };
 
 /** A hidden feature that adds one more pick to an option group (Arcane Shots, runes). */
@@ -582,6 +583,7 @@ const protectionUa: SubclassDef = {
       name: 'Blessed Healer',
       level: 6,
       text: 'When a spell you cast with a slot restores HP to someone other than you, you regain 2 + the spell level HP.',
+      grants: { spellBonus: { heal: { flat: 2, perSlotLevel: 1, slotOnly: true, self: true } } },
     },
     divineStrike('Radiant damage'),
     {
