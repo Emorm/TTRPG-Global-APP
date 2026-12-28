@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, setChoice, type Build } from '../builder';
 import { castSpell, castWays, concentrationDC, endConcentration, rechargeSpellUses, spellCasting } from '../casting';
-import { newCharacter } from '../factory';
+import { newCharacter, toggleCondition } from '../factory';
 import { cantripTier, parseEffect, spellNumbers } from '../spellMath';
 import type { Character, Spell } from '../types';
 import { shortRest, takeDamage } from '../vitals';
@@ -163,6 +163,12 @@ describe('concentration', () => {
     expect(second.events).toContainEqual({ type: 'concentrationEnded', name: 'Entangle' });
     expect(second.character.concentration?.name).toBe('Faerie Fire');
     expect(endConcentration(second.character).concentration).toBeUndefined();
+  });
+
+  it('ends concentration when the character becomes Incapacitated', () => {
+    const c = castSpell(withSpells, 'entangle', { kind: 'slot', level: 1, left: 4 })!.character;
+    expect(toggleCondition(c, 'poisoned').concentration?.name).toBe('Entangle');
+    expect(toggleCondition(c, 'stunned').concentration).toBeUndefined();
   });
 
   it('asks for a CON save on damage and ends concentration at 0 HP', () => {

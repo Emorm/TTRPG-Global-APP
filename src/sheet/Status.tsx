@@ -34,7 +34,11 @@ export function Conditions({ ctx }: { ctx: SheetContext }) {
   const [picking, setPicking] = useState(false);
   const dead = isDead(ch);
 
-  const toggle = (x: Condition) => save(toggleCondition(ch, x));
+  const toggle = (x: Condition) => {
+    const next = toggleCondition(ch, x);
+    save(next);
+    if (ch.concentration && !next.concentration) report([t('spells.concentrationEndedOn', { name: ch.concentration.name })]);
+  };
 
   return (
     <Card title={t('sheet.conditions')}>

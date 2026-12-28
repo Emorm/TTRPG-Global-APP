@@ -1,4 +1,5 @@
 import { abilityModifier } from './abilities';
+import { concentrationLost } from './casting';
 import { classSaves } from './proficiency';
 import type { Attack, Campaign, Character, Condition, Defenses, Feature, HitDie, Item, Profile, Spell, Training, TurnNotes } from './types';
 
@@ -123,7 +124,9 @@ export function newCampaign(name: string, modules: string[] = []): Campaign {
   };
 }
 
+/** Adding an Incapacitating condition (Paralyzed, Stunned, Unconscious…) also ends Concentration. */
 export function toggleCondition(c: Character, condition: Condition): Character {
   const has = c.conditions.includes(condition);
-  return { ...c, conditions: has ? c.conditions.filter((x) => x !== condition) : [...c.conditions, condition], updatedAt: Date.now() };
+  const next: Character = { ...c, conditions: has ? c.conditions.filter((x) => x !== condition) : [...c.conditions, condition], updatedAt: Date.now() };
+  return next.concentration && concentrationLost(next) ? { ...next, concentration: undefined } : next;
 }
