@@ -82,7 +82,7 @@ describe('printable sheet', () => {
 describe('printable sheet with builder characters', async () => {
   const { BUILT_IN_PACKS } = await import('../../content');
   const { applyBuild, buildLibrary, newBuild } = await import('../../rules/builder');
-  const { toggleKnownForm, wildShapeLimits } = await import('../../rules');
+  const { addCompanion, toggleKnownForm, wildShapeLimits } = await import('../../rules');
   const lib = buildLibrary(BUILT_IN_PACKS);
   const make = (classId: string, level: number, subclassId?: string) =>
     applyBuild(
@@ -107,5 +107,21 @@ describe('printable sheet with builder characters', async () => {
     const html = buildSheetHtml(c, { ...opts, sections: { ...all(false), wildShape: true } }, lib.beasts);
     expect(html).toContain(lib.beasts['wolf'].name);
     expect(html).toContain('Bite');
+  });
+
+  it('fills the companions pages, two per page', () => {
+    let c = make('ranger', 5, 'beast-master');
+    c = addCompanion(c, { id: 'a', name: 'Fang', kind: 'primal', primalForm: 'land' }, lib.beasts);
+    c = addCompanion(c, { id: 'b', name: 'Hoot', kind: 'familiar', beastId: 'owl' }, lib.beasts);
+    c = addCompanion(c, { id: 'd', name: 'Pony', kind: 'other', maxHpOverride: 11 }, lib.beasts);
+    const opts = defaultPrintOptions(c, 'en');
+    expect(opts.sections.companions).toBe(true);
+    const html = buildSheetHtml(c, { ...opts, sections: { ...all(false), companions: true } }, lib.beasts);
+    expect(html).toContain('Fang');
+    expect(html).toContain('Beast of the Land');
+    expect(html).toContain('30 / 30'); // 5 + 5 × Ranger 5
+    expect(html).toContain('Hoot');
+    expect(html).toContain('Pony');
+    expect(html.match(/<section class="page">/g)?.length).toBe(2);
   });
 });

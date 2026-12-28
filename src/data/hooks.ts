@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { useContent } from '@/data/content';
 import * as store from '@/db/db';
-import { applyItems, buildRuleSet, type Campaign, type Character, type RuleSet } from '@/rules';
+import { applyItems, buildRuleSet, refreshCompanions, type Campaign, type Character, type RuleSet } from '@/rules';
 
 /** Loads data when the screen gains focus, so lists are fresh after editing elsewhere. */
 function useFocusedQuery<T>(load: () => Promise<T>, initial: T) {
@@ -49,7 +49,8 @@ export function useCharacter(id: string) {
   const update = useCallback(
     async (patch: Character) => {
       // Equipped and attuned items change AC, scores, attacks…: worked out again on every save.
-      const next = { ...applyItems(patch, lib), updatedAt: Date.now() };
+      // Companions that scale with the character (a Ranger's beast) follow its level.
+      const next = { ...refreshCompanions(applyItems(patch, lib), lib.beasts), updatedAt: Date.now() };
       setData((prev) => ({ ...prev, character: next }));
       await store.saveCharacter(db, next);
       if (next.campaignId !== query.data.campaign?.id) {

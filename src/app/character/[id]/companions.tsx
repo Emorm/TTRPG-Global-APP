@@ -1,0 +1,273 @@
+/**
+ * Companions: familiars, a Beast Master's Primal Companion, a Find Steed steed and any other
+ * creature at the character's side. Each one keeps its own Hit Points and shows its stat block;
+ * the Primal Companion and the steed are worked out from the character, so they grow with it.
+ */
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useLibrary } from '@/builder/useLibrary';
+import type { BeastDef } from '@/content/types';
+import { useCharacter } from '@/data/hooks';
+import { useI18n } from '@/i18n';
+import {
+  addCompanion,
+  beastSpeeds,
+  COMPANION_KINDS,
+  companionStats,
+  damageCompanion,
+  familiarForms,
+  formatCr,
+  healCompanion,
+  newId,
+  removeCompanion,
+  setCompanionTempHp,
+  suggestedCompanions,
+  type Character,
+  type Companion,
+  type CompanionKind,
+  type PrimalForm,
+  type SteedType,
+} from '@/rules';
+import { BeastStats } from '@/sheet/BeastCard';
+import { showAlert } from '@/ui/alert';
+import { Button, Card, Chip, Field, Row, Screen, Stepper, T, Toast } from '@/ui/kit';
+import { Radius, Space, useColors } from '@/ui/theme';
+
+const PRIMAL_FORMS: PrimalForm[] = ['land', 'sea', 'sky'];
+const STEED_TYPES: SteedType[] = ['celestial', 'fey', 'fiend'];
+
+export default function CompanionsScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
+  const lib = useLibrary();
+  const { character: ch, update } = useCharacter(id);
+  const [messages, setMessages] = useState<string[]>([]);
+  const hide = useCallback(() => setMessages([]), []);
+
+  if (!ch) return <Screen>{null}</Screen>;
+  const list = ch.companions ?? [];
+  return (
+    <Screen overlay={<Toast messages={messages} onHide={hide} />}>
+      <Stack.Screen options={{ title: t('companions.title') }} />
+      <T kind="muted">{t('companions.intro')}</T>
+      {list.length === 0 ? <T kind="muted">{t('companions.none')}</T> : null}
+      {list.map((comp) => (
+        <CompanionCard
+          key={comp.id}
+          ch={ch}
+          comp={comp}
+          beasts={lib.beasts}
+          onChange={(next) => void update(next)}
+          onRemove={() =>
+            showAlert(t('companions.removeTitle', { name: comp.name }), t('companions.removeText'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('common.delete'), style: 'destructive', onPress: () => void update(removeCompanion(ch, comp.id)) },
+            ])
+          }
+        />
+      ))}
+      <AddCompanion
+        ch={ch}
+        beasts={lib.beasts}
+        onAdd={(comp) => {
+          void update(addCompanion(ch, comp, lib.beasts));
+          setMessages([t('companions.added', { name: comp.name })]);
+        }}
+      />
+    </Screen>
+  );
+}
+
+function CompanionCard({
+  ch,
+  comp,
+  beasts,
+  onChange,
+  onRemove,
+}: {
+  ch: Character;
+  comp: Companion;
+  beasts: Record<string, BeastDef>;
+  onChange: (next: Character) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useI18n();
+  const c = useColors();
+  const [amount, setAmount] = useState('');
+  const [open, setOpen] = useState(false);
+  const stats = companionStats(ch, comp, beasts);
+  const n = Number.parseInt(amount, 10);
+  const valid = Number.isFinite(n) && n > 0;
+  const act = (fn: (c: Character, id: string, n: number) => Character) => {
+    if (!valid) return;
+    onChange(fn(ch, comp.id, n));
+    setAmount('');
+  };
+  const down = comp.hp.current === 0;
+  return (
+    <Card>
+      <View style={styles.head}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ color: c.text, fontWeight: '800', fontSize: 18 }}>
+            {comp.name}
+          </Text>
+          <Text numberOfLines={2} style={{ color: c.muted, fontSize: 13 }}>
+            {[t(`companions.kinds.${comp.kind}`), stats && stats.name !== comp.name ? stats.name : '', stats ? `${t('wildShape.ac')} ${stats.ac} · ${beastSpeeds(stats)}` : '']
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ color: down ? c.danger : c.text, fontWeight: '800', fontSize: 22, fontVariant: ['tabular-nums'] }}>
+            {`${comp.hp.current}/${comp.hp.max}`}
+            {comp.hp.temp ? <Text style={{ color: c.accent, fontSize: 16 }}>{` +${comp.hp.temp}`}</Text> : null}
+          </Text>
+          <Text style={{ color: c.muted, fontSize: 12 }}>{down ? t('companions.down') : t('sheet.hitPoints')}</Text>
+        </View>
+      </View>
+      <Field label={t('sheet.amount')} value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder="0" />
+      <Row>
+        <Button kind="danger" label={t('sheet.damage')} onPress={() => act(damageCompanion)} disabled={!valid} />
+        <Button label={t('sheet.heal')} onPress={() => act(healCompanion)} disabled={!valid} />
+        <Button kind="secondary" label={t('sheet.temp')} onPress={() => act(setCompanionTempHp)} disabled={!valid} />
+      </Row>
+      <Row>
+        {stats ? <Button kind="secondary" label={open ? t('companions.hideStats') : t('companions.showStats')} onPress={() => setOpen(!open)} /> : null}
+        <Button kind="secondary" label={t('companions.remove')} onPress={onRemove} />
+      </Row>
+      {open && stats ? <BeastStats beast={stats} /> : null}
+    </Card>
+  );
+}
+
+function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<string, BeastDef>; onAdd: (comp: Omit<Companion, 'hp'>) => void }) {
+  const { t } = useI18n();
+  const c = useColors();
+  const suggested = suggestedCompanions(ch);
+  const [kind, setKind] = useState<CompanionKind>(suggested[0] ?? 'familiar');
+  const [name, setName] = useState('');
+  const [form, setForm] = useState<PrimalForm>('land');
+  const [steed, setSteed] = useState<SteedType>('celestial');
+  const [slot, setSlot] = useState(2);
+  const [maxHp, setMaxHp] = useState(10);
+  const [query, setQuery] = useState('');
+  const [beastId, setBeastId] = useState<string | undefined>(undefined);
+
+  const choices = useMemo(() => {
+    const all = Object.values(beasts);
+    const pool = kind === 'familiar' ? familiarForms(all) : all;
+    const q = query.trim().toLowerCase();
+    return pool
+      .filter((b) => !q || b.name.toLowerCase().includes(q))
+      .sort((a, b) => a.cr - b.cr || a.name.localeCompare(b.name))
+      .slice(0, 30);
+  }, [beasts, kind, query]);
+
+  const picksBeast = kind === 'familiar' || kind === 'beast' || kind === 'summon';
+  const picked = beastId ? beasts[beastId] : undefined;
+  const preview: Omit<Companion, 'hp'> = {
+    id: newId(),
+    name: name.trim(),
+    kind,
+    ...(picksBeast && beastId ? { beastId } : {}),
+    ...(kind === 'primal' ? { primalForm: form } : {}),
+    ...(kind === 'steed' ? { steedType: steed, slotLevel: slot } : {}),
+    ...(kind === 'other' || (picksBeast && !beastId) ? { maxHpOverride: maxHp } : {}),
+  };
+  const stats = companionStats(ch, { ...preview, hp: { current: 0, max: 0, temp: 0 } }, beasts);
+  const defaultName = stats?.name ?? '';
+  const ready = !!(name.trim() || defaultName);
+
+  return (
+    <Card title={t('companions.add')}>
+      <Row>
+        {COMPANION_KINDS.map((k) => (
+          <Chip
+            key={k}
+            label={suggested.includes(k) ? `★ ${t(`companions.kinds.${k}`)}` : t(`companions.kinds.${k}`)}
+            selected={kind === k}
+            onPress={() => {
+              setKind(k);
+              setBeastId(undefined);
+            }}
+          />
+        ))}
+      </Row>
+      <T kind="muted">{t(`companions.hints.${kind}`)}</T>
+
+      {kind === 'primal' ? (
+        <Row>
+          {PRIMAL_FORMS.map((f) => (
+            <Chip key={f} label={t(`companions.primal.${f}`)} selected={form === f} onPress={() => setForm(f)} />
+          ))}
+        </Row>
+      ) : null}
+
+      {kind === 'steed' ? (
+        <>
+          <Row>
+            {STEED_TYPES.map((s) => (
+              <Chip key={s} label={t(`companions.steed.${s}`)} selected={steed === s} onPress={() => setSteed(s)} />
+            ))}
+          </Row>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T>{t('companions.slotLevel')}</T>
+            <Stepper label={t('companions.slotLevel')} value={slot} min={2} max={9} onChange={setSlot} />
+          </Row>
+        </>
+      ) : null}
+
+      {picksBeast ? (
+        <>
+          <Field label={t('wildShape.search')} value={query} onChangeText={setQuery} autoCorrect={false} />
+          <View style={{ gap: Space.xs }}>
+            {choices.map((b) => {
+              const on = b.id === beastId;
+              return (
+                <Pressable
+                  key={b.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setBeastId(on ? undefined : b.id)}
+                  style={[styles.pick, { borderColor: on ? c.accent : c.border, backgroundColor: on ? c.surfaceAlt : c.surface }]}>
+                  <Text numberOfLines={1} style={{ color: c.text, fontWeight: '700', flex: 1 }}>
+                    {on ? '✓ ' : ''}
+                    {b.name}
+                  </Text>
+                  <Text style={{ color: c.muted, fontSize: 12 }}>{`${t('wildShape.cr', { cr: formatCr(b.cr) })} · ${t('wildShape.ac')} ${b.ac} · ${t('wildShape.hp')} ${b.hp}`}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+
+      {kind === 'other' || (picksBeast && !picked) ? (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <T>{t('companions.maxHp')}</T>
+          <Stepper label={t('companions.maxHp')} value={maxHp} min={1} max={999} onChange={setMaxHp} />
+        </Row>
+      ) : null}
+
+      {stats ? <T kind="muted">{`${stats.name} · ${t('wildShape.ac')} ${stats.ac} · ${t('wildShape.hp')} ${stats.hp} · ${beastSpeeds(stats)}`}</T> : null}
+      <Field label={t('companions.name')} value={name} onChangeText={setName} placeholder={defaultName || t('companions.namePlaceholder')} />
+      <Button
+        label={t('companions.addButton')}
+        disabled={!ready}
+        onPress={() => {
+          onAdd({ ...preview, name: name.trim() || defaultName });
+          setName('');
+          setBeastId(undefined);
+          setQuery('');
+        }}
+      />
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, borderWidth: 1, borderRadius: Radius.md, paddingVertical: Space.sm, paddingHorizontal: Space.md },
+});

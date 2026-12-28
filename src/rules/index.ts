@@ -9,5 +9,6 @@ export * from './proficiency';
 export * from './spellcasting';
 export * from './spellMath';
 export * from './wildShape';
+export * from './companions';
 export * from './types';
 export * from './vitals';

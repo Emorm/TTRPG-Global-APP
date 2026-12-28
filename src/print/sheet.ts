@@ -11,6 +11,7 @@ import {
   ACTIVATIONS,
   ARMOR_TRAINING,
   beastSpeeds,
+  companionStats,
   formatCr,
   formatModifier,
   initiativeBonus,
@@ -30,6 +31,7 @@ import {
   wildShapeUsesLeft,
   type Ability,
   type Character,
+  type Companion,
   type Feature,
   type Item,
   type ProfileField,
@@ -93,7 +95,7 @@ export function defaultPrintOptions(ch: Character, language: Language): PrintOpt
       profile: true,
       features: true,
       spells: casts,
-      companions: false,
+      companions: (ch.companions?.length ?? 0) > 0,
       wildShape: !!wildShapeLimits(ch) || (isDruid(ch) && ch.level >= 2),
       notes: true,
       gear: true,
@@ -333,23 +335,52 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
 
   // ---------- Companions ----------
   if (opts.sections.companions) {
-    const card = (n: number) => {
-      const abil = ABILITIES.map((a) => `<div class="mini"><b>${esc(t(`abilities.${a}`))}</b><div class="cell"></div><small>${esc(t('print.mod'))} | ${esc(t('print.save'))}</small></div>`).join('');
+    const SOURCE_OF = { familiar: 'findFamiliar', primal: 'beastMaster', steed: 'findSteed', beast: 'other', summon: 'summon', other: 'other' } as const;
+    const card = (n: number, comp?: Companion) => {
+      const s = c && comp ? companionStats(c, comp, beasts) : undefined;
+      const cell = (label: string, value?: string | number) => `<div class="cell">${v(value)}<small>${esc(label)}</small></div>`;
+      const abil = ABILITIES.map((a) => {
+        const score = s?.abilities[a];
+        return `<div class="mini"><b>${esc(t(`abilities.${a}`))}</b><div class="cell">${score !== undefined ? v(`${score} (${formatModifier(abilityModifier(score))})`) : ''}</div><small>${esc(t('print.mod'))} | ${esc(t('print.save'))}</small></div>`;
+      }).join('');
+      const source = comp ? SOURCE_OF[comp.kind] : undefined;
       const sources = (['findFamiliar', 'wildCompanion', 'beastMaster', 'findSteed', 'pactOfTheChain', 'summon', 'other'] as const)
-        .map((s) => check(false, t(`print.companionSources.${s}`)))
+        .map((k) => check(!!c && k === source, t(`print.companionSources.${k}`)))
         .join(' ');
-      const kv = (['skills', 'senses', 'resistImmune', 'languages', 'commands'] as const).map((k) => `<div class="kv"><span>${esc(t(`print.${k}`))}</span><span></span></div>`).join('');
+      const kvValue = { skills: s?.skills, senses: s?.senses, resistImmune: undefined, languages: s?.languages, commands: undefined } as const;
+      const kv = (['skills', 'senses', 'resistImmune', 'languages', 'commands'] as const).map((k) => `<div class="kv"><span>${esc(t(`print.${k}`))}</span><span>${v(kvValue[k])}</span></div>`).join('');
+      const attacks = (s?.actions ?? []).filter((x) => x.toHit !== undefined || x.damage).slice(0, 3);
+      const rows = [0, 1, 2]
+        .map((i) => {
+          const a = attacks[i];
+          return a && c ? `<tr><td>${esc(a.name)}</td><td>${a.toHit !== undefined ? esc(formatModifier(a.toHit)) : ''}</td><td>${esc(a.damage ?? '')}</td><td>${esc(a.text)}</td></tr>` : '<tr><td></td><td></td><td></td><td></td></tr>';
+        })
+        .join('');
+      const traits = s
+        ? [...(s.traits ?? []), ...(s.actions ?? []).filter((x) => !attacks.includes(x)), ...(s.bonusActions ?? []), ...(s.reactions ?? [])].map((x) => `${x.name}. ${x.text}`).join('\n')
+        : undefined;
+      const passive = s?.senses.match(/Passive Perception (\d+)/i)?.[1];
+      const hp = comp ? `${comp.hp.current} / ${comp.hp.max}` : undefined;
       return box(
         t('print.companion', { n }),
-        `<div class="g4">${field(t('print.name'), '')}${field(t('print.speciesForm'), '')}${field(t('print.size'), '')}${field(t('print.type'), '')}</div>
+        `<div class="g4">${field(t('print.name'), comp?.name)}${field(t('print.speciesForm'), s?.name)}${field(t('print.size'), s ? t(`wildShape.sizes.${s.size}`) : undefined)}${field(t('print.type'), s?.type)}</div>
         <div class="row">${esc(t('print.source'))}: ${sources}</div>
-        <div class="g6">${[t('sheet.armorClass'), t('print.hpCurrentMax'), t('print.tempHp'), t('sheet.initiative'), t('print.speeds'), t('print.passivePerc')].map((l) => `<div class="cell"><small>${esc(l)}</small></div>`).join('')}</div>
+        <div class="g6">${cell(t('sheet.armorClass'), s?.ac)}${cell(t('print.hpCurrentMax'), hp)}${cell(t('print.tempHp'), comp?.hp.temp || undefined)}${cell(t('sheet.initiative'), s ? formatModifier(abilityModifier(s.abilities.dex)) : undefined)}${cell(t('print.speeds'), s ? beastSpeeds(s) : undefined)}${cell(t('print.passivePerc'), passive)}</div>
         <div class="g6">${abil}</div>
-        <div class="g2"><div><table class="grid"><thead><tr><th>${esc(t('print.attackAction'))}</th><th>${esc(t('print.bonusDc'))}</th><th>${esc(t('print.damageType'))}</th><th>${esc(t('print.notes'))}</th></tr></thead><tbody>${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(3)}</tbody></table>${kv}</div><div><div class="red">${esc(t('print.traits'))}</div>${lines(undefined, 9)}<div class="kv"><span>${esc(t('print.conditions'))}</span><span></span></div></div></div>`,
+        <div class="g2"><div><table class="grid"><thead><tr><th>${esc(t('print.attackAction'))}</th><th>${esc(t('print.bonusDc'))}</th><th>${esc(t('print.damageType'))}</th><th>${esc(t('print.notes'))}</th></tr></thead><tbody>${rows}</tbody></table>${kv}</div><div><div class="red">${esc(t('print.traits'))}</div>${lines(traits, 9)}<div class="kv"><span>${esc(t('print.conditions'))}</span><span></span></div></div></div>`,
       );
     };
     const reminder = opts.reference ? `<div class="note"><b>${esc(t('print.familiarTitle'))}</b><p>${esc(t('print.familiar'))}</p></div>` : '';
-    sections.push(`<section class="page">${header(t('print.companionsTitle'), t('print.companionsIntro'))}${card(1)}${card(2)}${reminder}${footer(t('print.sectionCompanions'))}</section>`);
+    // Two companions per page; at least one page (blank cards to fill in by hand).
+    const list = c?.companions ?? [];
+    const pages = Math.max(1, Math.ceil(list.length / 2));
+    for (let p = 0; p < pages; p++) {
+      const a = list[p * 2];
+      const b = list[p * 2 + 1];
+      sections.push(
+        `<section class="page">${header(t('print.companionsTitle'), t('print.companionsIntro'))}${card(p * 2 + 1, a)}${card(p * 2 + 2, b)}${p === pages - 1 ? reminder : ''}${footer(t('print.sectionCompanions'))}</section>`,
+      );
+    }
   }
 
   // ---------- Wild Shape ----------

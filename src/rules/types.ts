@@ -393,6 +393,8 @@ export interface Character {
     known: string[];
     active?: { beastId: string; name: string; how: 'wildShape' | 'polymorph'; formHp?: { current: number; max: number } };
   };
+  /** Familiars, steeds, a Beast Master's companion and other creatures at the character's side. */
+  companions?: Companion[];
   /** Features that change healing and damage numbers (set by the builder). */
   spellBonuses?: SpellBonus[];
   attacks: Attack[];
@@ -427,4 +429,24 @@ export interface Campaign {
   doomClocks: DoomClock[];
   createdAt: number;
   updatedAt: number;
+}
+
+export type CompanionKind = 'familiar' | 'primal' | 'steed' | 'beast' | 'summon' | 'other';
+
+/** A creature at the character's side; its stat block comes from the library or the character. */
+export interface Companion {
+  id: string;
+  name: string;
+  kind: CompanionKind;
+  /** The library Beast it uses (familiars, 2014 beast companions, others). */
+  beastId?: string;
+  /** Beast Master (2024): which Primal Companion. */
+  primalForm?: 'land' | 'sea' | 'sky';
+  /** Find Steed (2024): the steed's type and the slot level it was summoned with. */
+  steedType?: 'celestial' | 'fey' | 'fiend';
+  slotLevel?: number;
+  /** For creatures without a stat block in the library. */
+  maxHpOverride?: number;
+  hp: { current: number; max: number; temp: number };
+  notes?: string;
 }

@@ -4,6 +4,7 @@
  */
 import { abilityModifier } from './abilities';
 import { concentrationDC, rechargeSpellUses } from './casting';
+import { restCompanions } from './companions';
 import type { LongRestPlace, RuleSet } from './modules';
 import type { Character, DamageType, Defenses, Feature, Recharge } from './types';
 
@@ -265,7 +266,7 @@ export function longRest(
   if (opts.place === 'camp') {
     events.push({ type: 'noHpOnCamp' });
   } else {
-    next = { ...next, hp: { ...next.hp, current: next.hp.max, temp: 0 } };
+    next = restCompanions({ ...next, hp: { ...next.hp, current: next.hp.max, temp: 0 } });
     events.push({ type: 'hpRestored' });
   }
 
