@@ -805,8 +805,8 @@ export function resolve(build: Build, lib: Library): Resolution {
     const fromOthers = grantFrom.filter((g) => !g.key.startsWith(`${c.key}:`) && !g.key.startsWith(`${c.key}=`));
     const haveFrom = (pick: (g: Grants) => readonly string[] | undefined, v: string) => fromOthers.find((g) => pick(g.grants)?.includes(v))?.source;
     // Sources switched off for this character: hide their feats and spells (keep, and flag, what's already picked).
-    if (off.size && (c.def.kind === 'feat' || c.def.kind === 'spell' || c.def.kind === 'cantrip')) {
-      const sourceOf = (v: string) => lib.feats[v]?.source ?? lib.spells[v]?.source;
+    if (off.size && (c.def.kind === 'feat' || c.def.kind === 'spell' || c.def.kind === 'cantrip' || c.def.kind === 'option')) {
+      const sourceOf = (v: string) => (c.def.kind === 'option' ? c.def.options?.find((o) => o.id === v)?.source : (lib.feats[v]?.source ?? lib.spells[v]?.source));
       available = available.filter((v) => !off.has(sourceOf(v) ?? '') || c.picks.includes(v));
       for (const v of c.picks) if (off.has(sourceOf(v) ?? '')) notes[v] = { kind: 'sourceOff', source: sourceOf(v)! };
     }
@@ -854,6 +854,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       const picked = new Set(c.def.group ? rawChoices.filter((o) => o.def.group === c.def.group).flatMap((o) => o.picks) : c.picks);
       if (!p.options.some((id) => picked.has(id))) return false;
     }
+    if (p.spells?.length && !spells.some((s) => s.classId === c.classId && p.spells!.includes(s.id))) return false;
     if (p.cantrip) {
       const sort = p.cantrip;
       if (!spells.some((s) => s.classId === c.classId && lib.spells[s.id] && cantripMatches(lib.spells[s.id], sort))) return false;

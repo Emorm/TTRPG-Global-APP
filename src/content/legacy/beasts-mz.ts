@@ -480,17 +480,6 @@ export const BEASTS_2014_MZ: BeastDef[] = [
     ],
   },
   {
-    id: 'male-steeder', name: 'Male Steeder', source: 'adv2014', size: 'medium', type: 'Beast', cr: 0.25,
-    ac: 12, hp: 13, hitDice: '2d8 + 4', speed: { walk: 30, climb: 30 },
-    abilities: { str: 15, dex: 12, con: 14, int: 2, wis: 10, cha: 3 },
-    skills: 'Stealth +5', senses: 'Darkvision 120 ft., Passive Perception 10', habitats: ['underdark'],
-    traits: [{ name: 'Spider Climb', text: 'Climbs difficult surfaces, even upside down on ceilings, with no ability check.' }, { name: 'Leap', text: 'If its Speed is at least 30 feet, it can spend all its movement on its turn to jump up to 60 feet vertically or horizontally.' }],
-    actions: [
-      { name: 'Bite', toHit: 4, damage: '1d8 + 2 Piercing', text: 'Melee, reach 5 ft. Targets a creature. The target makes a DC 12 Constitution save: 1d8 Acid damage on a failure, half on a success.' },
-      { name: 'Sticky Leg (Recharges when the Steeder Has No Creatures Grappled)', toHit: 4, text: 'Melee, reach 5 ft. Targets a Small or Tiny creature, which sticks to the steeder\'s leg and is Grappled (escape DC 12).' },
-    ],
-  },
-  {
     id: 'sahuagin-hatchling-swarm', name: 'Sahuagin Hatchling Swarm', source: 'adv2014', size: 'large', type: 'Beast', cr: 3,
     ac: 14, hp: 52, hitDice: '8d10 + 8', speed: { walk: 0, swim: 40 },
     abilities: { str: 9, dex: 18, con: 12, int: 3, wis: 10, cha: 3 },

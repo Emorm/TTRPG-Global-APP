@@ -62,6 +62,7 @@ const METAMAGIC_2014: OptionDef[] = [
   {
     id: 'seeking-spell',
     name: 'Seeking Spell (TCE)',
+    source: 'tce2014',
     text: 'Optional TCE option. Cost 2 SP. When you miss with a spell attack roll, reroll the d20 and use the new roll. Works alongside another Metamagic option on the same spell.',
   },
   {
@@ -72,6 +73,7 @@ const METAMAGIC_2014: OptionDef[] = [
   {
     id: 'transmuted-spell',
     name: 'Transmuted Spell (TCE)',
+    source: 'tce2014',
     text: 'Optional TCE option. Cost 1 SP. Swap a spell’s Acid, Cold, Fire, Lightning, Poison or Thunder damage for another type from that list.',
   },
   {
@@ -186,6 +188,7 @@ const PACT_BOONS: OptionDef[] = [
   {
     id: 'pact-of-the-talisman',
     name: 'Pact of the Talisman (TCE)',
+    source: 'tce2014',
     text: 'Your patron gives you an amulet. When its wearer fails an ability check, they can add a d4 to the roll, possibly succeeding; this works a number of times equal to your Proficiency Bonus per Long Rest. A lost talisman can be replaced with a 1-hour ceremony during a rest.',
   },
 ];
@@ -197,8 +200,8 @@ const lvl = (level: number, ...options: string[]): Partial<OptionDef> => ({
 });
 const pact = (...options: string[]): Partial<OptionDef> => ({ prerequisite: { options } });
 const spell = (id: string): { spells: { id: string }[] } => ({ spells: [{ id }] });
-/** Eldritch Blast invocations: the app can only check that you know a Warlock attack cantrip. */
-const BLAST: Partial<OptionDef> = { prerequisite: { cantrip: 'attack' } };
+/** Eldritch Blast invocations: the Warlock must know Eldritch Blast. */
+const BLAST: Partial<OptionDef> = { prerequisite: { spells: ['eldritch-blast', 'eldritch-blast-2014'] } };
 
 /** Every 2014 Eldritch Invocation: PHB, XGE and TCE. */
 const INVOCATION_ROWS: InvRow[] = [
@@ -267,7 +270,10 @@ const castOf = (text: string) => (/at will/i.test(text) ? { atWill: true } : /on
 const INVOCATIONS_2014: OptionDef[] = INVOCATION_ROWS.map(([name, text, extra]) => {
   const cast = castOf(text);
   const grants = cast && extra?.grants?.spells ? { ...extra?.grants, spells: extra?.grants.spells.map((s) => ({ ...s, ...cast })) } : extra?.grants;
-  return { id: slug(name), name, text, ...extra, ...(grants ? { grants } : {}) };
+  // Xanathar's and Tasha's invocations follow their book's switch.
+  const book = /\((TCE|XGE)\)\s*$/.exec(text)?.[1];
+  const source = book === 'TCE' ? 'tce2014' : book === 'XGE' ? 'xge2014' : undefined;
+  return { id: slug(name), name, text, ...extra, ...(grants ? { grants } : {}), ...(source ? { source } : {}) };
 });
 
 const invocations = (level: number, count: number): FeatureDef => ({

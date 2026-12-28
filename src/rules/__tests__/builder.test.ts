@@ -705,6 +705,25 @@ describe('2014 versions', () => {
     expect(subclassesOf(lib14, 'cleric-2014').map((s) => s.id)).toEqual(expect.arrayContaining(['life', 'test-domain-2014']));
     expect(baseClassId(lib14, 'cleric-2014')).toBe('cleric');
   });
+
+  it('hides Tasha\'s and Xanathar\'s options with their source, and checks Eldritch Blast by name', () => {
+    const wl = (level: number): Build => ({ ...fighterBuild(), classes: [{ classId: 'warlock-2014', level }], choices: {} });
+    const key = 'c:warlock-2014/invocations-5/invocations';
+    let b = wl(5);
+    expect(choice(resolve(b, lib), key)!.available).toEqual(expect.arrayContaining(['eldritch-mind', 'cloak-of-flies']));
+    // Only Eldritch Blast itself unlocks the blast invocations, not another attack cantrip.
+    b = setChoice(b, 'c:warlock-2014/cantrips', ['chill-touch-2014', 'poison-spray']);
+    expect(choice(resolve(b, lib), key)!.available).not.toContain('eldritch-spear');
+    b = setChoice(b, 'c:warlock-2014/cantrips', ['eldritch-blast-2014', 'poison-spray']);
+    expect(choice(resolve(b, lib), key)!.available).toContain('eldritch-spear');
+    b = setSourceEnabled(setSourceEnabled(b, 'tce2014', false), 'xge2014', false);
+    const res = resolve(b, lib);
+    expect(choice(res, key)!.available).not.toContain('eldritch-mind');
+    expect(choice(res, key)!.available).not.toContain('cloak-of-flies');
+    expect(choice(res, key)!.available).toContain('eldritch-spear');
+    expect(choice(res, 'c:warlock-2014/pact-boon/pact-boon')!.available).toEqual(expect.arrayContaining(['pact-of-the-blade']));
+    expect(choice(res, 'c:warlock-2014/pact-boon/pact-boon')!.available).not.toContain('pact-of-the-talisman');
+  });
 });
 
 describe('2014 content', () => {

@@ -110,6 +110,11 @@ export interface OptionDef {
   repeatable?: boolean;
   /** Needed to pick this option. */
   prerequisite?: OptionPrerequisite;
+  /**
+   * Set when the option comes from another book than its class (Tasha's invocations on the 2014
+   * Warlock): it is hidden when the character switches that source off.
+   */
+  source?: SourceId;
   tr?: Translation;
 }
 
@@ -120,6 +125,8 @@ export interface OptionPrerequisite {
   options?: string[];
   /** The class must know a cantrip of this sort (see ChoiceDef.fromKnown). */
   cantrip?: 'damage' | 'attack' | 'ranged';
+  /** The class must know one of these spells, e.g. ['eldritch-blast', 'eldritch-blast-2014']. */
+  spells?: string[];
 }
 
 /** Things a feature, option, feat, species or background gives automatically. */
