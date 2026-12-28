@@ -75,6 +75,22 @@ function wayLabel(t: TFn, w: CastWay): string {
   }
 }
 
+/** How a cast was paid for, for the report after casting (no counts: they changed). */
+function paidLabel(t: TFn, w: CastWay): string {
+  switch (w.kind) {
+    case 'atWill':
+      return t('spells.atWill');
+    case 'ritual':
+      return t('spells.ritualWay');
+    case 'free':
+      return t('spells.freeUsed');
+    case 'slot':
+      return t('spells.slotUsed', { level: w.level });
+    case 'pact':
+      return t('spells.pactUsed', { level: w.level });
+  }
+}
+
 function numbersText(t: TFn, n: SpellNumbers): string {
   const formula = n.times > 1 ? `${n.times} × ${n.formula}` : n.formula;
   const main =
@@ -305,7 +321,7 @@ function SpellDetails({
     if (!way) return;
     const res = castSpell(ch, spell.id, way);
     if (!res) return;
-    const lines = [t('spells.castDone', { name: spell.name, how: wayLabel(t, way) })];
+    const lines = [t('spells.castDone', { name: spell.name, how: paidLabel(t, way) })];
     for (const n of numbers) {
       const rolls = rollNumbers(n).join(', ');
       lines.push(t(n.kind === 'heal' ? 'spells.rolledHeal' : 'spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));

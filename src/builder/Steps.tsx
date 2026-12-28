@@ -171,7 +171,11 @@ function SourcesCard({ build, lib, update }: StepProps) {
   const size = (p: (typeof packs)[number]) => p.classes.length + p.subclasses.length + p.species.length + p.backgrounds.length + p.feats.length + p.spells.length + (p.optionalFeatures?.length ?? 0);
   return (
     <Card title={offCount ? `${t('builder.sources.title')} · −${offCount}` : t('builder.sources.title')}>
-      <Button kind="secondary" label={open ? '▴' : '▾'} onPress={() => setOpen(!open)} />
+      <Button
+        kind="secondary"
+        label={open ? t('builder.sources.hide') : t('builder.sources.show', { on: packs.filter((p) => sourceEnabled(build, p.id)).length, total: packs.length })}
+        onPress={() => setOpen(!open)}
+      />
       {open ? (
         <>
           <T kind="muted">{t('builder.sources.hint')}</T>

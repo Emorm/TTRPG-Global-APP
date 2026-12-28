@@ -1,6 +1,7 @@
 /** Small, consistent building blocks for every screen. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -85,7 +86,8 @@ export function Panel({
   const { t } = useI18n();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      {/* A modal does not resize for the keyboard on its own: lift the panel so its fields and buttons stay visible. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('layout.close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: '#0008' }]} />
         <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.panel, { backgroundColor: c.background }]}>
           <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap', paddingHorizontal: Space.lg, paddingTop: Space.md }]}>
@@ -99,7 +101,7 @@ export function Panel({
           </ScrollView>
         </SafeAreaView>
         {overlay}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

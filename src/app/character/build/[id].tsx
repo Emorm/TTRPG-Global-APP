@@ -2,10 +2,10 @@
  * The character builder. `id` is "new" for a new character, or a character's id to level it up or
  * change its choices. The build is kept in memory until Save, then written to the sheet.
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Alert, View } from 'react-native';
 
 import { AbilitiesStep, BackgroundStep, ClassStep, EquipmentStep, FinishStep, SpeciesStep } from '@/builder/Steps';
 import { useLibrary } from '@/builder/useLibrary';
@@ -53,11 +53,26 @@ function Builder({
   const pending = pendingByStep(build, res);
   const totalPending = BUILDER_STEPS.reduce((s, k) => s + pending[k], 0);
 
+  // Leaving with unsaved changes asks first (the build only reaches the sheet on Save).
+  const navigation = useNavigation();
+  const saving = useRef(false);
+  usePreventRemove(build !== initialBuild, ({ data }) => {
+    if (saving.current) {
+      navigation.dispatch(data.action);
+      return;
+    }
+    Alert.alert(t('builder.discardTitle'), t('builder.discardText'), [
+      { text: t('builder.discardKeep'), style: 'cancel' },
+      { text: t('builder.discard'), style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+    ]);
+  });
+
   const props = { build, res, lib, update: setBuild, onChoice: (key: string, picks: string[]) => setBuild((b) => setChoice(b, key, picks)) };
 
   async function save(name: string) {
     const base = character ?? newCharacter({ name });
     const next = applyStartingEquipment({ ...base, name }, build, lib);
+    saving.current = true;
     if (onUpdate) {
       await onUpdate(next);
       router.back();
