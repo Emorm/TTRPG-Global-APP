@@ -1,8 +1,9 @@
 /** Small, consistent building blocks for every screen. */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +12,7 @@ import {
   TextInput,
   View,
   type ScrollViewInstance,
+  type ViewInstance,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
@@ -21,6 +23,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 
 import { Radius, Space, TabBarInset, useColors } from './theme';
+
+/** Lets a piece of a screen scroll itself to the top of the visible area (e.g. a form that just opened). */
+const RevealContext = createContext<(node: ViewInstance | null) => void>(() => {});
+
+/**
+ * Attach the returned ref to a View: when it mounts, the screen scrolls it to the top, so a search
+ * field and its results stay above the keyboard.
+ */
+export function useRevealOnMount() {
+  const reveal = useContext(RevealContext);
+  const node = useRef<ViewInstance>(null);
+  useEffect(() => {
+    // Wait for the keyboard and layout to settle first.
+    const timer = setTimeout(() => reveal(node.current), 350);
+    return () => clearTimeout(timer);
+  }, [reveal]);
+  return node;
+}
 
 export function Screen({
   children,
@@ -42,15 +62,32 @@ export function Screen({
 }) {
   const c = useColors();
   const scroller = useRef<ScrollViewInstance>(null);
+  const area = useRef<ViewInstance>(null);
+  const offset = useRef(0);
   useEffect(() => {
     scroller.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
+  const reveal = useCallback((node: ViewInstance | null) => {
+    if (!node || !area.current) return;
+    area.current.measureInWindow((_ax, areaY) => {
+      node.measureInWindow((_x, y) => {
+        scroller.current?.scrollTo({ y: Math.max(0, offset.current + y - areaY - Space.xl), animated: true });
+      });
+    });
+  }, []);
   return (
     <SafeAreaView edges={tabs ? ['top', 'left', 'right'] : ['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: c.background }}>
       {header ? <View style={[styles.fixedHeader, { backgroundColor: c.background, borderBottomColor: c.border }]}>{header}</View> : null}
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1 }}>
+        <View ref={area} collapsable={false} style={{ flex: 1 }}>
+          <RevealContext.Provider value={reveal}>
       <ScrollView
         ref={scroller}
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          offset.current = e.nativeEvent.contentOffset.y;
+        }}
         contentContainerStyle={{ padding: Space.lg, gap: Space.lg, paddingBottom: (tabs ? TabBarInset : 0) + Space.xxl }}>
         {title ? (
           <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
@@ -60,6 +97,9 @@ export function Screen({
         ) : null}
         {children}
       </ScrollView>
+          </RevealContext.Provider>
+        </View>
+      </KeyboardAvoidingView>
       {overlay}
     </SafeAreaView>
   );

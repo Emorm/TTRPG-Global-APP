@@ -27,7 +27,7 @@ import {
   type ItemWarning,
 } from '@/rules';
 import type { Library } from '@/rules/builder';
-import { Button, Card, Chip, Field, NumberField, Row, SwitchRow, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, NumberField, Row, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import type { SheetContext } from './context';
@@ -255,8 +255,10 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
   const [requiresAttunement, setRequiresAttunement] = useState(false);
   const [notes, setNotes] = useState('');
   const [kind, setKind] = useState<ItemKind>('gear');
+  const top = useRevealOnMount();
 
   return (
+    <View ref={top} collapsable={false}>
     <Card title={t('inventory.add')}>
       <Field label={t('inventory.name')} value={name} onChangeText={setName} autoFocus />
       <Row style={{ flexWrap: 'nowrap' }}>
@@ -296,5 +298,6 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
         <Button kind="secondary" label={t('common.cancel')} onPress={() => onDone()} />
       </Row>
     </Card>
+    </View>
   );
 }

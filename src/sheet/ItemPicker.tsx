@@ -5,7 +5,7 @@ import type { ItemCategory, ItemDef } from '@/content/types';
 import type { TKey } from '@/i18n';
 import { baseItemOptions, itemFromDef, type Item } from '@/rules';
 import type { Library } from '@/rules/builder';
-import { Button, Card, Chip, Field, Row, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 type TFn = (key: TKey, params?: Record<string, string | number>) => string;
@@ -40,6 +40,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
   const [group, setGroup] = useState<Group>('all');
   const [limit, setLimit] = useState(PAGE);
   const [pending, setPending] = useState<ItemDef>();
+  const top = useRevealOnMount();
 
   const all = useMemo(() => Object.values(lib.items).filter((d) => !disabledSources.includes(d.source)).sort((a, b) => a.name.localeCompare(b.name)), [lib, disabledSources]);
   const q = query.trim().toLowerCase();
@@ -63,6 +64,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
   }
 
   return (
+    <View ref={top} collapsable={false}>
     <Card title={t('items.catalogue')}>
       <Field label={t('items.search')} value={query} onChangeText={(v) => {
           setQuery(v);
@@ -96,5 +98,6 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
         <Button kind="secondary" label={t('common.cancel')} onPress={() => onDone()} />
       </View>
     </Card>
+    </View>
   );
 }
