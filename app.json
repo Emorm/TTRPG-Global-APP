@@ -45,6 +45,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e7c51706-4916-4812-838e-eedebaaa9143"
+      }
+    },
+    "owner": "absurd_virtuoso"
   }
 }
