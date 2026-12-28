@@ -1,6 +1,6 @@
 /** Conditions and Exhaustion; Hit Dice, Supplies and rests (with the Short Rest dialog). */
 import { useState } from 'react';
-import { Alert, Modal, Pressable, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 
 import {
   abilityModifier,
@@ -23,6 +23,7 @@ import {
   type Condition,
   type LongRestPlace,
 } from '@/rules';
+import { showAlert } from '@/ui/alert';
 import { Button, Card, Chip, Pips, Row, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -91,7 +92,7 @@ export function Rests({ ctx }: { ctx: SheetContext }) {
       report([t(`refusals.${refusal}`)]);
       return;
     }
-    Alert.alert(t('sheet.camp'), t('sheet.campCheck'), [
+    showAlert(t('sheet.camp'), t('sheet.campCheck'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('sheet.no'), onPress: () => doLongRest('camp', false) },
       { text: t('sheet.yes'), onPress: () => doLongRest('camp', true) },

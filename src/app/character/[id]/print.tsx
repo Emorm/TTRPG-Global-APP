@@ -2,12 +2,14 @@ import * as Print from 'expo-print';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform } from 'react-native';
+import { ActivityIndicator, Platform } from 'react-native';
 
+import { showAlert } from '@/ui/alert';
 import { useLibrary } from '@/builder/useLibrary';
 import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
 import { LANGUAGES, type Language } from '@/i18n/translate';
+import { printHtmlOnWeb } from '@/print/webPrint';
 import { buildSheetHtml, defaultPrintOptions, PAPER_SIZE, PRINT_SECTIONS, type Paper, type PrintOptions, type PrintSection } from '@/print/sheet';
 import type { Character } from '@/rules';
 import { Button, Card, Chip, Row, Screen, SwitchRow, T } from '@/ui/kit';
@@ -51,15 +53,17 @@ function PrintForm({ ch }: { ch: Character }) {
     try {
       await action();
     } catch (e) {
-      Alert.alert(t('print.title'), t('print.failed', { error: e instanceof Error ? e.message : String(e) }));
+      showAlert(t('print.title'), t('print.failed', { error: e instanceof Error ? e.message : String(e) }));
     } finally {
       setBusy(false);
     }
   }
 
-  const print = () => run(() => Print.printAsync(job()));
+  const print = () => run(() => (Platform.OS === 'web' ? printHtmlOnWeb(job().html) : Print.printAsync(job())));
   const share = () =>
     run(async () => {
+      // The browser's print dialog has "Save as PDF": there is no share sheet to send a file to.
+      if (Platform.OS === 'web') return printHtmlOnWeb(job().html);
       const { uri } = await Print.printToFileAsync(job());
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: ch.name });
     });

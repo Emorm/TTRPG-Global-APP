@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { showAlert } from '@/ui/alert';
 import { loc } from '@/builder/labels';
 import { EDITABLE_KINDS, isBreaking, removeItem, tidy, upsertItem, validateItem, type EditableItem, type EditableKind } from '@/content/packs';
 import { useContent } from '@/data/content';
@@ -109,7 +110,7 @@ export default function ItemScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert(t('content.deleteItem', { kind: t(`content.kindOne.${itemKind}`) }), t('content.deleteConfirm', { name: loc(draft!, language) }), [
+    showAlert(t('content.deleteItem', { kind: t(`content.kindOne.${itemKind}`) }), t('content.deleteConfirm', { name: loc(draft!, language) }), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),

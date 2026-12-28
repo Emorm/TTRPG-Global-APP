@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 
+import { showAlert } from '@/ui/alert';
 import { loc } from '@/builder/labels';
 import { copyItem, EDITABLE_KINDS, newItem, upsertItem, validatePack, type EditableItem, type EditableKind } from '@/content/packs';
 import { BUILT_IN_LIBRARY, useContent } from '@/data/content';
@@ -67,7 +67,7 @@ export default function PackScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert(t('content.deletePack'), t('content.deletePackConfirm', { name: pack.name }), [
+    showAlert(t('content.deletePack'), t('content.deletePackConfirm', { name: pack.name }), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),

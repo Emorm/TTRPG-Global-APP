@@ -41,5 +41,5 @@ export function useColors(): Palette {
 export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const Radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
 
-/** Room for the native bottom tab bar, which floats over content. */
-export const TabBarInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+/** Room for the bottom tab bar, which floats over content (on web it is moved to the bottom by webHead.ts). */
+export const TabBarInset = Platform.select({ ios: 50, android: 80, web: 64 }) ?? 0;

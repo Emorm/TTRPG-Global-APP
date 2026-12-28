@@ -1,12 +1,15 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { ContentProvider } from '@/data/content';
 import { DATABASE_NAME, migrate } from '@/db/db';
 import { I18nProvider } from '@/i18n';
 import { LanguageToggle } from '@/ui/kit';
 import { Colors } from '@/ui/theme';
+import { installWebHead } from '@/ui/webHead';
+
+if (Platform.OS === 'web') installWebHead();
 
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';

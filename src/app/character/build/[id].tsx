@@ -4,9 +4,10 @@
  */
 import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useMemo, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 
+import { showAlert } from '@/ui/alert';
 import { AbilitiesStep, BackgroundStep, ClassStep, EquipmentStep, FinishStep, SpeciesStep } from '@/builder/Steps';
 import { useLibrary } from '@/builder/useLibrary';
 import { useCharacter } from '@/data/hooks';
@@ -53,32 +54,33 @@ function Builder({
   const pending = pendingByStep(build, res);
   const totalPending = BUILDER_STEPS.reduce((s, k) => s + pending[k], 0);
 
-  // Leaving with unsaved changes asks first (the build only reaches the sheet on Save).
-  const navigation = useNavigation();
-  const saving = useRef(false);
-  usePreventRemove(build !== initialBuild, ({ data }) => {
-    if (saving.current) {
-      navigation.dispatch(data.action);
-      return;
-    }
-    Alert.alert(t('builder.discardTitle'), t('builder.discardText'), [
+  // Leaving with unsaved changes asks first (the build only reaches the sheet on Save); on web
+  // the hook also adds the browser's "leave page?" prompt. Leave on purpose only through
+  // `disablePrevention`, then navigate a moment later: the router only sees the guard is off
+  // after that state update lands (navigating at once is blocked again, an endless loop on web).
+  const disablePrevention = usePreventRemove(build !== initialBuild, ({ data }) => {
+    showAlert(t('builder.discardTitle'), t('builder.discardText'), [
       { text: t('builder.discardKeep'), style: 'cancel' },
-      { text: t('builder.discard'), style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      { text: t('builder.discard'), style: 'destructive', onPress: () => leaveThen(() => navigation.dispatch(data.action)) },
     ]);
   });
+  const navigation = useNavigation();
+  function leaveThen(go: () => void) {
+    disablePrevention();
+    setTimeout(go, 100);
+  }
 
   const props = { build, res, lib, update: setBuild, onChoice: (key: string, picks: string[]) => setBuild((b) => setChoice(b, key, picks)) };
 
   async function save(name: string) {
     const base = character ?? newCharacter({ name });
     const next = applyStartingEquipment({ ...base, name }, build, lib);
-    saving.current = true;
     if (onUpdate) {
       await onUpdate(next);
-      router.back();
+      leaveThen(() => router.back());
     } else {
       await saveCharacter(db, next);
-      router.replace(`/character/${next.id}`);
+      leaveThen(() => router.replace(`/character/${next.id}`));
     }
   }
 

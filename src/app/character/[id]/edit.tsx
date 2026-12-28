@@ -1,8 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { showAlert } from '@/ui/alert';
 import { useCampaigns, useCharacter } from '@/data/hooks';
 import { deleteCharacter } from '@/db/db';
 import { useI18n } from '@/i18n';
@@ -77,7 +78,7 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
   }
 
   function confirmDelete() {
-    Alert.alert(t('common.delete'), t('characters.deleteConfirm', { name: draft.name }), [
+    showAlert(t('common.delete'), t('characters.deleteConfirm', { name: draft.name }), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),

@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
+import { showAlert } from '@/ui/alert';
 import { BUILT_IN_PACKS } from '@/content';
 import { EDITABLE_KINDS, emptyPack, importPack, packCounts, PACK_LISTS, type PackList } from '@/content/packs';
 import type { ContentPack } from '@/content/types';
@@ -58,7 +58,7 @@ export default function ContentPacksScreen() {
       void finishImport(res.pack, res.issues.length);
       return;
     }
-    Alert.alert(t('content.replaceTitle', { name: existing.pack.name }), t('content.replaceBody'), [
+    showAlert(t('content.replaceTitle', { name: existing.pack.name }), t('content.replaceBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('content.keepBoth'),

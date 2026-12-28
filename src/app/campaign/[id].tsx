@@ -1,8 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Switch } from 'react-native';
+import { Switch } from 'react-native';
 
+import { showAlert } from '@/ui/alert';
 import { useCampaign } from '@/data/hooks';
 import { deleteCampaign } from '@/db/db';
 import { useI18n } from '@/i18n';
@@ -46,7 +47,7 @@ export default function CampaignScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert(t('common.delete'), t('campaigns.deleteConfirm', { name: campaign!.name }), [
+    showAlert(t('common.delete'), t('campaigns.deleteConfirm', { name: campaign!.name }), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
