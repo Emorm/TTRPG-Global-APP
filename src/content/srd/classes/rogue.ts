@@ -114,6 +114,7 @@ export const rogue: ClassDef = {
     {
       id: 'reliable-talent',
       name: 'Reliable Talent',
+      grants: { mods: [{ target: 'check', value: 0, minD20: 10, when: 'proficient' }] },
       level: 7,
       text: 'When you make an ability check using a skill or tool proficiency, treat a d20 roll of 9 or lower as a 10.',
     },

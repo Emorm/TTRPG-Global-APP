@@ -138,6 +138,8 @@ export interface AggregateGrants {
   vulnerabilities: Set<string>;
   exhaustionImmunity: boolean;
   senses: string[];
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean };
+  mediumArmorDex: number;
 }
 
 export interface Resolution {
@@ -284,8 +286,15 @@ function emptyGrants(): AggregateGrants {
     vulnerabilities: new Set(),
     exhaustionImmunity: false,
     senses: [],
+    mediumArmorDex: 0,
   };
 }
+
+/** Average of a die like '1d8' (for picking the bigger Unarmed Strike die). */
+const dieAverage = (d?: string) => {
+  const m = d ? /^(\d*)d(\d+)$/.exec(d) : null;
+  return m ? (Number(m[1] || 1) * (Number(m[2]) + 1)) / 2 : 0;
+};
 
 function addGrants(g: AggregateGrants, x: Grants | undefined): void {
   if (!x) return;
@@ -308,6 +317,15 @@ function addGrants(g: AggregateGrants, x: Grants | undefined): void {
   if (x.unarmoredAc) g.unarmoredAc.push(x.unarmoredAc);
   x.vulnerabilities?.forEach((s) => g.vulnerabilities.add(s));
   if (x.exhaustionImmunity) g.exhaustionImmunity = true;
+  g.mediumArmorDex = Math.max(g.mediumArmorDex, x.mediumArmorDex ?? 0);
+  if (x.unarmed) {
+    const u = g.unarmed ?? {};
+    g.unarmed = {
+      die: dieAverage(x.unarmed.die) > dieAverage(u.die) ? x.unarmed.die : u.die,
+      dex: u.dex || x.unarmed.dex || undefined,
+      monkWeapons: u.monkWeapons || x.unarmed.monkWeapons || undefined,
+    };
+  }
   x.senses?.forEach((s) => {
     if (!g.senses.includes(s)) g.senses.push(s);
   });
@@ -378,7 +396,10 @@ export function resolve(build: Build, lib: Library): Resolution {
       if (f.uses === undefined && node.uses) f.uses = { max: 1, recharge: node.uses.recharge };
     }
     // Class and subclass features grow with the class level; others with the character level.
-    const nodeGrants = node.grants && grantsAtLevel(node.grants, here.classLevel ?? level);
+    let nodeGrants = node.grants && grantsAtLevel(node.grants, here.classLevel ?? level);
+    // A die from the class table ('col:martial-arts') at the class level.
+    const col = nodeGrants?.unarmed?.die?.startsWith('col:') ? here.cls?.columns?.find((x) => x.id === nodeGrants!.unarmed!.die!.slice(4)) : undefined;
+    if (nodeGrants?.unarmed?.die?.startsWith('col:')) nodeGrants = { ...nodeGrants, unarmed: { ...nodeGrants.unarmed, die: col ? String(col.values[(here.classLevel ?? level) - 1]) : undefined } };
     if (nodeGrants) {
       grantList.push(nodeGrants);
       grantFrom.push({ key: node.key, source: node.name, grants: nodeGrants });

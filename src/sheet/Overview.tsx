@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
+  deathSaveMods,
   ABILITIES,
   abilityCheck,
   adjustDamage,
@@ -121,8 +122,11 @@ export function DeathSaves({ ctx }: { ctx: SheetContext }) {
           label={t('deathSaves.roll')}
           disabled={!isDying(ch)}
           onPress={() => {
-            const natural = rollD20(0).total;
-            apply(deathSave(ch, natural, rules), [`d20: ${natural}`]);
+            // Advantage from features (Durable): the higher d20 counts.
+            const adv = deathSaveMods(ch).advantage;
+            const r = rollD20(0, adv ? 'advantage' : 'normal');
+            const natural = r.total;
+            apply(deathSave(ch, natural, rules), [`d20: ${r.terms[0].rolls.join(', ')}${adv ? ` (${t('bonuses.advantage')})` : ''}`]);
           }}
         />
       )}

@@ -131,6 +131,7 @@ export const FEATS_2: FeatDef[] = [
   {
     id: 'durable',
     name: 'Durable',
+    grants: { mods: [{ target: 'deathSave', value: 0, advantage: true }] },
     source: 'phb2024',
     category: 'general',
     prerequisite: { level: 4 },
@@ -161,6 +162,7 @@ export const FEATS_2: FeatDef[] = [
   {
     id: 'great-weapon-master',
     name: 'Great Weapon Master',
+    grants: { mods: [{ target: 'damage', value: 'pb', property: 'Heavy', weapon: 'melee' }] },
     source: 'phb2024',
     category: 'general',
     prerequisite: { level: 4, anyAbility: { str: 13 } },
@@ -237,6 +239,7 @@ export const FEATS_2: FeatDef[] = [
   {
     id: 'medium-armor-master',
     name: 'Medium Armor Master',
+    grants: { mediumArmorDex: 3 },
     source: 'phb2024',
     category: 'general',
     prerequisite: { level: 4, armor: 'medium' },
@@ -440,6 +443,7 @@ export const FEATS_2: FeatDef[] = [
   {
     id: 'war-caster',
     name: 'War Caster',
+    grants: { mods: [{ target: 'concentration', value: 0, advantage: true }] },
     source: 'phb2024',
     category: 'general',
     prerequisite: { level: 4, spellcasting: true },

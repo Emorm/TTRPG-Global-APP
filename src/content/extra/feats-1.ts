@@ -306,7 +306,7 @@ export const FEATS_1: FeatDef[] = [
     source: 'phb2024',
     category: 'origin',
     text: 'Your Unarmed Strike deals 1d4 + STR modifier Bludgeoning damage, and you reroll 1s on its damage dice. You are proficient with improvised weapons. Once per turn, when you hit with an Unarmed Strike as part of the Attack action, you can also push the target 5 feet.',
-    grants: { otherWeapons: ['Improvised weapons'] },
+    grants: { unarmed: { die: '1d4' }, otherWeapons: ['Improvised weapons'] },
   },
   {
     id: 'tireless-reveler',
@@ -418,7 +418,7 @@ export const FEATS_1: FeatDef[] = [
   style('prone-fighting', 'Prone Fighting', 'dndbDrops', 'Being Prone doesn’t give you Disadvantage on attack rolls, and doesn’t give attackers Advantage against you.'),
   style('protection', 'Protection', 'phb2024', 'When a creature you can see attacks a target other than you within 5 feet of you, you can take a Reaction to interpose your Shield: that attack and every other attack against the target has Disadvantage until the start of your next turn while you stay within 5 feet of it.', { activation: 'reaction' }),
   style('thrown-weapon-fighting', 'Thrown Weapon Fighting', 'phb2024', 'You get a +2 bonus to damage when you hit with a ranged attack using a weapon with the Thrown property.', { grants: { mods: [{ target: 'damage', value: 2, weapon: 'thrown' }] } }),
-  style('unarmed-fighting', 'Unarmed Fighting', 'phb2024', 'Your Unarmed Strike deals 1d6 + STR modifier Bludgeoning damage, or 1d8 if you hold no weapons or Shield. At the start of each of your turns, you can deal 1d4 Bludgeoning damage to one creature you have Grappled.'),
+  style('unarmed-fighting', 'Unarmed Fighting', 'phb2024', 'Your Unarmed Strike deals 1d6 + STR modifier Bludgeoning damage, or 1d8 if you hold no weapons or Shield. At the start of each of your turns, you can deal 1d4 Bludgeoning damage to one creature you have Grappled.', { grants: { unarmed: { die: '1d6' } } }),
 
   // ---- Epic Boons ----
   boon('boon-of-blazing-dawn', 'Boon of Blazing Dawn', 'dndbDrops', 'You are immune to Radiant damage, and your weapon attacks can deal Radiant damage instead of their usual type. Once per turn when you hit with Radiant damage, you can shed sunlight (Bright Light 30 ft, Dim Light 30 ft more) until the start of your next turn.', ALL, {

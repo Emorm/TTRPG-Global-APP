@@ -878,7 +878,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['quarterstaff'] },
-    effects: { bonus: 2, notes: ['Advantage on Dexterity (Acrobatics) checks (staff or pole form)'] },
+    effects: { mods: [{ target: 'check', skill: 'acrobatics', value: 0, advantage: true }], bonus: 2, notes: ['Advantage on Dexterity (Acrobatics) checks (staff or pole form)'] },
     text: 'A +2 quarterstaff. It can shed green Dim Light to 10 feet (Bonus Action or when you roll Initiative; Bonus Action to put out). As a Bonus Action it becomes a 6-inch rod, a 10-foot pole, or a quarterstaff again, limited by the space around it. In staff or pole form you have Advantage on Dexterity (Acrobatics) checks. In staff form only: once per Short or Long Rest, when an attack hits you, you can use your Reaction to gain +5 AC against it; and it gains the Thrown property (30/120 feet), flying back to your hand right after a ranged attack.',
   },
   {
@@ -1357,7 +1357,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
       { id: 'detect-poison-and-disease' },
       { id: 'see-invisibility' },
     ],
-    effects: { notes: ['Advantage on Wisdom (Perception) checks and Initiative while held'] },
+    effects: { mods: [{ target: 'initiative', value: 0, advantage: true }, { target: 'check', skill: 'perception', value: 0, advantage: true }], notes: ['Advantage on Wisdom (Perception) checks and Initiative while held'] },
     text: 'While holding it, you have Advantage on Wisdom (Perception) checks and Initiative rolls, and you can cast Detect Evil and Good, Detect Magic, Detect Poison and Disease and See Invisibility from it. Once per dawn, as a Magic action, you can plant it in the ground: for 10 minutes (or until someone pulls it out as a Magic action) it sheds Bright Light for 60 feet and Dim Light for 60 more, and you and your allies in the Bright Light gain +1 to AC and saves and can sense Invisible creatures there.',
   },
   {

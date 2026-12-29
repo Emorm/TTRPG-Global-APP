@@ -125,7 +125,7 @@ export interface SpellCasting {
  * (Agonizing Blast, Potent Spellcasting, Empowered Evocation). The sheet adds them up per spell.
  */
 /** What a modifier changes. */
-export type ModTarget = 'initiative' | 'ac' | 'speed' | 'save' | 'check' | 'attack' | 'damage' | 'spellAttack' | 'spellDc';
+export type ModTarget = 'initiative' | 'ac' | 'speed' | 'save' | 'check' | 'attack' | 'damage' | 'spellAttack' | 'spellDc' | 'concentration' | 'deathSave' | 'passive';
 
 /**
  * A bonus a feature, feat, item or active effect adds to one number (Archery: +2 to ranged weapon
@@ -142,17 +142,21 @@ export interface Modifier {
   skill?: Skill;
   /** Attacks and damage: only weapon attacks of this kind. */
   weapon?: 'any' | 'melee' | 'ranged' | 'thrown';
-  /** Attacks and damage: only these weapons (by base name, e.g. Longbow). */
+  /** Attacks and damage: only these weapons (by base name, e.g. Longbow; 'Unarmed Strike'). */
   weapons?: string[];
+  /** Attacks and damage: only weapons with this property (Great Weapon Master: 'Heavy'). */
+  property?: string;
   /**
    * Only when: wearing no armor / no shield / neither (unarmored) / any armor / no heavy armor; a melee weapon held in one
    * hand with no other weapon (Dueling); a check you are not proficient in (Jack of All Trades).
    */
-  when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient';
+  when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient' | 'proficient' | 'concentrating';
   /** At least this much (an ability modifier "minimum of +1"). */
   min?: number;
   /** The roll has Advantage (Keen Rover: Initiative); `value` 0 then adds nothing. */
   advantage?: boolean;
+  /** A d20 lower than this counts as this (Reliable Talent: 10). */
+  minD20?: number;
   /** Name shown in the breakdown; defaults to the feature, item or effect it comes from. */
   label?: string;
 }
@@ -269,6 +273,8 @@ export interface Attack {
   range: string;
   /** Properties, mastery, etc. */
   notes: string;
+  /** Rolled with Advantage (Reckless Attack); set on rows made from weapons. */
+  advantage?: boolean;
 }
 
 export const ARMOR_TRAINING = ['light', 'medium', 'heavy', 'shields'] as const;
@@ -397,6 +403,8 @@ export interface AcRules {
   formulas?: { abilities: Ability[]; pb?: boolean; noShield?: boolean; base?: number; noDex?: boolean }[];
   /** Flat AC bonus from features. */
   bonus?: number;
+  /** Medium armor lets up to this much DEX count (Medium Armor Master). */
+  mediumDexCap?: number;
 }
 
 export const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'] as const;
@@ -451,6 +459,8 @@ export interface Character {
   mods?: SourcedModifier[];
   /** Spells and features switched on right now (Mage Armor, Bless, Rage…). */
   effects?: ActiveEffect[];
+  /** Unarmed Strike die and Martial Arts (from features; see Grants.unarmed). */
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean };
   /** Base walking speed in feet, before Exhaustion. */
   speed: number;
   hp: { max: number; current: number; temp: number };

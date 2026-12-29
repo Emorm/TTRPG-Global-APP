@@ -313,7 +313,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'cloak',
-    effects: { notes: ['Advantage on Stealth checks', 'Perception checks to notice you have Disadvantage'] },
+    effects: { mods: [{ target: 'check', skill: 'stealth', value: 0, advantage: true }], notes: ['Advantage on Stealth checks', 'Perception checks to notice you have Disadvantage'] },
     text: 'While you wear it, you have Advantage on Dexterity (Stealth) checks, and Wisdom (Perception) checks to perceive you have Disadvantage.',
   },
   {
@@ -356,7 +356,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     attunement: true,
     slot: 'cloak',
     spells: [{ id: 'polymorph' }],
-    effects: { notes: ['Advantage on Stealth checks', 'Fly 40 ft in Dim Light or Darkness (holding the cloak)'] },
+    effects: { mods: [{ target: 'check', skill: 'stealth', value: 0, advantage: true }], notes: ['Advantage on Stealth checks', 'Fly 40 ft in Dim Light or Darkness (holding the cloak)'] },
     text: "While worn you have Advantage on Dexterity (Stealth) checks. In Dim Light or Darkness you can hold its edges to gain a 40 ft Fly Speed, lost if you let go or leave the dimness. Once per dawn, in Dim Light or Darkness, you can cast Polymorph on yourself to become a Bat, keeping your INT, WIS and CHA.",
   },
   {
@@ -1193,7 +1193,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'gloves',
-    effects: { notes: ['+5 to Sleight of Hand checks'] },
+    effects: { mods: [{ target: 'check', value: 5, skill: 'sleightOfHand' }], notes: ['+5 to Sleight of Hand checks'] },
     text: 'These gloves are invisible while worn and give you +5 to Dexterity (Sleight of Hand) checks.',
   },
   {

@@ -126,3 +126,54 @@ describe('optional class features that change numbers', () => {
     expect(spellEffect(c, mark)?.mods?.[0].value).toBe('1d10');
   });
 });
+
+describe('mechanics that used to be text only', () => {
+  it('Monk Unarmed Strike uses the Martial Arts die and DEX; Wraps add their bonus', async () => {
+    const b: Build = { ...newBuild(), ...origin, base: { str: 10, dex: 16, con: 12, int: 8, wis: 14, cha: 10 }, classes: [{ classId: 'monk', level: 5 }] };
+    const c = make(b, ['wraps-of-unarmed-power-plus-1']);
+    const dex = abilityModifier(c.abilities.dex);
+    const fist = c.attacks.find((a) => a.name === 'Unarmed Strike')!;
+    expect(fist.damage).toBe(`1d8+${dex + 1} Bludgeoning`);
+    const plain = make({ ...b, classes: [{ classId: 'fighter', level: 1 }] });
+    expect(plain.attacks.find((a) => a.name === 'Unarmed Strike')!.damage).toBe(`${1 + abilityModifier(plain.abilities.str)} Bludgeoning`);
+  });
+
+  it('Feral Instinct and a Sentinel Shield give Advantage on Initiative; Danger Sense on DEX saves', async () => {
+    const { initiativeMods, savingThrow } = await import('../proficiency');
+    const barb = make({ ...newBuild(), ...origin, classes: [{ classId: 'barbarian', level: 7 }] });
+    expect(initiativeMods(barb).advantage).toBe(true);
+    expect(savingThrow(barb, 'dex').mode).toBe('advantage');
+    expect(savingThrow({ ...barb, conditions: ['restrained'] }, 'dex').mode).toBe('normal');
+    const shield = make({ ...newBuild(), ...origin, classes: [{ classId: 'fighter', level: 1 }] }, ['sentinel-shield']);
+    expect(initiativeMods(shield).advantage).toBe(true);
+  });
+
+  it('Reliable Talent raises low d20s on proficient checks only', async () => {
+    const { skillCheck } = await import('../proficiency');
+    const r = make({ ...newBuild(), ...origin, classes: [{ classId: 'rogue', level: 7 }] });
+    const prof = (Object.keys(r.skills) as (keyof typeof r.skills)[]).find((s) => (r.skills[s] ?? 0) > 0)!;
+    expect(skillCheck(r, prof).minD20).toBe(10);
+    expect(skillCheck(r, prof === 'arcana' ? 'medicine' : 'arcana').minD20).toBeUndefined();
+  });
+
+  it('Rage gives Advantage on STR checks; Great Weapon Master adds PB to heavy weapons', async () => {
+    const { abilityCheck } = await import('../proficiency');
+    const b: Build = { ...newBuild(), ...origin, base: { str: 15, dex: 14, con: 14, int: 8, wis: 10, cha: 10 }, classes: [{ classId: 'barbarian', level: 1 }] };
+    const c = make(b, ['greataxe']);
+    const raging = on(c, featureEffect(c, { id: 'r', name: 'Rage' }));
+    expect(abilityCheck(raging, 'str').mode).toBe('advantage');
+    expect(abilityCheck(c, 'str').mode).toBe('normal');
+    const gwm = make({ ...b, classes: [{ classId: 'barbarian', level: 4 }], bonusFeats: ['great-weapon-master'] }, ['greataxe']);
+    const plain = make({ ...b, classes: [{ classId: 'barbarian', level: 4 }] }, ['greataxe']);
+    const dmg = (x: Character) => parseInt(x.attacks.find((a) => a.name === 'Greataxe')!.damage.split('+')[1]);
+    expect(dmg(gwm) - dmg(plain)).toBe(2 + (abilityModifier(gwm.abilities.str) - abilityModifier(plain.abilities.str)));
+  });
+
+  it('Medium Armor Master lets 3 DEX count in medium armor', () => {
+    const base: Build = { ...newBuild(), ...origin, base: { str: 14, dex: 16, con: 14, int: 8, wis: 10, cha: 10 }, classes: [{ classId: 'fighter', level: 4 }] };
+    const without = make(base, ['breastplate']);
+    const withFeat = make({ ...base, bonusFeats: ['medium-armor-master'] }, ['breastplate']);
+    expect(without.armorClass).toBe(14 + 2);
+    expect(withFeat.armorClass).toBe(14 + 3);
+  });
+});

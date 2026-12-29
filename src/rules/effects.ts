@@ -22,6 +22,14 @@ export const EFFECT_NOTES = [
   'resistanceType',
   'heroism',
   'protection',
+  'recklessAgainst',
+  'wardingBond',
+  'attackersDisadvantage',
+  'mirrorImage',
+  'flySpeed',
+  'invisibleEnds',
+  'oneWeapon',
+  'shillelagh',
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -49,7 +57,25 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   hex: () => ({ mods: [{ target: 'damage', value: '1d6' }], notes: ['cursedTarget'] }),
   heroism: () => ({ notes: ['heroism'] }),
   'protection-from-evil-and-good': () => ({ notes: ['protection'] }),
+  stoneskin: () => ({ resistances: ['bludgeoning', 'piercing', 'slashing'] }),
+  'warding-bond': () => ({ mods: [{ target: 'ac', value: 1 }, { target: 'save', value: 1 }], resistances: ALL_DAMAGE, notes: ['wardingBond'] }),
+  blur: () => ({ notes: ['attackersDisadvantage'] }),
+  'mirror-image': () => ({ notes: ['mirrorImage'] }),
+  fly: () => ({ notes: ['flySpeed'] }),
+  invisibility: () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['invisibleEnds'] }),
+  'greater-invisibility': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['attackersDisadvantage'] }),
+  foresight: () => ({ mods: [{ target: 'attack', value: 0, advantage: true }, { target: 'check', value: 0, advantage: true }, { target: 'save', value: 0, advantage: true }], notes: ['attackersDisadvantage'], lasts: 'long' }),
+  'holy-aura': () => ({ mods: [{ target: 'save', value: 0, advantage: true }], notes: ['attackersDisadvantage'] }),
+  'protection-from-energy': () => ({ notes: ['resistanceType'] }),
+  'elemental-weapon': () => ({ mods: [{ target: 'attack', value: 1 }, { target: 'damage', value: '1d4' }], notes: ['oneWeapon'] }),
+  'magic-weapon': () => ({ mods: [{ target: 'attack', value: 1 }, { target: 'damage', value: 1 }], notes: ['oneWeapon'] }),
+  'crusaders-mantle': () => ({ mods: [{ target: 'damage', value: '1d4' }] }),
+  'spirit-shroud': () => ({ mods: [{ target: 'damage', value: '1d8' }] }),
+  shillelagh: () => ({ attackAbility: 'wis', notes: ['shillelagh'] }),
 };
+
+/** Every damage type but Force (Superior Defense, Warding Bond's 'all damage' is close enough to list). */
+const ALL_DAMAGE: ActiveEffect['resistances'] = ['acid', 'bludgeoning', 'cold', 'fire', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
 
 /** Master of the Hunt (Sax) and the 2024 Foe Slayer make the Hunter's Mark die a d10. */
 const biggerMark = (c: Character) =>
@@ -61,9 +87,13 @@ const rageDamage = (level: number) => (level >= 16 ? 4 : level >= 9 ? 3 : 2);
 const classLevel = (c: Character, name: string) =>
   (c.classes ?? []).filter((k) => k.classId.startsWith(name) || k.name.toLowerCase().startsWith(name)).reduce((n, k) => n + k.level, 0);
 
-const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
+const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   rage: ({ c }) => ({
-    mods: [{ target: 'damage', value: rageDamage(classLevel(c, 'barbarian') || c.level), ability: 'str', weapon: 'melee' }],
+    mods: [
+      { target: 'damage', value: rageDamage(classLevel(c, 'barbarian') || c.level), ability: 'str', weapon: 'melee' },
+      { target: 'check', value: 0, ability: 'str', advantage: true },
+      { target: 'save', value: 0, ability: 'str', advantage: true },
+    ],
     resistances: ['bludgeoning', 'piercing', 'slashing'],
     notes: ['rageAdvantage'],
   }),
@@ -71,10 +101,17 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
     mods: [
       { target: 'ac', value: 'mod:int', min: 1 },
       { target: 'speed', value: 10 },
+      { target: 'check', value: 0, skill: 'acrobatics', advantage: true },
+      { target: 'concentration', value: 'mod:int', min: 1 },
     ],
     notes: ['bladesongAdvantage'],
   }),
   'pact-of-the-blade': () => ({ attackAbility: 'cha', lasts: 'untilEnded', notes: ['pactWeapon'] }),
+  'reckless-attack': () => ({ mods: [{ target: 'attack', value: 0, ability: 'str', advantage: true }], notes: ['recklessAgainst'] }),
+  // The 2014 feats' −5 to hit / +10 damage, switched on before the attacks.
+  'great-weapon-master': ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, property: 'Heavy', weapon: 'melee' }, { target: 'damage', value: 10, property: 'Heavy', weapon: 'melee' }], lasts: 'untilEnded' } : undefined),
+  sharpshooter: ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, weapon: 'ranged' }, { target: 'damage', value: 10, weapon: 'ranged' }], lasts: 'untilEnded' } : undefined),
+  'superior-defense': () => ({ resistances: ALL_DAMAGE }),
 };
 
 /** "Hunter's Mark (2014)" → 'hunters-mark'. */
@@ -102,9 +139,9 @@ export function spellEffect(c: Character, s: Spell): ActiveEffect | undefined {
 
 /** The effect this feature turns on, if it has one (Rage, Bladesong, Pact of the Blade). */
 export function featureEffect(c: Character, f: Pick<Feature, 'id' | 'name'>): ActiveEffect | undefined {
-  const make = FEATURE_EFFECTS[effectKey(f.name)];
-  if (!make) return undefined;
-  return { id: `feature:${f.id}`, name: f.name, source: f.name, ...make({ legacy: /\(2014\)\s*$/.test(f.name), c }) };
+  const body = FEATURE_EFFECTS[effectKey(f.name)]?.({ legacy: /\(2014\)\s*$/.test(f.name), c });
+  if (!body) return undefined;
+  return { id: `feature:${f.id}`, name: f.name, source: f.name, ...body };
 }
 
 export function isActive(c: Character, id: string): boolean {

@@ -528,7 +528,7 @@ export const SPECIES_WOW: SpeciesDef[] = [
                 name: 'Mulgore',
                 text: 'When you take the Attack action and are not Prone, flying, climbing or swimming, replace one attack with a war stomp: creatures you choose in a 5-foot Emanation make a CON save or are Stunned until the end of this turn.',
               },
-              { id: 'taunka', name: 'Taunka', text: '+1 to your AC and Resistance to Cold damage.', grants: { resistances: ['cold'] } },
+              { id: 'taunka', name: 'Taunka', text: '+1 to your AC and Resistance to Cold damage.', grants: { resistances: ['cold'], ac: 1 } },
             ],
           },
           {

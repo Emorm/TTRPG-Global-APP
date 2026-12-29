@@ -611,6 +611,7 @@ export const assassin: SubclassDef = {
     {
       id: 'assassinate',
       name: 'Assassinate',
+      grants: { mods: [{ target: 'initiative', value: 0, advantage: true }] },
       level: 3,
       text: "You have Advantage on Initiative rolls. In the first round of each combat, you have Advantage on attack rolls against any creature that hasn't taken a turn yet, and if your Sneak Attack hits that round, the target takes extra damage of the weapon's type equal to your Rogue level.",
     },

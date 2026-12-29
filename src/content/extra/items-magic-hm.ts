@@ -491,7 +491,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     attunement: true,
-    effects: { notes: ['Advantage on Initiative rolls and Wisdom (Perception) checks'] },
+    effects: { mods: [{ target: 'initiative', value: 0, advantage: true }, { target: 'check', skill: 'perception', value: 0, advantage: true }], notes: ['Advantage on Initiative rolls and Wisdom (Perception) checks'] },
     text: `A dark blue rhomboid. While it orbits you, you have Advantage on Initiative rolls and Wisdom (Perception) checks. ${IOUN_RULES}`,
   },
   {

@@ -79,6 +79,7 @@ export const FIGHTING_STYLES_TCE: OptionDef[] = [
   {
     id: 'unarmed-fighting',
     name: 'Unarmed Fighting',
+    grants: { unarmed: { die: '1d6' } },
     text: 'Your unarmed strikes deal 1d6 + STR bludgeoning damage, or 1d8 if you hold no weapon or shield when you attack. At the start of each of your turns, you can deal 1d4 bludgeoning damage to one creature you are grappling.',
   },
 ];
@@ -124,6 +125,7 @@ const barbarian2014: ClassDef = {
     {
       id: 'danger-sense',
       name: 'Danger Sense',
+      grants: { mods: [{ target: 'save', ability: 'dex', value: 0, advantage: true }] },
       level: 2,
       activation: 'always',
       text: 'You have advantage on Dexterity saves against effects you can see, such as traps and spells, as long as you aren\'t blinded, deafened or incapacitated.',
@@ -148,6 +150,7 @@ const barbarian2014: ClassDef = {
     {
       id: 'feral-instinct',
       name: 'Feral Instinct',
+      grants: { mods: [{ target: 'initiative', value: 0, advantage: true }] },
       level: 7,
       activation: 'always',
       text: 'You have advantage on initiative rolls. If you are surprised at the start of combat and not incapacitated, you can still act on your first turn, provided you rage before doing anything else.',

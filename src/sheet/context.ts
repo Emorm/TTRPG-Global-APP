@@ -30,11 +30,17 @@ export function describeEvent(t: T, e: VitalsEvent): string {
 /** Roll a D20 Test and describe it, e.g. "Stealth: 17" + "d20 14, (6) +3" + why it had Disadvantage. */
 export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined) => void): string[] {
   const r = rollD20(info.modifier, info.mode, Math.random, info.dice);
-  onRoll?.(naturalD20(r));
+  const natural = naturalD20(r);
+  onRoll?.(natural);
+  // Reliable Talent and the like: a low d20 counts as the minimum.
+  const raised = info.minD20 && natural !== undefined && natural < info.minD20 ? info.minD20 - natural : 0;
+  if (raised) r.total += raised;
   const d20 = r.terms[0];
   const dice = d20.rolls.map((v, i) => (d20.kept.includes(i) ? String(v) : `(${v})`)).join(', ');
   const extra = (info.dice ?? []).map((d) => ` +${d}`).join('');
   const lines = [t('sheet.rollResult', { label, total: r.total }), t('sheet.rollDetail', { dice, mod: `${formatModifier(info.modifier)}${extra}` })];
+  if (raised) lines.push(t('sheet.rollRaised', { min: info.minD20! }));
+  if (info.mode === 'advantage' && info.advantageFrom?.length) lines.push(t('sheet.rollAdvantage', { reasons: info.advantageFrom.join(', ') }));
   if (info.reasons.length) {
     lines.push(t('sheet.rollDisadvantage', { reasons: info.reasons.map((x) => t(`conditions.${x}.name`)).join(', ') }));
   }

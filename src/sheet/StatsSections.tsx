@@ -61,6 +61,7 @@ function BonusesCard({ ctx }: { ctx: SheetContext }) {
   const value = (m: SourcedModifier) => {
     const v = modValue(ch, m);
     if (m.advantage && v === 0) return t('bonuses.advantage');
+    if (m.minD20 && v === 0) return t('bonuses.minD20', { min: m.minD20 });
     return typeof v === 'number' ? formatModifier(v) : `+${v}`;
   };
   return (

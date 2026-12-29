@@ -9,6 +9,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import {
+  concentrationSave,
   concentrationSaveBonus,
   endConcentration,
   endEffect,
@@ -183,7 +184,8 @@ function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
           label={t('concentration.roll')}
           style={styles.concButton}
           onPress={() => {
-            const r = rollD20(bonus + exhaustionD20Penalty(ch.exhaustion));
+            const info = concentrationSave(ch);
+            const r = rollD20(info.modifier, info.mode, Math.random, info.dice);
             const res = resolveConcentrationSave(ch, r.total);
             save(res.character);
             report([t(res.kept ? 'concentration.kept' : 'concentration.lost', { total: r.total, dc: owed, name: conc.name })]);

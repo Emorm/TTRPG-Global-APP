@@ -162,6 +162,7 @@ export const monk2014: ClassDef = {
     {
       id: 'martial-arts',
       name: 'Martial Arts',
+      grants: { unarmed: { die: 'col:martial-arts', dex: true, monkWeapons: true } },
       level: 1,
       text: 'Monk weapons are shortswords and Simple melee weapons without the Two-Handed or Heavy property. While unarmored, shieldless and using only Unarmed Strikes or monk weapons: use DEX instead of STR for their attack and damage rolls, roll your Martial Arts die in place of their normal damage, and after taking the Attack action with one of them you can make one Unarmed Strike as a Bonus Action.',
     },
@@ -639,6 +640,7 @@ export const rogue2014: ClassDef = {
     {
       id: 'reliable-talent',
       name: 'Reliable Talent',
+      grants: { mods: [{ target: 'check', value: 0, minD20: 10, when: 'proficient' }] },
       level: 11,
       text: 'On an ability check that adds your Proficiency Bonus, treat a d20 roll of 9 or lower as a 10.',
     },

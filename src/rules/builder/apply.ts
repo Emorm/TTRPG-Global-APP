@@ -170,7 +170,9 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
       defense: res.features.some((f) => f.id === 'defense') || undefined,
       formulas: res.grants.unarmoredAc.length ? res.grants.unarmoredAc : undefined,
       bonus: res.grants.ac || undefined,
+      mediumDexCap: res.grants.mediumArmorDex || undefined,
     },
+    unarmed: res.grants.unarmed,
     senses,
     defenses: {
       ...ch.defenses,

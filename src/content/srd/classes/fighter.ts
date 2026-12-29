@@ -147,6 +147,7 @@ export const champion: SubclassDef = {
     {
       id: 'remarkable-athlete',
       name: 'Remarkable Athlete',
+      grants: { mods: [{ target: 'initiative', value: 0, advantage: true }, { target: 'check', skill: 'athletics', value: 0, advantage: true }] },
       level: 3,
       text: 'You have Advantage on Initiative rolls and Strength (Athletics) checks. Immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.',
     },

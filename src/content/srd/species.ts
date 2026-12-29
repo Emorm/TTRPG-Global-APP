@@ -189,7 +189,7 @@ export const SRD_SPECIES: SpeciesDef[] = [
     speed: 30,
     features: [
       { id: 'darkvision', name: 'Darkvision', level: 1, text: 'Darkvision with a range of 60 feet.', grants: { darkvision: 60 } },
-      { id: 'gnomish-cunning', name: 'Gnomish Cunning', level: 1, text: 'You have Advantage on Intelligence, Wisdom and Charisma saving throws.' },
+      { id: 'gnomish-cunning', name: 'Gnomish Cunning', level: 1, text: 'You have Advantage on Intelligence, Wisdom and Charisma saving throws.', grants: { mods: [{ target: 'save', ability: ['int', 'wis', 'cha'], value: 0, advantage: true }] } },
       {
         id: 'gnomish-lineage',
         name: 'Gnomish Lineage',

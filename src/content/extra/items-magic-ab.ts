@@ -819,7 +819,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'boots',
-    effects: { notes: ['Advantage on Dexterity (Stealth) checks', 'Your steps make no sound'] },
+    effects: { mods: [{ target: 'check', skill: 'stealth', value: 0, advantage: true }], notes: ['Advantage on Dexterity (Stealth) checks', 'Your steps make no sound'] },
     text: 'While worn, your footsteps are silent on any surface and you have Advantage on Dexterity (Stealth) checks.',
   },
   {

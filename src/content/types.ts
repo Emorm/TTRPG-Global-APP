@@ -158,6 +158,14 @@ export interface Grants {
   spellBonus?: Omit<SpellBonus, 'label'> & { label?: string };
   /** Added to base Speed (feet). */
   speed?: number;
+  /**
+   * Unarmed Strikes: a damage die ('1d6', or 'col:<column>' of the class table) and whether DEX may be
+   * used while unarmored and without a Shield (Martial Arts). `monkWeapons`: the same for Simple melee
+   * and Light Martial melee weapons. The biggest die counts.
+   */
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean };
+  /** Medium armor lets up to this much DEX count (Medium Armor Master: 3). */
+  mediumArmorDex?: number;
   /** The class it comes from casts its spells with this ability instead (Ocean Abyss: Wisdom Paladin). */
   spellAbility?: Ability;
   /** Darkvision range in feet (the highest one counts). */

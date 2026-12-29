@@ -125,7 +125,7 @@ describe('item effects', () => {
     expect(sword?.notes).toContain('Mastery: Sap');
     expect(attacks.find((a) => a.name === 'Rapier')).toMatchObject({ bonus: '+6', damage: '1d8+3 Piercing' });
     // Re-applying keeps one row per weapon.
-    expect(applyItems(applyItems(c, lib), lib).attacks).toHaveLength(2);
+    expect(applyItems(applyItems(c, lib), lib).attacks).toHaveLength(3); // two weapons + Unarmed Strike
   });
 
   it('adds item bonuses to typed-in AC for characters without acRules', () => {

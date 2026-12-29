@@ -34,8 +34,10 @@ export interface ModContext {
   shield?: boolean;
   /** The check is with a skill (or tool) you are proficient in. */
   proficient?: boolean;
-  /** Weapon attacks: the weapon's kind, base name and whether it is held in one hand alone. */
-  weapon?: { ranged: boolean; thrown: boolean; name: string; oneHanded: boolean };
+  /** Weapon attacks: the weapon's kind, base name, properties and whether it is held in one hand alone. */
+  weapon?: { ranged: boolean; thrown: boolean; name: string; oneHanded: boolean; properties?: string[] };
+  /** Concentrating on a spell (Durable Magic). */
+  concentrating?: boolean;
 }
 
 export function whenHolds(m: Modifier, ctx: ModContext): boolean {
@@ -56,14 +58,19 @@ export function whenHolds(m: Modifier, ctx: ModContext): boolean {
       return !!ctx.weapon && !ctx.weapon.ranged && ctx.weapon.oneHanded;
     case 'notProficient':
       return !ctx.proficient;
+    case 'proficient':
+      return !!ctx.proficient;
+    case 'concentrating':
+      return !!ctx.concentrating;
   }
 }
 
 function weaponMatches(m: Modifier, ctx: ModContext): boolean {
   const w = ctx.weapon;
-  if (!m.weapon && !m.weapons) return true;
+  if (!m.weapon && !m.weapons && !m.property) return true;
   if (!w) return false;
   if (m.weapons && !m.weapons.some((n) => n.toLowerCase() === w.name.toLowerCase())) return false;
+  if (m.property && !w.properties?.some((p) => p.toLowerCase().startsWith(m.property!.toLowerCase()))) return false;
   if (m.weapon === 'melee') return !w.ranged;
   if (m.weapon === 'ranged') return w.ranged && !w.thrown;
   // A thrown weapon used at range (a Dart; a Handaxe's row is its melee use).
@@ -82,6 +89,10 @@ export interface ModSum {
   parts: { label: string; value: number | string }[];
   /** A modifier gives the roll Advantage. */
   advantage?: boolean;
+  /** Where the Advantage comes from (labels). */
+  advantageFrom?: string[];
+  /** The lowest d20 that counts (Reliable Talent). */
+  minD20?: number;
 }
 
 /**
@@ -89,14 +100,18 @@ export interface ModSum {
  * never counts for a plain ability check); `ctx` checks armor, weapons and proficiency.
  */
 export function sumMods(c: Character, target: ModTarget, opts: { ability?: Ability; skill?: Skill; ctx?: ModContext } = {}): ModSum {
-  const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, ...opts.ctx };
+  const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, concentrating: !!c.concentration, ...opts.ctx };
   const out: ModSum = { flat: 0, dice: [], parts: [] };
   for (const m of activeMods(c)) {
     if (m.target !== target) continue;
     if (!abilityMatches(m, opts.ability)) continue;
     if (m.skill && m.skill !== opts.skill) continue;
     if (!whenHolds(m, ctx) || !weaponMatches(m, ctx)) continue;
-    if (m.advantage) out.advantage = true;
+    if (m.advantage) {
+      out.advantage = true;
+      out.advantageFrom = [...(out.advantageFrom ?? []), m.label];
+    }
+    if (m.minD20) out.minD20 = Math.max(out.minD20 ?? 0, m.minD20);
     const v = modValue(c, m);
     if (typeof v === 'number') {
       if (v === 0) continue;

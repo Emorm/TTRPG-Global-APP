@@ -21,13 +21,14 @@ export function parseAttackBonus(bonus: string): { modifier: number; dice: strin
 }
 
 /** The attack roll for a row: its bonus, Bless-style dice, Exhaustion, and conditions that set the mode. */
-export function attackTest(c: Character, attack: Pick<Attack, 'bonus'>): D20TestInfo | undefined {
+export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advantage'>): D20TestInfo | undefined {
   const b = parseAttackBonus(attack.bonus);
   if (!b) return undefined;
   const has = (x: Condition) => c.conditions.includes(x);
   const reasons = (['frightened', 'poisoned', 'restrained', 'prone', 'blinded'] as Condition[]).filter(has);
   // Invisible gives Advantage; with Disadvantage too they cancel out.
-  const mode: D20Mode = reasons.length && has('invisible') ? 'normal' : reasons.length ? 'disadvantage' : has('invisible') ? 'advantage' : 'normal';
+  const adv = has('invisible') || !!attack.advantage;
+  const mode: D20Mode = reasons.length && adv ? 'normal' : reasons.length ? 'disadvantage' : adv ? 'advantage' : 'normal';
   return { modifier: b.modifier + exhaustionD20Penalty(c.exhaustion), dice: b.dice, mode, reasons };
 }
 

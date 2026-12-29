@@ -4,6 +4,7 @@
  * a Constitution save when you take damage, lost when you drop to 0 HP or are Incapacitated).
  * Pure functions: they return a new Character and events for the UI.
  */
+import { sumMods } from './modifiers';
 import { saveBonus } from './proficiency';
 import { pactSlots, pactSlotsAvailable, slotsAvailable, spellSlots } from './spellcasting';
 import type { Character, Spell, SpellCasting } from './types';
@@ -133,7 +134,7 @@ export function concentrationDC(damage: number): number {
 
 /** Constitution saving throw bonus for Concentration (proficiency if the character has the save). */
 export function concentrationSaveBonus(c: Character): number {
-  return saveBonus(c, 'con');
+  return saveBonus(c, 'con') + sumMods(c, 'concentration').flat;
 }
 
 /** Things that end Concentration on their own: 0 HP, Incapacitated (or a condition that includes it). */

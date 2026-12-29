@@ -1,7 +1,7 @@
 /** Skills, saving throws and the numbers derived from them. */
 import { abilityModifier, proficiencyBonus } from './abilities';
 import type { D20Mode } from './dice';
-import { sumMods } from './modifiers';
+import { sumMods, type ModSum } from './modifiers';
 import { exhaustionD20Penalty } from './vitals';
 import { SKILLS, type Ability, type Character, type Condition, type Skill } from './types';
 
@@ -33,6 +33,17 @@ export interface D20TestInfo {
   reasons: Condition[];
   /** Dice added to the roll by effects (Bless, Guidance: '1d4'). */
   dice?: string[];
+  /** Features, items and effects that give Advantage (for showing why). */
+  advantageFrom?: string[];
+  /** A lower d20 counts as this (Reliable Talent). */
+  minD20?: number;
+}
+
+/** Roll mode from conditions and from modifiers that give Advantage; Advantage and Disadvantage cancel out. */
+export function rollMode(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability, mods?: ModSum): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom'> {
+  const base = modeFrom(c, kind, ability);
+  if (!mods?.advantage) return base;
+  return { mode: base.mode === 'disadvantage' ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom };
 }
 
 function modeFrom(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability): Pick<D20TestInfo, 'mode' | 'reasons'> {
@@ -77,15 +88,30 @@ export function saveBonus(c: Character, ability: Ability): number {
 
 export function abilityCheck(c: Character, ability: Ability): D20TestInfo {
   const mods = sumMods(c, 'check', { ability, ctx: { proficient: false } });
-  return { modifier: abilityModifier(c.abilities[ability]) + mods.flat + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, ...modeFrom(c, 'check') };
+  return { modifier: abilityModifier(c.abilities[ability]) + mods.flat + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, minD20: mods.minD20, ...rollMode(c, 'check', ability, mods) };
 }
 
 export function skillCheck(c: Character, skill: Skill): D20TestInfo {
-  return { modifier: skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion), dice: skillMods(c, skill).dice, ...modeFrom(c, 'check') };
+  const mods = skillMods(c, skill);
+  return { modifier: skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, minD20: mods.minD20, ...rollMode(c, 'check', SKILLS[skill], mods) };
 }
 
 export function savingThrow(c: Character, ability: Ability): D20TestInfo {
-  return { modifier: saveBonus(c, ability) + exhaustionD20Penalty(c.exhaustion), dice: saveMods(c, ability).dice, ...modeFrom(c, 'save', ability) };
+  const mods = saveMods(c, ability);
+  return { modifier: saveBonus(c, ability) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, ...rollMode(c, 'save', ability, mods) };
+}
+
+/** The CON save to keep Concentration: a Constitution save plus Concentration-only bonuses (War Caster, Bladesong). */
+export function concentrationSave(c: Character): D20TestInfo {
+  const save = saveMods(c, 'con');
+  const conc = sumMods(c, 'concentration');
+  const both: ModSum = { flat: save.flat + conc.flat, dice: [...save.dice, ...conc.dice], parts: [], advantage: save.advantage || conc.advantage, advantageFrom: [...(save.advantageFrom ?? []), ...(conc.advantageFrom ?? [])] };
+  return { modifier: saveBonus(c, 'con') + conc.flat + exhaustionD20Penalty(c.exhaustion), dice: both.dice, ...rollMode(c, 'save', 'con', both) };
+}
+
+/** Death saving throws: Advantage from features (Durable) and flat bonuses (a Luckstone counts via saves). */
+export function deathSaveMods(c: Character): ModSum {
+  return sumMods(c, 'deathSave');
 }
 
 export function initiativeMods(c: Character) {
@@ -99,7 +125,9 @@ export function initiativeBonus(c: Character): number {
 /** Passive Perception: 10 + Perception bonus. Exhaustion lowers it too (it is a D20 Test value). */
 /** A passive score (Perception, Insight, Investigation…): 10 + the skill's bonus, less Exhaustion. */
 export function passiveScore(c: Character, skill: Skill): number {
-  return 10 + skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion);
+  // Advantage counts +5 on a passive score; Observant (2014) adds +5.
+  const extra = sumMods(c, 'passive', { skill });
+  return 10 + skillBonus(c, skill) + extra.flat + (skillMods(c, skill).advantage ? 5 : 0) + exhaustionD20Penalty(c.exhaustion);
 }
 
 export function passivePerception(c: Character): number {

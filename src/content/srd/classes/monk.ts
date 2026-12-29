@@ -93,6 +93,7 @@ export const monk: ClassDef = {
     {
       id: 'martial-arts',
       name: 'Martial Arts',
+      grants: { unarmed: { die: 'col:martial-arts', dex: true, monkWeapons: true } },
       level: 1,
       text: 'While unarmored and not using a Shield, with Unarmed Strikes and Monk weapons (Simple Melee weapons and Martial Melee weapons with the Light property): you can make an Unarmed Strike as a Bonus Action; you can roll your Martial Arts die in place of the normal damage; and you can use Dexterity instead of Strength for attack and damage rolls and for the DC of Grapple and Shove.',
     },

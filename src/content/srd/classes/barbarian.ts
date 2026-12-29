@@ -54,6 +54,7 @@ export const barbarian: ClassDef = {
     {
       id: 'danger-sense',
       name: 'Danger Sense',
+      grants: { mods: [{ target: 'save', ability: 'dex', value: 0, advantage: true }] },
       level: 2,
       activation: 'always',
       text: 'You have Advantage on Dexterity saving throws unless you have the Incapacitated condition.',
@@ -102,6 +103,7 @@ export const barbarian: ClassDef = {
     {
       id: 'feral-instinct',
       name: 'Feral Instinct',
+      grants: { mods: [{ target: 'initiative', value: 0, advantage: true }] },
       level: 7,
       activation: 'always',
       text: 'You have Advantage on Initiative rolls.',

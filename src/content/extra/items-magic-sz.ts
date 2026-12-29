@@ -83,7 +83,7 @@ const WRAPS: ItemDef[] = PLUS.map((n) => ({
   category: 'wondrous',
   rarity: PLUS_RARITY[n],
   slot: 'gloves',
-  effects: { notes: [`+${n} to attack and damage rolls with Unarmed Strikes`] },
+  effects: { mods: [{ target: 'attack', value: n, weapons: ['Unarmed Strike'] }, { target: 'damage', value: n, weapons: ['Unarmed Strike'] }] },
   text: `While you wear these wraps, your Unarmed Strikes get a +${n} bonus to attack and damage rolls, and you can have them deal Force damage instead of their usual type.`,
 }));
 
@@ -220,7 +220,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     category: 'shield',
     rarity: 'uncommon',
     armor: { category: 'shield', ac: 2 },
-    effects: { notes: ['Advantage on Initiative and Wisdom (Perception) checks'] },
+    effects: { mods: [{ target: 'initiative', value: 0, advantage: true }, { target: 'check', skill: 'perception', value: 0, advantage: true }], notes: ['Advantage on Initiative and Wisdom (Perception) checks'] },
     text: 'A Shield marked with an eye. While you hold it, you have Advantage on Initiative rolls and Wisdom (Perception) checks.',
   },
   {
@@ -1481,7 +1481,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     baseItem: { kind: 'weapon', options: ['trident'] },
     charges: { max: 3, recharge: 'dawn', regain: '1d3' },
     spells: [{ id: 'dominate-beast', cost: 1 }, { id: 'globe-of-invulnerability', level: 9 }],
-    effects: { bonus: 3, notes: ['Advantage on Initiative rolls', 'Breathe underwater'] },
+    effects: { mods: [{ target: 'initiative', value: 0, advantage: true }], bonus: 3, notes: ['Advantage on Initiative rolls', 'Breathe underwater'] },
     text: 'A +3 trident from White Plume Mountain; a 20 on the attack roll adds 21 Necrotic damage. While holding it you have Advantage on Initiative and an air bubble lets you breathe underwater. Spend 1 charge to cast Dominate Beast (DC 20) on a Beast with a Swim Speed, and once per dawn cast Globe of Invulnerability at level 9. Sentient (Neutral; Int 14, Wis 10, Cha 18; telepathic, Aquan), it pushes the worship of sea gods. Only a storm giant (or someone with a storm giant\'s strength) melting it on Thunderforge can destroy it.',
   },
   ...WEAPONS_PLUS,
@@ -1493,7 +1493,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     baseItem: { kind: 'weapon' },
-    effects: { notes: ['You and allies within 30 ft have Advantage on Initiative'] },
+    effects: { mods: [{ target: 'initiative', value: 0, advantage: true }], notes: ['You and allies within 30 ft have Advantage on Initiative'] },
     text: 'While it is within your reach, you and allies within 30 feet have Advantage on Initiative, and anyone naturally asleep among you wakes when combat starts (magical sleep is unaffected).',
   },
   {

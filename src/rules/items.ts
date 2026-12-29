@@ -258,7 +258,9 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   if (c.acRules) {
     if (body) {
       const a = body.armor!;
-      ac = armorAc(body) + (a.dexCap === undefined ? dex : Math.min(dex, a.dexCap));
+      // Medium Armor Master lets more DEX count in medium armor.
+      const cap = a.dexCap !== undefined && a.category === 'medium' && c.acRules.mediumDexCap ? Math.max(a.dexCap, c.acRules.mediumDexCap) : a.dexCap;
+      ac = armorAc(body) + (cap === undefined ? dex : Math.min(dex, cap));
       if (c.acRules.defense) ac += 1;
     } else {
       ac = 10 + dex;
@@ -349,19 +351,23 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
   const other = c.training.otherWeapons.toLowerCase();
   const masteries = new Set((c.training.masteries ?? []).map((m) => m.toLowerCase()));
   const out: Attack[] = [];
+  // Martial Arts works without armor and without a Shield.
+  const martialArtsOk = !items.some((r) => r.item.equipped && r.armor);
   for (const r of items) {
     const w = r.weapon;
     if (!w || !r.item.equipped) continue;
     const baseName = (r.base ?? r.def)?.name ?? r.item.name;
     const finesse = w.properties.includes('Finesse');
     const thrown = w.properties.some((p) => p.startsWith('Thrown'));
-    let ability: Ability = w.ranged && !thrown ? 'dex' : finesse && dex > str ? 'dex' : 'str';
+    // Martial Arts: Monk weapons (Simple melee, Light Martial melee) may use DEX while unarmored and without a Shield.
+    const monkWeapon = !!c.unarmed?.monkWeapons && martialArtsOk && !w.ranged && (w.category === 'simple' || w.properties.includes('Light'));
+    let ability: Ability = w.ranged && !thrown ? 'dex' : (finesse || monkWeapon) && dex > str ? 'dex' : 'str';
     // Pact of the Blade and the like: another ability if it is better.
     for (const e of c.effects ?? []) if (e.attackAbility && abilityModifier(abilities[e.attackAbility]) > abilityModifier(abilities[ability])) ability = e.attackAbility;
     const mod = abilityModifier(abilities[ability]);
     const held = items.filter((x) => x.weapon && x.item.equipped);
     const twoHanded = w.properties.includes('Two-Handed');
-    const ctx: ModContext = { weapon: { ranged: w.ranged, thrown, name: baseName, oneHanded: !twoHanded && held.length === 1 } };
+    const ctx: ModContext = { weapon: { ranged: w.ranged, thrown, name: baseName, oneHanded: !twoHanded && held.length === 1, properties: w.properties } };
     const atk = sumMods(c, 'attack', { ctx, ability });
     const dmgMods = sumMods(c, 'damage', { ctx, ability });
     const proficient = c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
@@ -369,7 +375,8 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const magic = r.active ? (r.effects?.bonus ?? 0) : 0;
     const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
     const notes = [...w.properties, masteries.has(baseName.toLowerCase()) ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : ''].filter(Boolean).join(', ');
-    const [dice, ...type] = w.damage.split(' ');
+    const [weaponDie, ...type] = w.damage.split(' ');
+    const dice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(weaponDie) ? c.unarmed!.die! : weaponDie;
     const dmg = mod + magic + dmgMods.flat;
     const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
     out.push({
@@ -379,10 +386,38 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       damage: `${dice}${dmg ? formatModifier(dmg) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
       range,
       notes,
+      advantage: atk.advantage || undefined,
+    });
+  }
+
+  // Unarmed Strike: always there. 1 + STR, or a die from Martial Arts, Tavern Brawler, Unarmed Fighting.
+  {
+    const ua = c.unarmed;
+    const ability: Ability = ua?.dex && martialArtsOk && dex > str ? 'dex' : 'str';
+    const mod = ability === 'dex' ? dex : str;
+    const die = ua?.die && (!ua.dex || martialArtsOk || !ua.monkWeapons) ? ua.die : undefined;
+    const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: 'Unarmed Strike', oneHanded: false, properties: [] } };
+    const atk = sumMods(c, 'attack', { ctx, ability });
+    const dmgMods = sumMods(c, 'damage', { ctx, ability });
+    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    const flat = mod + dmgMods.flat;
+    out.push({
+      id: `${WEAPON_ATTACK_PREFIX}unarmed`,
+      name: 'Unarmed Strike',
+      bonus: `${formatModifier(mod + pb + atk.flat)}${extra(atk)}`,
+      damage: `${die ? `${die}${flat ? formatModifier(flat) : ''}` : String(Math.max(1, 1 + flat))}${extra(dmgMods)} Bludgeoning`,
+      range: '5 ft',
+      notes: '',
+      advantage: atk.advantage || undefined,
     });
   }
   return out;
 }
+
+const dieAvg = (d?: string) => {
+  const m = d ? /^(\d*)d(\d+)$/.exec(d) : null;
+  return m ? (Number(m[1] || 1) * (Number(m[2]) + 1)) / 2 : 0;
+};
 
 const EMPTY: ItemEffectsApplied = { abilities: {}, ac: 0, speed: 0, saves: 0, spellAttack: 0, spellDc: 0, initiative: 0, resistances: [], immunities: [], vulnerabilities: [], conditionImmunities: [], senses: '' };
 

@@ -1526,6 +1526,7 @@ const warMagic: SubclassDef = {
     {
       id: 'durable-magic',
       name: 'Durable Magic',
+      grants: { mods: [{ target: 'ac', value: 2, when: 'concentrating' }, { target: 'save', value: 2, when: 'concentrating' }] },
       level: 10,
       text: 'While you are concentrating on a spell, you have a +2 bonus to AC and all saving throws.',
     },
