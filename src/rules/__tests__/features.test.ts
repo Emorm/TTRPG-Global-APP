@@ -5,7 +5,7 @@ import { CONTENT_REVISION } from '../builder/apply';
 import { atLevel, countFormula } from '../builder/resolve';
 import { addTurnItem, hideTurnItem, hitExtras, regainItemCharges, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
 import { newCharacter } from '../factory';
-import { FORM_ATTACK_PREFIX, WEAPON_ATTACK_PREFIX } from '../items';
+import { applyItems, FORM_ATTACK_PREFIX, stripItems, WEAPON_ATTACK_PREFIX } from '../items';
 import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
 import { featureCost, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool } from '../resources';
 import type { Attack, Character, Feature } from '../types';
@@ -295,5 +295,16 @@ describe('0 Hit Points', () => {
     const down = takeDamage(c, 7).character;
     expect(down.conditions).toContain('unconscious');
     expect(heal(down, 3, buildRuleSet([])).character.conditions).not.toContain('unconscious');
+  });
+});
+
+describe('condition rules the sheet mentions', () => {
+  it('Grappled notes attacks, Blinded and Deafened note checks; Petrified resists all damage', () => {
+    const c = { ...newCharacter({ name: 'G' }), conditions: ['grappled' as const, 'blinded' as const] };
+    expect(rollMode(c, 'attack').conditionNotes).toEqual(['grappledAttack']);
+    expect(rollMode(c, 'check').conditionNotes).toEqual(['blindedCheck']);
+    const stone = applyItems({ ...newCharacter({ name: 'P' }), conditions: ['petrified' as const] }, lib);
+    expect(stone.defenses.resistances).toContain('fire');
+    expect(stripItems(stone).defenses.resistances).toEqual([]);
   });
 });

@@ -57,6 +57,7 @@ export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natur
     const what = m.advantage ? t('mods.vsAdvantage', { vs }) : t('mods.vsBonus', { value: typeof m.value === 'number' ? formatModifier(m.value) : `+${m.value ?? ''}`, vs });
     lines.push(t('sheet.rollReminder', { label: m.label, what }));
   }
+  for (const n of info.conditionNotes ?? []) lines.push(t(`conditionNotes.${n}`));
   if (info.mode === 'advantage' && info.advantageFrom?.length) lines.push(t('sheet.rollAdvantage', { reasons: info.advantageFrom.join(', ') }));
   if (info.reasons.length) {
     lines.push(t('sheet.rollDisadvantage', { reasons: info.reasons.map((x) => t(`conditions.${x}.name`)).join(', ') }));

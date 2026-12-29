@@ -406,7 +406,7 @@ const en = {
     kindConsumable: 'Consumable',
     kindTreasure: 'Treasure',
   },
-  items: {
+  items: {
     chargesRegained: '{{name}} regains {{amount}} charges.',
     catalogue: 'Item catalogue',
     fromCatalogue: 'From catalogue',
@@ -526,6 +526,11 @@ const en = {
     invalid: "That isn't a valid dice expression.",
     crit: 'Natural 20!',
     fumble: 'Natural 1',
+  },
+  conditionNotes: {
+    grappledAttack: 'Grappled: Disadvantage if the target isn’t the creature grappling you.',
+    blindedCheck: 'Blinded: a check that needs sight fails.',
+    deafenedCheck: 'Deafened: a check that needs hearing fails.',
   },
   compendium: {
     intro: 'Every class, species, background, feat, spell, item and creature the app knows, with your own lore. Books switched off in Settings are hidden.',

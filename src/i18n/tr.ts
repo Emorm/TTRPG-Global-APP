@@ -533,6 +533,11 @@ const tr: Strings = {
     crit: 'Doğal 20!',
     fumble: 'Doğal 1',
   },
+  conditionNotes: {
+    grappledAttack: 'Tutulmuş [Grappled]: hedef seni tutan yaratık değilse Dezavantaj [Disadvantage].',
+    blindedCheck: 'Kör [Blinded]: görme gerektiren bir zar otomatik başarısız olur.',
+    deafenedCheck: 'Sağır [Deafened]: işitme gerektiren bir zar otomatik başarısız olur.',
+  },
   compendium: {
     intro: 'Uygulamanın bildiği her sınıf, tür, geçmiş, yetenek, büyü, eşya ve yaratık, kendi bilgi kayıtlarınla birlikte. Ayarlar’da kapatılan kitaplar gizlenir.',
     found: 'Bulunan: {{count}}',

@@ -13,7 +13,7 @@ import { newId } from './factory';
 import { gorgingInfo } from './gorging';
 import { MAX_ATTUNED } from './inventory';
 import { sumMods, type ModContext, type ModSum } from './modifiers';
-import { ABILITIES, type Ability, type AbilityScores, type Attack, type AcPart, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
+import { ABILITIES, DAMAGE_TYPES, type Ability, type AbilityScores, type Attack, type AcPart, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
 import { textMods } from './textMods';
 
 /** Prefix of attack rows made from weapons; they are rebuilt on every applyItems. */
@@ -368,7 +368,8 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     spellAttack: sum('spellAttack'),
     spellDc: sum('spellDc'),
     initiative: sum('initiative'),
-    resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => e.resistances ?? [])])],
+    // Petrified: Resistance to all damage.
+    resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => e.resistances ?? []), ...(c.conditions?.includes('petrified') ? DAMAGE_TYPES : [])])],
     immunities: collect('immunities'),
     vulnerabilities: collect('vulnerabilities'),
     conditionImmunities: collect('conditionImmunities'),

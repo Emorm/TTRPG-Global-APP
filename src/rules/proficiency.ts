@@ -41,12 +41,30 @@ export interface D20TestInfo {
   reminders?: Reminder[];
   /** A 1 on the d20 is rerolled once (Halfling Luck). */
   rerollOnes?: boolean;
+  /** Condition rules the sheet can't judge alone, to mention with the roll. */
+  conditionNotes?: ConditionNote[];
 }
 
+/**
+ * Grappled: Disadvantage on attacks against anyone but the grappler. Blinded / Deafened: checks
+ * that need sight / hearing fail.
+ */
+export type ConditionNote = 'grappledAttack' | 'blindedCheck' | 'deafenedCheck';
+
 /** Roll mode from conditions and from modifiers that give Advantage; Advantage and Disadvantage cancel out. */
-export function rollMode(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability, mods?: ModSum): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom' | 'reminders' | 'rerollOnes'> {
+export function rollMode(
+  c: Character,
+  kind: 'check' | 'save' | 'attack',
+  ability?: Ability,
+  mods?: ModSum,
+): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom' | 'reminders' | 'rerollOnes' | 'conditionNotes'> {
   const base = modeFrom(c, kind, ability);
-  const extra = { ...(mods?.reminders?.length ? { reminders: mods.reminders } : {}), ...(mods?.rerollOnes ? { rerollOnes: true } : {}) };
+  const notes = conditionNotes(c, kind);
+  const extra = {
+    ...(mods?.reminders?.length ? { reminders: mods.reminders } : {}),
+    ...(mods?.rerollOnes ? { rerollOnes: true } : {}),
+    ...(notes.length ? { conditionNotes: notes } : {}),
+  };
   if (!mods?.advantage) return { ...base, ...extra };
   return { mode: base.mode === 'disadvantage' ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom, ...extra };
 }
@@ -60,6 +78,14 @@ function modeFrom(c: Character, kind: 'check' | 'save' | 'attack', ability?: Abi
   if (has('prone') && kind === 'attack') disadvantage.push('prone');
   if (has('blinded') && kind === 'attack') disadvantage.push('blinded');
   return { mode: disadvantage.length ? 'disadvantage' : 'normal', reasons: disadvantage };
+}
+
+function conditionNotes(c: Character, kind: 'check' | 'save' | 'attack'): ConditionNote[] {
+  const out: ConditionNote[] = [];
+  if (kind === 'attack' && c.conditions.includes('grappled')) out.push('grappledAttack');
+  if (kind === 'check' && c.conditions.includes('blinded')) out.push('blindedCheck');
+  if (kind === 'check' && c.conditions.includes('deafened')) out.push('deafenedCheck');
+  return out;
 }
 
 /** Saving throws that fail automatically (Paralyzed, Petrified, Stunned, Unconscious: STR and DEX). */
