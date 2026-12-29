@@ -232,6 +232,7 @@ const en = {
     concentrateOn: 'Concentrate on it',
     concentrateYes: 'Lasts its full duration while you keep Concentration; ends any other Concentration.',
     concentrateNo: 'No Concentration: lasts 1 minute, and your other Concentration spell keeps going.',
+    castsWith: 'Casts with {{ability}}.',
     rolledHow: '  How: {{how}}',
     rolledHeal: 'Healing: {{rolls}}',
     rolledTemp: 'Temporary HP: {{rolls}}',

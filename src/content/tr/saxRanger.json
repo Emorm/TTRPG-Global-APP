@@ -1,0 +1,22 @@
+{
+"optionalFeatures/sax-beast-master-beast-masters-command#text": "Hunter's Mark yapmak ya da işaretini taşımak için Bonus Eylem (Bonus Action) kullandığında, aynı Bonus Eylemin parçası olarak yoldaşına Beast's Strike kullanmasını da emredebilirsin.",
+"optionalFeatures/sax-beast-master-spells-13#text": "Dominate Beast ve Polymorph her zaman hazırlıklıdır.",
+"optionalFeatures/sax-beast-master-spells-17#text": "Awaken ve Commune with Nature her zaman hazırlıklıdır.",
+"optionalFeatures/sax-beast-master-spells-3#text": "Bu büyüler her zaman hazırlıklıdır. Seviye 3: Animal Friendship, Speak with Animals. Seviye 5: Beast Sense, Summon Beast. Seviye 9: Conjure Animals, Haste. Seviye 13: Dominate Beast, Polymorph. Seviye 17: Awaken, Commune with Nature.",
+"optionalFeatures/sax-beast-master-spells-5#text": "Beast Sense ve Summon Beast her zaman hazırlıklıdır.",
+"optionalFeatures/sax-beast-master-spells-9#text": "Conjure Animals ve Haste her zaman hazırlıklıdır.",
+"optionalFeatures/sax-fey-wanderer-beguiling-strikes#text": "Turda bir kez, Hunter's Mark'ınla işaretlediğin yaratığa bir silahla isabet ettiğinde, yaratık büyü kurtarma DC'ne (spell save DC) karşı bir WIS kurtarma zarında (saving throw) başarılı olmalıdır; aksi hâlde bir sonraki turunun başına kadar Büyülenmiş (Charmed) ya da Korkmuş (Frightened) olur (seçim senin).",
+"optionalFeatures/sax-fey-wanderer-spells-13#text": "Charm Monster ve Dimension Door her zaman hazırlıklıdır.",
+"optionalFeatures/sax-fey-wanderer-spells-17#text": "Mislead ve Modify Memory her zaman hazırlıklıdır.",
+"optionalFeatures/sax-fey-wanderer-spells-3#text": "Bu büyüler her zaman hazırlıklıdır. Seviye 3: Charm Person, Hideous Laughter. Seviye 5: Mirror Image, Misty Step. Seviye 9: Hypnotic Pattern, Summon Fey. Seviye 13: Charm Monster, Dimension Door. Seviye 17: Mislead, Modify Memory.",
+"optionalFeatures/sax-fey-wanderer-spells-5#text": "Mirror Image ve Misty Step her zaman hazırlıklıdır.",
+"optionalFeatures/sax-fey-wanderer-spells-9#text": "Hypnotic Pattern ve Summon Fey her zaman hazırlıklıdır.",
+"optionalFeatures/sax-gloom-stalker-dread-ambusher#text": "İnisiyatif (Initiative) zarlarına WIS değiştiricini eklersin ve her çatışmadaki ilk turunda Hızın (Speed) 10 fit artar. Turda bir kez bir silahla isabet ettiğinde fazladan 2d6 Psişik (Psychic) hasar verebilirsin; bunu WIS değiştiricin kadar (en az 1) kullanabilirsin; Kısa Dinlenmede (Short Rest) bir kullanımı, Uzun Dinlenmede (Long Rest) tümünü geri kazanırsın.",
+"optionalFeatures/sax-gloom-stalker-spells-13#text": "Greater Invisibility ve Phantasmal Killer her zaman hazırlıklıdır.",
+"optionalFeatures/sax-gloom-stalker-spells-17#text": "Dream ve Seeming her zaman hazırlıklıdır.",
+"optionalFeatures/sax-gloom-stalker-spells-3#text": "Bu büyüler her zaman hazırlıklıdır. Seviye 3: Bane, Disguise Self. Seviye 5: Darkness, Rope Trick. Seviye 9: Fear, Hunger of Hadar. Seviye 13: Greater Invisibility, Phantasmal Killer. Seviye 17: Dream, Seeming.",
+"optionalFeatures/sax-gloom-stalker-spells-5#text": "Darkness ve Rope Trick her zaman hazırlıklıdır.",
+"optionalFeatures/sax-gloom-stalker-spells-9#text": "Fear ve Hunger of Hadar her zaman hazırlıklıdır.",
+"optionalFeatures/sax-gloom-stalker-stalkers-flurry#text": "Dreadful Strike'ın 2d8 Psişik (Psychic) hasar verir ve onu kullandığında bir etki ekleyebilirsin: aynı silahla, hedefin 5 fit yakınındaki başka bir yaratığa bir saldırı daha yaparsın ya da hedef ve onun 10 fit yakınında seçtiğin yaratıklar bir WIS kurtarma zarında (saving throw) başarılı olmazsa bir sonraki turunun başına kadar Korkmuş (Frightened) olur.",
+"optionalFeatures/sax-gloom-stalker-umbral-sight#text": "60 fit Karanlıkta Görüş (Darkvision) kazanırsın (zaten varsa menzili 60 fit artar) ve tamamen karanlıktayken Karanlıkta Görüşe dayanan yaratıklara karşı Görünmez (Invisible) olursun. Skulker's Mark: Hunter's Mark'ınla işaretlediğin yaratığı normal ya da büyülü karanlığın içinden, hatta Görünmez olsa bile görebilirsin."
+}

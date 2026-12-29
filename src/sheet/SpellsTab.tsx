@@ -46,7 +46,7 @@ import { Button, Card, Chip, Field, PipButtons, Row, StatTile, SwitchRow, T } fr
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { ChoiceCard } from '@/builder/ChoiceCard';
-import { componentsText } from '@/builder/labels';
+import { componentsText, rulesText } from '@/builder/labels';
 import { bookName } from '@/content/sources';
 import { useLibrary } from '@/builder/useLibrary';
 import { applyBuild, BUILD_PREFIX, editBuiltSpell, editedSpell, isBuilt, removedItems, removeSpell, resetChange, resetSpell, resolve, setChoice, togglePick, type ResolvedChoice } from '@/rules/builder';
@@ -539,8 +539,8 @@ function SpellDetails({
         </View>
       ))}
       {numbers.length === 0 && spell.effect ? <T>{spell.effect}</T> : null}
-      {spell.upcast ? <T kind="muted">{`${t('spells.upcast')}: ${spell.upcast}`}</T> : null}
-      {spell.notes ? <T kind="muted">{spell.notes}</T> : null}
+      {spell.upcast ? <T kind="muted">{`${t('spells.upcast')}: ${rulesText(spell.upcast, ctx.language, t)}`}</T> : null}
+      {spell.notes ? <T kind="muted">{rulesText(spell.notes, ctx.language, t)}</T> : null}
 
       {howFree ? (
         <Row style={{ justifyContent: 'space-between' }}>

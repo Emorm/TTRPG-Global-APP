@@ -1,4 +1,4 @@
-import type { TKey } from '@/i18n';
+import type { Language, TKey } from '@/i18n';
 import { naturalD20, rollD20, type Character, type D20TestInfo, type RuleSet, type VitalsEvent, type VitalsResult } from '@/rules';
 import { formatModifier } from '@/rules';
 
@@ -9,6 +9,7 @@ export interface SheetContext {
   ch: Character;
   rules: RuleSet;
   t: T;
+  language: Language;
   /** Save a new version of the character. */
   save: (next: Character) => void;
   /** Show messages in the toast. */

@@ -3,6 +3,7 @@
  * Pure TypeScript, no React Native, so it can be unit tested and previewed in a desktop browser.
  * The layout follows the table's own 22-page fan-made sheet; every label goes through translate().
  */
+import { rulesText } from '../builder/labels';
 import type { BeastDef } from '../content/types';
 import { translate, type Language, type TKey, type TParams } from '../i18n/translate';
 import {
@@ -292,7 +293,7 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
           <div class="row">${esc(t('print.from'))}: ${ORIGINS.map((o) => check(f?.origin === o, t(`origins.${o}`))).join(' ')}</div>
           <div class="row">${esc(t('print.useItAs'))}: ${ACTIVATIONS.map((a) => check(f?.activation === a, t(`activations.${a}`))).join(' ')}</div>
           <div class="row">${esc(t('print.uses'))}: ${circles} &nbsp; ${esc(t('print.getBackOn'))}: ${check(u?.recharge === 'short', t('sheet.shortRest'))} ${check(u?.recharge === 'long', t('sheet.longRest'))} ${check(false, t('print.other'))}</div>
-          <div class="red">${esc(t('print.whatItDoes'))}</div>${lines(f?.description, 4)}</div>`;
+          <div class="red">${esc(t('print.whatItDoes'))}</div>${lines(f ? rulesText(f.description, lang, t) : undefined, 4)}</div>`;
       })
       .join('');
     sections.push(`<section class="page">${header(t('print.featuresTitle'), t('print.featuresIntro'))}<div class="cards">${cards}</div>${footer(t('print.sectionFeatures'))}</section>`);
@@ -352,14 +353,14 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
         const comp = s?.components;
         const how = s && c ? spellCasting(c, s) : undefined;
         const free = how?.mode === 'free' ? how.free : undefined;
-        const note = s ? [castNote(s), s.notes].filter(Boolean).join('\n') : undefined;
+        const note = s ? [castNote(s), rulesText(s.notes, lang, t)].filter(Boolean).join('\n') : undefined;
         return `<div class="card"><div class="kv"><span>${esc(t('print.spell'))}</span><span><b>${esc(s?.name)}</b></span><span>${esc(t('print.lvl'))}</span><span class="short">${s ? (s.level === 0 ? '0' : s.level) : ''}</span></div>
           <div class="row">${check(!!s?.prepared && !opts.blankPrepared, t('print.prepared'))} ${check(!!s?.alwaysPrepared, t('print.always'))} ${check(!!s?.concentration, t('print.conc'))} ${check(!!s?.ritual, t('print.ritual'))}</div>
           <div class="row red">${esc(t('print.from'))}: ${ORIGINS.filter((o) => o !== 'background').map((o) => check(s?.origin === o, t(`origins.${o}`))).join(' ')}</div>
           <div class="g3s">${field(t('print.time'), s?.castingTime)}${field(t('print.range'), s?.range)}${field(t('print.duration'), s?.duration)}<div class="row">${check(!!comp?.v, 'V')} ${check(!!comp?.s, 'S')} ${check(!!comp?.m, 'M')}</div></div>
           <div class="kv"><span>${esc(t('print.atkSave'))}</span><span>${esc(s?.attackOrSave)}</span><span class="red">${esc(t('print.damageEffect'))}</span><span>${esc(effectText(s))}</span></div>
           ${lines(note, 3)}
-          <div class="kv dashed"><span>${esc(t('print.upcast'))}</span><span>${esc(s?.upcast)}</span><span>${esc(t('print.freeCasts'))} ${free ? dots(free.max, free.used) : dots(3)} ${check(free?.recharge === 'short', t('print.sr'))} ${check(!!free && free.recharge !== 'short', t('print.lr'))}</span></div></div>`;
+          <div class="kv dashed"><span>${esc(t('print.upcast'))}</span><span>${esc(s ? rulesText(s.upcast, lang, t) : undefined)}</span><span>${esc(t('print.freeCasts'))} ${free ? dots(free.max, free.used) : dots(3)} ${check(free?.recharge === 'short', t('print.sr'))} ${check(!!free && free.recharge !== 'short', t('print.lr'))}</span></div></div>`;
     };
     const cards = list.map(card).join('');
     sections.push(`<section class="page">${header(t('print.spellsTitle'), t('print.spellsIntro'))}

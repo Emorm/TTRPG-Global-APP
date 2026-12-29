@@ -37,6 +37,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 
 import { Hint } from '@/ui/Hint';
 
+import { locText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
@@ -227,7 +228,7 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
       </Pressable>
       {open ? (
         <View style={{ padding: Space.sm, gap: Space.sm }}>
-          {def ? <T>{def.text}</T> : null}
+          {def ? <T>{locText(def, ctx.language)}</T> : null}
           {def?.weapon ? <T kind="muted">{[def.weapon.damage, ...def.weapon.properties].join(', ')}</T> : null}
           {item.notes ? <T kind="muted">{item.notes}</T> : null}
           {def?.effects?.chooseResistance ? (

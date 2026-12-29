@@ -1,8 +1,9 @@
-/** Display names for builder content in the current language (option names in Turkish, rules text in English). */
-import { bookName } from '@/content/sources';
+/** Display names and rules text for builder content in the current language. */
+import { turkishRulesText } from '../content';
+import { bookName } from '../content/sources';
 import type { ChoiceDef, SpellDef, SpellSchool } from '@/content/types';
-import { materialOf } from '@/rules/spellInfo';
-import { withVersionTag } from '@/rules/versions';
+import { materialOf } from '../rules/spellInfo';
+import { withVersionTag } from '../rules/versions';
 import type { Language, TKey } from '@/i18n';
 import type { Library } from '@/rules/builder';
 import type { DamageType, Skill } from '@/rules/types';
@@ -16,6 +17,20 @@ type T = (key: TKey, params?: Record<string, string | number>) => string;
  */
 export function loc(x: { name: string; tr?: { name?: string }; source?: string }, language: Language): string {
   return withVersionTag((language === 'tr' && x.tr?.name) || x.name, x.source);
+}
+
+/**
+ * Rules text a character copied from the content (feature descriptions, spell notes, upcast lines), in
+ * the current language: the Turkish version when the text is unchanged built-in text, else as written.
+ */
+export function rulesText(text: string | undefined, language: Language, t: T): string {
+  if (!text) return '';
+  if (language !== 'tr') return text;
+  const m = /^Casts with ([A-Z]{3})\. /.exec(text);
+  const body = m ? text.slice(m[0].length) : text;
+  const tr = turkishRulesText(body);
+  if (!tr) return text;
+  return m ? `${t('spells.castsWith', { ability: m[1] })} ${tr}` : tr;
 }
 
 export function locText(x: { text: string; tr?: { text?: string } }, language: Language): string {

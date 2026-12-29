@@ -20,7 +20,7 @@ import { Card, Screen, T, Toast } from '@/ui/kit';
 
 export default function CharacterSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { character: ch, rules, loaded, update, undo, redo, canUndo, canRedo } = useCharacter(id);
   const { expert } = usePrefs();
   const [messages, setMessages] = useState<string[]>([]);
@@ -35,6 +35,7 @@ export default function CharacterSheet() {
     ch,
     rules,
     t,
+    language,
     save: (next) => void update(next),
     report: setMessages,
     apply: (result: VitalsResult, extra: string[] = []) => {

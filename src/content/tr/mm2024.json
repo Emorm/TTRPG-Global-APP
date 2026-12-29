@@ -1,0 +1,10 @@
+{
+"beasts/giant-squid/actions/Bite#text": "Yakın dövüş, erişim 5 fit.",
+"beasts/giant-squid/actions/Multiattack#text": "Bir Bite ve bir Tentacle saldırısı.",
+"beasts/giant-squid/actions/Tentacle#text": "Yakın dövüş, erişim 15 fit. Devasa (Huge) ya da daha küçük bir hedef, iki dokunacından biriyle Tutulmuş (Grappled) olur (kurtulma DC 16) ve mürekkep balığı onu kendisine doğru dümdüz en fazla 10 fit sürükleyebilir.",
+"beasts/giant-squid/reactions/Ink Cloud (1/Day)#text": "Su altında hasar aldığında, kendisini merkez alan 15 fitlik bir Küpü (Cube) dolduran mürekkep fışkırtır, sonra Yüzme Hızı (Swim Speed) kadar hareket eder. Küp 1 dakika boyunca ya da güçlü bir akıntı onu dağıtana dek Yoğun Örtülü (Heavily Obscured) olur.",
+"beasts/giant-squid/traits/Water Breathing#text": "Yalnızca su altında nefes alabilir.",
+"beasts/slaad-tadpole/actions/Bite#text": "Yakın dövüş, erişim 5 fit.",
+"beasts/slaad-tadpole/traits/Damage Resistances#text": "Asit, Soğuk, Ateş, Yıldırım, Gök Gürültüsü.",
+"beasts/slaad-tadpole/traits/Magic Resistance#text": "Büyülere ve diğer büyülü etkilere karşı kurtarma zarlarında (saving throws) Avantaj (Advantage)."
+}

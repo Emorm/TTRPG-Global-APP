@@ -6,7 +6,7 @@ import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { ChoiceCard } from '@/builder/ChoiceCard';
-import { loc } from '@/builder/labels';
+import { loc, rulesText } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
 import type { FeatDef } from '@/content/types';
 import { useI18n } from '@/i18n';
@@ -216,7 +216,7 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
       ) : null}
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs }}>
-          {feature.description ? <T>{feature.description}</T> : null}
+          {feature.description ? <T>{rulesText(feature.description, ctx.language, t)}</T> : null}
           {canEdit ? (
             <Row>
               <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />

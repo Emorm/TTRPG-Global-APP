@@ -7,6 +7,7 @@ import { Button, Card, CommitField, Field, Panel, Row, Stepper, T } from '@/ui/k
 import { Hint } from '@/ui/Hint';
 import { Radius, Space, useColors } from '@/ui/theme';
 
+import { rulesText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import { rollTest, type SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
@@ -151,7 +152,7 @@ function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
       <>
         <T kind="muted">{[spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ')}</T>
         {spell.effect ? <T>{spell.effect}</T> : null}
-        {spell.notes ? <T>{spell.notes}</T> : null}
+        {spell.notes ? <T>{rulesText(spell.notes, ctx.language, t)}</T> : null}
         <T kind="muted">{t('turn.spellHelp')}</T>
       </>
     );
@@ -167,7 +168,7 @@ function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
     });
   return (
     <>
-      {feature.description ? <T>{feature.description}</T> : null}
+      {feature.description ? <T>{rulesText(feature.description, ctx.language, t)}</T> : null}
       {uses ? <T style={{ fontWeight: '700' }}>{t('turn.usesLeft', { left, max: uses.max })}</T> : null}
       <Row>
         <FeatureRollButton ctx={ctx} feature={feature} />

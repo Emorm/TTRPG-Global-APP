@@ -21,6 +21,8 @@ import { SRD_ARMOR_ITEMS, SRD_WEAPON_ITEMS } from './srd/items';
 import { SRD_SPECIES } from './srd/species';
 import { SPELLS_0_3 } from './srd/spells-0-3';
 import { SPELLS_4_9 } from './srd/spells-4-9';
+import { TR_MAPS } from './tr';
+import { applyTranslations, buildTextIndex } from './translations';
 import type { ContentPack } from './types';
 
 export const SRD_PACK: ContentPack = {
@@ -68,4 +70,12 @@ function withExtras(base: ContentPack[], extras: ContentPack[]): ContentPack[] {
   return out;
 }
 
-export const BUILT_IN_PACKS: ContentPack[] = withExtras([SRD_PACK, OCEAN_ABYSS, SAX_RANGER_PACK], EXTRA_PACKS);
+export const BUILT_IN_PACKS: ContentPack[] = withExtras([SRD_PACK, OCEAN_ABYSS, SAX_RANGER_PACK], EXTRA_PACKS).map((p) => applyTranslations(p, TR_MAPS[p.id]));
+
+let textIndex: Map<string, string> | undefined;
+
+/** The Turkish version of a built-in rules text a character copied (undefined when there is none). */
+export function turkishRulesText(english: string): string | undefined {
+  textIndex ??= buildTextIndex(BUILT_IN_PACKS);
+  return textIndex.get(english.trim());
+}
