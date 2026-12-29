@@ -1,9 +1,10 @@
-import { endEffect, featureEffect, isActive, setFeatureUsed, startEffect, type Feature } from '@/rules';
+import { effectKey, endEffect, featureEffect, isActive, setFeatureUsed, startEffect, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { GorgingControl } from './GorgingControl';
 
 /**
  * Turn on or end a feature's effect (Rage, Bladesong, Pact of the Blade). Turning it on spends a use
@@ -14,6 +15,8 @@ export function EffectToggle({ ctx, feature, compact }: { ctx: SheetContext; fea
   const c = useColors();
   const effect = featureEffect(ch, feature);
   if (!effect) return null;
+  // Naga Gorging has stages, not on/off.
+  if (effectKey(feature.name) === 'gorging') return compact ? null : <GorgingControl ctx={ctx} feature={feature} />;
   const uses = feature.uses;
   const on = isActive(ch, effect.id);
   const noUses = !!uses && uses.used >= uses.max;

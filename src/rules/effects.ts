@@ -3,6 +3,7 @@
  * Bless, Rage, Bladesong, Pact of the Blade…). Which spells and features have one is known here, by
  * content id or name, so 2014 copies and hand-added spells with the same name work too.
  */
+import { gorgingBody } from './gorging';
 import type { ActiveEffect, Character, Feature, Spell } from './types';
 
 /** What an effect does, without who started it. */
@@ -31,6 +32,10 @@ export const EFFECT_NOTES = [
   'oneWeapon',
   'shillelagh',
   'gorged',
+  'gorged_hulking',
+  'gorged_large',
+  'gorged_towering',
+  'gorged_huge',
   'wetSurface',
   'climbSpeed',
   'enlarged',
@@ -118,7 +123,7 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   sharpshooter: ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, weapon: 'ranged' }, { target: 'damage', value: 10, weapon: 'ranged' }], lasts: 'untilEnded' } : undefined),
   'superior-defense': () => ({ resistances: ALL_DAMAGE }),
   // Ocean Abyss Naga.
-  gorging: () => ({ scores: { str: 2, dex: -2 }, notes: ['gorged'], lasts: 'untilEnded' }),
+  gorging: () => gorgingBody(1),
   'slick-body': () => ({ mods: [{ target: 'save', value: 0, ability: 'dex', advantage: true }], notes: ['wetSurface'], lasts: 'untilEnded' }),
 };
 

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
 import { featureEffect, startEffect } from '../effects';
+import { currentSize, gorgingStage, setGorgingStage } from '../gorging';
+import { carryingCapacity } from '../inventory';
 import { newCharacter } from '../factory';
 import { itemFromDef } from '../items';
 import { itemUse, consumeItem } from '../itemUse';
@@ -74,12 +76,46 @@ describe('items that change ability scores, with the real content', () => {
 });
 
 describe('Ocean Abyss Naga', () => {
-  it('Gorging gives STR +2 and DEX −2 while it lasts', () => {
-    const c = make({ ...fighter, speciesId: 'naga', bgBonus: { str: 2, con: 1 } });
+  const naga = () => make({ ...fighter, speciesId: 'naga', bgBonus: { str: 2, con: 1 } });
+
+  it('Gorging starts Hulking: STR +1, DEX −1, still Medium but carries as Large', () => {
+    const c = naga();
     const gorging = c.features.find((f) => f.name === 'Gorging')!;
-    const e = featureEffect(c, gorging)!;
-    const big = refreshCharacter(startEffect(c, e), lib);
-    expect(big.abilities.str).toBe(c.abilities.str + 2);
-    expect(big.abilities.dex).toBe(c.abilities.dex - 2);
+    const big = refreshCharacter(startEffect(c, featureEffect(c, gorging)!), lib);
+    expect(gorgingStage(big)).toBe(1);
+    expect(big.abilities.str).toBe(c.abilities.str + 1);
+    expect(big.abilities.dex).toBe(c.abilities.dex - 1);
+    expect(currentSize(big)).toBe('Medium');
+    expect(carryingCapacity(big)).toBe(big.abilities.str * 30);
+  });
+
+  it('grows stage by stage to Huge, with Jaws growing too, and shrinks back', () => {
+    const c = naga();
+    const gorging = c.features.find((f) => f.name === 'Gorging')!;
+    const at = (n: number) => refreshCharacter(setGorgingStage(c, gorging, n), lib);
+    const jaws = (x: Character) => x.attacks.find((a) => a.name === 'Jaws');
+    expect(jaws(at(0))).toBeUndefined();
+    const large = at(2);
+    expect(large.abilities.str).toBe(c.abilities.str + 2);
+    expect(currentSize(large)).toBe('Large');
+    expect(jaws(large)!.damage).toMatch(/^1d8/);
+    const huge = at(4);
+    expect(huge.abilities.str).toBe(c.abilities.str + 4);
+    expect(huge.abilities.dex).toBe(c.abilities.dex - 4);
+    expect(currentSize(huge)).toBe('Huge');
+    expect(carryingCapacity(huge)).toBe(huge.abilities.str * 60);
+    expect(jaws(huge)).toMatchObject({ range: '10 ft' });
+    expect(jaws(huge)!.damage).toMatch(/^1d12.*Piercing$/);
+    // Only one Gorging effect at a time; shrinking to 0 ends it.
+    expect((huge.effects ?? []).filter((e) => e.stage).length).toBe(1);
+    const back = refreshCharacter(setGorgingStage(huge, gorging, 0), lib);
+    expect(gorgingStage(back)).toBe(0);
+    expect(back.abilities.str).toBe(c.abilities.str);
+  });
+
+  it('reads a Gorging effect saved before stages as Large', () => {
+    const c = naga();
+    const old = { ...c, effects: [{ id: 'feature:x', name: 'Gorging', source: 'Gorging', scores: { str: 2, dex: -2 } }] };
+    expect(gorgingStage(old)).toBe(2);
   });
 });

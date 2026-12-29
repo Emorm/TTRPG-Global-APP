@@ -1,4 +1,5 @@
 /** Inventory, currency, attunement and carrying capacity. */
+import { carryMultiplier } from './gorging';
 import { COINS, type Character, type Coin, type Item } from './types';
 
 export const MAX_ATTUNED = 3;
@@ -36,9 +37,9 @@ export function carriedWeight(c: Character, includeSupplies: boolean): number {
   return Math.round((items + coins + supplies) * 100) / 100;
 }
 
-/** 2024: a Medium creature can carry Strength × 15 lb. */
+/** 2024: Strength × 15 lb, doubled for Large, ×4 for Huge (and for Gorging stages that look bigger). */
 export function carryingCapacity(c: Character): number {
-  return c.abilities.str * 15;
+  return c.abilities.str * 15 * carryMultiplier(c);
 }
 
 function touch(c: Character): Character {

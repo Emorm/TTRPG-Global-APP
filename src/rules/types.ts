@@ -212,6 +212,12 @@ export interface ActiveEffect {
   notes?: EffectNote[];
   /** When it ends by itself: 'short' (any rest, the default), 'long' (a Long Rest) or 'untilEnded'. */
   lasts?: EffectLasts;
+  /** Naga Gorging stage, 1 (Hulking) to 4 (Huge). */
+  stage?: number;
+  /** Size while it lasts ("Large"). */
+  size?: string;
+  /** Carrying capacity multiplier while it lasts. */
+  carry?: number;
 }
 
 export interface SpellBonus {

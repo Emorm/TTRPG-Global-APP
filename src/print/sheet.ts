@@ -6,6 +6,7 @@
 import type { BeastDef } from '../content/types';
 import { translate, type Language, type TKey, type TParams } from '../i18n/translate';
 import {
+  currentSize,
   ABILITIES,
   abilityModifier,
   ACTIVATIONS,
@@ -234,7 +235,7 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
         ${box(t('sheet.proficiency'), `<div class="big">${prof ? formatModifier(prof) : ''}</div><small>${esc(t('print.profHint'))}</small>`, 'center')}
         ${box(t('sheet.initiative'), `<div class="big">${c ? formatModifier(initiativeBonus(c)) : ''}</div><small>${esc(t('print.initHint'))}</small>`, 'center')}
         ${box(t('sheet.speed'), `<div class="big">${v(c?.speed)}</div><small>${esc(t('print.speedHint'))}</small>`, 'center')}
-        ${box(t('print.size'), `<div class="big">${v(c?.size)}</div>`, 'center')}
+        ${box(t('print.size'), `<div class="big">${v(c ? currentSize(c) : undefined)}</div>`, 'center')}
         ${box(t('sheet.passivePerception'), `<div class="big">${c ? 10 + skillBonus(c, 'perception') : ''}</div><small>${esc(t('print.ppHint'))}</small>`, 'center')}
         ${box(t('sheet.inspiration'), `<div class="big">${dots(1, c?.heroicInspiration ? 1 : 0)}</div><small>${esc(t('print.inspirationHint'))}</small>`, 'center')}
         ${box(t('sheet.exhaustion'), `<div class="big">${dots(6, c?.exhaustion)}</div><small>${esc(t('print.exhaustionHint'))}</small>`, 'center wide')}
@@ -259,7 +260,7 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
     const p = (k: ProfileField) => c?.profile[k];
     const grid = (['age', 'height', 'weight', 'eyes', 'hair', 'skin', 'pronouns', 'alignment', 'faith', 'homeland', 'occupation'] as const)
       .map((k) => field(t(`profile.${k}`), p(k)))
-      .concat(field(t('print.size'), c?.size))
+      .concat(field(t('print.size'), c ? currentSize(c) : undefined))
       .join('');
     const wide = (['marks', 'clothing', 'voice'] as const).map((k) => `<div class="kv"><span>${esc(t(`profile.${k}`))}</span><span>${v(p(k))}</span></div>`).join('');
     const factions = c?.profile.factions ?? [];

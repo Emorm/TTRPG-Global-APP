@@ -15,6 +15,7 @@ export * from './vitals';
 export * from './backup';
 export * from './modifiers';
 export * from './effects';
+export * from './gorging';
 export * from './attacks';
 export * from './summons';
 export * from './itemUse';

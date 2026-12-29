@@ -10,6 +10,7 @@ import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, Weapon
 import { abilityModifier, formatModifier, proficiencyBonus, spellcastingAbility } from './abilities';
 import type { Library } from './builder/library';
 import { newId } from './factory';
+import { gorgingInfo } from './gorging';
 import { MAX_ATTUNED } from './inventory';
 import { sumMods, type ModContext, type ModSum } from './modifiers';
 import { ABILITIES, type Ability, type AbilityScores, type Attack, type AcPart, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
@@ -469,6 +470,25 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       bonus: `${formatModifier(mod + pb + atk.flat)}${extra(atk)}`,
       damage: `${die ? `${die}${flat ? formatModifier(flat) : ''}` : String(Math.max(1, 1 + flat))}${extra(dmgMods)} Bludgeoning`,
       range: '5 ft',
+      notes: '',
+      advantage: atk.advantage || undefined,
+    });
+  }
+
+  // Naga Jaws while Gorging: a STR bite whose die grows with the stage (reach 10 ft at Huge).
+  const g = gorgingInfo(c);
+  if (g) {
+    const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: 'Jaws', oneHanded: false, properties: [] } };
+    const atk = sumMods(c, 'attack', { ctx, ability: 'str' });
+    const dmgMods = sumMods(c, 'damage', { ctx, ability: 'str' });
+    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    const flat = str + dmgMods.flat;
+    out.push({
+      id: `${WEAPON_ATTACK_PREFIX}jaws`,
+      name: 'Jaws',
+      bonus: `${formatModifier(str + pb + atk.flat)}${extra(atk)}`,
+      damage: `${g.bite}${flat ? formatModifier(flat) : ''}${extra(dmgMods)} Piercing`,
+      range: `${g.reach} ft`,
       notes: '',
       advantage: atk.advantage || undefined,
     });
