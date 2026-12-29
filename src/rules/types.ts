@@ -189,6 +189,10 @@ export interface ActiveEffect {
   resistances?: DamageType[];
   /** Weapon attacks may use this ability instead of STR or DEX (Pact of the Blade: CHA). */
   attackAbility?: Ability;
+  /** Scores become these while it lasts, unless already higher (Potion of Giant Strength). */
+  setScores?: Partial<Record<Ability, number>>;
+  /** Added to ability scores while it lasts, past 20 too (Naga Gorging: STR +2, DEX −2). */
+  scores?: Partial<Record<Ability, number>>;
   /** Short reminders shown with the effect (keys of `effects.notes`). */
   notes?: EffectNote[];
   /** When it ends by itself: 'short' (any rest, the default), 'long' (a Long Rest) or 'untilEnded'. */
@@ -461,6 +465,8 @@ export interface Character {
   mods?: SourcedModifier[];
   /** Spells and features switched on right now (Mage Armor, Bless, Rage…). */
   effects?: ActiveEffect[];
+  /** Permanent score increases from Manuals and Tomes, kept apart so rebuilding keeps them. */
+  scoreBoosts?: Partial<Record<Ability, number>>;
   /** What you are attacking right now (Actions tab): rolls say hit or miss against its AC. */
   target?: { name: string; ac?: number };
   /** Unarmed Strike die and Martial Arts (from features; see Grants.unarmed). */

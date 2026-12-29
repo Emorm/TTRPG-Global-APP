@@ -156,7 +156,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'head',
-    effects: { notes: ['Advantage on Initiative rolls'] },
+    effects: { mods: [{ target: 'initiative', value: 0, advantage: true }], notes: ['Advantage on Initiative rolls'] },
     text: 'While you wear this helmet you have Advantage on Initiative rolls.',
   },
   {

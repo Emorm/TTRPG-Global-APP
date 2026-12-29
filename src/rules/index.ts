@@ -17,3 +17,4 @@ export * from './modifiers';
 export * from './effects';
 export * from './attacks';
 export * from './summons';
+export * from './itemUse';

@@ -98,8 +98,10 @@ export function resolveItems(c: Pick<Character, 'inventory'>, lib: ItemLib): Res
     const def = findItemDef(lib, item);
     const base = item.baseItemId ? lib.items[item.baseItemId] : undefined;
     const needsAttunement = def ? !!def.attunement : item.requiresAttunement;
-    // Items that need attunement work while attuned (a Luckstone in your pocket); the rest while equipped.
-    const active = needsAttunement ? item.attuned : item.equipped;
+    // Items that need attunement work while attuned; worn ones (gloves, belts, cloaks, armor, weapons)
+    // also only while worn or held. A Luckstone in your pocket needs no slot. The rest work while equipped.
+    const worn = !!(def?.slot || def?.armor || def?.weapon || def?.baseItem || base);
+    const active = needsAttunement ? item.attuned && (item.equipped || !worn) : item.equipped;
     return { item, def, base, weapon: def?.weapon ?? base?.weapon, armor: def?.armor ?? base?.armor, active, effects: def?.effects };
   });
 }
@@ -196,7 +198,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   const abilities = { ...c.abilities };
   const casting = spellcastingAbility(c);
   for (const a of ABILITIES) {
-    let v = c.abilities[a];
+    let v = c.abilities[a] + (c.scoreBoosts?.[a] ?? 0);
     for (const r of active) {
       const bonus = r.effects?.scoreBonus?.[a];
       if (bonus) v = Math.min(v + bonus, Math.max(v, r.effects?.scoreMax ?? 20));
@@ -207,6 +209,12 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       const set = r.effects?.setScore?.[a];
       if (set && set > v) v = set;
     }
+    // Effects switched on (a Potion of Giant Strength, Naga Gorging) change the score after items.
+    for (const e of c.effects ?? []) {
+      const set = e.setScores?.[a];
+      if (set && set > v) v = set;
+    }
+    for (const e of c.effects ?? []) v += e.scores?.[a] ?? 0;
     abilities[a] = v;
   }
   const dex = abilityModifier(abilities.dex);

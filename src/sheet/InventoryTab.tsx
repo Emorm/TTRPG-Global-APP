@@ -10,6 +10,8 @@ import {
   chargesLeft,
   itemActive,
   itemSpells,
+  itemUse,
+  useItem,
   findItemDef,
   stripItems,
   summarizeItems,
@@ -176,7 +178,19 @@ function Coins({ ctx }: { ctx: SheetContext }) {
 }
 
 function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Library }) {
-  const { ch, t, save, report } = ctx;
+  const { ch, t, save, report, rules } = ctx;
+  const use = itemUse(item.itemId);
+  const onUse = () => {
+    const res = useItem(ch, item, rules);
+    if (!res) return;
+    const lines = [t('items.used', { name: item.name })];
+    if (res.healed !== undefined) lines.push(t('items.usedHeal', { amount: res.healed }));
+    if (res.temp) lines.push(t('items.usedTemp', { amount: res.temp }));
+    if (res.effect) lines.push(t('effects.started', { name: res.effect }));
+    if (res.boost) lines.push(t('items.usedBoost', { ability: t(`abilityNames.${res.boost.ability}`), score: res.boost.to }));
+    save(res.character);
+    report(lines);
+  };
   const c = useColors();
   const [open, setOpen] = useState(false);
   const def = findItemDef(lib, item);
@@ -251,6 +265,7 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
               {!active ? <T kind="muted">{t('items.castNeedsActive')}</T> : null}
             </View>
           ) : null}
+          {use ? <Button label={use.boost ? t('items.study') : t('items.use')} onPress={onUse} /> : null}
           <Row>
             <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />
             <T kind="big" style={{ minWidth: 40, textAlign: 'center' }}>

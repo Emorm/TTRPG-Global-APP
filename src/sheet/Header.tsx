@@ -213,9 +213,13 @@ function EffectsBanner({ ctx }: { ctx: SheetContext }) {
               ✦ {e.name}
               {e.concentration ? ` · ${t('effects.concentration')}` : ''}
             </Text>
-            {e.notes?.length ? (
+            {e.notes?.length || e.scores || e.setScores ? (
               <Text numberOfLines={2} style={{ color: c.muted, fontSize: 12 }}>
-                {e.notes.map((n) => t(`effects.notes.${n}`)).join(' · ')}
+                {[
+                  ...Object.entries(e.setScores ?? {}).map(([a, n]) => `${a.toUpperCase()} ${n}`),
+                  ...Object.entries(e.scores ?? {}).map(([a, n]) => `${a.toUpperCase()} ${n > 0 ? '+' : '−'}${Math.abs(n)}`),
+                  ...(e.notes ?? []).map((n) => t(`effects.notes.${n}`)),
+                ].join(' · ')}
               </Text>
             ) : null}
           </View>

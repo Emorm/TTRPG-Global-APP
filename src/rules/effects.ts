@@ -30,6 +30,11 @@ export const EFFECT_NOTES = [
   'invisibleEnds',
   'oneWeapon',
   'shillelagh',
+  'gorged',
+  'wetSurface',
+  'climbSpeed',
+  'enlarged',
+  'waterBreathing',
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -112,6 +117,9 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   'great-weapon-master': ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, property: 'Heavy', weapon: 'melee' }, { target: 'damage', value: 10, property: 'Heavy', weapon: 'melee' }], lasts: 'untilEnded' } : undefined),
   sharpshooter: ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, weapon: 'ranged' }, { target: 'damage', value: 10, weapon: 'ranged' }], lasts: 'untilEnded' } : undefined),
   'superior-defense': () => ({ resistances: ALL_DAMAGE }),
+  // Ocean Abyss Naga.
+  gorging: () => ({ scores: { str: 2, dex: -2 }, notes: ['gorged'], lasts: 'untilEnded' }),
+  'slick-body': () => ({ mods: [{ target: 'save', value: 0, ability: 'dex', advantage: true }], notes: ['wetSurface'], lasts: 'untilEnded' }),
 };
 
 /** "Hunter's Mark (2014)" → 'hunters-mark'. */
