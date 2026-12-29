@@ -11,8 +11,11 @@ import {
   abilityModifier,
   breaksConcentration,
   castLevel,
+  addCompanion,
   castSpell,
   spellEffect,
+  summonForSpell,
+  summonStats,
   startEffect,
   castWays,
   formatModifier,
@@ -371,6 +374,10 @@ function SpellDetails({
   const conflict = breaksConcentration(ch, spell);
   const effect = spellEffect(ch, spell);
   const [withEffect, setWithEffect] = useState(true);
+  const lib = useLibrary();
+  const summon = summonForSpell(spell.spellId);
+  const [withSummon, setWithSummon] = useState(true);
+  const [summonForm, setSummonForm] = useState(summon?.forms[0].id);
   const comp = spell.components;
   const facts = [
     spell.castingTime,
@@ -392,6 +399,15 @@ function SpellDetails({
     }
     for (const e of res.events) if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
     let next = res.character;
+    if (summon && withSummon) {
+      const stats = summonStats(ch, summon.id, summonForm, level);
+      next = addCompanion(
+        next,
+        { id: newId(), name: stats?.name ?? summon.name, kind: 'summon', summonId: summon.id, summonForm, slotLevel: level, concentrationSpellId: spell.concentration ? spell.id : undefined },
+        lib.beasts,
+      );
+      lines.push(t('companions.summoned', { name: stats?.name ?? summon.name }));
+    }
     if (effect && withEffect) {
       next = startEffect(next, effect);
       lines.push(t('effects.started', { name: spell.name }));
@@ -436,6 +452,18 @@ function SpellDetails({
             </>
           ) : null}
           {effect ? <SwitchRow label={t('effects.onMe')} value={withEffect} onChange={setWithEffect} /> : null}
+          {summon ? (
+            <>
+              <SwitchRow label={t('companions.summonOnCast')} value={withSummon} onChange={setWithSummon} />
+              {withSummon ? (
+                <Row>
+                  {summon.forms.map((f) => (
+                    <Chip key={f.id} label={f.name} selected={summonForm === f.id} onPress={() => setSummonForm(f.id)} />
+                  ))}
+                </Row>
+              ) : null}
+            </>
+          ) : null}
           {confirm && conflict ? (
             <View style={[styles.warn, { borderColor: c.danger }]}>
               <T style={{ color: c.danger, fontWeight: '700' }}>{t('spells.breaksConcentration', { name: conflict })}</T>

@@ -24,6 +24,8 @@ import {
   removeCompanion,
   setCompanionTempHp,
   suggestedCompanions,
+  summonForSpell,
+  SUMMONS,
   type Character,
   type Companion,
   type CompanionKind,
@@ -154,6 +156,11 @@ function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<str
   const [maxHp, setMaxHp] = useState(10);
   const [query, setQuery] = useState('');
   const [beastId, setBeastId] = useState<string | undefined>(undefined);
+  // Summoning spells the character knows come first.
+  const known = SUMMONS.filter((s) => ch.spells.some((x) => summonForSpell(x.spellId)?.id === s.id));
+  const [summonId, setSummonId] = useState<string | undefined>(known[0]?.id);
+  const summon = SUMMONS.find((s) => s.id === summonId);
+  const [summonForm, setSummonForm] = useState<string | undefined>(undefined);
 
   const choices = useMemo(() => {
     const off = new Set(ch.build?.disabledSources ?? []);
@@ -166,7 +173,7 @@ function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<str
       .slice(0, 30);
   }, [beasts, kind, query, ch.build?.disabledSources]);
 
-  const picksBeast = kind === 'familiar' || kind === 'beast' || kind === 'summon';
+  const picksBeast = kind === 'familiar' || kind === 'beast' || (kind === 'summon' && !summon);
   const picked = beastId ? beasts[beastId] : undefined;
   const preview: Omit<Companion, 'hp'> = {
     id: newId(),
@@ -175,6 +182,7 @@ function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<str
     ...(picksBeast && beastId ? { beastId } : {}),
     ...(kind === 'primal' ? { primalForm: form } : {}),
     ...(kind === 'steed' ? { steedType: steed, slotLevel: slot } : {}),
+    ...(kind === 'summon' && summon ? { summonId: summon.id, summonForm: summonForm ?? summon.forms[0].id, slotLevel: Math.max(slot, summon.baseLevel) } : {}),
     ...(kind === 'other' || (picksBeast && !beastId) ? { maxHpOverride: maxHp } : {}),
   };
   const stats = companionStats(ch, { ...preview, hp: { current: 0, max: 0, temp: 0 } }, beasts);
@@ -217,6 +225,40 @@ function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<str
             <T>{t('companions.slotLevel')}</T>
             <Stepper label={t('companions.slotLevel')} value={slot} min={2} max={9} onChange={setSlot} />
           </Row>
+        </>
+      ) : null}
+
+      {kind === 'summon' ? (
+        <>
+          <Row>
+            {SUMMONS.map((s) => (
+              <Chip
+                key={s.id}
+                label={`${known.includes(s) ? '★ ' : ''}${s.name}`}
+                selected={summonId === s.id}
+                onPress={() => {
+                  setSummonId(summonId === s.id ? undefined : s.id);
+                  setSummonForm(undefined);
+                  setSlot((n) => Math.max(n, s.baseLevel));
+                }}
+              />
+            ))}
+          </Row>
+          {summon ? (
+            <>
+              <Row>
+                {summon.forms.map((f) => (
+                  <Chip key={f.id} label={f.name} selected={(summonForm ?? summon.forms[0].id) === f.id} onPress={() => setSummonForm(f.id)} />
+                ))}
+              </Row>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T>{t('companions.slotLevel')}</T>
+                <Stepper label={t('companions.slotLevel')} value={Math.max(slot, summon.baseLevel)} min={summon.baseLevel} max={9} onChange={setSlot} />
+              </Row>
+            </>
+          ) : (
+            <T kind="muted">{t('companions.summonOther')}</T>
+          )}
         </>
       ) : null}
 

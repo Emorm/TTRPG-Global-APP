@@ -534,6 +534,11 @@ export interface Companion {
   /** Find Steed (2024): the steed's type and the slot level it was summoned with. */
   steedType?: 'celestial' | 'fey' | 'fiend';
   slotLevel?: number;
+  /** Summoning spells: which summon (see SUMMONS) and its form; `slotLevel` is the slot it was cast with. */
+  summonId?: string;
+  summonForm?: string;
+  /** Summoned with Concentration on this spell (the character's spell id): it leaves when that ends. */
+  concentrationSpellId?: string;
   /** For creatures without a stat block in the library. */
   maxHpOverride?: number;
   hp: { current: number; max: number; temp: number };

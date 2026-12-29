@@ -1,0 +1,287 @@
+/**
+ * Creatures from summoning spells (Summon Beast, Fey, Undead, Construct, Elemental, Aberration,
+ * Celestial, Fiend, Dragon). Each spell has a few forms; the stat block grows with the slot level:
+ * AC and Hit Points rise, attacks add the slot level to damage, and the creature makes one attack per
+ * two slot levels. Attacks use the caster's spell attack bonus; saves use the caster's spell save DC.
+ *
+ * Numbers follow the spells' rules; descriptions are our own short summaries.
+ */
+import type { BeastDef, CreatureSize, StatBlockEntry } from '../content/types';
+import { spellAttackBonus, spellSaveDC } from './abilities';
+import type { Character } from './types';
+
+interface SummonAttack {
+  name: string;
+  /** 'Melee, reach 5 ft.' or 'Ranged, 150 ft.' */
+  reach: string;
+  dice: string;
+  /** Flat damage before the slot level is added. */
+  flat: number;
+  type: string;
+  /** Extra effect on a hit. */
+  extra?: string;
+}
+
+interface SummonForm {
+  id: string;
+  name: string;
+  /** Hit Points at the spell's base level. */
+  hp: number;
+  /** Extra AC on top of the spell's (Defender, Clay…). */
+  ac?: number;
+  speed: BeastDef['speed'];
+  traits?: StatBlockEntry[];
+  attacks: SummonAttack[];
+  bonusActions?: StatBlockEntry[];
+  reactions?: StatBlockEntry[];
+}
+
+export interface SummonDef {
+  id: string;
+  /** Spell ids that summon it (2024 and 2014 versions). */
+  spells: string[];
+  name: string;
+  /** The spell's own level. */
+  baseLevel: number;
+  size: CreatureSize;
+  type: string;
+  /** AC = this + slot level. */
+  acBase: number;
+  /** Extra Hit Points per slot level above the base. */
+  hpPerLevel: number;
+  abilities: BeastDef['abilities'];
+  senses: string;
+  languages: string;
+  traits?: StatBlockEntry[];
+  forms: SummonForm[];
+}
+
+const melee = '1 Melee attack, reach 5 ft.';
+
+export const SUMMONS: SummonDef[] = [
+  {
+    id: 'beast',
+    spells: ['summon-beast', 'summon-beast-2014'],
+    name: 'Bestial Spirit',
+    baseLevel: 2,
+    size: 'small',
+    type: 'Beast',
+    acBase: 11,
+    hpPerLevel: 5,
+    abilities: { str: 18, dex: 11, con: 16, int: 4, wis: 14, cha: 5 },
+    senses: 'Darkvision 60 ft., Passive Perception 12',
+    languages: 'Understands the languages you know',
+    forms: [
+      { id: 'air', name: 'Air', hp: 20, speed: { walk: 30, fly: 60 }, traits: [{ name: 'Flyby', text: 'Leaving an enemy’s reach does not provoke Opportunity Attacks.' }], attacks: [{ name: 'Rend', reach: melee, dice: '1d8', flat: 4, type: 'Piercing' }] },
+      { id: 'land', name: 'Land', hp: 30, speed: { walk: 30, climb: 30 }, traits: [{ name: 'Pack Tactics', text: 'Advantage on attacks against a creature with an ally of the spirit within 5 ft. of it.' }], attacks: [{ name: 'Rend', reach: melee, dice: '1d8', flat: 4, type: 'Piercing' }] },
+      { id: 'water', name: 'Water', hp: 30, speed: { walk: 30, swim: 30 }, traits: [{ name: 'Amphibious', text: 'Breathes air and water.' }, { name: 'Pack Tactics', text: 'Advantage on attacks against a creature with an ally of the spirit within 5 ft. of it.' }], attacks: [{ name: 'Rend', reach: melee, dice: '1d8', flat: 4, type: 'Piercing' }] },
+    ],
+  },
+  {
+    id: 'fey',
+    spells: ['summon-fey', 'summon-fey-2014'],
+    name: 'Fey Spirit',
+    baseLevel: 3,
+    size: 'small',
+    type: 'Fey',
+    acBase: 12,
+    hpPerLevel: 10,
+    abilities: { str: 13, dex: 16, con: 14, int: 14, wis: 11, cha: 16 },
+    senses: 'Darkvision 60 ft., Passive Perception 10',
+    languages: 'Sylvan; understands the languages you know',
+    forms: ['Fuming', 'Mirthful', 'Tricksy'].map((mood) => ({
+      id: mood.toLowerCase(),
+      name: mood,
+      hp: 30,
+      speed: { walk: 30, fly: 30 },
+      attacks: [{ name: 'Fey Blade', reach: melee, dice: '2d6', flat: 3, type: 'Force' }],
+      bonusActions: [
+        {
+          name: 'Fey Step',
+          text:
+            mood === 'Fuming'
+              ? 'Teleports up to 30 ft.; its next attack this turn has Advantage.'
+              : mood === 'Mirthful'
+                ? 'Teleports up to 30 ft.; a creature it can see within 10 ft. makes a WIS save or is Charmed by you and the spirit for 1 minute.'
+                : 'Teleports up to 30 ft.; it fills a 5-foot cube within 5 ft. of where it left with magical Darkness until the end of its next turn.',
+        },
+      ],
+    })),
+  },
+  {
+    id: 'undead',
+    spells: ['summon-undead', 'summon-undead-2014'],
+    name: 'Undead Spirit',
+    baseLevel: 3,
+    size: 'medium',
+    type: 'Undead',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 12, dex: 16, con: 15, int: 4, wis: 10, cha: 9 },
+    senses: 'Darkvision 60 ft., Passive Perception 10',
+    languages: 'Understands the languages you know',
+    traits: [{ name: 'Undead Nature', text: 'Immune to Poison damage and to Exhaustion, Frightened, Paralyzed and Poisoned.' }],
+    forms: [
+      { id: 'ghostly', name: 'Ghostly', hp: 30, speed: { walk: 30, fly: 40, hover: true }, traits: [{ name: 'Incorporeal Passage', text: 'Moves through creatures and objects as Difficult Terrain; ending its turn inside one deals 1d10 Force damage to it.' }], attacks: [{ name: 'Deathly Touch', reach: melee, dice: '1d8', flat: 3, type: 'Necrotic', extra: 'The target makes a WIS save or is Frightened until the end of its next turn.' }] },
+      { id: 'putrid', name: 'Putrid', hp: 30, speed: { walk: 30 }, traits: [{ name: 'Festering Aura', text: 'Creatures other than you that start their turn within 5 ft. make a CON save or are Poisoned until the start of their next turn.' }], attacks: [{ name: 'Rotting Claw', reach: melee, dice: '1d6', flat: 3, type: 'Slashing', extra: 'A Poisoned target makes a CON save or is Paralyzed until the end of its next turn.' }] },
+      { id: 'skeletal', name: 'Skeletal', hp: 20, speed: { walk: 30 }, attacks: [{ name: 'Grave Bolt', reach: '1 Ranged attack, 150 ft.', dice: '2d4', flat: 3, type: 'Necrotic' }] },
+    ],
+  },
+  {
+    id: 'construct',
+    spells: ['summon-construct', 'summon-construct-2014'],
+    name: 'Construct Spirit',
+    baseLevel: 4,
+    size: 'medium',
+    type: 'Construct',
+    acBase: 13,
+    hpPerLevel: 15,
+    abilities: { str: 18, dex: 10, con: 18, int: 14, wis: 11, cha: 5 },
+    senses: 'Darkvision 60 ft., Passive Perception 10',
+    languages: 'Understands the languages you know',
+    traits: [{ name: 'Construct Nature', text: 'Resistance to Poison damage; immune to Charmed, Exhaustion, Frightened, Incapacitated, Paralyzed, Petrified and Poisoned.' }],
+    forms: [
+      { id: 'clay', name: 'Clay', hp: 40, speed: { walk: 30 }, attacks: [{ name: 'Slam', reach: melee, dice: '1d8', flat: 4, type: 'Bludgeoning' }], reactions: [{ name: 'Berserk Lashing', text: 'When it takes damage, it makes a Slam attack against a random creature within 5 ft.' }] },
+      { id: 'metal', name: 'Metal', hp: 40, speed: { walk: 30 }, attacks: [{ name: 'Slam', reach: melee, dice: '1d8', flat: 4, type: 'Bludgeoning' }], traits: [{ name: 'Heated Body', text: 'A creature that hits it with a melee attack within 5 ft. takes 1d10 Fire damage.' }] },
+      { id: 'stone', name: 'Stone', hp: 40, speed: { walk: 30 }, attacks: [{ name: 'Slam', reach: melee, dice: '1d8', flat: 4, type: 'Bludgeoning' }], traits: [{ name: 'Stony Lethargy', text: 'A creature that starts its turn within 10 ft. makes a WIS save or its Speed drops by 10 ft. until the start of its next turn.' }] },
+    ],
+  },
+  {
+    id: 'elemental',
+    spells: ['summon-elemental', 'summon-elemental-2014'],
+    name: 'Elemental Spirit',
+    baseLevel: 4,
+    size: 'large',
+    type: 'Elemental',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 18, dex: 15, con: 17, int: 4, wis: 10, cha: 16 },
+    senses: 'Darkvision 60 ft., Passive Perception 10',
+    languages: 'Primordial; understands the languages you know',
+    traits: [{ name: 'Elemental Nature', text: 'Resistance to Poison damage; immune to Exhaustion, Paralyzed, Petrified, Poisoned and Unconscious.' }],
+    forms: [
+      { id: 'air', name: 'Air', hp: 50, speed: { walk: 40, fly: 40, hover: true }, attacks: [{ name: 'Slam', reach: melee, dice: '1d10', flat: 4, type: 'Thunder' }] },
+      { id: 'earth', name: 'Earth', hp: 50, speed: { walk: 40, burrow: 40 }, attacks: [{ name: 'Slam', reach: melee, dice: '1d10', flat: 4, type: 'Bludgeoning' }] },
+      { id: 'fire', name: 'Fire', hp: 50, speed: { walk: 40 }, attacks: [{ name: 'Slam', reach: melee, dice: '1d10', flat: 4, type: 'Fire' }] },
+      { id: 'water', name: 'Water', hp: 50, speed: { walk: 40, swim: 40 }, attacks: [{ name: 'Slam', reach: melee, dice: '1d10', flat: 4, type: 'Cold' }] },
+    ],
+  },
+  {
+    id: 'aberration',
+    spells: ['summon-aberration', 'summon-aberration-2014'],
+    name: 'Aberrant Spirit',
+    baseLevel: 4,
+    size: 'medium',
+    type: 'Aberration',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 16, dex: 10, con: 15, int: 16, wis: 10, cha: 6 },
+    senses: 'Darkvision 60 ft., Passive Perception 10',
+    languages: 'Deep Speech; understands the languages you know',
+    forms: [
+      { id: 'beholderkin', name: 'Beholderkin', hp: 40, speed: { walk: 30, fly: 30, hover: true }, attacks: [{ name: 'Eye Ray', reach: '1 Ranged attack, 150 ft.', dice: '1d8', flat: 3, type: 'Psychic' }] },
+      { id: 'mind-flayer', name: 'Mind Flayer', hp: 40, speed: { walk: 30 }, attacks: [{ name: 'Psychic Slam', reach: melee, dice: '1d8', flat: 3, type: 'Psychic' }], traits: [{ name: 'Whispering Aura', text: 'At the start of each of its turns, other creatures within 5 ft. make a WIS save or take 2d6 Psychic damage.' }] },
+      { id: 'slaad', name: 'Slaad', hp: 40, speed: { walk: 30 }, attacks: [{ name: 'Claws', reach: melee, dice: '1d10', flat: 3, type: 'Slashing', extra: 'The target can’t regain Hit Points until the start of the spirit’s next turn.' }], traits: [{ name: 'Regeneration', text: 'Regains 5 Hit Points at the start of its turn if it has at least 1.' }] },
+    ],
+  },
+  {
+    id: 'celestial',
+    spells: ['summon-celestial', 'summon-celestial-2014'],
+    name: 'Celestial Spirit',
+    baseLevel: 5,
+    size: 'large',
+    type: 'Celestial',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 16, dex: 14, con: 16, int: 10, wis: 14, cha: 16 },
+    senses: 'Darkvision 60 ft., Passive Perception 12',
+    languages: 'Celestial; understands the languages you know',
+    traits: [{ name: 'Healing Touch (1/day)', text: 'Action: touch a creature to restore 2d8 + the slot level Hit Points.' }],
+    forms: [
+      { id: 'avenger', name: 'Avenger', hp: 40, speed: { walk: 30, fly: 40 }, attacks: [{ name: 'Radiant Bow', reach: '1 Ranged attack, 150 ft.', dice: '2d6', flat: 2, type: 'Radiant' }] },
+      { id: 'defender', name: 'Defender', hp: 40, ac: 2, speed: { walk: 30, fly: 40 }, attacks: [{ name: 'Radiant Mace', reach: melee, dice: '1d10', flat: 3, type: 'Radiant', extra: 'The spirit can give 1d10 Temporary Hit Points to a creature it sees within 10 ft.' }] },
+    ],
+  },
+  {
+    id: 'fiend',
+    spells: ['summon-fiend', 'summon-fiend-2014'],
+    name: 'Fiendish Spirit',
+    baseLevel: 6,
+    size: 'large',
+    type: 'Fiend',
+    acBase: 12,
+    hpPerLevel: 15,
+    abilities: { str: 13, dex: 16, con: 15, int: 10, wis: 10, cha: 16 },
+    senses: 'Darkvision 60 ft., Passive Perception 10',
+    languages: 'Abyssal, Infernal, telepathy 60 ft.',
+    traits: [{ name: 'Magic Resistance', text: 'Advantage on saving throws against spells.' }],
+    forms: [
+      { id: 'demon', name: 'Demon', hp: 50, speed: { walk: 40, climb: 40 }, attacks: [{ name: 'Bite', reach: melee, dice: '1d12', flat: 3, type: 'Necrotic' }], traits: [{ name: 'Death Throes', text: 'When it drops to 0 Hit Points or the spell ends, each creature within 10 ft. makes a DEX save, taking 2d10 + the slot level Fire damage on a failure (half on a success).' }] },
+      { id: 'devil', name: 'Devil', hp: 40, speed: { walk: 40, fly: 60 }, attacks: [{ name: 'Fiery Strike', reach: '1 Melee (reach 5 ft.) or Ranged (150 ft.) attack', dice: '2d6', flat: 3, type: 'Fire' }], traits: [{ name: 'Devil’s Sight', text: 'Magical Darkness doesn’t stop its Darkvision.' }] },
+      { id: 'yugoloth', name: 'Yugoloth', hp: 60, speed: { walk: 40 }, attacks: [{ name: 'Claws', reach: melee, dice: '1d8', flat: 3, type: 'Slashing', extra: 'Right after hitting, it can teleport up to 30 ft. to a space it can see.' }] },
+    ],
+  },
+  {
+    id: 'dragon',
+    spells: ['summon-dragon', 'summon-dragon-2014', 'summon-draconic-spirit-ua2014'],
+    name: 'Draconic Spirit',
+    baseLevel: 5,
+    size: 'large',
+    type: 'Dragon',
+    acBase: 14,
+    hpPerLevel: 10,
+    abilities: { str: 19, dex: 14, con: 17, int: 10, wis: 14, cha: 14 },
+    senses: 'Blindsight 30 ft., Darkvision 60 ft., Passive Perception 12',
+    languages: 'Draconic; understands the languages you know',
+    traits: [{ name: 'Shared Resistances', text: 'You gain Resistance to the damage type of its breath while it is within 10 ft. of you.' }],
+    forms: ['Chromatic', 'Gem', 'Metallic'].map((family) => ({
+      id: family.toLowerCase(),
+      name: family,
+      hp: 50,
+      speed: { walk: 30, fly: 60, swim: 30 },
+      attacks: [{ name: 'Rend', reach: '1 Melee attack, reach 10 ft.', dice: '1d6', flat: 4, type: 'Piercing' }],
+      bonusActions: [{ name: 'Breath Weapon', text: 'Instead of one Rend: a 30-foot Cone, DEX save, 2d6 damage of a type of its family (half on a success).' }],
+    })),
+  },
+];
+
+/** The summon a spell gives, by the character's spell id. */
+export function summonForSpell(spellId: string | undefined): SummonDef | undefined {
+  return spellId ? SUMMONS.find((s) => s.spells.includes(spellId)) : undefined;
+}
+
+/** The stat block of a summoned creature for a slot level. */
+export function summonStats(c: Character, summonId: string, formId: string | undefined, slotLevel: number): BeastDef | undefined {
+  const s = SUMMONS.find((x) => x.id === summonId);
+  if (!s) return undefined;
+  const form = s.forms.find((f) => f.id === formId) ?? s.forms[0];
+  const lvl = Math.max(s.baseLevel, Math.min(9, slotLevel));
+  const atk = spellAttackBonus(c) ?? 0;
+  const dc = spellSaveDC(c);
+  const count = Math.max(1, Math.floor(lvl / 2));
+  const attacks: StatBlockEntry[] = form.attacks.map((a) => ({
+    name: a.name,
+    text: `${a.reach}${a.extra ? ` ${a.extra}` : ''}`,
+    toHit: atk,
+    damage: `${a.dice} + ${a.flat + lvl} ${a.type}`,
+  }));
+  const multi: StatBlockEntry = { name: 'Multiattack', text: `Makes ${count} attack${count > 1 ? 's' : ''} (${form.attacks.map((a) => a.name).join(' or ')}).` };
+  return {
+    id: `summon-${s.id}-${form.id}`,
+    name: `${s.name} (${form.name})`,
+    source: 'srd',
+    size: s.size,
+    type: s.type,
+    cr: 0,
+    ac: s.acBase + lvl + (form.ac ?? 0),
+    hp: form.hp + s.hpPerLevel * (lvl - s.baseLevel),
+    speed: form.speed,
+    abilities: s.abilities,
+    senses: s.senses,
+    languages: s.languages,
+    traits: [...(s.traits ?? []), ...(form.traits ?? []), ...(dc ? [{ name: 'Your Spell DC', text: `Its saves for others use your spell save DC ${dc}.` }] : [])],
+    actions: [multi, ...attacks],
+    bonusActions: form.bonusActions,
+    reactions: form.reactions,
+  };
+}

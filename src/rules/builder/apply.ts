@@ -8,6 +8,7 @@
 import { findArmor, findWeapon } from '../../content/srd/equipment';
 import type { Size, SpellDef } from '../../content/types';
 import { newId } from '../factory';
+import { pruneSummons } from '../companions';
 import { pruneEffects } from '../effects';
 import { applyItems, findItemDef, stripItems } from '../items';
 import { proficiencyBonus } from '../abilities';
@@ -243,5 +244,5 @@ export function applyStartingEquipment(ch: Character, build: Build, lib: Library
  */
 export function refreshCharacter(ch: Character, lib: Library): Character {
   const mods = ch.build ? resolve(ch.build, lib).mods : ch.mods;
-  return applyItems(pruneEffects({ ...ch, mods: mods?.length ? mods : undefined }), lib);
+  return applyItems(pruneSummons(pruneEffects({ ...ch, mods: mods?.length ? mods : undefined })), lib);
 }

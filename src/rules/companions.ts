@@ -14,6 +14,7 @@
  */
 import type { BeastDef, StatBlockEntry } from '../content/types';
 import { abilityModifier, spellAttackBonus, spellSaveDC } from './abilities';
+import { summonForSpell, summonStats } from './summons';
 import type { Character, Companion, CompanionKind } from './types';
 
 export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'beast', 'summon', 'other'] as const satisfies readonly CompanionKind[];
@@ -132,6 +133,7 @@ export function familiarForms(beasts: BeastDef[]): BeastDef[] {
 export function companionStats(c: Character, comp: Companion, beasts: Record<string, BeastDef>): BeastDef | undefined {
   if (comp.kind === 'primal') return primalCompanion(c, comp.primalForm ?? 'land');
   if (comp.kind === 'steed') return otherworldlySteed(c, comp.slotLevel ?? 2, comp.steedType ?? 'celestial');
+  if (comp.kind === 'summon' && comp.summonId) return summonStats(c, comp.summonId, comp.summonForm, comp.slotLevel ?? 1);
   return comp.beastId ? beasts[comp.beastId] : undefined;
 }
 
@@ -194,6 +196,13 @@ export function refreshCompanions(c: Character, beasts: Record<string, BeastDef>
   return changed ? { ...c, companions } : c;
 }
 
+/** Creatures summoned with Concentration leave when that Concentration ends. */
+export function pruneSummons(c: Character): Character {
+  if (!c.companions?.some((x) => x.concentrationSpellId)) return c;
+  const keep = c.companions.filter((x) => !x.concentrationSpellId || x.concentrationSpellId === c.concentration?.spellId);
+  return keep.length === c.companions.length ? c : { ...c, companions: keep };
+}
+
 /** A Long Rest restores every companion to full. */
 export function restCompanions(c: Character): Character {
   if (!c.companions?.length) return c;
@@ -207,6 +216,7 @@ export function suggestedCompanions(c: Character): CompanionKind[] {
   const sub = (c.build?.classes ?? []).map((x) => x.subclassId ?? '');
   if (spells.has('find-familiar') || spells.has('find familiar')) out.add('familiar');
   if (spells.has('find-steed') || spells.has('find steed')) out.add('steed');
+  if ((c.spells ?? []).some((s) => summonForSpell(s.spellId))) out.add('summon');
   if (sub.some((s) => /beast-?master|^beast$/.test(s)) || (c.classes ?? []).some((x) => /beast master/i.test(x.subclass ?? ''))) out.add('primal');
   return [...out];
 }
