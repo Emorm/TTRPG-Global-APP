@@ -18,6 +18,7 @@ import {
   revertShape,
   wildShapeLimits,
   initiativeBonus,
+  initiativeMods,
   isDead,
   poolExpression,
   roll,
@@ -68,7 +69,8 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
           value={formatModifier(initiativeBonus(ch))}
           onPress={() => {
             // Initiative is a DEX check: Exhaustion applies; Invisible gives Advantage (2024).
-            const r = rollD20(initiativeBonus(ch) + exhaustionD20Penalty(ch.exhaustion), ch.conditions.includes('invisible') ? 'advantage' : 'normal');
+            const adv = ch.conditions.includes('invisible') || !!initiativeMods(ch).advantage;
+            const r = rollD20(initiativeBonus(ch) + exhaustionD20Penalty(ch.exhaustion), adv ? 'advantage' : 'normal', Math.random, initiativeMods(ch).dice);
             report([t('sheet.rollResult', { label: t('sheet.initiative'), total: r.total })]);
           }}
         />

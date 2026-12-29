@@ -41,7 +41,7 @@ export interface Build {
    * Optional class features. `enabled` undefined = not decided yet (the builder sets it from the
    * campaign's rules). `declined` = ids of optional features the player turned off one by one.
    */
-  optional?: { enabled?: boolean; declined?: string[] };
+  optional?: { enabled?: boolean; declined?: string[]; /** Opt-in optional features the player turned on. */ taken?: string[] };
   /** Content sources (pack ids) switched off for this character: hidden from every list in the builder. */
   disabledSources?: string[];
   /** Feats added on the sheet (a DM's reward, an Epic Boon): applied like any other feat, choices under extra/feat=<id>/…. */
@@ -123,10 +123,22 @@ export function setOptionalEnabled(build: Build, enabled: boolean): Build {
 }
 
 /** Take or decline one optional feature. Declining keeps its picks so they come back if re-taken. */
-export function setOptionalTaken(build: Build, featureId: string, taken: boolean): Build {
+export function setOptionalTaken(build: Build, featureId: string, taken: boolean, optIn = false): Build {
+  if (optIn) {
+    const on = (build.optional?.taken ?? []).filter((id) => id !== featureId);
+    if (taken) on.push(featureId);
+    return { ...build, optional: { ...build.optional, taken: on } };
+  }
   const declined = (build.optional?.declined ?? []).filter((id) => id !== featureId);
   if (!taken) declined.push(featureId);
   return { ...build, optional: { ...build.optional, declined } };
+}
+
+/** Whether the player has this optional feature (opt-in ones only when turned on). */
+export function optionalTaken(build: Pick<Build, 'optional'>, f: { id: string; partOf?: string; optIn?: boolean }): boolean {
+  const ids = [f.id, f.partOf].filter(Boolean);
+  if (f.optIn) return !!build.optional?.taken?.some((id) => ids.includes(id));
+  return !build.optional?.declined?.some((id) => ids.includes(id));
 }
 
 export function setSourceEnabled(build: Build, source: string, enabled: boolean): Build {

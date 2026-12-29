@@ -949,6 +949,7 @@ const en = {
   },
   bonuses: {
     title: 'Bonuses',
+    advantage: 'Advantage',
     targets: { initiative: 'Initiative', ac: 'Armor Class', speed: 'Speed', save: 'Saving throws', check: 'Ability checks', attack: 'Weapon attacks', damage: 'Weapon damage', spellAttack: 'Spell attacks', spellDc: 'Spell save DC' },
     weapon: { melee: 'melee', ranged: 'ranged', thrown: 'thrown' },
     when: { noArmor: 'without armor', noShield: 'without a shield', unarmored: 'without armor or shield', armor: 'in armor', noHeavyArmor: 'not in heavy armor', oneHanded: 'one weapon in one hand', notProficient: 'when not proficient' },

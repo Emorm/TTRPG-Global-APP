@@ -45,11 +45,15 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   guidance: ({ legacy }) => ({ mods: [{ target: 'check', value: '1d4' }], notes: legacy ? undefined : ['guidanceSkill'] }),
   resistance: ({ legacy }) => (legacy ? { mods: [{ target: 'save', value: '1d4' }] } : { notes: ['resistanceType'] }),
   'divine-favor': () => ({ mods: [{ target: 'damage', value: '1d4' }] }),
-  'hunters-mark': () => ({ mods: [{ target: 'damage', value: '1d6' }], notes: ['markedTarget'] }),
+  'hunters-mark': ({ c }) => ({ mods: [{ target: 'damage', value: biggerMark(c) ? '1d10' : '1d6' }], notes: ['markedTarget'] }),
   hex: () => ({ mods: [{ target: 'damage', value: '1d6' }], notes: ['cursedTarget'] }),
   heroism: () => ({ notes: ['heroism'] }),
   'protection-from-evil-and-good': () => ({ notes: ['protection'] }),
 };
+
+/** Master of the Hunt (Sax) and the 2024 Foe Slayer make the Hunter's Mark die a d10. */
+const biggerMark = (c: Character) =>
+  c.features.some((f) => { const k = effectKey(f.name); return k === 'master-of-the-hunt' || (k === 'foe-slayer' && !/2014/.test(f.name + f.source)); });
 
 /** Rage damage by Barbarian level (the same in 2014 and 2024). */
 const rageDamage = (level: number) => (level >= 16 ? 4 : level >= 9 ? 3 : 2);

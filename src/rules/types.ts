@@ -151,6 +151,8 @@ export interface Modifier {
   when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient';
   /** At least this much (an ability modifier "minimum of +1"). */
   min?: number;
+  /** The roll has Advantage (Keen Rover: Initiative); `value` 0 then adds nothing. */
+  advantage?: boolean;
   /** Name shown in the breakdown; defaults to the feature, item or effect it comes from. */
   label?: string;
 }

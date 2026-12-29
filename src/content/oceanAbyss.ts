@@ -8,8 +8,8 @@ import type { ContentPack } from './types';
 export const OCEAN_ABYSS: ContentPack = {
   id: 'oceanAbyss',
   name: 'Ocean Abyss',
-  version: 2,
-  credit: 'Ocean Abyss homebrew species',
+  version: 3,
+  credit: 'Ocean Abyss homebrew species and table rules',
   classes: [],
   subclasses: [],
   backgrounds: [],
@@ -60,7 +60,6 @@ export const OCEAN_ABYSS: ContentPack = {
           level: 1,
           text: 'By eating enough you become a Large Naga Berserker: a 10-by-10-foot space (reach stays 5 feet), STR +2 and DEX −2, Grapple and Shove up to Huge, double carrying capacity; armor and mounts must suit your size. Suggested: one Medium creature eaten with a Long Rest; it lasts until a week passes without such a meal.',
         },
-        { id: 'naga-faith', name: 'Tide Devotion (table rule)', level: 1, text: 'Ocean Abyss table rule: a naga Paladin uses Wisdom instead of Charisma for its spells.' },
       ],
     },
     {
@@ -125,6 +124,22 @@ export const OCEAN_ABYSS: ContentPack = {
         },
         { id: 'tricksters-mind', name: "Trickster's Mind", level: 1, text: 'You have Advantage on saving throws to avoid or end the Charmed condition.' },
       ],
+    },
+  ],
+  optionalFeatures: [
+    {
+      id: 'oa-tide-devotion',
+      source: 'oceanAbyss',
+      classId: 'paladin',
+      name: 'Tide Devotion (Wisdom casting)',
+      level: 1,
+      optIn: true,
+      text: 'Ocean Abyss table rule: your Paladin spells use Wisdom instead of Charisma (spell attack, save DC and prepared spells). Features that name Charisma, like Aura of Protection, still use Charisma.',
+      tr: {
+        name: 'Gelgit Bağlılığı (Bilgelik ile büyü)',
+        text: 'Ocean Abyss masa kuralı: Paladin büyülerin Karizma (Charisma) yerine Bilgelik (Wisdom) kullanır (büyü saldırısı, kurtarma ZS’si ve hazır büyüler). Aura of Protection gibi Karizma’yı anan özellikler Karizma kullanmaya devam eder.',
+      },
+      grants: { spellAbility: 'wis' },
     },
   ],
 };

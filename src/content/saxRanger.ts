@@ -52,7 +52,13 @@ export const SAX_RANGER_FEATURES: OptionalFeatureDef[] = [
     replaces: ['roving'],
     text: 'While you are not wearing Heavy armor, your Speed increases by 10 feet. You have a Climb Speed and a Swim Speed equal to your Speed, and Advantage on Initiative rolls.',
     tr: { name: 'Keskin Gezgin (Keen Rover)', text: 'Ağır (Heavy) zırh giymiyorken Hızın 10 fit artar. Hızına eşit Tırmanma ve Yüzme Hızın olur ve İnisiyatif (Initiative) zarlarında Avantajın (Advantage) vardır.' },
-    grants: { speed: 10, senses: ['Climb Speed = Speed', 'Swim Speed = Speed', 'Advantage on Initiative'] },
+    grants: {
+      senses: ['Climb Speed = Speed', 'Swim Speed = Speed'],
+      mods: [
+        { target: 'speed', value: 10, when: 'noHeavyArmor' },
+        { target: 'initiative', value: 0, advantage: true },
+      ],
+    },
   },
   {
     ...base,

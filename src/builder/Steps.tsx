@@ -27,6 +27,7 @@ import {
   setOptionalEnabled,
   setSourceEnabled,
   sourceEnabled,
+  optionalTaken,
   setOptionalTaken,
   setStartingClass,
   setSubclass,
@@ -254,7 +255,7 @@ function OptionalFeaturesCard({ build, lib, update }: StepProps) {
                 ].join(' · ');
                 return (
                   <View key={f.id} style={{ gap: Space.xs }}>
-                    <SwitchRow label={loc(f, language)} value={!build.optional?.declined?.includes(f.id)} onChange={(v) => update(setOptionalTaken(build, f.id, v))} />
+                    <SwitchRow label={loc(f, language)} value={optionalTaken(build, f)} onChange={(v) => update(setOptionalTaken(build, f.id, v, f.optIn))} />
                     <T kind="muted">{detail}</T>
                   </View>
                 );

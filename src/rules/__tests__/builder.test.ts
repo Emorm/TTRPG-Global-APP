@@ -522,7 +522,7 @@ describe('optional class features', () => {
     expect(got).not.toContain('sax-resilient-hunter'); // level 13
     expect(res.features.find((f) => f.id === 'sax-keen-rover')).toMatchObject({ optional: true, key: 'c:ranger/opt:sax-keen-rover' });
     expect(res.spells.map((s) => s.id)).toEqual(expect.arrayContaining(['hunters-mark', 'pass-without-trace']));
-    expect(res.grants.senses).toContain('Advantage on Initiative');
+    expect(res.mods).toEqual(expect.arrayContaining([expect.objectContaining({ target: 'initiative', advantage: true })]));
   });
 
   it('can be declined one by one', () => {

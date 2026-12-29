@@ -80,6 +80,8 @@ export interface ModSum {
   dice: string[];
   /** Each bonus that counted, for the breakdown. */
   parts: { label: string; value: number | string }[];
+  /** A modifier gives the roll Advantage. */
+  advantage?: boolean;
 }
 
 /**
@@ -94,6 +96,7 @@ export function sumMods(c: Character, target: ModTarget, opts: { ability?: Abili
     if (!abilityMatches(m, opts.ability)) continue;
     if (m.skill && m.skill !== opts.skill) continue;
     if (!whenHolds(m, ctx) || !weaponMatches(m, ctx)) continue;
+    if (m.advantage) out.advantage = true;
     const v = modValue(c, m);
     if (typeof v === 'number') {
       if (v === 0) continue;

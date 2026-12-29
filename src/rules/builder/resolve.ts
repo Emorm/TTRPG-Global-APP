@@ -19,7 +19,7 @@ import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, OptionDef, Spell
 import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
-import { characterLevel, optionalEnabled, setChoice, type Build, type ClassLevels } from './build';
+import { characterLevel, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
 import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
 
@@ -561,7 +561,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     const rc: ResolvedClass = { def: cls, level: cl.level, subclassId: sub?.id, subclassName: sub?.name, spellcasting: cls.spellcasting ?? (sub && cl.level >= (sub.spellcasting?.fromLevel ?? 1) ? sub.spellcasting : undefined) };
     classes.push(rc);
     const prefix = `c:${cls.id}`;
-    const sc = rc.spellcasting;
+    let sc = rc.spellcasting;
     const slotLevel = sc ? maxSpellLevelFor(sc.kind, cl.level, sc.fromLevel) : 0;
     const ctx: Ctx = { origin: 'class', source: cls.name, gate: cl.level, classId: cls.id, cls, classLevel: cl.level, slotLevel };
 
@@ -579,9 +579,15 @@ export function resolve(build: Build, lib: Library): Resolution {
     // Optional class features the player takes, and the features they replace.
     const hasSub = !!sub && cl.level >= cls.subclassLevel;
     const optional = optionalEnabled(build)
-      ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !off.has(f.source) && !build.optional?.declined?.some((id) => id === f.id || id === f.partOf))
+      ? optionalFeaturesOf(lib, cls.id, hasSub ? sub?.id : undefined).filter((f) => !off.has(f.source) && optionalTaken(build, f))
       : [];
     const replaced = new Set(optional.filter((f) => !f.subclassId).flatMap((f) => f.replaces ?? []));
+    // An optional feature can change the class's spellcasting ability (Ocean Abyss: Wisdom Paladin).
+    const castWith = optional.find((f) => f.level <= cl.level && f.grants?.spellAbility)?.grants?.spellAbility;
+    if (castWith && sc) {
+      sc = { ...sc, ability: castWith };
+      rc.spellcasting = sc;
+    }
     // Subclass features that take the place of class features (Ebon Blade's Death Coil for Lay On Hands).
     // A subclass feature below the class's subclass level (2014 subclasses on 2024 classes) comes at that level.
     const subLevel = (f: { level: number }) => Math.max(f.level, cls.subclassLevel);

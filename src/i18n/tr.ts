@@ -955,6 +955,7 @@ const tr: Strings = {
   },
   bonuses: {
     title: 'Bonuslar',
+    advantage: 'Avantaj',
     targets: { initiative: 'İnisiyatif [Initiative]', ac: 'Zırh Sınıfı [AC]', speed: 'Hız [Speed]', save: 'Kurtarma zarları', check: 'Yetenek kontrolleri', attack: 'Silah saldırıları', damage: 'Silah hasarı', spellAttack: 'Büyü saldırıları', spellDc: 'Büyü kurtarma DC’si' },
     weapon: { melee: 'yakın dövüş', ranged: 'menzilli', thrown: 'fırlatılan' },
     when: { noArmor: 'zırhsızken', noShield: 'kalkansızken', unarmored: 'zırhsız ve kalkansızken', armor: 'zırhlıyken', noHeavyArmor: 'ağır zırh yokken', oneHanded: 'tek elde tek silah', notProficient: 'yeterlilik yokken' },

@@ -91,3 +91,38 @@ describe('choices changed on the sheet', () => {
     expect(polar.spells.some((s) => s.spellId === 'ray-of-frost')).toBe(true);
   });
 });
+
+describe('optional class features that change numbers', () => {
+  const paladin = (taken: boolean): Build => ({
+    ...newBuild(),
+    ...origin,
+    base: { str: 15, dex: 10, con: 14, int: 8, wis: 16, cha: 10 },
+    classes: [{ classId: 'paladin', level: 2 }],
+    optional: { enabled: true, taken: taken ? ['oa-tide-devotion'] : [] },
+  });
+
+  it('the Ocean Abyss Wisdom Paladin is off until taken, then casts with WIS', async () => {
+    const { spellSaveDC } = await import('../abilities');
+    const cha = make(paladin(false));
+    const wis = make(paladin(true));
+    expect(cha.classes?.[0].spellAbility).toBe('cha');
+    expect(wis.classes?.[0].spellAbility).toBe('wis');
+    expect(spellSaveDC(wis)! - spellSaveDC(cha)!).toBe(abilityModifier(wis.abilities.wis) - abilityModifier(wis.abilities.cha));
+  });
+
+  it("Sax's Keen Rover: +10 Speed out of heavy armor and Advantage on Initiative", async () => {
+    const { initiativeMods } = await import('../proficiency');
+    const b: Build = { ...newBuild(), ...origin, classes: [{ classId: 'ranger', level: 6 }], optional: { enabled: true } };
+    const c = make(b);
+    expect(initiativeMods(c).advantage).toBe(true);
+    expect(c.speed).toBe(40);
+    expect(make(b, ['chain-mail']).speed).toBe(30);
+  });
+
+  it("Master of the Hunt makes Hunter's Mark a d10", () => {
+    const b: Build = { ...newBuild(), ...origin, classes: [{ classId: 'ranger', level: 20 }], optional: { enabled: true } };
+    const c = make(b);
+    const mark = c.spells.find((s) => s.spellId === 'hunters-mark')!;
+    expect(spellEffect(c, mark)?.mods?.[0].value).toBe('1d10');
+  });
+});

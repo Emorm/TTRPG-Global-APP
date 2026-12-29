@@ -158,6 +158,8 @@ export interface Grants {
   spellBonus?: Omit<SpellBonus, 'label'> & { label?: string };
   /** Added to base Speed (feet). */
   speed?: number;
+  /** The class it comes from casts its spells with this ability instead (Ocean Abyss: Wisdom Paladin). */
+  spellAbility?: Ability;
   /** Darkvision range in feet (the highest one counts). */
   darkvision?: number;
   resistances?: DamageType[];
@@ -442,6 +444,8 @@ export interface OptionalFeatureDef extends FeatureDef {
   replaces?: string[];
   /** Id of the optional feature this one belongs to: it shares that feature's switch (later-level subclass spells). */
   partOf?: string;
+  /** Off until the player turns it on (a table rule like the Ocean Abyss Wisdom Paladin), instead of on until declined. */
+  optIn?: boolean;
 }
 
 // ---- Items ----
