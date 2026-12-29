@@ -103,7 +103,9 @@ export function takeDamage(c: Character, amount: number, critical = false): Vita
   const toHp = dmg - fromTemp;
   const overflow = toHp - c.hp.current;
   const current = Math.max(0, c.hp.current - toHp);
-  let next = touch({ ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, deathSaves: NO_DEATH_SAVES });
+  // Dropping to 0 HP knocks you Unconscious (healing ends it).
+  const conditions = current === 0 && !c.conditions.includes('unconscious') ? [...c.conditions, 'unconscious' as const] : c.conditions;
+  let next = touch({ ...c, conditions, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, deathSaves: NO_DEATH_SAVES });
   const events: VitalsEvent[] = [];
   if (c.concentration) {
     if (current === 0) {
@@ -139,7 +141,8 @@ export function heal(c: Character, amount: number, rules: RuleSet): VitalsResult
   const amt = Math.max(0, Math.floor(amount));
   if (isDead(c) || amt === 0) return { character: c, events: [] };
   const current = Math.min(c.hp.max, c.hp.current + amt);
-  const healed = touch({ ...c, hp: { ...c.hp, current }, deathSaves: NO_DEATH_SAVES });
+  const woke = c.hp.current === 0 && current > 0;
+  const healed = touch({ ...c, hp: { ...c.hp, current }, deathSaves: NO_DEATH_SAVES, conditions: woke ? c.conditions.filter((x) => x !== 'unconscious') : c.conditions });
   if (rules.exhaustionOnRevive && c.hp.current === 0 && current > 0) {
     return changeExhaustion(healed, 1);
   }

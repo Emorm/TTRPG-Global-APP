@@ -10,7 +10,7 @@ import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
 import { featureCost, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool } from '../resources';
 import type { Attack, Character, Feature } from '../types';
 import { revertShape, transform, wildShapeLimits } from '../wildShape';
-import { deathSave, hitDiceAvailable, hitDicePools, longRest, shortRest, spendHitDie } from '../vitals';
+import { deathSave, heal, hitDiceAvailable, hitDicePools, longRest, shortRest, spendHitDie, takeDamage } from '../vitals';
 import { rollMode } from '../proficiency';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
@@ -286,5 +286,14 @@ describe('magic item charges', () => {
     const r = regainItemCharges(lib, inv, 'long', () => 0.999);
     expect(r.regained[0].amount).toBeGreaterThan(0);
     expect(r.inventory[0].chargesUsed).toBeLessThan(wand.charges!.max);
+  });
+});
+
+describe('0 Hit Points', () => {
+  it('knocks you Unconscious, and healing wakes you', () => {
+    const c = { ...newCharacter({ name: 'U' }), hp: { current: 5, max: 10, temp: 0 } };
+    const down = takeDamage(c, 7).character;
+    expect(down.conditions).toContain('unconscious');
+    expect(heal(down, 3, buildRuleSet([])).character.conditions).not.toContain('unconscious');
   });
 });
