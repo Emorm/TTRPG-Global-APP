@@ -4,7 +4,7 @@
  * healing or damage with every feature bonus. Casting spends the chosen resource, rolls the numbers and
  * warns before it would end the current Concentration.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -36,6 +36,10 @@ import {
 } from '@/rules';
 import { Button, Card, Chip, Field, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
+
+import { ChoiceCard } from '@/builder/ChoiceCard';
+import { useLibrary } from '@/builder/useLibrary';
+import { applyBuild, BUILD_PREFIX, resolve, setChoice, togglePick, type ResolvedChoice } from '@/rules/builder';
 
 import type { SheetContext } from './context';
 
@@ -109,7 +113,7 @@ function partsText(t: TFn, n: SpellNumbers): string {
 }
 
 export function SpellsTab({ ctx }: { ctx: SheetContext }) {
-  const { ch, t, save } = ctx;
+  const { ch, t, save, report } = ctx;
   const slots = spellSlots(ch);
   const pact = pactSlots(ch);
   const [adding, setAdding] = useState(false);
@@ -122,6 +126,31 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   const attack = spellAttackBonus(ch);
   const levelName = (l: number) => (l === 0 ? t('spells.cantrips') : t('spells.levelN', { level: l }));
   const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name);
+
+  // A character made in the builder prepares from its class list: the builder's "prepared" choices.
+  const lib = useLibrary();
+  const build = ch.build;
+  const res = useMemo(() => (build ? resolve(build, lib) : undefined), [build, lib]);
+  const prepChoices = res?.choices.filter((x) => x.key.endsWith('/prepared')) ?? [];
+  const [preparing, setPreparing] = useState(false);
+  const changePrepared = (key: string, picks: string[]) => {
+    if (build) save(applyBuild(ch, setChoice(build, key, picks), lib));
+  };
+  /** The prepared choice a builder spell belongs to (its class's), if any. */
+  const prepChoiceOf = (spell: Spell): ResolvedChoice | undefined =>
+    spell.id.startsWith(BUILD_PREFIX) && spell.spellId ? prepChoices.find((x) => x.classId === spell.classId && (x.picks.includes(spell.spellId!) || x.available.includes(spell.spellId!))) : undefined;
+  /** Prepare or unprepare a builder spell through its class's list; false when that list is full. */
+  const setPrepared = (spell: Spell, prepared: boolean): boolean => {
+    const choice = prepChoiceOf(spell);
+    if (!choice || !spell.spellId) return false;
+    if (prepared === choice.picks.includes(spell.spellId)) return true;
+    if (prepared && choice.remaining === 0) {
+      report([t('spells.prepareFull', { count: choice.def.count })]);
+      return true;
+    }
+    changePrepared(choice.key, togglePick(choice, spell.spellId));
+    return true;
+  };
 
   return (
     <>
@@ -168,8 +197,21 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
           }}
         />
       ) : (
-        <Button label={`+ ${t('spells.addSpell')}`} onPress={() => setAdding(true)} />
+        <Row>
+          {prepChoices.length ? <Button label={t('spells.prepare')} onPress={() => setPreparing(!preparing)} /> : null}
+          <Button kind={prepChoices.length ? 'secondary' : 'primary'} label={`+ ${t('spells.addSpell')}`} onPress={() => setAdding(true)} />
+        </Row>
       )}
+
+      {preparing && prepChoices.length ? (
+        <Card title={t('spells.prepare')}>
+          <T kind="muted">{t('spells.prepareHint')}</T>
+          {prepChoices.map((choice) => (
+            <ChoiceCard key={choice.key} choice={choice} lib={lib} onChange={changePrepared} />
+          ))}
+          <Button kind="secondary" label={t('common.done')} onPress={() => setPreparing(false)} />
+        </Card>
+      ) : null}
 
       {ch.spells.length === 0 ? <T kind="muted">{t('spells.noSpells')}</T> : <T kind="muted">{t('spells.preparedCount', { count: preparedCount })}</T>}
 
@@ -189,7 +231,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
             .filter((s) => isFreeSpell(ch, s))
             .sort(byName)
             .map((spell) => (
-              <SpellRow key={spell.id} ctx={ctx} spell={spell} />
+              <SpellRow key={spell.id} ctx={ctx} spell={spell} setPrepared={setPrepared} />
             ))}
         </Card>
       ) : (
@@ -201,7 +243,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
                 .filter((s) => s.level === level)
                 .sort(byName)
                 .map((spell) => (
-                  <SpellRow key={spell.id} ctx={ctx} spell={spell} />
+                  <SpellRow key={spell.id} ctx={ctx} spell={spell} setPrepared={setPrepared} />
                 ))}
             </Card>
           ))}
@@ -211,7 +253,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   );
 }
 
-function SpellRow({ ctx, spell }: { ctx: SheetContext; spell: Spell }) {
+function SpellRow({ ctx, spell, setPrepared }: { ctx: SheetContext; spell: Spell; setPrepared: (spell: Spell, prepared: boolean) => boolean }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
   const [open, setOpen] = useState(false);
@@ -266,6 +308,7 @@ function SpellRow({ ctx, spell }: { ctx: SheetContext; spell: Spell }) {
             report(lines);
           }}
           onUpdate={updateSpell}
+          onPrepared={(prepared) => setPrepared(spell, prepared) || updateSpell({ prepared })}
           onDelete={() => save({ ...ch, spells: ch.spells.filter((s) => s.id !== spell.id) })}
           onFreeUses={(used) => save(setSpellUsesUsed(ch, spell.id, used))}
           howFree={how.mode === 'free' ? how.free : undefined}
@@ -284,6 +327,7 @@ function SpellDetails({
   setConfirm,
   onCast,
   onUpdate,
+  onPrepared,
   onDelete,
   onFreeUses,
   howFree,
@@ -296,6 +340,7 @@ function SpellDetails({
   setConfirm: (v: boolean) => void;
   onCast: (lines: string[], next: Character) => void;
   onUpdate: (patch: Partial<Spell>) => void;
+  onPrepared: (prepared: boolean) => void;
   onDelete: () => void;
   onFreeUses: (used: number) => void;
   howFree?: { max: number; used: number };
@@ -385,7 +430,7 @@ function SpellDetails({
           {conflict && !confirm ? <T style={{ color: c.danger }}>{t('spells.breaksConcentration', { name: conflict })}</T> : null}
         </>
       )}
-      {spell.level > 0 && !spell.alwaysPrepared ? <SwitchRow label={t('spells.prepared')} value={spell.prepared} onChange={(prepared) => onUpdate({ prepared })} /> : null}
+      {spell.level > 0 && !spell.alwaysPrepared ? <SwitchRow label={t('spells.prepared')} value={spell.prepared} onChange={onPrepared} /> : null}
       <Button kind="secondary" label={t('common.delete')} onPress={onDelete} />
     </View>
   );
