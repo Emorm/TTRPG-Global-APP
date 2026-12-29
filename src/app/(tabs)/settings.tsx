@@ -23,7 +23,7 @@ export default function SettingsScreen() {
   const content = useContent();
   const [busy, setBusy] = useState(false);
   const [booksOpen, setBooksOpen] = useState(false);
-  const { hints, setHints } = usePrefs();
+  const { hints, setHints, expert, setExpert } = usePrefs();
   const off = content.sourcesOff;
   const setBook = (id: string, on: boolean) => void content.setSourcesOff(on ? off.filter((x) => x !== id) : [...off, id]);
   const set2014 = (on: boolean) => {
@@ -86,6 +86,10 @@ export default function SettingsScreen() {
       <Card title={t('settings.hints')}>
         <SwitchRow label={t('settings.hints')} value={hints} onChange={(v) => void setHints(v)} />
         <T kind="muted">{t('settings.hintsHint')}</T>
+      </Card>
+      <Card title={t('settings.expert')}>
+        <SwitchRow label={t('settings.expert')} value={expert} onChange={(v) => void setExpert(v)} />
+        <T kind="muted">{t('settings.expertHint')}</T>
       </Card>
       <Card title={t('settings.books')}>
         <T kind="muted">{t('settings.booksHint')}</T>

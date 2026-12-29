@@ -489,8 +489,10 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
   const s = summarizeItems(c, lib);
   const abilities: Partial<Record<Ability, number>> = {};
   for (const a of ABILITIES) if (s.abilities[a] !== c.abilities[a]) abilities[a] = s.abilities[a] - c.abilities[a];
-  const baseAc = s.ac !== undefined ? s.ac : c.armorClass;
-  const acDelta = s.ac !== undefined ? 0 : s.acBonus;
+  // A typed-over Armor Class (Expert editing) is the final number: armor and items don't change it.
+  const fixedAc = c.overrides?.stats?.armorClass;
+  const baseAc = fixedAc ?? (s.ac !== undefined ? s.ac : c.armorClass);
+  const acDelta = fixedAc !== undefined || s.ac !== undefined ? 0 : s.acBonus;
   const added = <T extends string>(have: T[], extra: T[]) => extra.filter((x) => !have.includes(x));
   const applied: ItemEffectsApplied = {
     ...EMPTY,

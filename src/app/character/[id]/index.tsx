@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useCharacter } from '@/data/hooks';
+import { usePrefs } from '@/data/prefs';
 import { useI18n } from '@/i18n';
 import { isDead, type VitalsResult } from '@/rules';
 import { ActionsTab } from '@/sheet/ActionsTab';
@@ -20,7 +21,8 @@ import { Card, Screen, T, Toast } from '@/ui/kit';
 export default function CharacterSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
-  const { character: ch, rules, loaded, update } = useCharacter(id);
+  const { character: ch, rules, loaded, update, undo, redo, canUndo, canRedo } = useCharacter(id);
+  const { expert } = usePrefs();
   const [messages, setMessages] = useState<string[]>([]);
   const [section, setSection] = useState<Section>('abilities');
   const hideMessages = useCallback(() => setMessages([]), []);
@@ -39,6 +41,13 @@ export default function CharacterSheet() {
       void update(result.character);
       const lines = [...extra, ...result.events.map((e) => describeEvent(t, e))];
       if (lines.length) setMessages(lines);
+    },
+    expert,
+    history: {
+      undo: () => void undo().then((ok) => setMessages([t(ok ? 'history.undone' : 'history.nothingToUndo')])),
+      redo: () => void redo().then((ok) => ok && setMessages([t('history.redone')])),
+      canUndo,
+      canRedo,
     },
   };
 

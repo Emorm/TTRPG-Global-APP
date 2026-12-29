@@ -12,7 +12,7 @@ import { pruneSummons } from '../companions';
 import { pruneEffects } from '../effects';
 import { applyItems, findItemDef, stripItems } from '../items';
 import { proficiencyBonus } from '../abilities';
-import type { AttackRules, Character, CharacterClass, Feature, Item, Skill, Spell, SpellCasting } from '../types';
+import type { AttackRules, Character, CharacterClass, Feature, Item, Overrides, Skill, Spell, SpellCasting } from '../types';
 import type { Build } from './build';
 import type { Library } from './library';
 import { resolve, type Resolution, type ResolvedSpell } from './resolve';
@@ -134,9 +134,16 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
 
   // ---- HP: keep damage taken ----
   const damage = Math.max(0, ch.hp.max - ch.hp.current);
-  const hp = { ...ch.hp, max: res.maxHp, current: Math.max(0, Math.min(res.maxHp, res.maxHp - damage)) };
+  const ov = ch.overrides?.stats;
+  const maxHp = ov?.maxHp ?? res.maxHp;
+  const hp = { ...ch.hp, max: maxHp, current: Math.max(0, Math.min(maxHp, maxHp - damage)) };
 
-  const senses = [res.grants.darkvision ? `Darkvision ${res.grants.darkvision} ft` : '', ...res.grants.senses].filter(Boolean).join('; ');
+  // The player's typed-over skills (0 takes a proficiency away).
+  for (const [s, v] of Object.entries(ov?.skills ?? {}) as [Skill, 0 | 1 | 2][]) {
+    if (v) skills[s] = v;
+    else delete skills[s];
+  }
+  const senses = ov?.senses ?? [res.grants.darkvision ? `Darkvision ${res.grants.darkvision} ft` : '', ...res.grants.senses].filter(Boolean).join('; ');
   const union = <T extends string>(a: T[], b: Iterable<string>) => [...new Set([...a, ...(b as Iterable<T>)])];
 
   const base: Character = {
@@ -145,27 +152,26 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     className: first?.def.name ?? ch.className,
     subclass: first?.subclassName,
     background: bg?.name ?? ch.background,
-    size: SIZE_NAMES[build.size ?? species?.sizes[0] ?? 'medium'],
+    size: ov?.size ?? SIZE_NAMES[build.size ?? species?.sizes[0] ?? 'medium'],
     level: res.level,
     classes,
-    casterType: classes[0]?.caster,
-    spellcastingAbility: classes.find((c) => c.spellAbility && c.caster !== 'none')?.spellAbility,
-    abilities: res.abilities,
-    savingThrows: [...res.grants.saves],
+    casterType: ov?.casterType ?? classes[0]?.caster,
+    spellcastingAbility: ov?.spellcastingAbility ?? classes.find((c) => c.spellAbility && c.caster !== 'none')?.spellAbility,
+    abilities: { ...res.abilities, ...ov?.abilities },
+    savingThrows: ov?.saves ? [...ov.saves] : [...res.grants.saves],
     skills,
-    speed: (species?.speed ?? 30) + res.grants.speed,
+    speed: ov?.speed ?? (species?.speed ?? 30) + res.grants.speed,
     hp,
     hitDice: { die: first?.def.hitDie ?? ch.hitDice.die, spent: Math.min(ch.hitDice.spent, res.level) },
-    features: [...ch.features.filter((f) => !isGenerated(f.id)), ...generatedFeatures],
-    spells: [...ch.spells.filter((s) => !isGenerated(s.id)), ...bySpell.values()],
+    ...applyItemEdits([...ch.features.filter((f) => !isGenerated(f.id)), ...generatedFeatures], [...ch.spells.filter((s) => !isGenerated(s.id)), ...bySpell.values()], ch.overrides),
     spellBonuses: res.spellBonuses.length ? res.spellBonuses : undefined,
     mods: res.mods.length ? res.mods : undefined,
     training: {
-      armor: [...res.grants.armor],
-      weapons: [...res.grants.weapons],
-      otherWeapons: [...res.grants.otherWeapons].join(', '),
-      tools: [...res.grants.tools].join(', '),
-      languages: [...res.grants.languages].join(', '),
+      armor: ov?.armor ? [...ov.armor] : [...res.grants.armor],
+      weapons: ov?.weapons ? [...ov.weapons] : [...res.grants.weapons],
+      otherWeapons: ov?.otherWeapons ?? [...res.grants.otherWeapons].join(', '),
+      tools: ov?.tools ?? [...res.grants.tools].join(', '),
+      languages: ov?.languages ?? [...res.grants.languages].join(', '),
       masteries: [...res.grants.masteries],
     },
     acRules: {
@@ -258,4 +264,29 @@ function attackRulesOf(features: { id: string; text: string }[]): AttackRules | 
     ...(features.some((f) => f.id === 'savage-attacker') ? { savage: true } : {}),
   };
   return Object.keys(rules).length ? rules : undefined;
+}
+
+/** Put the player's feature and spell edits onto what the builder made (see overrides.ts). */
+export function applyItemEdits(features: Feature[], spells: Spell[], ov: Overrides | undefined): { features: Feature[]; spells: Spell[] } {
+  if (!ov?.features && !ov?.spells) return { features, spells };
+  const fe = ov.features ?? {};
+  const se = ov.spells ?? {};
+  return {
+    features: features
+      .filter((f) => !fe[f.id]?.hidden)
+      .map((f) => {
+        const e = fe[f.id];
+        if (!e) return f;
+        const uses = e.uses === 'none' ? undefined : e.uses ? { ...e.uses, used: Math.min(f.uses?.used ?? 0, e.uses.max) } : f.uses;
+        return { ...f, name: e.name ?? f.name, description: e.description ?? f.description, activation: e.activation ?? f.activation, uses };
+      }),
+    spells: spells
+      .filter((s) => !se[s.id]?.hidden)
+      .map((s) => {
+        const e = se[s.id];
+        if (!e) return s;
+        const { hidden: _hidden, ...fields } = e;
+        return { ...s, ...fields };
+      }),
+  };
 }

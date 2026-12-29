@@ -10,7 +10,7 @@ import { loc } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
 import type { FeatDef } from '@/content/types';
 import { useI18n } from '@/i18n';
-import { applyBuild, resolve, setChoice, sheetChoices } from '@/rules/builder';
+import { applyBuild, editBuiltFeature, editedFeature, isBuilt, removedItems, removeFeature, resetChange, resetFeature, resolve, setChoice, sheetChoices } from '@/rules/builder';
 
 import { Hint } from '@/ui/Hint';
 
@@ -137,17 +137,48 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
           <FeatureRow key={f.id} ctx={ctx} feature={f} />
         ))}
       </Card>
+      <RemovedFeatures ctx={ctx} />
     </>
   );
 }
 
+/** Builder features the player removed, each with Restore (they stay gone through rebuilds until then). */
+function RemovedFeatures({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, save, report } = ctx;
+  const lib = useLibrary();
+  const removed = useMemo(() => removedItems(ch, lib).features, [ch, lib]);
+  if (!removed.length) return null;
+  return (
+    <Card title={t('history.removedFeatures', { count: removed.length })}>
+      {removed.map((f) => (
+        <Row key={f.id} style={{ justifyContent: 'space-between' }}>
+          <T style={{ flex: 1 }}>{f.name}</T>
+          <Button
+            kind="secondary"
+            label={t('history.restore')}
+            onPress={() => {
+              save(resetChange(ch, { kind: 'feature', id: f.id, name: f.name, removed: true }, lib));
+              report([t('history.restored', { name: f.name })]);
+            }}
+          />
+        </Row>
+      ))}
+    </Card>
+  );
+}
+
 function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
-  const { ch, t, save } = ctx;
+  const { ch, t, save, report, expert } = ctx;
   const c = useColors();
+  const lib = useLibrary();
+  // Builder features change only with Expert editing; edits and removals are kept as edits (Reset, Restore).
+  const built = !!ch.build && isBuilt(feature.id);
+  const edited = built && editedFeature(ch, feature.id);
+  const canEdit = !built || expert;
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const uses = feature.uses;
-  const meta = [feature.source, feature.level ? t('common.level', { level: feature.level }) : '', feature.origin ? t(`origins.${feature.origin}`) : '', feature.activation ? t(`activations.${feature.activation}`) : '']
+  const meta = [edited ? `✎ ${t('history.edited')}` : '', feature.source, feature.level ? t('common.level', { level: feature.level }) : '', feature.origin ? t(`origins.${feature.origin}`) : '', feature.activation ? t(`activations.${feature.activation}`) : '']
     .filter(Boolean)
     .join(' · ');
 
@@ -157,7 +188,7 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
         ctx={ctx}
         initial={feature}
         onDone={(next) => {
-          if (next) save({ ...ch, features: ch.features.map((f) => (f.id === feature.id ? next : f)) });
+          if (next) save(built ? editBuiltFeature(ch, next, lib) : { ...ch, features: ch.features.map((f) => (f.id === feature.id ? next : f)) });
           setEditing(false);
         }}
       />
@@ -185,10 +216,22 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs }}>
           {feature.description ? <T>{feature.description}</T> : null}
-          <Row>
-            <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />
-            <Button kind="secondary" label={t('common.delete')} onPress={() => save({ ...ch, features: ch.features.filter((f) => f.id !== feature.id) })} />
-          </Row>
+          {canEdit ? (
+            <Row>
+              <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />
+              {edited ? <Button kind="secondary" label={t('history.reset')} onPress={() => save(resetFeature(ch, feature.id, lib))} /> : null}
+              <Button
+                kind="secondary"
+                label={built ? t('history.remove') : t('common.delete')}
+                onPress={() => {
+                  save(removeFeature(ch, feature.id, lib));
+                  report([t(built ? 'history.removedBuilt' : 'history.deleted', { name: feature.name })]);
+                }}
+              />
+            </Row>
+          ) : (
+            <T kind="muted">{t('history.builtLocked')}</T>
+          )}
         </View>
       ) : null}
     </View>

@@ -498,6 +498,8 @@ export interface Character {
   effects?: ActiveEffect[];
   /** Permanent score increases from Manuals and Tomes, kept apart so rebuilding keeps them. */
   scoreBoosts?: Partial<Record<Ability, number>>;
+  /** A builder character's own edits on top of what the builder works out (see builder/overrides). */
+  overrides?: Overrides;
   /** What you are attacking right now (Actions tab): rolls say hit or miss against its AC. */
   target?: { name: string; ac?: number };
   /** Unarmed Strike die and Martial Arts (from features; see Grants.unarmed). */
@@ -584,4 +586,57 @@ export interface Companion {
   maxHpOverride?: number;
   hp: { current: number; max: number; temp: number };
   notes?: string;
+}
+
+/** An edit to a feature the builder made; `hidden` means the player removed it. */
+export interface FeatureEdit {
+  name?: string;
+  description?: string;
+  /** Limited uses; 'none' takes them away. */
+  uses?: { max: number; recharge: Recharge } | 'none';
+  activation?: Activation;
+  hidden?: true;
+}
+
+/** An edit to a spell the builder added; `hidden` means the player removed it. */
+export interface SpellEdit {
+  hidden?: true;
+  name?: string;
+  notes?: string;
+  castingTime?: string;
+  range?: string;
+  duration?: string;
+  attackOrSave?: string;
+  effect?: string;
+  upcast?: string;
+}
+
+/** Numbers and lists typed over the builder's (Edit character, with Expert editing on). */
+export interface StatEdits {
+  /** Base scores, before items and Manuals. */
+  abilities?: Partial<AbilityScores>;
+  maxHp?: number;
+  /** The final Armor Class: items and armor no longer change it. */
+  armorClass?: number;
+  /** Walking speed before items. */
+  speed?: number;
+  size?: string;
+  senses?: string;
+  saves?: Ability[];
+  skills?: Partial<Record<Skill, ProficiencyLevel>>;
+  armor?: ArmorTraining[];
+  weapons?: WeaponTraining[];
+  otherWeapons?: string;
+  tools?: string;
+  languages?: string;
+  casterType?: CasterType;
+  spellcastingAbility?: Ability;
+}
+
+export interface Overrides {
+  stats?: StatEdits;
+  /** By sheet feature id (`b:` + the builder's key). */
+  features?: Record<string, FeatureEdit>;
+  /** By sheet spell id (`b:` + spell id). */
+  spells?: Record<string, SpellEdit>;
 }

@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useContent } from '@/data/content';
 import * as store from '@/db/db';
@@ -33,7 +33,16 @@ export function useCampaigns() {
   return useFocusedQuery(useCallback(() => store.listCampaigns(db), [db]), [] as Campaign[]);
 }
 
-/** One character plus the rules of its campaign. `update` saves immediately and stamps `updatedAt`. */
+/** Saves closer together than this share one History entry (typing notes, tapping HP). */
+const HISTORY_GAP_MS = 5000;
+const lastPushed = new Map<string, number>();
+/** Versions Undo stepped back over, for Redo; any new change clears them. */
+const redoStacks = new Map<string, Character[]>();
+
+/**
+ * One character plus the rules of its campaign. `update` saves immediately and stamps `updatedAt`;
+ * the version it replaces goes to History, so `undo`, `redo` and `restore` can bring it back.
+ */
 export function useCharacter(id: string) {
   const db = useSQLiteContext();
   const query = useFocusedQuery(
@@ -46,12 +55,41 @@ export function useCharacter(id: string) {
   );
   const { setData } = query;
   const { lib } = useContent();
+  const [historyCount, setHistoryCount] = useState(0);
+  const [redoCount, setRedoCount] = useState(redoStacks.get(id)?.length ?? 0);
+  const stored = query.data.character;
+  useEffect(() => {
+    let live = true;
+    void store.countHistory(db, id).then((n) => {
+      if (live) setHistoryCount(n);
+    });
+    return () => {
+      live = false;
+    };
+  }, [db, id, stored]);
+
+  /** Save without touching History (Undo, Redo and Restore look after it themselves). */
+  const write = useCallback(
+    async (next: Character) => {
+      setData((prev) => ({ ...prev, character: next }));
+      await store.saveCharacter(db, next);
+    },
+    [db, setData],
+  );
 
   const update = useCallback(
     async (patch: Character) => {
       // Equipped and attuned items change AC, scores, attacks…: worked out again on every save.
       // Companions that scale with the character (a Ranger's beast) follow its level.
       const next = { ...refreshCompanions(refreshCharacter(patch, lib), lib.beasts), updatedAt: Date.now() };
+      const before = await store.getCharacter(db, next.id);
+      const now = Date.now();
+      if (before && now - (lastPushed.get(next.id) ?? 0) > HISTORY_GAP_MS) {
+        await store.pushHistory(db, before, now);
+        lastPushed.set(next.id, now);
+      }
+      redoStacks.delete(next.id);
+      setRedoCount(0);
       setData((prev) => ({ ...prev, character: next }));
       await store.saveCharacter(db, next);
       if (next.campaignId !== query.data.campaign?.id) {
@@ -62,11 +100,48 @@ export function useCharacter(id: string) {
     [db, setData, query.data.campaign?.id, lib],
   );
 
+  /** Step back to the version before the last change. */
+  const undo = useCallback(async () => {
+    const current = await store.getCharacter(db, id);
+    const prev = await store.latestHistory(db, id);
+    if (!current || !prev) return false;
+    redoStacks.set(id, [...(redoStacks.get(id) ?? []), current]);
+    setRedoCount(redoStacks.get(id)!.length);
+    await store.deleteHistoryEntry(db, prev.id);
+    lastPushed.delete(id);
+    await write({ ...prev.character, updatedAt: Date.now() });
+    return true;
+  }, [db, id, write]);
+
+  /** Bring back what Undo took away. */
+  const redo = useCallback(async () => {
+    const stack = redoStacks.get(id) ?? [];
+    const next = stack.pop();
+    const current = await store.getCharacter(db, id);
+    if (!next || !current) return false;
+    setRedoCount(stack.length);
+    await store.pushHistory(db, current);
+    await write({ ...next, updatedAt: Date.now() });
+    return true;
+  }, [db, id, write]);
+
+  /** Go back to a version from History; the current one is kept there too. */
+  const restore = useCallback(
+    async (version: Character) => {
+      const current = await store.getCharacter(db, id);
+      if (current) await store.pushHistory(db, current);
+      lastPushed.set(id, Date.now());
+      redoStacks.delete(id);
+      setRedoCount(0);
+      await write({ ...version, updatedAt: Date.now() });
+    },
+    [db, id, write],
+  );
+
   const rules: RuleSet = buildRuleSet(query.data.campaign?.modules);
   // Shown with feature bonuses and item effects worked out from the current content.
-  const stored = query.data.character;
   const character = useMemo(() => (stored ? refreshCharacter(stored, lib) : undefined), [stored, lib]);
-  return { ...query.data, character, rules, loaded: query.loaded, update };
+  return { ...query.data, character, rules, loaded: query.loaded, update, undo, redo, restore, canUndo: historyCount > 0, canRedo: redoCount > 0 };
 }
 
 export function useCampaign(id: string) {

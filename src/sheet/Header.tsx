@@ -51,7 +51,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
   const conditionCount = ch.conditions.length + (ch.exhaustion > 0 ? 1 : 0);
   const shapes = !!wildShapeLimits(ch) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
 
-  const go = (path: 'edit' | 'print' | 'build' | 'wildshape' | 'companions') => {
+  const go = (path: 'edit' | 'print' | 'build' | 'wildshape' | 'companions' | 'history') => {
     close();
     router.push(path === 'build' ? `/character/build/${ch.id}` : `/character/${ch.id}/${path}`);
   };
@@ -64,7 +64,15 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         <Text numberOfLines={1} style={{ color: c.muted, fontSize: 14, flexShrink: 1 }}>
           {summary}
         </Text>
-        <Button kind="secondary" label="⋯" accessibilityLabel={t('layout.more')} onPress={() => setPanel('more')} style={{ minWidth: 48, paddingHorizontal: 0 }} />
+        <Row style={{ flexWrap: 'nowrap', gap: Space.xs }}>
+          {ctx.history.canUndo ? (
+            <Button kind="secondary" label="↶" accessibilityLabel={t('history.undo')} onPress={ctx.history.undo} style={{ minWidth: 48, paddingHorizontal: 0 }} />
+          ) : null}
+          {ctx.history.canRedo ? (
+            <Button kind="secondary" label="↷" accessibilityLabel={t('history.redo')} onPress={ctx.history.redo} style={{ minWidth: 48, paddingHorizontal: 0 }} />
+          ) : null}
+          <Button kind="secondary" label="⋯" accessibilityLabel={t('layout.more')} onPress={() => setPanel('more')} style={{ minWidth: 48, paddingHorizontal: 0 }} />
+        </Row>
       </Row>
 
       <View style={styles.vitals}>
@@ -141,6 +149,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         <MenuRow label={t('layout.dice')} detail={t('diceTray.hint')} onPress={() => setPanel('dice')} />
         <MenuRow label={t('builder.open')} onPress={() => go('build')} />
         <MenuRow label={t('layout.editCharacter')} onPress={() => go('edit')} />
+        <MenuRow label={t('history.open')} detail={t('history.openDetail')} onPress={() => go('history')} />
         <MenuRow label={t('layout.printPdf')} onPress={() => go('print')} />
         <MenuRow
           label={t('share.character')}

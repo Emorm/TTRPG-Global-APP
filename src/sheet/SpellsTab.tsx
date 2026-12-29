@@ -47,7 +47,7 @@ import { ChoiceCard } from '@/builder/ChoiceCard';
 import { componentsText } from '@/builder/labels';
 import { bookName } from '@/content/sources';
 import { useLibrary } from '@/builder/useLibrary';
-import { applyBuild, BUILD_PREFIX, resolve, setChoice, togglePick, type ResolvedChoice } from '@/rules/builder';
+import { applyBuild, BUILD_PREFIX, editBuiltSpell, editedSpell, isBuilt, removedItems, removeSpell, resetChange, resetSpell, resolve, setChoice, togglePick, type ResolvedChoice } from '@/rules/builder';
 
 import { Hint } from '@/ui/Hint';
 
@@ -274,14 +274,46 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
           ))}
         </>
       )}
+      <RemovedSpells ctx={ctx} />
     </>
   );
 }
 
-function SpellRow({ ctx, spell, setPrepared }: { ctx: SheetContext; spell: Spell; setPrepared: (spell: Spell, prepared: boolean) => boolean }) {
+/** Builder spells the player removed, each with Restore. */
+function RemovedSpells({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;
+  const lib = useLibrary();
+  const removed = useMemo(() => removedItems(ch, lib).spells, [ch, lib]);
+  if (!removed.length) return null;
+  return (
+    <Card title={t('history.removedSpells', { count: removed.length })}>
+      {removed.map((s) => (
+        <Row key={s.id} style={{ justifyContent: 'space-between' }}>
+          <T style={{ flex: 1 }}>{s.name}</T>
+          <Button
+            kind="secondary"
+            label={t('history.restore')}
+            onPress={() => {
+              save(resetChange(ch, { kind: 'spell', id: s.id, name: s.name, removed: true }, lib));
+              report([t('history.restored', { name: s.name })]);
+            }}
+          />
+        </Row>
+      ))}
+    </Card>
+  );
+}
+
+function SpellRow({ ctx, spell, setPrepared }: { ctx: SheetContext; spell: Spell; setPrepared: (spell: Spell, prepared: boolean) => boolean }) {
+  const { ch, t, save, report, expert } = ctx;
   const c = useColors();
+  const lib = useLibrary();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  // Builder spells change only with Expert editing; edits and removals are kept as edits (Reset, Restore).
+  const built = !!ch.build && isBuilt(spell.id);
+  const edited = built && editedSpell(ch, spell.id);
+  const canEdit = !built || expert;
   const [wayIdx, setWayIdx] = useState(0);
   const [confirm, setConfirm] = useState(false);
 
@@ -292,6 +324,19 @@ function SpellRow({ ctx, spell, setPrepared }: { ctx: SheetContext; spell: Spell
   const sub = [resourceLabel(t, ch, spell), spell.from ? t('spells.fromSource', { source: spell.from }) : ''].filter(Boolean).join(' · ');
 
   const updateSpell = (patch: Partial<Spell>) => save({ ...ch, spells: ch.spells.map((s) => (s.id === spell.id ? { ...s, ...patch } : s)) });
+
+  if (editing) {
+    return (
+      <SpellForm
+        ctx={ctx}
+        initial={spell}
+        onDone={(next) => {
+          if (next) save(built ? editBuiltSpell(ch, next, lib) : { ...ch, spells: ch.spells.map((s) => (s.id === spell.id ? next : s)) });
+          setEditing(false);
+        }}
+      />
+    );
+  }
 
   return (
     <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent' }}>
@@ -334,7 +379,16 @@ function SpellRow({ ctx, spell, setPrepared }: { ctx: SheetContext; spell: Spell
           }}
           onUpdate={updateSpell}
           onPrepared={(prepared) => setPrepared(spell, prepared) || updateSpell({ prepared })}
-          onDelete={() => save({ ...ch, spells: ch.spells.filter((s) => s.id !== spell.id) })}
+          onDelete={
+            canEdit
+              ? () => {
+                  save(removeSpell(ch, spell.id, lib));
+                  report([t(built ? 'history.removedBuilt' : 'history.deleted', { name: spell.name })]);
+                }
+              : undefined
+          }
+          onEdit={canEdit ? () => setEditing(true) : undefined}
+          onReset={edited ? () => save(resetSpell(ch, spell.id, lib)) : undefined}
           onFreeUses={(used) => save(setSpellUsesUsed(ch, spell.id, used))}
           howFree={how.mode === 'free' ? how.free : undefined}
         />
@@ -354,6 +408,8 @@ function SpellDetails({
   onUpdate,
   onPrepared,
   onDelete,
+  onEdit,
+  onReset,
   onFreeUses,
   howFree,
 }: {
@@ -366,7 +422,9 @@ function SpellDetails({
   onCast: (lines: string[], next: Character) => void;
   onUpdate: (patch: Partial<Spell>) => void;
   onPrepared: (prepared: boolean) => void;
-  onDelete: () => void;
+  onDelete?: () => void;
+  onEdit?: () => void;
+  onReset?: () => void;
   onFreeUses: (used: number) => void;
   howFree?: { max: number; used: number };
 }) {
@@ -502,7 +560,12 @@ function SpellDetails({
         </>
       )}
       {spell.level > 0 && !spell.alwaysPrepared ? <SwitchRow label={t('spells.prepared')} value={spell.prepared} onChange={onPrepared} /> : null}
-      <Button kind="secondary" label={t('common.delete')} onPress={onDelete} />
+      <Row>
+        {onEdit ? <Button kind="secondary" label={t('common.edit')} onPress={onEdit} /> : null}
+        {onReset ? <Button kind="secondary" label={t('history.reset')} onPress={onReset} /> : null}
+        {onDelete ? <Button kind="secondary" label={isBuilt(spell.id) && ch.build ? t('history.remove') : t('common.delete')} onPress={onDelete} /> : null}
+      </Row>
+      {!onDelete ? <T kind="muted">{t('history.builtLocked')}</T> : null}
     </View>
   );
 }

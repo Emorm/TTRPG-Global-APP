@@ -15,6 +15,10 @@ export interface SheetContext {
   report: (lines: string[]) => void;
   /** Save a rules-engine result and report its events. */
   apply: (result: VitalsResult, extra?: string[]) => void;
+  /** Expert editing is on: builder features, spells and numbers can be changed. */
+  expert: boolean;
+  /** Undo and Redo of saved changes. */
+  history: { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean };
 }
 
 export function describeEvent(t: T, e: VitalsEvent): string {

@@ -41,6 +41,7 @@ export default function RootLayout() {
             <Stack.Screen name="character/[id]/print" options={{ title: '' }} />
             <Stack.Screen name="character/[id]/wildshape" options={{ title: '' }} />
             <Stack.Screen name="character/[id]/companions" options={{ title: '' }} />
+            <Stack.Screen name="character/[id]/history" options={{ title: '' }} />
             <Stack.Screen name="character/build/[id]" options={{ title: '' }} />
             <Stack.Screen name="campaign/[id]" options={{ title: '' }} />
             <Stack.Screen name="content/index" options={{ title: '' }} />

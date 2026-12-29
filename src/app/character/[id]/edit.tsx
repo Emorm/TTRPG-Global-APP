@@ -1,11 +1,14 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { LANGUAGES, TOOLS } from '@/content/srd/equipment';
 import { showAlert } from '@/ui/alert';
+import { useLibrary } from '@/builder/useLibrary';
 import { useCampaigns, useCharacter } from '@/data/hooks';
+import { usePrefs } from '@/data/prefs';
+import { builtDefaults, saveStatEdits } from '@/rules/builder';
 import { deleteCharacter } from '@/db/db';
 import { useI18n } from '@/i18n';
 import {
@@ -70,6 +73,15 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
   const { data: campaigns } = useCampaigns();
   // Edits stay local until Save, so Cancel throws them away.
   const [draft, setDraft] = useState<Character>(initial);
+  const lib = useLibrary();
+  const { expert } = usePrefs();
+  // A builder character: the builder decides class, level and the numbers. With Expert editing the
+  // numbers can be typed over; they are kept as edits (✎) that History & repair can reset.
+  const built = !!initial.build;
+  const showNumbers = !built || expert;
+  const defaults = useMemo(() => (built ? builtDefaults(initial, lib) : undefined), [built, initial, lib]);
+  const stats = initial.overrides?.stats;
+  const builderSays = (value: string | number | undefined) => (value === undefined ? null : <T kind="muted">{`✎ ${t('history.builderValue', { value })}`}</T>);
 
   const set = (patch: Partial<Character>) => setDraft({ ...draft, ...patch });
   const tr = draft.training;
@@ -90,13 +102,14 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
     const d = draft;
     const level = clamp(d.level || 1, 1, 20);
     const max = Math.max(1, d.hp.max || 1);
-    await update({
+    const next: Character = {
       ...d,
       name: d.name.trim() || initial.name,
       level,
       hp: { ...d.hp, max, current: Math.min(d.hp.current, max) },
       hitDice: { ...d.hitDice, spent: Math.min(d.hitDice.spent, level) },
-    });
+    };
+    await update(built ? saveStatEdits(initial, next, lib) : next);
     router.back();
   }
 
@@ -124,15 +137,30 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
 
       <Card title={t('edit.basics')}>
         <Field label={t('characters.name')} value={draft.name} onChangeText={(name) => set({ name })} />
-        <Field label={t('characters.species')} value={draft.species} onChangeText={(species) => set({ species })} />
-        <Field label={t('characters.className')} value={draft.className} onChangeText={(className) => set({ className })} autoCapitalize="none" />
-        <Field label={t('edit.subclass')} value={draft.subclass ?? ''} onChangeText={(subclass) => set({ subclass: subclass || undefined })} />
-        <Field label={t('edit.background')} value={draft.background ?? ''} onChangeText={(background) => set({ background: background || undefined })} />
-        <NumberField label={t('edit.level')} value={draft.level || undefined} onChange={(v) => set({ level: clamp(v ?? 0, 0, 20) })} />
+        {built ? (
+          <T kind="muted">{t('edit.fromBuilder')}</T>
+        ) : (
+          <>
+            <Field label={t('characters.species')} value={draft.species} onChangeText={(species) => set({ species })} />
+            <Field label={t('characters.className')} value={draft.className} onChangeText={(className) => set({ className })} autoCapitalize="none" />
+            <Field label={t('edit.subclass')} value={draft.subclass ?? ''} onChangeText={(subclass) => set({ subclass: subclass || undefined })} />
+            <Field label={t('edit.background')} value={draft.background ?? ''} onChangeText={(background) => set({ background: background || undefined })} />
+            <NumberField label={t('edit.level')} value={draft.level || undefined} onChange={(v) => set({ level: clamp(v ?? 0, 0, 20) })} />
+          </>
+        )}
         <NumberField label={t('edit.xp')} value={draft.xp} onChange={(xp) => set({ xp })} />
         <Field label={t('edit.player')} value={draft.player ?? ''} onChangeText={(player) => set({ player: player || undefined })} />
       </Card>
 
+      {built && !expert ? (
+        <Card title={t('settings.expert')}>
+          <T kind="muted">{t('edit.expertOff')}</T>
+        </Card>
+      ) : null}
+      {built && expert ? <T kind="muted">{t('edit.expertOn')}</T> : null}
+
+      {showNumbers ? (
+      <>
       <Card title={t('edit.abilityScores')}>
         <Row style={{ gap: Space.sm }}>
           {ABILITIES.map((a) => (
@@ -142,6 +170,7 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
                 value={draft.abilities[a] || undefined}
                 onChange={(v) => set({ abilities: { ...draft.abilities, [a]: clamp(v ?? 0, 0, 30) } })}
               />
+              {stats?.abilities?.[a] !== undefined ? builderSays(defaults?.abilities[a] !== undefined ? defaults.abilities[a] - (defaults.itemEffects?.abilities[a] ?? 0) : undefined) : null}
             </View>
           ))}
         </Row>
@@ -149,17 +178,23 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
 
       <Card title={t('edit.combat')}>
         <NumberField label={t('edit.maxHp')} value={draft.hp.max || undefined} onChange={(v) => set({ hp: { ...draft.hp, max: v ?? 0 } })} />
-        <Button kind="secondary" label={t('edit.useFixedHp', { hp: suggestedHp })} onPress={() => set({ hp: { ...draft.hp, max: suggestedHp } })} />
-        <T kind="label">{t('edit.hitDie')}</T>
-        <Row>
-          {HIT_DICE.map((d) => (
-            <Chip key={d} label={`d${d}`} selected={draft.hitDice.die === d} onPress={() => set({ hitDice: { ...draft.hitDice, die: d } })} />
-          ))}
-        </Row>
+        {stats?.maxHp !== undefined ? builderSays(defaults?.hp.max) : null}
+        {!built ? <Button kind="secondary" label={t('edit.useFixedHp', { hp: suggestedHp })} onPress={() => set({ hp: { ...draft.hp, max: suggestedHp } })} /> : null}
+        {!built ? (
+          <>
+            <T kind="label">{t('edit.hitDie')}</T>
+            <Row>
+              {HIT_DICE.map((d) => (
+                <Chip key={d} label={`d${d}`} selected={draft.hitDice.die === d} onPress={() => set({ hitDice: { ...draft.hitDice, die: d } })} />
+              ))}
+            </Row>
+          </>
+        ) : null}
         <NumberField label={t('sheet.armorClass')} value={draft.armorClass || undefined} onChange={(v) => set({ armorClass: clamp(v ?? 0, 0, 40) })} />
-        {draft.acRules ? <T kind="muted">{t('edit.acAuto')}</T> : null}
+        {stats?.armorClass !== undefined ? builderSays(defaults?.armorClass) : draft.acRules ? <T kind="muted">{built ? t('edit.acFixed') : t('edit.acAuto')}</T> : null}
         <SwitchRow label={t('edit.shield')} value={!!draft.shield} onChange={(shield) => set({ shield })} />
         <NumberField label={t('sheet.speed')} value={draft.speed} onChange={(v) => set({ speed: clamp(v ?? 0, 0, 200) })} />
+        {stats?.speed !== undefined ? builderSays(defaults ? defaults.speed - (defaults.itemEffects?.speed ?? 0) : undefined) : null}
         <Field label={t('edit.size')} placeholder={t('edit.sizePlaceholder')} value={draft.size ?? ''} onChangeText={(size) => set({ size: size || undefined })} />
       </Card>
 
@@ -244,6 +279,8 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
             );
           })}
       </Card>
+      </>
+      ) : null}
 
       <Card title={t('sheet.campaign')}>
         <Row>

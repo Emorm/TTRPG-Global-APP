@@ -50,6 +50,16 @@ const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL
   );
   `,
+  // v3: earlier versions of each character, for Undo, Redo and History
+  `
+  CREATE TABLE character_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_id TEXT NOT NULL,
+    saved_at INTEGER NOT NULL,
+    data TEXT NOT NULL
+  );
+  CREATE INDEX character_history_character ON character_history (character_id, id);
+  `,
 ];
 
 /** Passed to <SQLiteProvider onInit>: runs any migrations the database hasn't seen yet. */
@@ -103,6 +113,58 @@ export async function saveCharacter(db: SQLiteDatabase, c: Character): Promise<v
 
 export async function deleteCharacter(db: SQLiteDatabase, id: string): Promise<void> {
   await db.runAsync('DELETE FROM characters WHERE id = ?', id);
+  await db.runAsync('DELETE FROM character_history WHERE character_id = ?', id);
+}
+
+// ---- Character history (Undo, Redo, History) ----
+
+/** Versions kept per character; older ones are dropped. */
+export const HISTORY_KEEP = 40;
+
+export interface HistoryEntry {
+  id: number;
+  savedAt: number;
+  character: Character;
+}
+
+/** Keep a copy of a character's current version before it is replaced. */
+export async function pushHistory(db: SQLiteDatabase, c: Character, savedAt = Date.now()): Promise<void> {
+  await db.runAsync('INSERT INTO character_history (character_id, saved_at, data) VALUES (?, ?, ?)', c.id, savedAt, JSON.stringify(c));
+  await db.runAsync(
+    `DELETE FROM character_history WHERE character_id = ? AND id NOT IN
+     (SELECT id FROM character_history WHERE character_id = ? ORDER BY id DESC LIMIT ?)`,
+    c.id,
+    c.id,
+    HISTORY_KEEP,
+  );
+}
+
+/** Newest first. */
+export async function listHistory(db: SQLiteDatabase, characterId: string): Promise<HistoryEntry[]> {
+  const rows = await db.getAllAsync<{ id: number; saved_at: number; data: string }>('SELECT id, saved_at, data FROM character_history WHERE character_id = ? ORDER BY id DESC', characterId);
+  const out: HistoryEntry[] = [];
+  for (const r of rows) {
+    try {
+      out.push({ id: r.id, savedAt: r.saved_at, character: normalizeCharacter(JSON.parse(r.data)) });
+    } catch {
+      // A damaged copy is skipped.
+    }
+  }
+  return out;
+}
+
+export async function latestHistory(db: SQLiteDatabase, characterId: string): Promise<{ id: number; savedAt: number; character: Character } | undefined> {
+  const row = await db.getFirstAsync<{ id: number; saved_at: number; data: string }>('SELECT id, saved_at, data FROM character_history WHERE character_id = ? ORDER BY id DESC LIMIT 1', characterId);
+  return row ? { id: row.id, savedAt: row.saved_at, character: normalizeCharacter(JSON.parse(row.data)) } : undefined;
+}
+
+export async function deleteHistoryEntry(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync('DELETE FROM character_history WHERE id = ?', id);
+}
+
+export async function countHistory(db: SQLiteDatabase, characterId: string): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM character_history WHERE character_id = ?', characterId);
+  return row?.n ?? 0;
 }
 
 // ---- Campaigns ----
