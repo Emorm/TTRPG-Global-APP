@@ -120,6 +120,10 @@ export interface SpellCasting {
   mode: 'slot' | 'pact' | 'free' | 'atWill';
   free?: { max: number; used: number; recharge: Recharge };
   slots?: boolean;
+  /** Free casts spend this feature's uses instead of their own count (Favored Enemy → Hunter's Mark). */
+  featureId?: string;
+  /** A free cast may skip Concentration (Favored Enemy, Remastered); the caster is asked. */
+  skipConcentration?: boolean;
 }
 
 /**

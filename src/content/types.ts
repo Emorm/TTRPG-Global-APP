@@ -152,9 +152,11 @@ export interface Grants {
    * defaults by where they come from: class and subclass spells use the class's slots; species, feat and
    * background spells get one free cast per Long Rest and can also use slots; cantrips are at will.
    * `free` (a count or 'pb') and `recharge` change the free casts, `atWill` makes it cost nothing,
-   * `noSlots` forbids slots (Mystic Arcanum).
+   * `noSlots` forbids slots (Mystic Arcanum). `free: 'feature'` makes each free cast spend one of the
+   * granting feature's own uses (Favored Enemy), and `skipConcentration` lets such a cast go without
+   * Concentration (Favored Enemy, Remastered).
    */
-  spells?: { id: string; ability?: Ability; free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean }[];
+  spells?: { id: string; ability?: Ability; free?: number | 'pb' | 'feature'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean; skipConcentration?: boolean }[];
   /** Changes to healing or damage numbers of spells (label defaults to the feature's name). */
   spellBonus?: Omit<SpellBonus, 'label'> & { label?: string };
   /** Added to base Speed (feet). */

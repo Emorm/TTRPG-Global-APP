@@ -36,6 +36,7 @@ import {
   type BackgroundBonus,
   type Build,
 } from '../builder';
+import { canSkipConcentration, castSpell, castWays } from '../casting';
 import { newCharacter } from '../factory';
 import { multiclassCasterLevel, pactSlots, spellSlots } from '../spellcasting';
 import { changeExhaustion } from '../vitals';
@@ -532,6 +533,33 @@ describe('optional class features', () => {
     expect(res.features.find((f) => f.id === 'sax-keen-rover')).toMatchObject({ optional: true, key: 'c:ranger/opt:sax-keen-rover' });
     expect(res.spells.map((s) => s.id)).toEqual(expect.arrayContaining(['hunters-mark', 'pass-without-trace']));
     expect(res.mods).toEqual(expect.arrayContaining([expect.objectContaining({ target: 'initiative', advantage: true })]));
+  });
+
+  it("cast Hunter's Mark free with Favored Enemy uses, and the Remastered one may skip Concentration", () => {
+    const official = applyBuild(newCharacter({ name: 'R' }), ranger(1), lib);
+    const mark = official.spells.find((x) => x.spellId === 'hunters-mark')!;
+    const fe = official.features.find((f) => f.name === 'Favored Enemy')!;
+    const free = castWays(official, mark).find((w) => w.kind === 'free');
+    expect(free).toMatchObject({ left: 2, max: 2 });
+    const cast = castSpell(official, mark.id, free!)!;
+    expect(cast.character.features.find((f) => f.id === fe.id)!.uses!.used).toBe(1);
+    expect(cast.character.concentration?.name).toBe(mark.name);
+    expect(canSkipConcentration(official, mark, free!)).toBe(false);
+
+    const sax = applyBuild(newCharacter({ name: 'S' }), setOptionalEnabled(ranger(5), true), lib);
+    const m2 = sax.spells.find((x) => x.spellId === 'hunters-mark')!;
+    const free2 = castWays(sax, m2).find((w) => w.kind === 'free')!;
+    expect(canSkipConcentration(sax, m2, free2)).toBe(true);
+    const busy = { ...sax, concentration: { spellId: 'other', name: 'Bless' } };
+    const kept = castSpell(busy, m2.id, free2, { concentrate: false })!;
+    expect(kept.character.concentration?.name).toBe('Bless');
+    expect(kept.events.some((e) => e.type === 'concentrationEnded')).toBe(false);
+    // A slot cast always concentrates.
+    const slot = castWays(busy, m2).find((w) => w.kind === 'slot')!;
+    expect(canSkipConcentration(busy, m2, slot)).toBe(false);
+    // Pass without Trace (Nature's Veil, Remastered) spends its own use too.
+    const pwt = sax.spells.find((x) => x.spellId === 'pass-without-trace')!;
+    expect(castWays(sax, pwt).find((w) => w.kind === 'free')).toMatchObject({ left: 1 });
   });
 
   it('can be declined one by one', () => {

@@ -32,7 +32,7 @@ export const SAX_RANGER_FEATURES: OptionalFeatureDef[] = [
       name: 'Gözde Düşman (Favored Enemy, Yeniden Düzenlenmiş)',
       text: "Hunter's Mark her zaman hazırdır; Gözde Düşman sütunundaki sayı kadar büyü yuvası harcamadan yapabilirsin, Uzun Dinlenmede (Long Rest) hepsi geri gelir. Bu şekilde yaptığında Konsantrasyon (Concentration) gerekmeyebilir: o zaman 1 dakika sürer ve Hunter's Mark'ı yeniden yaparsan erken biter.",
     },
-    grants: { spells: [{ id: 'hunters-mark' }] },
+    grants: { spells: [{ id: 'hunters-mark', free: 'feature', skipConcentration: true }] },
   },
   {
     ...base,
@@ -42,7 +42,7 @@ export const SAX_RANGER_FEATURES: OptionalFeatureDef[] = [
     uses: { count: 1, recharge: 'long' },
     text: 'You always have Pass without Trace prepared, and you can cast it once without a spell slot, regaining this use on a Long Rest.',
     tr: { name: "Doğanın Örtüsü (Nature's Veil, Yeniden Düzenlenmiş)", text: 'Pass without Trace her zaman hazırdır ve bir kez büyü yuvası harcamadan yapabilirsin; Uzun Dinlenmede geri gelir.' },
-    grants: { spells: [{ id: 'pass-without-trace' }] },
+    grants: { spells: [{ id: 'pass-without-trace', free: 'feature' }] },
   },
   {
     ...base,

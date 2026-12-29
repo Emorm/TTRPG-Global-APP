@@ -39,7 +39,9 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   const how = spellCasting(c, spell);
   if (how.mode === 'atWill') return [{ kind: 'atWill' }];
   const ways: CastWay[] = [];
-  if (how.mode === 'free' && how.free) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
+  const feature = how.mode === 'free' && how.featureId ? c.features.find((f) => f.id === how.featureId) : undefined;
+  if (feature?.uses) ways.push({ kind: 'free', left: Math.max(0, feature.uses.max - feature.uses.used), max: feature.uses.max });
+  else if (how.mode === 'free' && how.free) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
   if (spell.ritual) ways.push({ kind: 'ritual' });
   if (how.mode === 'free' && !how.slots) return ways;
   const pact = pactSlots(c);
@@ -67,13 +69,21 @@ export function breaksConcentration(c: Character, spell: Spell): string | undefi
   return c.concentration.name;
 }
 
+/** This way of casting may go without Concentration (a free cast of Favored Enemy, Remastered). */
+export function canSkipConcentration(c: Character, spell: Spell, way: CastWay): boolean {
+  return !!spell.concentration && way.kind === 'free' && !!spellCasting(c, spell).skipConcentration;
+}
+
 /** Cast a spell: spend the resource, start Concentration (ending the old one). Undefined if the way isn't open. */
-export function castSpell(c: Character, spellId: string, way: CastWay): { character: Character; events: CastEvent[] } | undefined {
+export function castSpell(c: Character, spellId: string, way: CastWay, opts: { concentrate?: boolean } = {}): { character: Character; events: CastEvent[] } | undefined {
   const spell = c.spells.find((s) => s.id === spellId);
   if (!spell) return undefined;
   if (!usableWays(c, spell).some((w) => w.kind === way.kind && ('level' in w ? 'level' in way && w.level === way.level : true))) return undefined;
   let next: Character = { ...c, updatedAt: Date.now() };
-  if (way.kind === 'free') {
+  if (way.kind === 'free' && spellCasting(c, spell).featureId) {
+    const fid = spellCasting(c, spell).featureId;
+    next.features = c.features.map((f) => (f.id === fid && f.uses ? { ...f, uses: { ...f.uses, used: f.uses.used + 1 } } : f));
+  } else if (way.kind === 'free') {
     const how = spellCasting(c, spell);
     const free = how.free!;
     next.spells = c.spells.map((s) => (s.id === spellId ? { ...s, cast: { ...how, free: { ...free, used: free.used + 1 } } } : s));
@@ -86,7 +96,7 @@ export function castSpell(c: Character, spellId: string, way: CastWay): { charac
     next.slotsUsed = used;
   }
   const events: CastEvent[] = [{ type: 'cast', name: spell.name, level: castLevel(spell, way), way: way.kind }];
-  if (spell.concentration) {
+  if (spell.concentration && !(opts.concentrate === false && canSkipConcentration(c, spell, way))) {
     const old = breaksConcentration(c, spell);
     if (old) events.push({ type: 'concentrationEnded', name: old });
     next.concentration = { spellId: spell.id, name: spell.name };

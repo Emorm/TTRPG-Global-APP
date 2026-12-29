@@ -12,6 +12,7 @@ import {
   breaksConcentration,
   castLevel,
   addCompanion,
+  canSkipConcentration,
   castSpell,
   spellEffect,
   summonForSpell,
@@ -458,7 +459,12 @@ function SpellDetails({
   const level = way ? castLevel(spell, way) : spell.level;
   const numbers = spellNumbers(ch, spell, level, way?.kind === 'slot' || way?.kind === 'pact');
   const usable = !!way && (!('left' in way) || way.left > 0);
-  const conflict = breaksConcentration(ch, spell);
+  // Favored Enemy (Remastered): a free cast may skip Concentration. Asked each time; the default keeps
+  // what you are already concentrating on.
+  const skippable = !!way && canSkipConcentration(ch, spell, way);
+  const [concentrate, setConcentrate] = useState(!ch.concentration);
+  const skip = skippable && !concentrate;
+  const conflict = skip ? undefined : breaksConcentration(ch, spell);
   const effect = spellEffect(ch, spell);
   const [withEffect, setWithEffect] = useState(true);
   const lib = useLibrary();
@@ -477,7 +483,7 @@ function SpellDetails({
 
   const cast = () => {
     if (!way) return;
-    const res = castSpell(ch, spell.id, way);
+    const res = castSpell(ch, spell.id, way, { concentrate: skippable ? concentrate : undefined });
     if (!res) return;
     const lines = [t('spells.castDone', { name: spell.name, how: paidLabel(t, way) })];
     let tempGained = 0;
@@ -515,7 +521,7 @@ function SpellDetails({
       lines.push(t('companions.summoned', { name: stats?.name ?? summon.name }));
     }
     if (effect && withEffect) {
-      next = startEffect(next, effect);
+      next = startEffect(next, skip ? { ...effect, concentration: undefined, lasts: 'short' } : effect);
       lines.push(t('effects.started', { name: spell.name }));
     }
     setConfirm(false);
@@ -555,6 +561,12 @@ function SpellDetails({
                   <Chip key={`${w.kind}-${'level' in w ? w.level : ''}`} label={wayLabel(t, w)} selected={w === way} onPress={() => setWayIdx(i)} />
                 ))}
               </Row>
+            </>
+          ) : null}
+          {skippable ? (
+            <>
+              <SwitchRow label={t('spells.concentrateOn')} value={concentrate} onChange={setConcentrate} />
+              <T kind="muted">{t(concentrate ? 'spells.concentrateYes' : 'spells.concentrateNo')}</T>
             </>
           ) : null}
           {effect ? <SwitchRow label={t('effects.onMe')} value={withEffect} onChange={setWithEffect} /> : null}

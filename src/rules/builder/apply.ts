@@ -87,6 +87,8 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
   /** Class and subclass spells use the class's slots; species, feat and background spells get free casts. */
   const castFor = (level: number, origin: Spell['origin'], classId: string | undefined, cast: ResolvedSpell['cast'], old?: Spell): SpellCasting => {
     if (level === 0 || cast?.atWill) return { mode: 'atWill' };
+    // Free casts that spend the granting feature's uses (Favored Enemy): the feature keeps the count.
+    if (cast?.featureId) return { mode: 'free', featureId: cast.featureId, skipConcentration: cast.skipConcentration, slots: !cast.noSlots };
     if (cast?.free === undefined && (origin === 'class' || origin === 'subclass')) {
       const kind = casterOf(classId);
       if (kind === 'pact') return { mode: 'pact' };

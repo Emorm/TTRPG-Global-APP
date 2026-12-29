@@ -83,12 +83,15 @@ export type BuildWarning =
   | { kind: 'choice'; key: string; value: string; note: ChoiceNote }
   | { kind: 'sourceOff'; what: 'class' | 'subclass' | 'species' | 'background'; id: string; source: string };
 
+/** Text of a feature whose own uses pay for its spells (Star Map, Fey Teleportation). */
+const FREE_WITH_USES = /without (?:a |expending a |using a )?(?:spell )?slot/i;
+
 export interface ResolvedSpell {
   id: string;
   /** Feature, trait or feat that gives it. */
   from?: string;
   /** How a granted spell is cast, if the content says (see Grants.spells). */
-  cast?: { free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean };
+  cast?: { free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean; featureId?: string; skipConcentration?: boolean };
   /** Casting ability override (lineage, feat or class). */
   ability?: Ability;
   alwaysPrepared: boolean;
@@ -439,7 +442,13 @@ export function resolve(build: Build, lib: Library): Resolution {
           source: here.source,
           classId: here.classId,
           from: node.name,
-          cast: s.free !== undefined || s.atWill || s.noSlots || s.recharge ? { free: s.free, recharge: s.recharge, atWill: s.atWill, noSlots: s.noSlots } : undefined,
+          cast:
+            // "Cast it without a spell slot" on a feature with its own uses: those uses are the free casts.
+            s.free === 'feature' || (s.free === undefined && !s.atWill && node.uses && FREE_WITH_USES.test(node.text ?? ''))
+              ? { featureId: `b:${node.key}`, noSlots: s.noSlots, skipConcentration: s.skipConcentration }
+              : s.free !== undefined || s.atWill || s.noSlots || s.recharge
+                ? { free: s.free, recharge: s.recharge, atWill: s.atWill, noSlots: s.noSlots }
+                : undefined,
         }),
       );
       if (nodeGrants.spellBonus) {

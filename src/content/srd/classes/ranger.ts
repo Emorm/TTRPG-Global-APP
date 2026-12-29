@@ -53,7 +53,7 @@ export const ranger: ClassDef = {
       level: 1,
       uses: { count: 'col:favored-enemy', recharge: 'long' },
       text: "You always have Hunter's Mark prepared. You can cast it without a spell slot a number of times shown in the Favored Enemy column (2 at level 1, up to 6 at level 17), regaining all uses on a Long Rest.",
-      grants: { spells: [{ id: 'hunters-mark' }] },
+      grants: { spells: [{ id: 'hunters-mark', free: 'feature' }] },
     },
     {
       id: 'weapon-mastery',
