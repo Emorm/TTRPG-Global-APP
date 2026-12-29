@@ -292,6 +292,25 @@ export interface Attack {
   notes: string;
   /** Rolled with Advantage (Reckless Attack); set on rows made from weapons. */
   advantage?: boolean;
+  /** How its damage dice roll: Great Weapon Fighting, Savage Attacker. Set on rows made from weapons. */
+  rolls?: DamageRollRules;
+}
+
+export interface DamageRollRules {
+  /** Great Weapon Fighting (2024): a 1 or 2 on a damage die counts as 3. */
+  minDie?: number;
+  /** Great Weapon Fighting (2014): reroll a 1 or 2 once and keep the new roll. */
+  rerollLow?: boolean;
+  /** Savage Attacker: once per turn, roll the damage dice twice and use either (we keep the higher). */
+  twice?: boolean;
+}
+
+/** Fighting styles and feats that change how weapon attacks are made or rolled. */
+export interface AttackRules {
+  greatWeapon?: 'min3' | 'reroll';
+  /** Two-Weapon Fighting: the extra Light weapon attack adds the ability modifier. */
+  twoWeapon?: boolean;
+  savage?: boolean;
 }
 
 export const ARMOR_TRAINING = ['light', 'medium', 'heavy', 'shields'] as const;
@@ -470,6 +489,7 @@ export interface Character {
   armorClass: number;
   /** Set by the builder: AC is computed from worn armor and these rules; otherwise armorClass is typed in. */
   acRules?: AcRules;
+  attackRules?: AttackRules;
   /** What items currently add (see ItemEffectsApplied). */
   itemEffects?: ItemEffectsApplied;
   /** Bonuses from features and feats, written by the builder (items' are in itemEffects, effects' in effects). */

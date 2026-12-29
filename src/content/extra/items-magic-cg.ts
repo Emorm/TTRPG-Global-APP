@@ -1036,7 +1036,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'eyes',
-    effects: { notes: ['Advantage on sight-based Perception checks'] },
+    effects: { mods: [{ target: 'check', skill: 'perception', value: 0, advantage: true }], notes: ['Advantage on sight-based Perception checks'] },
     text: 'While wearing these lenses, you have Advantage on Wisdom (Perception) checks that use sight, and in clear conditions you can pick out details of very distant creatures and objects as small as 2 ft across.',
   },
   ...figurines,

@@ -12,7 +12,7 @@ import { pruneSummons } from '../companions';
 import { pruneEffects } from '../effects';
 import { applyItems, findItemDef, stripItems } from '../items';
 import { proficiencyBonus } from '../abilities';
-import type { Character, CharacterClass, Feature, Item, Skill, Spell, SpellCasting } from '../types';
+import type { AttackRules, Character, CharacterClass, Feature, Item, Skill, Spell, SpellCasting } from '../types';
 import type { Build } from './build';
 import type { Library } from './library';
 import { resolve, type Resolution, type ResolvedSpell } from './resolve';
@@ -174,6 +174,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
       bonus: res.grants.ac || undefined,
       mediumDexCap: res.grants.mediumArmorDex || undefined,
     },
+    attackRules: attackRulesOf(res.features),
     unarmed: res.grants.unarmed,
     senses,
     defenses: {
@@ -246,4 +247,15 @@ export function applyStartingEquipment(ch: Character, build: Build, lib: Library
 export function refreshCharacter(ch: Character, lib: Library): Character {
   const mods = ch.build ? resolve(ch.build, lib).mods : ch.mods;
   return applyItems(pruneSummons(pruneEffects({ ...ch, mods: mods?.length ? mods : undefined })), lib);
+}
+
+/** Fighting styles and feats the weapon rows and damage rolls follow. */
+function attackRulesOf(features: { id: string; text: string }[]): AttackRules | undefined {
+  const gwf = features.find((f) => f.id === 'great-weapon-fighting');
+  const rules: AttackRules = {
+    ...(gwf ? { greatWeapon: /reroll/i.test(gwf.text) ? 'reroll' : 'min3' } : {}),
+    ...(features.some((f) => f.id === 'two-weapon-fighting') ? { twoWeapon: true } : {}),
+    ...(features.some((f) => f.id === 'savage-attacker') ? { savage: true } : {}),
+  };
+  return Object.keys(rules).length ? rules : undefined;
 }

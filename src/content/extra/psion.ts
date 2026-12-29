@@ -408,6 +408,7 @@ export const psiWarper: SubclassDef = {
       name: 'Teleportation',
       level: 3,
       uses: { count: 1, recharge: 'long' },
+      grants: { spells: [{ id: 'misty-step' }] },
       text: 'Once per Long Rest you can cast Misty Step without a spell slot; spend a Psionic Energy Die (no action) to restore that use.',
     },
     {

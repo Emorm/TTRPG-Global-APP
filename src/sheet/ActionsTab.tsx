@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ACTIVATIONS, attackOutcome, attackTest, currentSpeed, damageRoll, newId, roll, suggestedCompanions, turnPlan, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnItem, type TurnNotes } from '@/rules';
+import { ACTIVATIONS, attackOutcome, attackTest, currentSpeed, damageRoll, newId, rollAttackDamage, suggestedCompanions, turnPlan, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnItem, type TurnNotes } from '@/rules';
 import { Button, Card, CommitField, Field, Row, Stepper, T } from '@/ui/kit';
 import { Hint } from '@/ui/Hint';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -174,11 +174,12 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
     report(lines);
   };
   const rollDamage = (crit: boolean) => {
-    const d = damageRoll(attack.damage, crit);
-    if (!d) return;
-    const r = roll(d.expression);
-    const dice = r.terms.filter((x) => x.term.kind === 'dice').flatMap((x) => x.rolls).join(', ');
-    report([t('attacks.damageResult', { name: attack.name, total: r.total, type: d.type }), `${t('attacks.damageDetail', { dice })} · ${d.expression}`]);
+    const r = rollAttackDamage(attack, crit);
+    if (!r) return;
+    const lines = [t('attacks.damageResult', { name: attack.name, total: r.total, type: r.type }), `${t('attacks.damageDetail', { dice: r.dice.join(', ') })} · ${r.expression}`];
+    if (r.raised) lines.push(t(attack.rolls?.rerollLow ? 'attacks.gwfReroll' : 'attacks.gwfRaised'));
+    if (r.other !== undefined) lines.push(t('attacks.savage', { other: r.other }));
+    report(lines);
   };
 
   return (

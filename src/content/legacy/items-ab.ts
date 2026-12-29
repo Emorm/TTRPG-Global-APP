@@ -697,7 +697,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'belt',
-    effects: { scoreBonus: { con: 2 }, scoreMax: 20, notes: ['Advantage on Persuasion with dwarves', 'Non-dwarf: Advantage on saves vs poison, poison resistance, darkvision 60 ft., Dwarvish'] },
+    effects: { scoreBonus: { con: 2 }, scoreMax: 20, darkvision: 60, resistances: ['poison'], notes: ['Advantage on Persuasion with dwarves', 'Non-dwarf: Advantage on saves vs poison, poison resistance, darkvision 60 ft., Dwarvish'] },
     text: 'While worn: Constitution +2 (max 20) and Advantage on Persuasion checks with dwarves; each dawn there is a 50% chance you grow (or thicken) a beard. If you aren\'t a dwarf you also gain Advantage on saves against poison, resistance to poison damage, darkvision 60 feet, and can speak, read and write Dwarvish.',
   },
   ...([

@@ -40,6 +40,8 @@ export function textMods(text: string | undefined): Modifier[] {
   if (/roll a 1 on the d20 of a D20 Test, you can reroll the die/i.test(text)) {
     for (const target of ['attack', 'check', 'save'] as const) add({ target, value: 0, rerollOnes: true });
   }
+  // "You have Advantage on Initiative rolls", "The wearer has Advantage on Initiative" (not "when you roll Initiative").
+  if (/\b(?:have|has) Advantage on (?:Wisdom \(Perception\) checks and )?Initiative\b/i.test(text)) add({ target: 'initiative', value: 0, advantage: true });
   if (/Advantage on attack rolls against the creature currently marked by your Hunter's Mark/i.test(text)) add({ target: 'attack', value: 0, advantage: true, vs: 'marked' });
   return out;
 }

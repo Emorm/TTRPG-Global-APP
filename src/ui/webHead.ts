@@ -15,6 +15,13 @@ const CSS = `
 
 export function installWebHead(): void {
   if (typeof document === 'undefined' || document.getElementById('ttrpg-web-head')) return;
+  // The database worker holds an exclusive lock on its files (OPFS). A page kept in the browser's
+  // back/forward cache keeps that lock, so reloading the app would wait for it forever and stay blank.
+  // An unload listener keeps browsers from caching the page; a page restored from the cache reloads.
+  window.addEventListener('unload', () => undefined);
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) window.location.reload();
+  });
   const style = document.createElement('style');
   style.id = 'ttrpg-web-head';
   style.textContent = CSS;

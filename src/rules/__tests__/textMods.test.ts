@@ -21,6 +21,12 @@ describe('bonuses read from rules text', () => {
     expect(textMods('Up to five creatures regain 1d10 HP and have Advantage on saves to avoid or end Frightened.')).toEqual([]);
   });
 
+  it('reads Advantage on Initiative, but not "when you roll Initiative"', () => {
+    expect(textMods('You have Advantage on Initiative rolls. The first creature you hit...')).toEqual([{ target: 'initiative', value: 0, advantage: true }]);
+    expect(textMods('While holding it, you have Advantage on Wisdom (Perception) checks and Initiative rolls.')[0]).toMatchObject({ target: 'initiative', advantage: true });
+    expect(textMods('When you roll Initiative and aren\u2019t Incapacitated, you can spend a Bardic Inspiration use.')).toEqual([]);
+  });
+
   it('an elf is reminded of Fey Ancestry on saves, without Advantage on every save', () => {
     const elf = make({ ...base, speciesId: 'elf' });
     const wis = savingThrow(elf, 'wis');

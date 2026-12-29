@@ -4,7 +4,7 @@
  */
 import type { SpellDef } from '../content/types';
 import type { Library } from './builder/library';
-import { parseDice, type D20Mode } from './dice';
+import { parseDice, rollDie, type D20Mode, type Rng } from './dice';
 import { spellEffect, startEffect } from './effects';
 import { findItemDef, resolveItems } from './items';
 import { abilityModifier, proficiencyBonus } from './abilities';
@@ -64,6 +64,54 @@ export function damageRoll(damage: string, crit = false): { expression: string; 
   } catch {
     return undefined;
   }
+}
+
+export interface DamageResult {
+  total: number;
+  /** Every die as it counts (after Great Weapon Fighting). */
+  dice: number[];
+  expression: string;
+  type: string;
+  /** Great Weapon Fighting turned at least one die up, or rerolled it. */
+  raised: boolean;
+  /** Savage Attacker: the other total, which was lower. */
+  other?: number;
+}
+
+/** Roll an attack row's damage with its roll rules (Great Weapon Fighting, Savage Attacker). */
+export function rollAttackDamage(attack: Pick<Attack, 'damage' | 'rolls'>, crit = false, rng: Rng = Math.random): DamageResult | undefined {
+  const d = damageRoll(attack.damage, crit);
+  if (!d) return undefined;
+  const rules = attack.rolls ?? {};
+  const once = (): Omit<DamageResult, 'other'> => {
+    let raised = false;
+    let total = 0;
+    const dice: number[] = [];
+    for (const term of parseDice(d.expression)) {
+      if (term.kind === 'const') {
+        total += term.sign * term.value;
+        continue;
+      }
+      for (let i = 0; i < term.count; i++) {
+        let v = rollDie(term.sides, rng);
+        if (rules.rerollLow && v <= 2) {
+          v = rollDie(term.sides, rng);
+          raised = true;
+        }
+        if (rules.minDie && v < rules.minDie) {
+          v = rules.minDie;
+          raised = true;
+        }
+        dice.push(v);
+        total += term.sign * v;
+      }
+    }
+    return { total, dice, expression: d.expression, type: d.type, raised };
+  };
+  const first = once();
+  if (!rules.twice) return first;
+  const second = once();
+  return second.total > first.total ? { ...second, other: first.total } : { ...first, other: second.total };
 }
 
 // ---- Spells from items ----

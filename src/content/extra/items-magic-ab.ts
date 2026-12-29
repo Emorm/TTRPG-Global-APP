@@ -638,6 +638,9 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     effects: {
       scoreBonus: { con: 2 },
       scoreMax: 20,
+      // Dwarves already have both, so granting them to everyone changes nothing for a dwarf.
+      darkvision: 60,
+      resistances: ['poison'],
       notes: ['You know Dwarvish', 'Advantage on Persuasion with dwarves and duergar', 'Non-dwarves: Darkvision 60 ft., Resistance to Poison, Advantage on saves against Poisoned'],
     },
     text: 'While worn: you know Dwarvish, have Advantage on Charisma (Persuasion) checks with dwarves and duergar, and your Constitution rises by 2 (max 20). Each dawn there is a 50% chance you grow a (thicker) beard. If you are not a dwarf or duergar, you also gain Darkvision 60 ft., Resistance to Poison damage, and Advantage on saves to avoid or end the Poisoned condition.',

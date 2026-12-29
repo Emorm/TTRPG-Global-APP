@@ -12,7 +12,7 @@ import type { Library } from './builder/library';
 import { newId } from './factory';
 import { MAX_ATTUNED } from './inventory';
 import { sumMods, type ModContext, type ModSum } from './modifiers';
-import { ABILITIES, type Ability, type AbilityScores, type Attack, type Character, type Condition, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
+import { ABILITIES, type Ability, type AbilityScores, type Attack, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
 import { textMods } from './textMods';
 
 /** Prefix of attack rows made from weapons; they are rebuilt on every applyItems. */
@@ -388,6 +388,30 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const dice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(weaponDie) ? c.unarmed!.die! : weaponDie;
     const dmg = mod + magic + dmgMods.flat;
     const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    // Great Weapon Fighting: a melee weapon held in two hands (Two-Handed, or Versatile with nothing else held).
+    const rules = c.attackRules;
+    const twoHands = !w.ranged && (twoHanded || (w.properties.some((p) => p.startsWith('Versatile')) && held.length === 1 && !items.some((x) => x.item.equipped && x.armor?.category === 'shield')));
+    const rolls: DamageRollRules = {
+      ...(rules?.greatWeapon && twoHands ? (rules.greatWeapon === 'reroll' ? { rerollLow: true } : { minDie: 3 }) : {}),
+      ...(rules?.savage ? { twice: true } : {}),
+    };
+    const rowRolls = Object.keys(rolls).length ? rolls : undefined;
+    // The extra attack with a second Light weapon (a Bonus Action): no ability modifier unless it is negative
+    // or you have Two-Weapon Fighting.
+    const lightHeld = held.filter((x) => x.weapon!.properties.includes('Light') && !x.weapon!.ranged);
+    if (w.properties.includes('Light') && !w.ranged && lightHeld.length >= 2 && lightHeld[1] === r) {
+      const offFlat = (rules?.twoWeapon || mod < 0 ? mod : 0) + magic + dmgMods.flat;
+      out.push({
+        id: `${WEAPON_ATTACK_PREFIX}${r.item.id}:light`,
+        name: `${r.item.name} (Light)`,
+        bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
+        damage: `${dice}${offFlat ? formatModifier(offFlat) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
+        range,
+        notes: rules?.twoWeapon ? 'Light: extra attack (Bonus Action), Two-Weapon Fighting' : 'Light: extra attack (Bonus Action)',
+        advantage: atk.advantage || undefined,
+        rolls: rowRolls,
+      });
+    }
     out.push({
       id: `${WEAPON_ATTACK_PREFIX}${r.item.id}`,
       name: r.item.name,
@@ -396,6 +420,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range,
       notes,
       advantage: atk.advantage || undefined,
+      rolls: rowRolls,
     });
   }
 
