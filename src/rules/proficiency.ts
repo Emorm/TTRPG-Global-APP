@@ -54,7 +54,7 @@ export function rollMode(c: Character, kind: 'check' | 'save' | 'attack', abilit
 function modeFrom(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability): Pick<D20TestInfo, 'mode' | 'reasons'> {
   const has = (x: Condition) => c.conditions.includes(x);
   const disadvantage: Condition[] = [];
-  if (has('frightened')) disadvantage.push('frightened');
+  if (has('frightened') && kind !== 'save') disadvantage.push('frightened');
   if (has('poisoned') && kind !== 'save') disadvantage.push('poisoned');
   if (has('restrained') && (kind === 'attack' || (kind === 'save' && ability === 'dex'))) disadvantage.push('restrained');
   if (has('prone') && kind === 'attack') disadvantage.push('prone');
@@ -122,9 +122,21 @@ export function concentrationSave(c: Character): D20TestInfo {
   return { modifier: saveBonus(c, 'con') + conc.flat + exhaustionD20Penalty(c.exhaustion), dice: both.dice, ...rollMode(c, 'save', 'con', both) };
 }
 
-/** Death saving throws: Advantage from features (Durable) and flat bonuses (a Luckstone counts via saves). */
+/**
+ * Death saving throws are saving throws tied to no ability: Advantage from features (Durable), bonuses
+ * to all saves (Bless, Cloak of Protection, Aura of Protection) and the Exhaustion penalty count.
+ */
 export function deathSaveMods(c: Character): ModSum {
-  return sumMods(c, 'deathSave');
+  const d = sumMods(c, 'deathSave');
+  const s = sumMods(c, 'save');
+  return {
+    ...d,
+    flat: d.flat + s.flat + (c.itemEffects?.saves ?? 0) + exhaustionD20Penalty(c.exhaustion),
+    dice: [...d.dice, ...s.dice],
+    parts: [...d.parts, ...s.parts],
+    advantage: d.advantage || s.advantage,
+    advantageFrom: [...(d.advantageFrom ?? []), ...(s.advantageFrom ?? [])],
+  };
 }
 
 export function initiativeMods(c: Character) {

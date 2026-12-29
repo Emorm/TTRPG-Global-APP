@@ -10,7 +10,8 @@ import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
 import { featureCost, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool } from '../resources';
 import type { Attack, Character, Feature } from '../types';
 import { revertShape, transform, wildShapeLimits } from '../wildShape';
-import { shortRest } from '../vitals';
+import { deathSave, hitDiceAvailable, hitDicePools, longRest, shortRest, spendHitDie } from '../vitals';
+import { rollMode } from '../proficiency';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 
@@ -238,5 +239,41 @@ describe('2024 options, feats and costs that act like abilities', () => {
     expect(countFormula('pb-1', { level: 1, pb: 3, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } })).toBe(2);
     const abj = make(build('wizard', 3, 'abjurer'));
     expect(feature(abj, 'Arcane Ward').uses).toMatchObject({ max: 9, pool: 'points' });
+  });
+});
+
+describe('2024 rules fixes', () => {
+  const rules = buildRuleSet([]);
+
+  it('Frightened gives Disadvantage on checks and attacks, not saves', () => {
+    const c = { ...newCharacter({ name: 'F' }), conditions: ['frightened' as const] };
+    expect(rollMode(c, 'attack').mode).toBe('disadvantage');
+    expect(rollMode(c, 'check').mode).toBe('disadvantage');
+    expect(rollMode(c, 'save', 'wis').mode).toBe('normal');
+  });
+
+  it('a multiclass character has a Hit Dice pool per die size', () => {
+    const b: Build = { ...build('fighter', 1), classes: [{ classId: 'fighter', level: 1 }, { classId: 'wizard', level: 5 }] };
+    const c = { ...make({ ...b, base: { str: 13, dex: 14, con: 14, int: 16, wis: 10, cha: 8 } }), hp: { current: 1, max: 40, temp: 0 } };
+    expect(hitDicePools(c).map((p) => `${p.count}d${p.die}`)).toEqual(['1d10', '5d6']);
+    const after = spendHitDie(c, 4, rules, 6)!.character;
+    expect(hitDicePools(after).map((p) => p.spent)).toEqual([0, 1]);
+    expect(hitDiceAvailable(after)).toBe(5);
+    const rested = longRest(after, rules, { place: 'standard' });
+    if (rested.ok) expect(hitDiceAvailable(rested.result.character)).toBe(6);
+  });
+
+  it('death saves count bonuses and penalties, but a natural 1 still fails twice', () => {
+    const dying = { ...newCharacter({ name: 'D' }), hp: { current: 0, max: 10, temp: 0 } };
+    expect(deathSave(dying, 8, rules, 11).character.deathSaves.successes).toBe(1);
+    expect(deathSave(dying, 11, rules, 9).character.deathSaves.failures).toBe(1);
+    expect(deathSave(dying, 1, rules, 12).character.deathSaves.failures).toBe(2);
+  });
+
+  it('Spell Mastery spells cast without a slot; Signature Spells once per Short Rest', () => {
+    const b = { ...build('wizard', 20), choices: { 'c:wizard/spell-mastery/level-1': ['shield'], 'c:wizard/signature-spells/spells': ['fireball', 'counterspell'] } };
+    const w = make(b);
+    expect(w.spells.find((s) => s.spellId === 'shield')?.cast).toMatchObject({ mode: 'atWill' });
+    expect(w.spells.find((s) => s.spellId === 'fireball')?.cast).toMatchObject({ mode: 'free', free: { max: 1, recharge: 'short' } });
   });
 });

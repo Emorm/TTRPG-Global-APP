@@ -229,7 +229,7 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
         </div></div>
         ${box(t('sheet.armorClass'), `<div class="shieldbox">${v(c?.armorClass)}</div><small>${esc(t('print.acHint'))}</small><div>${check(!!c?.shield, t('print.shield'))}</div>`, 'ac center')}
         ${box(t('sheet.hitPoints'), `<div class="hp"><div class="cell tall">${v(c?.hp.current)}<small>${esc(t('print.current'))}</small></div><div class="col"><div class="cell">${v(c?.hp.max)}<small>${esc(t('print.max'))}</small></div><div class="cell">${c && c.hp.temp ? c.hp.temp : ''}<small>${esc(t('sheet.temp'))}</small></div></div></div>`, 'hpbox')}
-        ${box(t('sheet.hitDice'), `${field(t('print.hdTotal'), c ? `${c.level}d${c.hitDice.die}` : '')}${field(t('print.spent'), c ? c.hitDice.spent : '')}<small>${esc(t('print.hdHint'))}</small>`, 'center')}
+        ${box(t('sheet.hitDice'), `${field(t('print.hdTotal'), c ? (c.hitDice.pools?.length ? c.hitDice.pools.map((p) => `${p.count}d${p.die}`).join(' + ') : `${c.level}d${c.hitDice.die}`) : '')}${field(t('print.spent'), c ? c.hitDice.spent : '')}<small>${esc(t('print.hdHint'))}</small>`, 'center')}
         ${box(t('deathSaves.title'), `<div class="row">${esc(t('print.success'))} ${dots(3, c?.deathSaves.successes)}</div><div class="row">${esc(t('print.failure'))} ${dots(3, c?.deathSaves.failures)}</div><small>${esc(t('print.deathSavesHint'))}</small>`, 'center')}
       </div>
       <div class="stats">

@@ -39,6 +39,7 @@ export const archfeyPatron: SubclassDef = {
       uses: { count: 'mod:cha', recharge: 'long' },
       roll: { dice: '1d10', kind: 'temp', label: 'Refreshing Step' },
       text: 'Cast Misty Step without a spell slot. Whenever you cast Misty Step, add one effect: Refreshing Step (you or a creature you can see within 10 feet gains 1d10 Temporary HP) or Taunting Step (creatures within 5 feet of where you left make a WIS save or have Disadvantage on attacks against anyone but you until the start of your next turn).',
+      grants: { spells: [{ id: 'misty-step', free: 'feature' }] },
     },
     {
       id: 'misty-escape',

@@ -253,6 +253,7 @@ export const draconicSorcery: SubclassDef = {
       level: 18,
       uses: { count: 1, recharge: 'long' },
       text: 'You can cast Summon Dragon without a Material component, and once per Long Rest without a spell slot. When you cast it, you can drop the Concentration requirement; the spell then lasts 1 minute.',
+      grants: { spells: [{ id: 'summon-dragon', free: 'feature' }] },
     },
   ],
 };

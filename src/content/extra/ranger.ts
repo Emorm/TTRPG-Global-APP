@@ -245,6 +245,7 @@ export const feyWanderer: SubclassDef = {
       level: 11,
       uses: { count: 1, recharge: 'long' },
       text: 'You can cast Summon Fey without a Material component, and once per Long Rest without a spell slot. When you cast it, you can make it last 1 minute without needing Concentration.',
+      grants: { spells: [{ id: 'summon-fey', free: 'feature' }] },
     },
     {
       id: 'misty-wanderer',
@@ -252,6 +253,7 @@ export const feyWanderer: SubclassDef = {
       level: 15,
       uses: { count: 'mod:wis', recharge: 'long' },
       text: 'You can cast Misty Step without a spell slot a number of times equal to your WIS mod (min 1) per Long Rest. When you cast it, one willing creature you can see within 5 ft can teleport with you to a space within 5 ft of where you arrive.',
+      grants: { spells: [{ id: 'misty-step', free: 'feature' }] },
     },
   ],
 };

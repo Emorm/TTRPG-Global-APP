@@ -8,7 +8,7 @@ import { restCompanions } from './companions';
 import { restItemSpells } from './attacks';
 import { endEffectsOnRest } from './effects';
 import type { LongRestPlace, RuleSet } from './modules';
-import type { Character, DamageType, Defenses, Feature, Recharge } from './types';
+import type { Character, DamageType, Defenses, Feature, HitDicePool, HitDie, Recharge } from './types';
 
 export const MAX_EXHAUSTION = 6;
 
@@ -156,10 +156,11 @@ export function setTempHp(c: Character, amount: number): VitalsResult {
  * Resolve a death saving throw from its natural d20: 20 = back up with 1 HP, 1 = two failures,
  * 10+ = success, otherwise failure. Three successes = stable, three failures = dead.
  */
-export function deathSave(c: Character, natural: number, rules: RuleSet): VitalsResult {
+/** `natural` is the d20; `total` adds bonuses and penalties (10 or more succeeds). */
+export function deathSave(c: Character, natural: number, rules: RuleSet, total = natural): VitalsResult {
   if (!isDying(c)) return { character: c, events: [] };
   if (natural === 20) return heal(c, 1, rules);
-  if (natural >= 10) {
+  if (natural !== 1 && total >= 10) {
     const successes = c.deathSaves.successes + 1;
     const events: VitalsEvent[] = [{ type: 'deathSaveSucceeded', successes }];
     if (successes >= 3) events.push({ type: 'stabilized' });
@@ -173,18 +174,26 @@ export function deathSave(c: Character, natural: number, rules: RuleSet): Vitals
 
 // ---- Hit Dice ----
 
+/** Hit Dice by die size: one pool per size for a multiclass character, else one. */
+export function hitDicePools(c: Character): HitDicePool[] {
+  return c.hitDice.pools?.length ? c.hitDice.pools : [{ die: c.hitDice.die, count: c.level, spent: c.hitDice.spent }];
+}
+
 export function hitDiceAvailable(c: Character): number {
-  return Math.max(0, c.level - c.hitDice.spent);
+  return hitDicePools(c).reduce((n, p) => n + Math.max(0, p.count - p.spent), 0);
 }
 
 /**
  * Spend one Hit Die during a Short Rest (or, in an Ocean Abyss camp, the morning after).
  * `dieRoll` is the natural roll of the Hit Die; the Constitution modifier is added (minimum 1 HP).
  */
-export function spendHitDie(c: Character, dieRoll: number, rules: RuleSet): VitalsResult | undefined {
+export function spendHitDie(c: Character, dieRoll: number, rules: RuleSet, die?: HitDie): VitalsResult | undefined {
   if (hitDiceAvailable(c) === 0 || isDead(c)) return undefined;
+  const pools = hitDicePools(c);
+  const pool = pools.find((p) => p.die === die && p.spent < p.count) ?? pools.find((p) => p.spent < p.count)!;
   const amount = Math.max(1, dieRoll + abilityModifier(c.abilities.con));
-  const spent = { ...c, hitDice: { ...c.hitDice, spent: c.hitDice.spent + 1 } };
+  const nextPools = c.hitDice.pools?.length ? pools.map((p) => (p === pool ? { ...p, spent: p.spent + 1 } : p)) : undefined;
+  const spent = { ...c, hitDice: { ...c.hitDice, spent: c.hitDice.spent + 1, pools: nextPools } };
   return heal(spent, amount, rules);
 }
 
@@ -261,7 +270,7 @@ export function longRest(
   const events: VitalsEvent[] = [];
   let next: Character = {
     ...endEffectsOnRest(c, 'long'),
-    hitDice: { ...c.hitDice, spent: 0 },
+    hitDice: { ...c.hitDice, spent: 0, pools: c.hitDice.pools?.map((p) => ({ ...p, spent: 0 })) },
     slotsUsed: [],
     pactSlotsUsed: 0,
     features: rechargeFeatures(c.features, 'long'),

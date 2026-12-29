@@ -248,8 +248,15 @@ describe('Wild Shape', () => {
     expect(revertShape(c).wildShape).toEqual({ known: ['wolf', 'cat', 'rat', 'owl'] });
   });
 
-  it('tracks the form HP for Polymorph and ends the form at 0', () => {
-    let c = transform(druid(7), bear, 'polymorph');
+  it('2024 Polymorph gives Temporary Hit Points equal to the form\'s HP', () => {
+    const c = transform(druid(7), bear, 'polymorph');
+    expect(c.hp.temp).toBe(bear.hp);
+    expect(c.wildShape?.active?.formHp).toBeUndefined();
+  });
+
+  it('tracks the form HP for 2014 Polymorph and ends the form at 0', () => {
+    const d = druid(7);
+    let c = transform({ ...d, spells: [...d.spells, { id: 'p', name: 'Polymorph (2014)', spellId: 'polymorph-2014', level: 4, prepared: true, notes: '' }] }, bear, 'polymorph');
     expect(c.wildShape?.active?.formHp).toEqual({ current: bear.hp, max: bear.hp });
     c = setFormHp(c, 5);
     expect(c.wildShape?.active?.formHp?.current).toBe(5);

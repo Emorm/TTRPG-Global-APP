@@ -11,7 +11,7 @@ import {
   exhaustionD20Penalty,
   exhaustionSpeedPenalty,
   formatModifier,
-  hitDiceAvailable,
+  hitDicePools,
   isDead,
   longRest,
   longRestPlaces,
@@ -23,6 +23,7 @@ import {
   type Condition,
   type LongRestPlace,
 } from '@/rules';
+import type { HitDie } from '@/rules/types';
 import { showAlert } from '@/ui/alert';
 import { Button, Card, Chip, Pips, Row, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -110,7 +111,9 @@ export function Rests({ ctx }: { ctx: SheetContext }) {
       <Row style={{ justifyContent: 'space-between' }}>
         <T>{t('sheet.hitDice')}</T>
         <T kind="big">
-          {hitDiceAvailable(ch)} / {ch.level} d{ch.hitDice.die}
+          {hitDicePools(ch)
+            .map((p) => `${p.count - p.spent} / ${p.count} d${p.die}`)
+            .join(' · ')}
         </T>
       </Row>
       {rules.supplies ? <Stepper label={t('sheet.supplies')} value={ch.supplies} onChange={(v) => apply(changeSupplies(ch, v - ch.supplies))} /> : null}
@@ -133,9 +136,9 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
     onClose();
   }
 
-  function spend() {
-    const roll = rollDie(ch.hitDice.die);
-    const r = spendHitDie(ch, roll, rules);
+  function spend(die: HitDie) {
+    const roll = rollDie(die);
+    const r = spendHitDie(ch, roll, rules, die);
     if (!r) return;
     const line = t('events.hitDieRolled', { roll, mod: formatModifier(abilityModifier(ch.abilities.con)) });
     setLog((l) => [...l, `${line} → ${r.character.hp.current} / ${r.character.hp.max}`]);
@@ -153,7 +156,9 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
               {t('sheet.hitPoints')}: {ch.hp.current} / {ch.hp.max}
             </T>
             <T>
-              {hitDiceAvailable(ch)} × d{ch.hitDice.die}
+              {hitDicePools(ch)
+                .map((p) => `${p.count - p.spent} × d${p.die}`)
+                .join(' · ')}
             </T>
           </Row>
           {log.map((line, i) => (
@@ -161,12 +166,17 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
               {line}
             </T>
           ))}
-          <Button
-            kind="secondary"
-            label={`${t('sheet.spendHitDie')} (d${ch.hitDice.die})`}
-            disabled={hitDiceAvailable(ch) === 0 || ch.hp.current >= ch.hp.max}
-            onPress={spend}
-          />
+          <Row>
+            {hitDicePools(ch).map((p) => (
+              <Button
+                key={p.die}
+                kind="secondary"
+                label={`${t('sheet.spendHitDie')} (d${p.die})`}
+                disabled={p.spent >= p.count || ch.hp.current >= ch.hp.max}
+                onPress={() => spend(p.die)}
+              />
+            ))}
+          </Row>
           <Row>
             <Button
               label={t('shortRestModal.finish')}

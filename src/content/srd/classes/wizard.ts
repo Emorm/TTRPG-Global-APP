@@ -74,8 +74,8 @@ export const wizard: ClassDef = {
       level: 18,
       text: 'Choose a level 1 and a level 2 spell from your spellbook with a casting time of an action. They are always prepared and you can cast them at their base level without a spell slot. After a Long Rest you can swap one for another eligible spell of the same level.',
       choices: [
-        { id: 'level-1', kind: 'spell', count: 1, spellList: 'wizard', maxSpellLevel: 1, alwaysPrepared: true, label: 'Choose a level 1 spell (casting time: action)' },
-        { id: 'level-2', kind: 'spell', count: 1, spellList: 'wizard', maxSpellLevel: 2, alwaysPrepared: true, label: 'Choose a level 2 spell (casting time: action)' },
+        { id: 'level-1', kind: 'spell', count: 1, spellList: 'wizard', minSpellLevel: 1, maxSpellLevel: 1, alwaysPrepared: true, cast: { atWill: true }, label: 'Choose a level 1 spell (casting time: action)' },
+        { id: 'level-2', kind: 'spell', count: 1, spellList: 'wizard', minSpellLevel: 2, maxSpellLevel: 2, alwaysPrepared: true, cast: { atWill: true }, label: 'Choose a level 2 spell (casting time: action)' },
       ],
     },
     {
@@ -89,10 +89,9 @@ export const wizard: ClassDef = {
       id: 'signature-spells',
       name: 'Signature Spells',
       level: 20,
-      uses: { count: 2, recharge: 'short' },
       text: 'Choose two level 3 spells from your spellbook. They are always prepared, and you can cast each once at level 3 without a spell slot, regaining that on a Short or Long Rest.',
       choices: [
-        { id: 'spells', kind: 'spell', count: 2, spellList: 'wizard', maxSpellLevel: 3, alwaysPrepared: true, label: 'Choose two level 3 spells' },
+        { id: 'spells', kind: 'spell', count: 2, spellList: 'wizard', minSpellLevel: 3, maxSpellLevel: 3, alwaysPrepared: true, cast: { free: 1, recharge: 'short' }, label: 'Choose two level 3 spells' },
       ],
     },
   ],

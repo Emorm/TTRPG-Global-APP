@@ -14,7 +14,7 @@ import { applyItems, findItemDef, stripItems } from '../items';
 import { withFormStats } from '../wildShape';
 import { withVersionTag } from '../versions';
 import { proficiencyBonus } from '../abilities';
-import type { AttackRules, Character, CharacterClass, Feature, Item, Overrides, Skill, Spell, SpellCasting } from '../types';
+import type { AttackRules, Character, CharacterClass, Feature, HitDie, Item, Overrides, Skill, Spell, SpellCasting } from '../types';
 import type { Build } from './build';
 import type { Library } from './library';
 import { resolve, type Resolution, type ResolvedSpell } from './resolve';
@@ -51,13 +51,23 @@ function costOf(f: Resolution['features'][number], all: Resolution['features']):
   return owner ? { featureId: `${BUILD_PREFIX}${owner.key}`, amount: f.cost.amount ?? 1, optional: f.cost.optional, orSlot: f.cost.orSlot } : undefined;
 }
 
+/** One Hit Dice pool per die size when the classes use more than one size; spent dice are kept. */
+function hitDiceFor(res: Resolution, ch: Character): Character['hitDice'] {
+  const die = res.classes[0]?.def.hitDie ?? ch.hitDice.die;
+  const sizes = new Map<HitDie, number>();
+  for (const cl of res.classes) sizes.set(cl.def.hitDie, (sizes.get(cl.def.hitDie) ?? 0) + cl.level);
+  if (sizes.size < 2) return { die, spent: Math.min(ch.hitDice.spent, res.level) };
+  const pools = [...sizes].sort((a, b) => b[0] - a[0]).map(([d, count]) => ({ die: d, count, spent: Math.min(ch.hitDice.pools?.find((p) => p.die === d)?.spent ?? 0, count) }));
+  return { die, spent: pools.reduce((n, p) => n + p.spent, 0), pools };
+}
+
 const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large' };
 
 /**
  * Bump when built-in class, species or feat content changes in a way saved characters should pick
  * up (uses, pools, dice, costs). Builder characters made from older content are remade once.
  */
-export const CONTENT_REVISION = 3;
+export const CONTENT_REVISION = 4;
 
 export function applyBuild(stored: Character, build: Build, lib: Library, res: Resolution = resolve(build, lib)): Character {
   // Work from the numbers without item effects; applyItems puts them back at the end.
@@ -182,7 +192,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     skills,
     speed: ov?.speed ?? (species?.speed ?? 30) + res.grants.speed,
     hp,
-    hitDice: { die: first?.def.hitDie ?? ch.hitDice.die, spent: Math.min(ch.hitDice.spent, res.level) },
+    hitDice: hitDiceFor(res, ch),
     ...applyItemEdits([...ch.features.filter((f) => !isGenerated(f.id)), ...generatedFeatures], [...ch.spells.filter((s) => !isGenerated(s.id)), ...bySpell.values()], ch.overrides),
     spellBonuses: res.spellBonuses.length ? res.spellBonuses : undefined,
     mods: res.mods.length ? res.mods : undefined,

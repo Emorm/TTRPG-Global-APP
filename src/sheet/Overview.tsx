@@ -16,6 +16,7 @@ import {
   isDead,
   isDying,
   proficiencyBonus,
+  naturalD20,
   rollD20,
   setTempHp,
   spellAttackBonus,
@@ -122,11 +123,13 @@ export function DeathSaves({ ctx }: { ctx: SheetContext }) {
           label={t('deathSaves.roll')}
           disabled={!isDying(ch)}
           onPress={() => {
-            // Advantage from features (Durable): the higher d20 counts.
-            const adv = deathSaveMods(ch).advantage;
-            const r = rollD20(0, adv ? 'advantage' : 'normal');
-            const natural = r.total;
-            apply(deathSave(ch, natural, rules), [`d20: ${r.terms[0].rolls.join(', ')}${adv ? ` (${t('bonuses.advantage')})` : ''}`]);
+            // Advantage from features (Durable), bonuses to saves (Bless) and Exhaustion.
+            const mods = deathSaveMods(ch);
+            const adv = mods.advantage;
+            const r = rollD20(mods.flat, adv ? 'advantage' : 'normal', undefined, mods.dice);
+            const natural = naturalD20(r) ?? r.total;
+            const extra = r.total !== natural ? ` → ${r.total}` : '';
+            apply(deathSave(ch, natural, rules, r.total), [`d20: ${r.terms[0].rolls.join(', ')}${adv ? ` (${t('bonuses.advantage')})` : ''}${extra}`]);
           }}
         />
       )}

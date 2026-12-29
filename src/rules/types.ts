@@ -532,6 +532,12 @@ export interface CharacterClass {
   spellAbility?: Ability;
 }
 
+export interface HitDicePool {
+  die: HitDie;
+  count: number;
+  spent: number;
+}
+
 export interface Character {
   id: string;
   name: string;
@@ -588,7 +594,11 @@ export interface Character {
   /** Base walking speed in feet, before Exhaustion. */
   speed: number;
   hp: { max: number; current: number; temp: number };
-  hitDice: { die: HitDie; spent: number };
+  /**
+   * `die` and `spent` for one class; a multiclass character has a pool per die size (`pools`,
+   * Fighter 1 / Wizard 5: 1d10 and 5d6), and `spent` is then their total.
+   */
+  hitDice: { die: HitDie; spent: number; pools?: HitDicePool[] };
   deathSaves: { successes: number; failures: number };
   /** 0–6. Level 6 is death (2024 rules). */
   exhaustion: number;

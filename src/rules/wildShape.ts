@@ -128,8 +128,12 @@ export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymor
     }
     if (limits && limits.tempHp > 0) next.hp = { ...c.hp, temp: Math.max(c.hp.temp, limits.tempHp) };
   }
-  const formHp = how === 'polymorph' || limits?.replacesHp ? b.hp : undefined;
-  const tempHp = how === 'wildShape' && limits?.tempHp ? limits.tempHp : undefined;
+  // 2024 Polymorph gives Temporary Hit Points equal to the form's HP; the 2014 spell (or 2014 Wild
+  // Shape) gives the form its own Hit Points instead.
+  const legacyPolymorph = how === 'polymorph' && c.spells.some((s) => s.spellId === 'polymorph-2014') && !c.spells.some((s) => s.spellId === 'polymorph');
+  if (how === 'polymorph' && !legacyPolymorph) next.hp = { ...c.hp, temp: Math.max(c.hp.temp, b.hp) };
+  const formHp = legacyPolymorph || (how === 'wildShape' && limits?.replacesHp) ? b.hp : undefined;
+  const tempHp = how === 'wildShape' && limits?.tempHp ? limits.tempHp : how === 'polymorph' && !legacyPolymorph ? b.hp : undefined;
   next.wildShape = {
     known: c.wildShape?.known ?? [],
     active: { beastId: b.id, name: b.name, how, formHp: formHp === undefined ? undefined : { current: formHp, max: formHp }, stats: formStats(b), tempHp },
