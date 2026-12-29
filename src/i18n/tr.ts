@@ -328,6 +328,9 @@ const tr: Strings = {
     lost: 'Konsantrasyon kurtarması {{total}} / DC {{dc}}: {{name}} bitti.',
   },
   features: {
+    changeable: 'Dinlenmeden sonra değiştir',
+    changeableHint: 'Bu seçimler oyun sırasında değişebilir (arazi türü, Avcının Avı [Hunter’s Prey], silah ustalıkları [weapon mastery]). Kurucuyu açmadan burada değiştir.',
+    change: 'Değiştir',
     none: 'Henüz özellik yok. Sınıf özelliklerini, tür özelliklerini ve feat’leri buraya ekle.',
     add: 'Özellik ekle',
     fromList: 'Listeden feat',

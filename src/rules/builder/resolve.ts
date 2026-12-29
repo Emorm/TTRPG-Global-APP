@@ -964,3 +964,8 @@ export function dropGrantedPicks(build: Build, lib: Library): { build: Build; dr
   for (const d of dropped) next = setChoice(next, d.key, (next.choices[d.key] ?? []).filter((v) => v !== d.value));
   return { build: next, dropped };
 }
+
+/** Choices that can be changed during play, on the sheet (see ChoiceDef.onSheet). */
+export function sheetChoices(res: Resolution): ResolvedChoice[] {
+  return res.choices.filter((x) => x.def.onSheet || x.def.kind === 'weaponMastery');
+}

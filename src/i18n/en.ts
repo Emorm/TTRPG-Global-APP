@@ -322,6 +322,9 @@ const en = {
     lost: 'Concentration save {{total}} vs DC {{dc}}: {{name}} ends.',
   },
   features: {
+    changeable: 'Change after a rest',
+    changeableHint: 'These picks can change during play (a land type, Hunter’s Prey, weapon masteries). Change them here without opening the builder.',
+    change: 'Change',
     none: 'No features yet. Add class features, species traits and feats here.',
     add: 'Add feature',
     fromList: 'Feat from the list',

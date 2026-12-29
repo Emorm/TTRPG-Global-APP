@@ -90,6 +90,12 @@ export interface ChoiceDef {
   alwaysPrepared?: boolean;
   /** For spells chosen through a choice: how they are cast (Mystic Arcanum: once per Long Rest, no slots). */
   cast?: { free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean };
+  /**
+   * The pick can be changed during play, not only when building (Circle of the Land's land after a
+   * Long Rest, Hunter's Prey after a rest). Shown on the sheet's Features tab. Weapon Mastery
+   * choices always are.
+   */
+  onSheet?: boolean;
   /** For 'feat': ignore the feats' level prerequisite (2014 Variant Human and Custom Lineage take a general feat at level 1). */
   ignoreLevel?: boolean;
   /** Label shown above the choice, e.g. "Choose 2 skills". Omit to generate one. */

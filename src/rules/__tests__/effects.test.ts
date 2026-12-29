@@ -76,3 +76,18 @@ describe('active effects', () => {
     expect(dmg).toBe(`1d8+${abilityModifier(c.abilities.cha)} Slashing`);
   });
 });
+
+describe('choices changed on the sheet', () => {
+  it('a Circle of the Land Druid can switch land, and the land spells follow', async () => {
+    const { resolve, setChoice, sheetChoices } = await import('../builder');
+    const b: Build = { ...newBuild(), ...origin, classes: [{ classId: 'druid', level: 3, subclassId: 'land' }] };
+    const choices = sheetChoices(resolve(b, lib));
+    const land = choices.find((x) => x.def.id === 'land')!;
+    expect(land).toBeDefined();
+    const arid = make(setChoice(b, land.key, ['arid']));
+    const polar = applyBuild(arid, setChoice(b, land.key, ['polar']), lib);
+    expect(arid.spells.some((s) => s.spellId === 'burning-hands')).toBe(true);
+    expect(polar.spells.some((s) => s.spellId === 'burning-hands')).toBe(false);
+    expect(polar.spells.some((s) => s.spellId === 'ray-of-frost')).toBe(true);
+  });
+});

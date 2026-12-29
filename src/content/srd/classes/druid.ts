@@ -189,6 +189,7 @@ export const circleOfTheLand: SubclassDef = {
           id: 'land',
           kind: 'option',
           count: 1,
+          onSheet: true,
           label: 'Choose a land type (can change after a Long Rest)',
           options: [
             {

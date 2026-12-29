@@ -207,6 +207,7 @@ export const hunter: SubclassDef = {
           id: 'prey',
           kind: 'option',
           count: 1,
+          onSheet: true,
           options: [
             {
               id: 'colossus-slayer',
@@ -232,6 +233,7 @@ export const hunter: SubclassDef = {
           id: 'tactics',
           kind: 'option',
           count: 1,
+          onSheet: true,
           options: [
             {
               id: 'escape-the-horde',

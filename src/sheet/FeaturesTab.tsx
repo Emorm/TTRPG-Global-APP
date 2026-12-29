@@ -10,7 +10,7 @@ import { loc } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
 import type { FeatDef } from '@/content/types';
 import { useI18n } from '@/i18n';
-import { applyBuild, resolve, setChoice } from '@/rules/builder';
+import { applyBuild, resolve, setChoice, sheetChoices } from '@/rules/builder';
 
 import type { SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
@@ -24,7 +24,9 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
   const [only, setOnly] = useState<Origin | 'all'>('all');
   const build = ch.build;
   const bonus = build?.bonusFeats ?? [];
-  const res = useMemo(() => (build && bonus.length ? resolve(build, lib) : undefined), [build, bonus.length, lib]);
+  const res = useMemo(() => (build ? resolve(build, lib) : undefined), [build, lib]);
+  const changeable = res ? sheetChoices(res) : [];
+  const [changing, setChanging] = useState<string>();
 
   /** A feat from the list: through the build when there is one (its bonuses and choices apply), else as a plain feature. */
   const addFeat = (f: FeatDef) => {
@@ -79,6 +81,32 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
           <Button kind="secondary" label={`+ ${t('features.custom')}`} onPress={() => setAdding('custom')} />
         </Row>
       )}
+      {build && changeable.length ? (
+        <Card title={t('features.changeable')}>
+          <T kind="muted">{t('features.changeableHint')}</T>
+          {changeable.map((choice) =>
+            changing === choice.key ? (
+              <View key={choice.key} style={{ gap: Space.sm }}>
+                <ChoiceCard choice={choice} lib={lib} onChange={(key, picks) => save(applyBuild(ch, setChoice(build, key, picks), lib))} />
+                <Button kind="secondary" label={t('common.done')} onPress={() => setChanging(undefined)} />
+              </View>
+            ) : (
+              <Row key={choice.key} style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontWeight: '700' }}>{choice.owner}</T>
+                  <T kind="muted">{choice.picks
+                      .map((p) => {
+                        const o = choice.def.options?.find((x) => x.id === p);
+                        return o ? loc(o, language) : (lib.items[p]?.name ?? p);
+                      })
+                      .join(', ') || '—'}</T>
+                </View>
+                <Button kind="secondary" label={t('features.change')} onPress={() => setChanging(choice.key)} />
+              </Row>
+            ),
+          )}
+        </Card>
+      ) : null}
       {build && bonus.length ? (
         <Card title={t('features.bonusFeats')}>
           {bonus.map((id) => {
