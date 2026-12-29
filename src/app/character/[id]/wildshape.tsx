@@ -48,9 +48,13 @@ export default function WildShapeScreen() {
   const [messages, setMessages] = useState<string[]>([]);
   const hide = useCallback(() => setMessages([]), []);
 
-  const beasts = useMemo(() => Object.values(lib.beasts), [lib]);
   const targetLevel = target ?? ch?.level ?? 1;
   const known = useMemo(() => new Set(ch?.wildShape?.known ?? []), [ch?.wildShape?.known]);
+  // Books switched off in the builder hide their beasts, except forms already learned.
+  const beasts = useMemo(() => {
+    const off = new Set(ch?.build?.disabledSources ?? []);
+    return Object.values(lib.beasts).filter((b) => !off.has(b.source) || known.has(b.id));
+  }, [lib, ch?.build?.disabledSources, known]);
 
   const rows = useMemo(() => {
     if (!ch) return [];

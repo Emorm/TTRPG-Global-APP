@@ -156,14 +156,15 @@ function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<str
   const [beastId, setBeastId] = useState<string | undefined>(undefined);
 
   const choices = useMemo(() => {
-    const all = Object.values(beasts);
+    const off = new Set(ch.build?.disabledSources ?? []);
+    const all = Object.values(beasts).filter((b) => !off.has(b.source));
     const pool = kind === 'familiar' ? familiarForms(all) : all;
     const q = query.trim().toLowerCase();
     return pool
       .filter((b) => !q || b.name.toLowerCase().includes(q))
       .sort((a, b) => a.cr - b.cr || a.name.localeCompare(b.name))
       .slice(0, 30);
-  }, [beasts, kind, query]);
+  }, [beasts, kind, query, ch.build?.disabledSources]);
 
   const picksBeast = kind === 'familiar' || kind === 'beast' || kind === 'summon';
   const picked = beastId ? beasts[beastId] : undefined;

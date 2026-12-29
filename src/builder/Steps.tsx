@@ -168,7 +168,7 @@ function SourcesCard({ build, lib, update }: StepProps) {
   const [open, setOpen] = useState(false);
   const packs = lib.packs.filter((p) => p.id !== 'srd');
   const offCount = (build.disabledSources ?? []).length;
-  const size = (p: (typeof packs)[number]) => p.classes.length + p.subclasses.length + p.species.length + p.backgrounds.length + p.feats.length + p.spells.length + (p.optionalFeatures?.length ?? 0);
+  const size = (p: (typeof packs)[number]) => p.classes.length + p.subclasses.length + p.species.length + p.backgrounds.length + p.feats.length + p.spells.length + (p.optionalFeatures?.length ?? 0) + (p.items?.length ?? 0) + (p.beasts?.length ?? 0);
   return (
     <Card title={offCount ? `${t('builder.sources.title')} · −${offCount}` : t('builder.sources.title')}>
       <Button

@@ -1063,7 +1063,7 @@ const en = {
     },
     sources: {
       title: 'Sources',
-      hint: 'Switch off books you don\'t use. Their classes, species, backgrounds, feats and spells are hidden in the builder.',
+      hint: 'Switch off books you don\'t use. Their classes, species, backgrounds, feats, spells, items and beasts are hidden for this character.',
       core: 'Core rules (always on)',
       show: 'Books: {{on}} of {{total}} on ▾',
       hide: 'Hide books ▴',

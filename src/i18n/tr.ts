@@ -1069,7 +1069,7 @@ const tr: Strings = {
     },
     sources: {
       title: 'Kaynaklar',
-      hint: 'Kullanmadığın kitapları kapat. Sınıfları, türleri, geçmişleri, yetenekleri (feats) ve büyüleri oluşturucuda gizlenir.',
+      hint: 'Kullanmadığın kitapları kapat. Sınıfları, türleri, geçmişleri, yetenekleri (feats), büyüleri, eşyaları ve yaratıkları (beasts) bu karakter için gizlenir.',
       core: 'Temel kurallar (her zaman açık)',
       show: 'Kitaplar: {{total}} kitaptan {{on}} açık ▾',
       hide: 'Kitapları gizle ▴',

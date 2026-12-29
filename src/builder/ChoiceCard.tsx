@@ -41,7 +41,7 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
   return (
     <View style={{ gap: Space.sm, padding: Space.md, borderRadius: Radius.md, borderWidth: 1, borderColor: done ? c.border : c.accent, backgroundColor: c.background }}>
       <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-        <T style={{ fontWeight: '700', flexShrink: 1 }}>{choiceTitle(def, t, language)}</T>
+        <T style={{ fontWeight: '700', flexShrink: 1 }}>{choiceTitle(def, t, language, choice.owner)}</T>
         <T kind="label" style={{ color: done ? c.success : c.accent }}>
           {done ? `✓ ${t('builder.complete')}` : t('builder.left', { count: remaining })}
         </T>
@@ -84,7 +84,7 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
         </>
       )}
 
-      <Panel visible={open} title={`${choiceTitle(def, t, language)} · ${done ? t('builder.complete') : t('builder.left', { count: remaining })}`} onClose={() => setOpen(false)}>
+      <Panel visible={open} title={`${choiceTitle(def, t, language, choice.owner)} · ${done ? t('builder.complete') : t('builder.left', { count: remaining })}`} onClose={() => setOpen(false)}>
         {available.length > 10 ? <Field label={t('builder.search')} value={query} onChangeText={setQuery} /> : null}
         {shown.length === 0 ? <T kind="muted">{t('builder.nothingAvailable')}</T> : null}
         {shown.map((v) => {

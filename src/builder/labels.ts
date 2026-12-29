@@ -69,9 +69,11 @@ export function valueDetail(def: ChoiceDef, v: string, lib: Library, t: T, langu
   return undefined;
 }
 
-export function choiceTitle(def: ChoiceDef, t: T, language: Language): string {
+/** `owner` names the feature offering the choice: "Choose 2: Eldritch Invocations" reads better than "option". */
+export function choiceTitle(def: ChoiceDef, t: T, language: Language, owner?: string): string {
   if (language === 'tr' && def.tr?.label) return def.tr.label;
   if (def.label) return def.label;
+  if (def.kind === 'option' && owner) return t('builder.chooseCount', { count: def.count, kind: owner });
   return t('builder.chooseCount', { count: def.count, kind: t(`builder.kinds.${def.kind}`) });
 }
 
