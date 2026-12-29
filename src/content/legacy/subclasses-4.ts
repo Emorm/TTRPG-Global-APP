@@ -1119,6 +1119,7 @@ const chronurgy: SubclassDef = {
     },
     {
       id: 'temporal-awareness',
+      grants: { mods: [{ target: 'initiative', value: 'mod:int' }] },
       name: 'Temporal Awareness',
       level: 2,
       text: 'Add your INT modifier to your Initiative rolls.',
@@ -1511,6 +1512,7 @@ const warMagic: SubclassDef = {
     },
     {
       id: 'tactical-wit',
+      grants: { mods: [{ target: 'initiative', value: 'mod:int' }] },
       name: 'Tactical Wit',
       level: 2,
       text: 'Add your INT modifier to your Initiative rolls.',

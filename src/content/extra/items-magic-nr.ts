@@ -988,7 +988,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'uncommon',
     slot: 'ring',
     spells: [{ id: 'zone-of-truth' }],
-    effects: { notes: ['+5 to Wisdom (Insight) checks'] },
+    effects: { mods: [{ target: 'check', value: 5, skill: 'insight' }] },
     text: 'While you wear this plain band, you gain +5 to Wisdom (Insight) checks. Once per dawn you can cast Zone of Truth (save DC 13) from it.',
   },
   {

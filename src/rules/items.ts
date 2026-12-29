@@ -11,7 +11,8 @@ import { abilityModifier, formatModifier, proficiencyBonus, spellcastingAbility 
 import type { Library } from './builder/library';
 import { newId } from './factory';
 import { MAX_ATTUNED } from './inventory';
-import { ABILITIES, type Ability, type AbilityScores, type Attack, type Character, type Condition, type DamageType, type Item, type ItemEffectsApplied } from './types';
+import { sumMods, type ModContext, type ModSum } from './modifiers';
+import { ABILITIES, type Ability, type AbilityScores, type Attack, type Character, type Condition, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
 
 /** Prefix of attack rows made from weapons; they are rebuilt on every applyItems. */
 export const WEAPON_ATTACK_PREFIX = 'b:weapon:';
@@ -146,6 +147,9 @@ export interface ItemSummary {
   exhaustionImmune: boolean;
   attacks: Attack[];
   warnings: ItemWarning[];
+  /** Item bonuses that work now, and what is worn (for modifiers with conditions). */
+  mods: SourcedModifier[];
+  armor?: 'light' | 'medium' | 'heavy';
 }
 
 /** A class or species id without its version: 'cleric-2014' and 'ranger-revised-ua2014' count as 'cleric' and 'ranger'. */
@@ -231,6 +235,11 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     }
   }
   const shieldCounts = !!shield && training.has('shields');
+  // Bonuses from items, features and active effects that need to know what is worn (AC, Speed, weapons).
+  const itemMods: SourcedModifier[] = active.flatMap((r) => (r.effects?.mods ?? []).map((m) => ({ ...m, label: m.label ?? r.item.name })));
+  const armorKind = body ? (body.armor!.category as 'light' | 'medium' | 'heavy') : undefined;
+  const withMods: Character = { ...c, abilities, itemEffects: { ...EMPTY, mods: itemMods, armor: armorKind, shield: !!shield } };
+  const effects = c.effects ?? [];
   if (shield && !shieldCounts) warnings.push({ type: 'shieldUntrained', item: shield.item.name });
 
   // Flat AC bonuses (Ring of Protection; Bracers of Defense without armor or shield).
@@ -242,6 +251,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     if ((e.acWhen === 'noShield' || e.acWhen === 'noArmorNoShield') && shield) continue;
     flatAc += e.ac;
   }
+  const modAc = sumMods(withMods, 'ac').flat;
   const magicArmorBonus = (body ? (eff(body)?.bonus ?? 0) : 0) + (shield && shieldCounts ? (eff(shield)?.bonus ?? 0) : 0);
 
   let ac: number | undefined;
@@ -253,6 +263,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     } else {
       ac = 10 + dex;
       for (const r of active) if (r.effects?.baseAc) ac = Math.max(ac, r.effects.baseAc + dex);
+      for (const e of effects) if (e.baseAc) ac = Math.max(ac, e.baseAc + dex);
       if (c.acRules.unarmored?.includes('barbarian')) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.con));
       if (c.acRules.unarmored?.includes('monk') && !shield) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.wis));
       for (const f of c.acRules.formulas ?? []) {
@@ -261,7 +272,8 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       }
     }
     if (shield && shieldCounts) ac += armorAc(shield);
-    ac += flatAc + (c.acRules.bonus ?? 0);
+    ac += flatAc + modAc + (c.acRules.bonus ?? 0);
+    for (const e of effects) if (e.acMin) ac = Math.max(ac, e.acMin);
   }
 
   // ---- Slots and attunement ----
@@ -307,14 +319,14 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     items,
     abilities,
     ac,
-    acBonus: flatAc + magicArmorBonus,
+    acBonus: flatAc + modAc + magicArmorBonus,
     shield: !!shield && shieldCounts,
-    speed: speed + sum('speed'),
+    speed: speed + sum('speed') + sumMods(withMods, 'speed').flat,
     saves: sum('saves'),
     spellAttack: sum('spellAttack'),
     spellDc: sum('spellDc'),
     initiative: sum('initiative'),
-    resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen])],
+    resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => e.resistances ?? [])])],
     immunities: collect('immunities'),
     vulnerabilities: collect('vulnerabilities'),
     conditionImmunities: collect('conditionImmunities'),
@@ -322,8 +334,10 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     notes,
     stealthDisadvantage,
     exhaustionImmune: active.some((r) => r.effects?.exhaustionImmunity),
-    attacks: weaponAttacksFor(c, items, abilities, warnings),
+    attacks: weaponAttacksFor(withMods, items, abilities, warnings),
     warnings,
+    mods: itemMods,
+    armor: armorKind,
   };
 }
 
@@ -340,19 +354,28 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     if (!w || !r.item.equipped) continue;
     const baseName = (r.base ?? r.def)?.name ?? r.item.name;
     const finesse = w.properties.includes('Finesse');
-    const mod = w.ranged && !w.properties.some((p) => p.startsWith('Thrown')) ? dex : finesse ? Math.max(str, dex) : str;
+    const thrown = w.properties.some((p) => p.startsWith('Thrown'));
+    let mod = w.ranged && !thrown ? dex : finesse ? Math.max(str, dex) : str;
+    // Pact of the Blade and the like: another ability if it is better.
+    for (const e of c.effects ?? []) if (e.attackAbility) mod = Math.max(mod, abilityModifier(abilities[e.attackAbility]));
+    const held = items.filter((x) => x.weapon && x.item.equipped);
+    const twoHanded = w.properties.includes('Two-Handed');
+    const ctx: ModContext = { weapon: { ranged: w.ranged, thrown, name: baseName, oneHanded: !twoHanded && held.length === 1 } };
+    const atk = sumMods(c, 'attack', { ctx });
+    const dmgMods = sumMods(c, 'damage', { ctx });
     const proficient = c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
     if (!proficient) warnings.push({ type: 'weaponUntrained', item: r.item.name });
     const magic = r.active ? (r.effects?.bonus ?? 0) : 0;
     const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
     const notes = [...w.properties, masteries.has(baseName.toLowerCase()) ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : ''].filter(Boolean).join(', ');
     const [dice, ...type] = w.damage.split(' ');
-    const dmg = mod + magic;
+    const dmg = mod + magic + dmgMods.flat;
+    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
     out.push({
       id: `${WEAPON_ATTACK_PREFIX}${r.item.id}`,
       name: r.item.name,
-      bonus: formatModifier(mod + magic + (proficient ? pb : 0)),
-      damage: `${dice}${dmg ? formatModifier(dmg) : ''} ${type.join(' ')}`.trim(),
+      bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
+      damage: `${dice}${dmg ? formatModifier(dmg) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
       range,
       notes,
     });
@@ -414,6 +437,9 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
     conditionImmunities: added(c.defenses.conditionImmunities, s.conditionImmunities),
     senses: s.senses.length ? `${c.senses.trim() ? '; ' : ''}${s.senses.join('; ')}` : '',
     exhaustionImmune: s.exhaustionImmune && !c.defenses.exhaustionImmune ? true : undefined,
+    mods: s.mods.length ? s.mods : undefined,
+    armor: s.armor,
+    shield: s.shield || undefined,
   };
   return {
     ...c,

@@ -1,3 +1,4 @@
+import { sumMods } from './modifiers';
 import { ABILITIES, type Ability, type AbilityScores, type Character } from './types';
 
 export function abilityModifier(score: number): number {
@@ -32,13 +33,13 @@ export function spellcastingAbility(c: Pick<Character, 'className' | 'spellcasti
 export function spellSaveDC(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return 8 + proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellDc ?? 0);
+  return 8 + proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellDc ?? 0) + sumMods(c, 'spellDc').flat;
 }
 
 export function spellAttackBonus(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0);
+  return proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack').flat;
 }
 
 // ---- Point buy (2024 PHB / SRD 5.2.1): 27 points, scores 8–15 before background bonuses ----

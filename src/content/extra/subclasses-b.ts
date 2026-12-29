@@ -150,6 +150,7 @@ export const swashbuckler: SubclassDef = {
       name: 'Rakish Audacity',
       level: 3,
       text: "Add your CHA modifier to Initiative rolls. You can Sneak Attack without Advantage if you are within 5 feet of the target, no other creature is within 5 feet of you, and you don't have Disadvantage on the roll.",
+      grants: { mods: [{ target: 'initiative', value: 'mod:cha' }] },
     },
     {
       id: 'panache',

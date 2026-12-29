@@ -641,6 +641,7 @@ const champion2014: SubclassDef = {
     },
     {
       id: 'remarkable-athlete',
+      grants: { mods: [{ target: 'check', value: 'halfPbUp', ability: ['str', 'dex', 'con'], when: 'notProficient' }] },
       name: 'Remarkable Athlete',
       level: 7,
       text: "Add half your Proficiency Bonus (round up) to STR, DEX and CON checks that don't already use it, and your running long jump grows by your STR modifier in feet.",

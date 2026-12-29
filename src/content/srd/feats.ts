@@ -50,6 +50,7 @@ export const SRD_FEATS: FeatDef[] = [
   // ---- Origin feats ----
   {
     id: 'alert',
+    grants: { mods: [{ target: 'initiative', value: 'pb' }] },
     name: 'Alert',
     source: 'srd',
     category: 'origin',
@@ -104,6 +105,7 @@ export const SRD_FEATS: FeatDef[] = [
   // ---- Fighting Style feats ----
   {
     id: 'archery',
+    grants: { mods: [{ target: 'attack', value: 2, weapon: 'ranged' }] },
     name: 'Archery',
     source: 'srd',
     category: 'fightingStyle',

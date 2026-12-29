@@ -75,6 +75,7 @@ export const bard: ClassDef = {
       level: 2,
       activation: 'always',
       text: 'Add half your Proficiency Bonus (rounded down) to any ability check that uses a skill you lack proficiency in and that doesn\'t otherwise add your Proficiency Bonus.',
+      grants: { mods: [{ target: 'check', value: 'halfPb', when: 'notProficient' }] },
     },
     {
       id: 'bard-subclass',

@@ -107,7 +107,7 @@ export const ranger: ClassDef = {
       name: 'Roving',
       level: 6,
       text: 'While you are not wearing Heavy armor, your Speed increases by 10 feet, and you have a Climb Speed and a Swim Speed equal to your Speed.',
-      grants: { speed: 10, senses: ['Climb Speed = Speed', 'Swim Speed = Speed'] },
+      grants: { mods: [{ target: 'speed', value: 10, when: 'noHeavyArmor' }], senses: ['Climb Speed = Speed', 'Swim Speed = Speed'] },
     },
     asi(8),
     {

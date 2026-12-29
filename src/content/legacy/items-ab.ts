@@ -1127,7 +1127,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'bracers',
-    effects: { notes: ['Proficient with longbow and shortbow; +2 damage with them'] },
+    effects: { notes: ['Proficient with longbow and shortbow'], mods: [{ target: 'damage', value: 2, weapons: ['Longbow', 'Shortbow'] }] },
     text: 'While worn, you are proficient with longbows and shortbows and deal +2 damage on ranged attacks made with them.',
   },
   {

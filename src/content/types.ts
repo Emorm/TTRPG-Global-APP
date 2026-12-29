@@ -5,7 +5,7 @@
  *
  * Pure data: no React, no storage. Text is English; `tr` holds optional Turkish.
  */
-import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie, Recharge, Skill, SpellBonus, WeaponTraining } from '../rules/types';
+import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie, Modifier, Recharge, Skill, SpellBonus, WeaponTraining } from '../rules/types';
 
 /** Where content comes from. User packs use their own pack id. */
 export type SourceId = 'srd' | 'oceanAbyss' | (string & {});
@@ -181,6 +181,8 @@ export interface Grants {
   spellLists?: string[];
   /** Single spells added to the list of the class this comes from (Find Familiar for a Ranger). */
   listSpells?: string[];
+  /** Bonuses to Initiative, AC, Speed, saves, checks, attacks, damage and spellcasting. */
+  mods?: Modifier[];
 }
 
 /**
@@ -519,6 +521,8 @@ export interface ItemEffects {
   noStealthPenalty?: boolean;
   /** Short notes for the sheet, e.g. "Advantage on Stealth checks". */
   notes?: string[];
+  /** Other bonuses while the item works (Bracers of Archery: +2 damage with longbows and shortbows). */
+  mods?: Modifier[];
 }
 
 /** Who can attune: `true` = anyone; otherwise every listed limit must match. */

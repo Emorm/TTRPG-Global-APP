@@ -111,6 +111,7 @@ export const paladin: ClassDef = {
     },
     {
       id: 'aura-of-protection',
+      grants: { mods: [{ target: 'save', value: 'mod:cha', min: 1 }] },
       name: 'Aura of Protection',
       level: 6,
       text: 'You radiate a 10-foot Emanation while not Incapacitated. You and allies in it add your Charisma modifier (minimum +1) to saving throws. A creature benefits from only one Aura of Protection at a time.',

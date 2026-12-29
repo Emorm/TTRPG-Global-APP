@@ -97,6 +97,7 @@ export const barbarian: ClassDef = {
       level: 5,
       activation: 'always',
       text: 'Your Speed increases by 10 feet while you aren\'t wearing Heavy armor.',
+      grants: { mods: [{ target: 'speed', value: 10, when: 'noHeavyArmor' }] },
     },
     {
       id: 'feral-instinct',

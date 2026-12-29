@@ -150,7 +150,7 @@ export const FEATS_2014: FeatDef[] = [
     ],
   },
   gen('actor-2014', 'Actor (2014)', 'phb2014', 'Increase CHA by 1 (max 20). Advantage on CHA (Deception) and (Performance) checks to pass as someone else. You can mimic a voice or creature sound you have heard for at least 1 minute; a listener sees through it with a WIS (Insight) check against your CHA (Deception).', { choices: [plusOne(['cha'])] }),
-  gen('alert-2014', 'Alert (2014)', 'phb2014', "+5 to Initiative. You can't be surprised while conscious, and unseen creatures don't gain Advantage on attacks against you for being unseen."),
+  gen('alert-2014', 'Alert (2014)', 'phb2014', "+5 to Initiative. You can't be surprised while conscious, and unseen creatures don't gain Advantage on attacks against you for being unseen.", { grants: { mods: [{ target: 'initiative', value: 5 }] } }),
   gen('artificer-initiate', 'Artificer Initiate', 'tce2014', 'You learn an Artificer cantrip and a level 1 Artificer spell (Intelligence is the casting ability); cast the spell once per Long Rest without a slot, or with your slots. You gain proficiency with one kind of Artisan\'s Tools and can use them as a focus for your INT spells.', {
     uses: { count: 1, recharge: 'long' },
     choices: [

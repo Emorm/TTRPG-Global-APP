@@ -412,12 +412,12 @@ export const FEATS_1: FeatDef[] = [
     choices: [{ id: 'cantrips', kind: 'cantrip', count: 2, spellList: 'wizard' }, SPELL_ABILITY],
   }),
   style('blind-fighting', 'Blind Fighting', 'phb2024', 'You have Blindsight with a range of 10 feet.', { grants: { senses: ['Blindsight 10 ft'] } }),
-  style('dueling', 'Dueling', 'phb2024', 'While you wield a Melee weapon in one hand and no other weapons, you get a +2 bonus to its damage rolls.'),
+  style('dueling', 'Dueling', 'phb2024', 'While you wield a Melee weapon in one hand and no other weapons, you get a +2 bonus to its damage rolls.', { grants: { mods: [{ target: 'damage', value: 2, weapon: 'melee', when: 'oneHanded' }] } }),
   style('interception', 'Interception', 'phb2024', 'When a creature you can see hits a target other than you within 5 feet of you, you can take a Reaction to reduce the damage by 1d10 + your Proficiency Bonus. You must be holding a Shield or a Simple or Martial weapon.', { activation: 'reaction' }),
   style('pack-fighting', 'Pack Fighting', 'dndbDrops', 'Your melee attacks deal +1 damage when a non-Incapacitated ally is within 5 feet of the target, or +2 if that ally also has this feat.'),
   style('prone-fighting', 'Prone Fighting', 'dndbDrops', 'Being Prone doesn’t give you Disadvantage on attack rolls, and doesn’t give attackers Advantage against you.'),
   style('protection', 'Protection', 'phb2024', 'When a creature you can see attacks a target other than you within 5 feet of you, you can take a Reaction to interpose your Shield: that attack and every other attack against the target has Disadvantage until the start of your next turn while you stay within 5 feet of it.', { activation: 'reaction' }),
-  style('thrown-weapon-fighting', 'Thrown Weapon Fighting', 'phb2024', 'You get a +2 bonus to damage when you hit with a ranged attack using a weapon with the Thrown property.'),
+  style('thrown-weapon-fighting', 'Thrown Weapon Fighting', 'phb2024', 'You get a +2 bonus to damage when you hit with a ranged attack using a weapon with the Thrown property.', { grants: { mods: [{ target: 'damage', value: 2, weapon: 'thrown' }] } }),
   style('unarmed-fighting', 'Unarmed Fighting', 'phb2024', 'Your Unarmed Strike deals 1d6 + STR modifier Bludgeoning damage, or 1d8 if you hold no weapons or Shield. At the start of each of your turns, you can deal 1d4 Bludgeoning damage to one creature you have Grappled.'),
 
   // ---- Epic Boons ----

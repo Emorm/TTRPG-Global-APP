@@ -758,7 +758,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     attunement: true,
-    effects: { saves: 1, notes: ['+1 to ability checks'] },
+    effects: { saves: 1, mods: [{ target: 'check', value: 1 }] },
     text: 'While this agate is on your person, you get +1 to ability checks and saving throws.',
   },
   {

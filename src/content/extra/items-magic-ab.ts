@@ -901,7 +901,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'bracers',
-    effects: { notes: ['Proficiency with Longbow and Shortbow', '+2 damage with Longbows and Shortbows'] },
+    effects: { notes: ['Proficiency with Longbow and Shortbow'], mods: [{ target: 'damage', value: 2, weapons: ['Longbow', 'Shortbow'] }] },
     text: 'While worn, you are proficient with the Longbow and Shortbow and get +2 to damage rolls with them.',
   },
   {

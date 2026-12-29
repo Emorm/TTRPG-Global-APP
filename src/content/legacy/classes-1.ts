@@ -27,12 +27,13 @@ const INSTRUMENTS = ['Bagpipes', 'Drum', 'Dulcimer', 'Flute', 'Horn', 'Lute', 'L
 
 /** The 2014 Player's Handbook Fighting Style options. */
 export const FIGHTING_STYLES_2014: OptionDef[] = [
-  { id: 'archery', name: 'Archery', text: '+2 to attack rolls you make with ranged weapons.' },
+  { id: 'archery', name: 'Archery', text: '+2 to attack rolls you make with ranged weapons.', grants: { mods: [{ target: 'attack', value: 2, weapon: 'ranged' }] } },
   { id: 'defense', name: 'Defense', text: 'While you wear armor, you gain +1 AC.' },
   {
     id: 'dueling',
     name: 'Dueling',
     text: 'While you wield a melee weapon in one hand and no other weapon, you deal +2 damage with that weapon.',
+    grants: { mods: [{ target: 'damage', value: 2, weapon: 'melee', when: 'oneHanded' }] },
   },
   {
     id: 'great-weapon-fighting',
@@ -73,6 +74,7 @@ export const FIGHTING_STYLES_TCE: OptionDef[] = [
     id: 'thrown-weapon-fighting',
     name: 'Thrown Weapon Fighting',
     text: 'You can draw a thrown weapon as part of the attack you make with it, and you deal +2 damage when you hit with a ranged attack using a thrown weapon.',
+    grants: { mods: [{ target: 'damage', value: 2, weapon: 'thrown' }] },
   },
   {
     id: 'unarmed-fighting',
@@ -141,6 +143,7 @@ const barbarian2014: ClassDef = {
       level: 5,
       activation: 'always',
       text: 'Your speed is 10 feet higher while you don\'t wear heavy armor.',
+      grants: { mods: [{ target: 'speed', value: 10, when: 'noHeavyArmor' }] },
     },
     {
       id: 'feral-instinct',
@@ -261,6 +264,7 @@ const bard2014: ClassDef = {
       level: 2,
       activation: 'always',
       text: 'Add half your proficiency bonus (rounded down) to any ability check that doesn\'t already include your proficiency bonus.',
+      grants: { mods: [{ target: 'check', value: 'halfPb', when: 'notProficient' }] },
     },
     {
       id: 'song-of-rest',

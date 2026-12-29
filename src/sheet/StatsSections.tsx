@@ -1,10 +1,13 @@
 /** Abilities, Saves & Senses; Speed & Defenses; Proficiencies & Training. */
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import {
+  activeMods,
   ARMOR_TRAINING,
   CONDITIONS,
+  modValue,
   currentSpeed,
   DAMAGE_TYPES,
   exhaustionSpeedPenalty,
@@ -15,6 +18,7 @@ import {
   type Condition,
   type DamageType,
   type Defenses,
+  type SourcedModifier,
 } from '@/rules';
 import { Button, Card, Chip, CommitField, Row, SwitchRow, T } from '@/ui/kit';
 
@@ -35,7 +39,43 @@ export function AbilitiesSection({ ctx }: { ctx: SheetContext }) {
         {ch.senses ? <T kind="muted">{ch.senses}</T> : null}
       </Card>
       <QuickStats ctx={ctx} />
+      <BonusesCard ctx={ctx} />
     </>
+  );
+}
+
+/** Every bonus from features, feats, items and active effects, so the numbers can be checked. */
+function BonusesCard({ ctx }: { ctx: SheetContext }) {
+  const { ch, t } = ctx;
+  const mods = activeMods(ch);
+  if (!mods.length) return null;
+  const what = (m: SourcedModifier) => {
+    const parts: string[] = [t(`bonuses.targets.${m.target}`)];
+    if (m.skill) parts.push(t(`skills.${m.skill}`));
+    else if (m.ability) parts.push((Array.isArray(m.ability) ? m.ability : [m.ability]).map((a) => t(`abilityNames.${a}`)).join(', '));
+    if (m.weapons) parts.push(m.weapons.join(', '));
+    else if (m.weapon && m.weapon !== 'any') parts.push(t(`bonuses.weapon.${m.weapon}`));
+    if (m.when) parts.push(t(`bonuses.when.${m.when}`));
+    return parts.join(' · ');
+  };
+  const value = (m: SourcedModifier) => {
+    const v = modValue(ch, m);
+    return typeof v === 'number' ? formatModifier(v) : `+${v}`;
+  };
+  return (
+    <Card title={t('bonuses.title')}>
+      {mods.map((m, i) => (
+        <Row key={i} style={{ justifyContent: 'space-between', flexWrap: 'nowrap', gap: 8 }}>
+          <View style={{ flexShrink: 1 }}>
+            <T style={{ fontWeight: '600' }}>{m.label}</T>
+            <T kind="muted">{what(m)}</T>
+          </View>
+          <T kind="big" style={{ fontSize: 18 }}>
+            {value(m)}
+          </T>
+        </Row>
+      ))}
+    </Card>
   );
 }
 

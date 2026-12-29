@@ -373,6 +373,7 @@ const watchers: SubclassDef = {
     },
     {
       id: 'aura-of-the-sentinel',
+      grants: { mods: [{ target: 'initiative', value: 'pb' }] },
       name: 'Aura of the Sentinel',
       level: 7,
       text: "While you aren't Incapacitated, you and creatures of your choice within 10 feet of you (30 feet from Paladin level 18) add your Proficiency Bonus to Initiative rolls.",
@@ -573,6 +574,7 @@ const feyWanderer: SubclassDef = {
     ]),
     {
       id: 'otherworldly-glamour',
+      grants: { mods: [{ target: 'check', value: 'mod:wis', ability: 'cha', min: 1 }] },
       name: 'Otherworldly Glamour',
       level: 3,
       text: 'Add your WIS modifier (min +1) to your Charisma checks. You also gain proficiency in Deception, Performance or Persuasion.',
@@ -622,6 +624,7 @@ const gloomStalker: SubclassDef = {
       name: 'Dread Ambusher',
       level: 3,
       text: 'Add your WIS modifier to Initiative rolls. On your first turn of each combat, your walking Speed rises by 10 feet for that turn, and if you take the Attack action you can make one extra weapon attack, which deals an extra 1d8 damage of the weapon\'s type on a hit.',
+      grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
     },
     {
       id: 'umbral-sight',
@@ -1239,6 +1242,7 @@ const swashbuckler: SubclassDef = {
       name: 'Rakish Audacity',
       level: 3,
       text: "Add your CHA modifier to Initiative rolls. You can also Sneak Attack without Advantage when the target is within 5 feet of you, no other creature is within 5 feet of you, and you don't have Disadvantage.",
+      grants: { mods: [{ target: 'initiative', value: 'mod:cha' }] },
     },
     {
       id: 'panache',

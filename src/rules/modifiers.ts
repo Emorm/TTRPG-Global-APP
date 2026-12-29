@@ -1,0 +1,110 @@
+/**
+ * Modifiers: bonuses from features and feats (written by the builder), items (worked out with the
+ * items) and active effects (Mage Armor, Bless, Rage…). Each number on the sheet adds the ones that
+ * apply to it and can show them one by one.
+ */
+import { abilityModifier, proficiencyBonus } from './abilities';
+import type { Ability, Character, Modifier, ModTarget, Skill, SourcedModifier } from './types';
+
+/** Every modifier working right now, each with the name it comes from. */
+export function activeMods(c: Character): SourcedModifier[] {
+  return [
+    ...(c.mods ?? []),
+    ...(c.itemEffects?.mods ?? []),
+    ...(c.effects ?? []).flatMap((e) => (e.mods ?? []).map((m) => ({ ...m, label: m.label ?? e.name }))),
+  ];
+}
+
+/** What a modifier is worth for this character: a number, or dice ('1d4') rolled with the test. */
+export function modValue(c: Pick<Character, 'abilities' | 'level'>, m: Modifier): number | string {
+  const v = m.value;
+  let n: number;
+  if (typeof v === 'number') n = v;
+  else if (v === 'pb') n = proficiencyBonus(c.level);
+  else if (v === 'halfPb') n = Math.floor(proficiencyBonus(c.level) / 2);
+  else if (v === 'halfPbUp') n = Math.ceil(proficiencyBonus(c.level) / 2);
+  else if (v.startsWith('mod:')) n = abilityModifier(c.abilities[v.slice(4) as Ability]);
+  else return v;
+  return m.min !== undefined ? Math.max(m.min, n) : n;
+}
+
+/** What is worn and held, for `when` conditions. */
+export interface ModContext {
+  armor?: 'light' | 'medium' | 'heavy';
+  shield?: boolean;
+  /** The check is with a skill (or tool) you are proficient in. */
+  proficient?: boolean;
+  /** Weapon attacks: the weapon's kind, base name and whether it is held in one hand alone. */
+  weapon?: { ranged: boolean; thrown: boolean; name: string; oneHanded: boolean };
+}
+
+export function whenHolds(m: Modifier, ctx: ModContext): boolean {
+  switch (m.when) {
+    case undefined:
+      return true;
+    case 'noArmor':
+      return !ctx.armor;
+    case 'noShield':
+      return !ctx.shield;
+    case 'unarmored':
+      return !ctx.armor && !ctx.shield;
+    case 'armor':
+      return !!ctx.armor;
+    case 'noHeavyArmor':
+      return ctx.armor !== 'heavy';
+    case 'oneHanded':
+      return !!ctx.weapon && !ctx.weapon.ranged && ctx.weapon.oneHanded;
+    case 'notProficient':
+      return !ctx.proficient;
+  }
+}
+
+function weaponMatches(m: Modifier, ctx: ModContext): boolean {
+  const w = ctx.weapon;
+  if (!m.weapon && !m.weapons) return true;
+  if (!w) return false;
+  if (m.weapons && !m.weapons.some((n) => n.toLowerCase() === w.name.toLowerCase())) return false;
+  if (m.weapon === 'melee') return !w.ranged;
+  if (m.weapon === 'ranged') return w.ranged && !w.thrown;
+  // A thrown weapon used at range (a Dart; a Handaxe's row is its melee use).
+  if (m.weapon === 'thrown') return w.thrown && w.ranged;
+  return true;
+}
+
+const abilityMatches = (m: Modifier, ability: Ability | undefined) => !m.ability || (ability !== undefined && (Array.isArray(m.ability) ? m.ability.includes(ability) : m.ability === ability));
+
+export interface ModSum {
+  /** The flat total. */
+  flat: number;
+  /** Dice added to the roll ('1d4'). */
+  dice: string[];
+  /** Each bonus that counted, for the breakdown. */
+  parts: { label: string; value: number | string }[];
+}
+
+/**
+ * Add up the modifiers for one number. `ability`/`skill` narrow saves and checks (a skill-only bonus
+ * never counts for a plain ability check); `ctx` checks armor, weapons and proficiency.
+ */
+export function sumMods(c: Character, target: ModTarget, opts: { ability?: Ability; skill?: Skill; ctx?: ModContext } = {}): ModSum {
+  const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, ...opts.ctx };
+  const out: ModSum = { flat: 0, dice: [], parts: [] };
+  for (const m of activeMods(c)) {
+    if (m.target !== target) continue;
+    if (!abilityMatches(m, opts.ability)) continue;
+    if (m.skill && m.skill !== opts.skill) continue;
+    if (!whenHolds(m, ctx) || !weaponMatches(m, ctx)) continue;
+    const v = modValue(c, m);
+    if (typeof v === 'number') {
+      if (v === 0) continue;
+      out.flat += v;
+    } else out.dice.push(v);
+    out.parts.push({ label: m.label, value: v });
+  }
+  return out;
+}
+
+/** "+2 (Archery), +1d4 (Bless)" for a breakdown line. */
+export function modParts(sum: ModSum): string {
+  return sum.parts.map((p) => `${typeof p.value === 'number' ? (p.value >= 0 ? `+${p.value}` : String(p.value)) : `+${p.value}`} (${p.label})`).join(', ');
+}

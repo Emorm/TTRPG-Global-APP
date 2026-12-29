@@ -17,7 +17,7 @@
 import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
 import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
 import { abilityModifier, proficiencyBonus } from '../abilities';
-import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SpellBonus } from '../types';
+import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, optionalEnabled, setChoice, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
@@ -149,6 +149,8 @@ export interface Resolution {
   spells: ResolvedSpell[];
   /** Healing and damage bonuses for spells, labelled with their feature. */
   spellBonuses: SpellBonus[];
+  /** Bonuses from features and feats (Archery, Dread Ambusher, Alert…), labelled with their source. */
+  mods: SourcedModifier[];
   grants: AggregateGrants;
   /** Scores after background, species, feat and feature increases. */
   abilities: AbilityScores;
@@ -375,7 +377,8 @@ export function resolve(build: Build, lib: Library): Resolution {
       if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here });
       if (f.uses === undefined && node.uses) f.uses = { max: 1, recharge: node.uses.recharge };
     }
-    const nodeGrants = node.grants && grantsAtLevel(node.grants, level);
+    // Class and subclass features grow with the class level; others with the character level.
+    const nodeGrants = node.grants && grantsAtLevel(node.grants, here.classLevel ?? level);
     if (nodeGrants) {
       grantList.push(nodeGrants);
       grantFrom.push({ key: node.key, source: node.name, grants: nodeGrants });
@@ -933,7 +936,8 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
   }
 
-  return { level, classes, features, choices, feats, spells, spellBonuses, grants, abilities, maxHp, problems, warnings, pending };
+  const mods: SourcedModifier[] = grantFrom.flatMap((g) => (g.grants.mods ?? []).map((m) => ({ ...m, label: m.label ?? g.source })));
+  return { level, classes, features, choices, feats, spells, spellBonuses, mods, grants, abilities, maxHp, problems, warnings, pending };
 }
 
 /** A pick taken back because something chosen later gives it outright. */

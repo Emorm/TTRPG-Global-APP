@@ -1,10 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useContent } from '@/data/content';
 import * as store from '@/db/db';
-import { applyItems, buildRuleSet, refreshCompanions, type Campaign, type Character, type RuleSet } from '@/rules';
+import { buildRuleSet, refreshCompanions, type Campaign, type Character, type RuleSet } from '@/rules';
+import { refreshCharacter } from '@/rules/builder';
 
 /** Loads data when the screen gains focus, so lists are fresh after editing elsewhere. */
 function useFocusedQuery<T>(load: () => Promise<T>, initial: T) {
@@ -50,7 +51,7 @@ export function useCharacter(id: string) {
     async (patch: Character) => {
       // Equipped and attuned items change AC, scores, attacks…: worked out again on every save.
       // Companions that scale with the character (a Ranger's beast) follow its level.
-      const next = { ...refreshCompanions(applyItems(patch, lib), lib.beasts), updatedAt: Date.now() };
+      const next = { ...refreshCompanions(refreshCharacter(patch, lib), lib.beasts), updatedAt: Date.now() };
       setData((prev) => ({ ...prev, character: next }));
       await store.saveCharacter(db, next);
       if (next.campaignId !== query.data.campaign?.id) {
@@ -62,7 +63,10 @@ export function useCharacter(id: string) {
   );
 
   const rules: RuleSet = buildRuleSet(query.data.campaign?.modules);
-  return { ...query.data, rules, loaded: query.loaded, update };
+  // Shown with feature bonuses and item effects worked out from the current content.
+  const stored = query.data.character;
+  const character = useMemo(() => (stored ? refreshCharacter(stored, lib) : undefined), [stored, lib]);
+  return { ...query.data, character, rules, loaded: query.loaded, update };
 }
 
 export function useCampaign(id: string) {

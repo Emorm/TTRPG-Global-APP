@@ -223,6 +223,7 @@ export const feyWanderer: SubclassDef = {
     },
     {
       id: 'otherworldly-glamour',
+      grants: { mods: [{ target: 'check', value: 'mod:wis', ability: 'cha', min: 1 }] },
       name: 'Otherworldly Glamour',
       level: 3,
       text: 'Add your Wisdom modifier (minimum +1) to your Charisma checks. You gain proficiency in Deception, Performance or Persuasion.',
@@ -272,6 +273,7 @@ export const gloomStalker: SubclassDef = {
     laterSpells('gloom-stalker', 'Gloom Stalker Spells', 17, ['seeming'], 'Seeming'),
     {
       id: 'dread-ambusher',
+      grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
       name: 'Dread Ambusher',
       level: 3,
       uses: { count: 'mod:wis', recharge: 'long' },
@@ -493,6 +495,7 @@ export const RANGER_SUBCLASS_OPTIONALS: OptionalFeatureDef[] = [
     ...sax,
     subclassId: 'gloom-stalker',
     id: 'sax-gloom-stalker-dread-ambusher',
+    grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
     name: 'Dread Ambusher (Remastered)',
     level: 3,
     replaces: ['dread-ambusher'],

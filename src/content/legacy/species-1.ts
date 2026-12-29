@@ -1693,7 +1693,7 @@ export const SPECIES_2014_1: SpeciesDef[] = [
     sizes: ['small', 'medium'],
     speed: 30,
     features: [
-      { id: 'hare-trigger', name: 'Hare-Trigger', level: 1, text: 'You add your Proficiency Bonus to your Initiative rolls.' },
+      { id: 'hare-trigger', name: 'Hare-Trigger', level: 1, text: 'You add your Proficiency Bonus to your Initiative rolls.', grants: { mods: [{ target: 'initiative', value: 'pb' }] } },
       { id: 'leporine-senses', name: 'Leporine Senses', level: 1, text: 'You have proficiency in Perception.', grants: { skills: ['perception'] } },
       {
         id: 'lucky-footwork',

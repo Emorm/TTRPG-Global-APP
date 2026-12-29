@@ -156,6 +156,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     features: [...ch.features.filter((f) => !isGenerated(f.id)), ...generatedFeatures],
     spells: [...ch.spells.filter((s) => !isGenerated(s.id)), ...bySpell.values()],
     spellBonuses: res.spellBonuses.length ? res.spellBonuses : undefined,
+    mods: res.mods.length ? res.mods : undefined,
     training: {
       armor: [...res.grants.armor],
       weapons: [...res.grants.weapons],
@@ -230,4 +231,14 @@ export function applyStartingEquipment(ch: Character, build: Build, lib: Library
   const nextBuild: Build = { ...build, equipment: { ...build.equipment, applied: true } };
   const withItems: Character = { ...ch, inventory: [...ch.inventory, ...items], currency: { ...ch.currency, gp: ch.currency.gp + gold } };
   return applyBuild(withItems, nextBuild, lib);
+}
+
+/**
+ * Bring a builder character's feature bonuses up to date with the content (a feature that gained a
+ * bonus in an app update counts at once), then work out item effects again. Cheap enough for every
+ * load and save; it does not touch anything else the builder writes.
+ */
+export function refreshCharacter(ch: Character, lib: Library): Character {
+  const mods = ch.build ? resolve(ch.build, lib).mods : ch.mods;
+  return applyItems({ ...ch, mods: mods?.length ? mods : undefined }, lib);
 }

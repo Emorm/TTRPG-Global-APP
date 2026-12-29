@@ -16,12 +16,13 @@ const asi = (level: number): FeatureDef => ({
 // ---- 2014 Fighting Styles (as options) ----
 
 const STYLES: Record<string, OptionDef> = {
-  archery: { id: 'archery', name: 'Archery', text: '+2 to attack rolls with ranged weapons.' },
+  archery: { id: 'archery', name: 'Archery', text: '+2 to attack rolls with ranged weapons.', grants: { mods: [{ target: 'attack', value: 2, weapon: 'ranged' }] } },
   defense: { id: 'defense', name: 'Defense', text: '+1 to AC while you wear armor.' },
   dueling: {
     id: 'dueling',
     name: 'Dueling',
     text: 'While you hold a melee weapon in one hand and no other weapon, you deal +2 damage with it.',
+    grants: { mods: [{ target: 'damage', value: 2, weapon: 'melee', when: 'oneHanded' }] },
   },
   greatWeapon: {
     id: 'great-weapon-fighting',
@@ -53,6 +54,7 @@ const STYLES: Record<string, OptionDef> = {
     id: 'thrown-weapon-fighting',
     name: 'Thrown Weapon Fighting',
     text: 'You can draw a Thrown weapon as part of the attack with it, and you deal +2 damage when you hit with a ranged attack using a thrown weapon.',
+    grants: { mods: [{ target: 'damage', value: 2, weapon: 'thrown' }] },
   },
   blessedWarrior: {
     id: 'blessed-warrior',
@@ -175,7 +177,7 @@ export const monk2014: ClassDef = {
       name: 'Unarmored Movement',
       level: 2,
       text: 'Without armor or a shield, your Speed rises by 10 feet; the bonus grows to 15, 20, 25 and 30 feet at Monk levels 6, 10, 14 and 18.',
-      grants: { speed: 10 },
+      grants: { mods: [{ target: 'speed', value: 10, when: 'unarmored', label: 'Unarmored Movement' }], atLevel: [6, 10, 14, 18].map((level) => ({ level, grants: { mods: [{ target: 'speed' as const, value: 5, when: 'unarmored' as const, label: 'Unarmored Movement' }] } })) },
     },
     { id: 'subclass', name: 'Monastic Tradition', level: 3, text: 'Choose a Monk subclass. You gain its features at Monk levels 3, 6, 11 and 17.' },
     {
@@ -363,6 +365,7 @@ export const paladin2014: ClassDef = {
       name: 'Aura of Protection',
       level: 6,
       text: 'While you are conscious, you and friendly creatures within 10 feet add your Charisma modifier (minimum +1) to saving throws.',
+      grants: { mods: [{ target: 'save', value: 'mod:cha', min: 1 }] },
     },
     asi(8),
     {

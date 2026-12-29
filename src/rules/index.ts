@@ -13,3 +13,4 @@ export * from './companions';
 export * from './types';
 export * from './vitals';
 export * from './backup';
+export * from './modifiers';

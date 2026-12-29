@@ -46,7 +46,7 @@ const movementStep = (level: number): FeatureDef => ({
   level,
   hidden: true,
   text: 'Your Unarmored Movement bonus increases by 5 feet.',
-  grants: { speed: 5 },
+  grants: { mods: [{ target: 'speed', value: 5, when: 'unarmored', label: 'Unarmored Movement' }] },
 });
 
 export const monk: ClassDef = {
@@ -115,7 +115,7 @@ export const monk: ClassDef = {
       name: 'Unarmored Movement',
       level: 2,
       text: 'While you wear no armor and wield no Shield, your Speed increases by 10 feet; the bonus rises to 15, 20, 25 and 30 feet at Monk levels 6, 10, 14 and 18.',
-      grants: { speed: 10 },
+      grants: { mods: [{ target: 'speed', value: 10, when: 'unarmored' }] },
     },
     {
       id: 'uncanny-metabolism',

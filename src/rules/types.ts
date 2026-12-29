@@ -123,6 +123,67 @@ export interface SpellCasting {
  * A feature that changes spell numbers: healing (Disciple of Life, Supreme Healing) or damage
  * (Agonizing Blast, Potent Spellcasting, Empowered Evocation). The sheet adds them up per spell.
  */
+/** What a modifier changes. */
+export type ModTarget = 'initiative' | 'ac' | 'speed' | 'save' | 'check' | 'attack' | 'damage' | 'spellAttack' | 'spellDc';
+
+/**
+ * A bonus a feature, feat, item or active effect adds to one number (Archery: +2 to ranged weapon
+ * attacks; Dread Ambusher: WIS to Initiative; Bless: 1d4 to attacks and saves). The sheet adds them up
+ * and shows each one by name.
+ */
+export interface Modifier {
+  target: ModTarget;
+  /** A number, an ability modifier, the Proficiency Bonus (or half, rounded down), or dice rolled with the test ('1d4'). */
+  value: number | `mod:${Ability}` | 'pb' | 'halfPb' | 'halfPbUp' | `${number}d${number}`;
+  /** Saves and checks: only this ability (all when left out). */
+  ability?: Ability | Ability[];
+  /** Checks: only this skill. */
+  skill?: Skill;
+  /** Attacks and damage: only weapon attacks of this kind. */
+  weapon?: 'any' | 'melee' | 'ranged' | 'thrown';
+  /** Attacks and damage: only these weapons (by base name, e.g. Longbow). */
+  weapons?: string[];
+  /**
+   * Only when: wearing no armor / no shield / neither (unarmored) / any armor / no heavy armor; a melee weapon held in one
+   * hand with no other weapon (Dueling); a check you are not proficient in (Jack of All Trades).
+   */
+  when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient';
+  /** At least this much (an ability modifier "minimum of +1"). */
+  min?: number;
+  /** Name shown in the breakdown; defaults to the feature, item or effect it comes from. */
+  label?: string;
+}
+
+/** A modifier with the name of what it comes from, as stored on a character. */
+export type SourcedModifier = Modifier & { label: string };
+
+/**
+ * Something switched on that changes numbers for a while: a spell like Mage Armor or Bless, or a
+ * feature like Rage or Bladesong. Ended by hand, by a rest, or (with `concentration`) when
+ * Concentration on its spell ends.
+ */
+export interface ActiveEffect {
+  id: string;
+  name: string;
+  /** Where it comes from: the spell, feature or item name. */
+  source?: string;
+  /** The spell it comes from, if any (to end it with that spell's Concentration). */
+  spellId?: string;
+  concentration?: boolean;
+  /** How long it lasts, as text ("8 hours", "1 minute"). */
+  duration?: string;
+  mods?: Modifier[];
+  /** Without armor your base AC is this + DEX (Mage Armor: 13). */
+  baseAc?: number;
+  /** AC can't be lower than this (Barkskin: 17). */
+  acMin?: number;
+  resistances?: DamageType[];
+  /** Weapon attacks may use this ability instead of STR or DEX (Pact of the Blade: CHA). */
+  attackAbility?: Ability;
+  /** Short reminders shown with the effect ("Advantage on STR checks"). */
+  notes?: string[];
+}
+
 export interface SpellBonus {
   /** Feature name shown in the breakdown. */
   label: string;
@@ -312,6 +373,11 @@ export interface ItemEffectsApplied {
   senses: string;
   /** Items made the character immune to Exhaustion. */
   exhaustionImmune?: boolean;
+  /** Bonuses from items that work right now (Bracers of Archery, Ring of Candor…). */
+  mods?: SourcedModifier[];
+  /** What is worn, for bonuses that need no armor, no shield or no heavy armor. */
+  armor?: 'light' | 'medium' | 'heavy';
+  shield?: boolean;
 }
 
 /** How AC is worked out when it is computed from armor (characters made in the builder). */
@@ -374,6 +440,10 @@ export interface Character {
   acRules?: AcRules;
   /** What items currently add (see ItemEffectsApplied). */
   itemEffects?: ItemEffectsApplied;
+  /** Bonuses from features and feats, written by the builder (items' are in itemEffects, effects' in effects). */
+  mods?: SourcedModifier[];
+  /** Spells and features switched on right now (Mage Armor, Bless, Rage…). */
+  effects?: ActiveEffect[];
   /** Base walking speed in feet, before Exhaustion. */
   speed: number;
   hp: { max: number; current: number; temp: number };
