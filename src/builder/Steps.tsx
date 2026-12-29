@@ -1,5 +1,5 @@
 /** The builder's step screens. All rules live in @/rules/builder; these only show and edit a Build. */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { Size } from '@/content/types';
@@ -73,8 +73,11 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
     return (
       <>
       <SourcesCard build={build} res={res} lib={lib} update={update} onChoice={onChoice} />
-      <Card title={t('builder.chooseClass')}>
-        {classes.map((cls) => (
+      <T kind="label">{t('builder.chooseClass')}</T>
+      <SourceGroups
+        items={classes}
+        lib={lib}
+        render={(cls) => (
           <MenuRow
             key={cls.id}
             label={loc(cls, language)}
@@ -85,8 +88,8 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
               setPicking(false);
             }}
           />
-        ))}
-      </Card>
+        )}
+      />
       </>
     );
   }
@@ -162,6 +165,29 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
   );
 }
 
+/** A list split into one card per book, in the library's order (2024 first); 2014 books start folded. */
+function SourceGroups<X extends { id: string; source: string }>({ items, lib, render }: { items: X[]; lib: Library; render: (x: X) => ReactNode }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const order = lib.packs.map((p) => p.id);
+  const sources = [...new Set(items.map((x) => x.source))].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
+  return (
+    <>
+      {sources.map((source) => {
+        const list = items.filter((x) => x.source === source);
+        const shown = open[source] ?? !/2014$/.test(source);
+        const title = source === 'srd' ? t('builder.coreRules') : sourceName(lib, source);
+        return (
+          <Card key={source} title={`${title} · ${list.length}`}>
+            {shown ? list.map(render) : null}
+            <Button kind="secondary" label={shown ? t('builder.groupHide') : t('builder.groupShow', { count: list.length })} onPress={() => setOpen({ ...open, [source]: !shown })} />
+          </Card>
+        );
+      })}
+    </>
+  );
+}
+
 /** Switch whole content sources (books) on or off for this character. */
 function SourcesCard({ build, lib, update }: StepProps) {
   const { t } = useI18n();
@@ -207,7 +233,7 @@ function OptionalFeaturesCard({ build, lib, update }: StepProps) {
   const { t, language } = useI18n();
   const groups = build.classes
     .map((cl) => ({ cl, cls: lib.classes[cl.classId], list: optionalFeaturesOf(lib, cl.classId, cl.subclassId).filter((f) => !f.partOf) }))
-    .filter((g) => g.cls && g.list.length);
+    .filter((g) => g.cls);
   if (!groups.length) return null;
   const on = optionalEnabled(build);
   return (
@@ -218,6 +244,7 @@ function OptionalFeaturesCard({ build, lib, update }: StepProps) {
         ? groups.map(({ cl, cls, list }) => (
             <View key={cl.classId} style={{ gap: Space.sm }}>
               <T kind="label">{loc(cls!, language)}</T>
+              {list.length === 0 ? <T kind="muted">{t('builder.optional.none', { name: loc(cls!, language) })}</T> : null}
               {list.map((f) => {
                 const owner = f.subclassId ? lib.subclasses[f.subclassId] : cls;
                 const replaced = (f.replaces ?? []).map((id) => owner?.features.find((x) => x.id === id)).filter((x) => !!x);
