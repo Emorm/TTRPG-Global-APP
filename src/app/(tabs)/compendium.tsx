@@ -1,14 +1,254 @@
-import { useI18n } from '@/i18n';
-import { Card, Screen, T } from '@/ui/kit';
+/** Browse every rule, option and story the app knows: lore, classes, species, feats, spells, items, creatures and conditions. */
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { loc, locSummary, locText, schoolName, spellFacts } from '@/builder/labels';
+import { useLibrary } from '@/builder/useLibrary';
+import { bookName, type ContentKind } from '@/content/sources';
+import type { FeatureDef } from '@/content/types';
+import { useI18n, type TKey } from '@/i18n';
+import { CONDITIONS } from '@/rules';
+import type { Library } from '@/rules/builder';
+import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { BeastStats } from '@/sheet/BeastCard';
+import { itemSubtitle } from '@/sheet/ItemPicker';
+import { booksOf, SpellFilterBar } from '@/sheet/SpellFilterBar';
+import { Button, Card, Chip, Field, Row, Screen, T } from '@/ui/kit';
+import { Radius, Space, useColors } from '@/ui/theme';
+
+const KINDS = ['lore', 'classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items', 'beasts', 'rules'] as const;
+type Kind = (typeof KINDS)[number];
+const PAGE = 40;
+
+const BOOK_KIND: Record<Exclude<Kind, 'rules'>, ContentKind> = {
+  lore: 'class',
+  classes: 'class',
+  subclasses: 'subclass',
+  species: 'species',
+  backgrounds: 'background',
+  feats: 'feat',
+  spells: 'spell',
+  items: 'item',
+  beasts: 'beast',
+};
+
+interface Entry {
+  id: string;
+  name: string;
+  source: string;
+  /** One short line under the name. */
+  sub: string;
+  render: () => React.ReactNode;
+}
 
 export default function CompendiumScreen() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const c = useColors();
+  const lib = useLibrary();
+  const [kind, setKind] = useState<Kind>(Object.keys(lib.lore).length ? 'lore' : 'classes');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<SpellFilter>({});
+  const [level, setLevel] = useState<number>();
+  const [open, setOpen] = useState<string>();
+  const [limit, setLimit] = useState(PAGE);
+  const off = useMemo(() => new Set(lib.off ?? []), [lib.off]);
+
+  const all = useMemo(() => entries(lib, kind, t, language).filter((e) => !off.has(e.source)), [lib, kind, t, language, off]);
+  const q = query.trim().toLocaleLowerCase(language);
+  const shown = all.filter((e) => {
+    if (q && !`${e.name} ${e.sub}`.toLocaleLowerCase(language).includes(q)) return false;
+    if (kind === 'spells') {
+      const s = lib.spells[e.id];
+      if (level !== undefined && s.level !== level) return false;
+      if (!matchesSpellFilter(s, filter)) return false;
+    }
+    return true;
+  });
+  const pick = (k: Kind) => {
+    setKind(k);
+    setOpen(undefined);
+    setLimit(PAGE);
+  };
+
   return (
     <Screen tabs title={t('tabs.compendium')}>
       <Card>
-        <T>{t('compendium.intro')}</T>
-        <T kind="muted">{t('common.comingSoon')}</T>
+        <T kind="muted">{t('compendium.intro')}</T>
+        <Row>
+          {KINDS.map((k) => (
+            <Chip key={k} label={t(`compendium.kinds.${k}`)} selected={kind === k} onPress={() => pick(k)} />
+          ))}
+        </Row>
+        <Field label={t('builder.search')} value={query} onChangeText={(v) => (setQuery(v), setLimit(PAGE))} />
+        {kind === 'spells' ? (
+          <>
+            <Row>
+              <Chip label={t('layout.all')} selected={level === undefined} onPress={() => setLevel(undefined)} />
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => (
+                <Chip key={l} label={l === 0 ? t('spells.cantrips') : String(l)} selected={level === l} onPress={() => setLevel(level === l ? undefined : l)} />
+              ))}
+            </Row>
+            <SpellFilterBar filter={filter} onChange={setFilter} books={booksOf(Object.values(lib.spells), lib.packs)} packs={lib.packs} />
+          </>
+        ) : null}
+        <T kind="muted">{t('compendium.found', { count: shown.length })}</T>
+        {kind === 'lore' && all.length === 0 ? <T>{t('compendium.loreEmpty')}</T> : null}
+      </Card>
+      <Card>
+        {shown.slice(0, limit).map((e) => {
+          const expanded = open === e.id;
+          return (
+            <View key={e.id} style={{ borderRadius: Radius.md, backgroundColor: expanded ? c.surfaceAlt : 'transparent' }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded }}
+                onPress={() => setOpen(expanded ? undefined : e.id)}
+                style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', padding: Space.sm, borderRadius: Radius.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}>
+                <T style={{ fontWeight: '700' }}>{e.name}</T>
+                <T kind="muted" style={{ fontSize: 13 }}>
+                  {[e.sub, kind === 'rules' ? '' : bookName(lib.packs, e.source, kind === 'items' ? 'item' : BOOK_KIND[kind], kind === 'items' && !!lib.items[e.id]?.rarity)].filter(Boolean).join(' · ')}
+                </T>
+              </Pressable>
+              {expanded ? <View style={{ gap: Space.sm, padding: Space.sm }}>{e.render()}</View> : null}
+            </View>
+          );
+        })}
+        {shown.length > limit ? <Button kind="secondary" label={t('items.more')} onPress={() => setLimit(limit + PAGE)} /> : null}
       </Card>
     </Screen>
   );
+}
+
+type TFn = ReturnType<typeof useI18n>['t'];
+type Lang = ReturnType<typeof useI18n>['language'];
+
+function Features({ features, language }: { features: FeatureDef[]; language: Lang }) {
+  const { t } = useI18n();
+  return (
+    <>
+      {features
+        .filter((f) => !f.hidden)
+        .map((f) => (
+          <View key={f.id} style={{ gap: 2 }}>
+            <T style={{ fontWeight: '700' }}>{`${loc(f, language)}${f.level > 1 ? ` · ${t('common.level', { level: f.level })}` : ''}`}</T>
+            <T style={{ fontSize: 14 }}>{locText(f, language)}</T>
+          </View>
+        ))}
+    </>
+  );
+}
+
+const byName = <X extends { name: string }>(a: X, b: X) => a.name.localeCompare(b.name);
+
+function entries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
+  switch (kind) {
+    case 'lore':
+      return Object.values(lib.lore)
+        .sort((a, b) => (a.category ?? '').localeCompare(b.category ?? '') || byName(a, b))
+        .map((x) => ({ id: x.id, name: loc(x, language), source: x.source, sub: (language === 'tr' && x.tr?.category) || x.category || '', render: () => <T>{locText(x, language)}</T> }));
+    case 'classes':
+      return Object.values(lib.classes)
+        .sort(byName)
+        .map((x) => ({
+          id: x.id,
+          name: loc(x, language),
+          source: x.source,
+          sub: `d${x.hitDie}`,
+          render: () => (
+            <>
+              <T>{locSummary(x, language)}</T>
+              <Features features={x.features} language={language} />
+            </>
+          ),
+        }));
+    case 'subclasses':
+      return Object.values(lib.subclasses)
+        .sort(byName)
+        .map((x) => ({
+          id: x.id,
+          name: loc(x, language),
+          source: x.source,
+          sub: lib.classes[x.classId] ? loc(lib.classes[x.classId], language) : x.classId,
+          render: () => (
+            <>
+              <T>{locSummary(x, language)}</T>
+              <Features features={x.features} language={language} />
+            </>
+          ),
+        }));
+    case 'species':
+      return Object.values(lib.species)
+        .sort(byName)
+        .map((x) => ({
+          id: x.id,
+          name: loc(x, language),
+          source: x.source,
+          sub: `${x.creatureType} · ${x.sizes.map((s) => t(`builder.sizes.${s}`)).join('/')} · ${x.speed} ft`,
+          render: () => (
+            <>
+              <T>{locSummary(x, language)}</T>
+              <Features features={x.features} language={language} />
+            </>
+          ),
+        }));
+    case 'backgrounds':
+      return Object.values(lib.backgrounds)
+        .sort(byName)
+        .map((x) => ({
+          id: x.id,
+          name: loc(x, language),
+          source: x.source,
+          sub: [x.abilities.map((a) => t(`abilities.${a}`)).join(', '), lib.feats[x.feat] ? loc(lib.feats[x.feat], language) : x.feat].join(' · '),
+          render: () => (
+            <>
+              <T>{locSummary(x, language)}</T>
+              <T kind="muted">{x.skills.map((s) => t(`skills.${s}`)).join(', ')}</T>
+              {x.features ? <Features features={x.features} language={language} /> : null}
+            </>
+          ),
+        }));
+    case 'feats':
+      return Object.values(lib.feats)
+        .sort(byName)
+        .map((x) => ({ id: x.id, name: loc(x, language), source: x.source, sub: t(`content.fields.categories.${x.category}`), render: () => <T>{locText(x, language)}</T> }));
+    case 'spells':
+      return Object.values(lib.spells)
+        .sort((a, b) => a.level - b.level || byName(a, b))
+        .map((x) => ({
+          id: x.id,
+          name: loc(x, language),
+          source: x.source,
+          sub: `${x.level === 0 ? t('builder.cantrip') : t('builder.spellLevel', { level: x.level })} · ${schoolName(x.school, t)}`,
+          render: () => (
+            <>
+              <T kind="muted">{spellFacts(x, t, lib)}</T>
+              <T>{locText(x, language)}</T>
+              {x.upcast ? <T kind="muted">{`${t('spells.upcast')}: ${x.upcast}`}</T> : null}
+            </>
+          ),
+        }));
+    case 'items':
+      return Object.values(lib.items)
+        .sort(byName)
+        .map((x) => ({ id: x.id, name: x.name, source: x.source, sub: itemSubtitle(t, x), render: () => <T>{x.text}</T> }));
+    case 'beasts':
+      return Object.values(lib.beasts)
+        .sort((a, b) => a.cr - b.cr || byName(a, b))
+        .map((x) => ({ id: x.id, name: x.name, source: x.source, sub: `${x.type} · CR ${crText(x.cr)}`, render: () => <BeastStats beast={x} /> }));
+    case 'rules':
+      return [
+        ...CONDITIONS.map((k) => ({ id: `condition-${k}`, name: t(`conditions.${k}.name`), source: 'srd', sub: t('compendium.condition'), render: () => <T>{t(`conditions.${k}.summary`)}</T> })),
+        ...(['ritual', 'components', 'concentration', 'slots', 'attack', 'always'] as const).map((k) => ({
+          id: `spell-rule-${k}`,
+          name: t(`print.spellRules.${k}Title` as TKey),
+          source: 'srd',
+          sub: t('compendium.spellRule'),
+          render: () => <T>{t(`print.spellRules.${k}` as TKey)}</T>,
+        })),
+      ];
+  }
+}
+
+function crText(cr: number): string {
+  return cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr);
 }

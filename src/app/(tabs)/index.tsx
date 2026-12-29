@@ -1,7 +1,14 @@
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
+import { useSQLiteContext } from 'expo-sqlite';
+
+import { useContent } from '@/data/content';
 import { useCharacters } from '@/data/hooks';
+import { saveCharacter } from '@/db/db';
+import { pickPackFile } from '@/editor/files';
+import { readBackup } from '@/rules';
+import { showAlert } from '@/ui/alert';
 import { useI18n } from '@/i18n';
 import { Button, Card, Pips, Row, Screen, T } from '@/ui/kit';
 import { titleCase } from '@/ui/format';
@@ -10,10 +17,32 @@ import { useColors } from '@/ui/theme';
 export default function CharactersScreen() {
   const { t } = useI18n();
   const c = useColors();
-  const { data: characters, loaded } = useCharacters();
+  const { data: characters, loaded, reload } = useCharacters();
+  const db = useSQLiteContext();
+  const content = useContent();
+
+  async function importCharacter() {
+    const text = await pickPackFile();
+    if (text === null) return;
+    const read = readBackup(text);
+    if (!read.ok || read.data.characters.length === 0) return showAlert(t('share.importTitle'), t('share.notCharacter'));
+    const have = new Set(content.packs.map((p) => p.pack.id));
+    let packs = 0;
+    for (const p of read.data.packs) {
+      if (have.has(p.pack.id)) continue;
+      await content.savePack(p.pack, true);
+      packs++;
+    }
+    for (const c of read.data.characters) await saveCharacter(db, { ...c, campaignId: undefined, updatedAt: Date.now() });
+    void reload();
+    const lines = read.data.characters.map((c) => t('share.imported', { name: c.name }));
+    if (packs) lines.push(t('backup.packs', { count: packs }));
+    showAlert(t('share.importTitle'), lines.join('\n'));
+  }
   return (
     <Screen tabs title={t('tabs.characters')}>
       <Button label={`+ ${t('characters.newCharacter')}`} onPress={() => router.push('/character/build/new')} />
+      <Button kind="secondary" label={t('share.import')} onPress={() => void importCharacter()} />
 
       {loaded && characters.length === 0 ? <T kind="muted">{t('characters.empty')}</T> : null}
 

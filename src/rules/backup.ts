@@ -64,3 +64,30 @@ export function readBackup(text: string): BackupRead {
   }
   return { ok: true, data: { characters, campaigns, packs }, skipped };
 }
+
+/**
+ * One character to send to someone (a friend, the DM): the sheet plus the user's own content packs it
+ * uses, so homebrew species, feats and items open on the other phone too. Read with `readBackup`.
+ */
+export function makeCharacterShare(c: Character, packs: ContentPack[], now = Date.now()): string {
+  const character: Character = { ...c, campaignId: undefined };
+  return JSON.stringify({ app: BACKUP_APP, kind: 'character', format: BACKUP_FORMAT, exportedAt: new Date(now).toISOString(), characters: [character], campaigns: [], packs: packs.map((pack) => ({ pack, enabled: true })) }, null, 1);
+}
+
+export function characterShareFileName(c: Pick<Character, 'name'>): string {
+  const name = c.name.trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'character';
+  return `${name}.character.json`;
+}
+
+/** The user packs whose content (or id) this character refers to. */
+export function packsUsedBy(c: Character, userPacks: ContentPack[]): ContentPack[] {
+  const ids = new Set<string>();
+  const b = c.build;
+  if (b) {
+    for (const x of [b.speciesId, b.backgroundId, ...b.classes.flatMap((cl) => [cl.classId, cl.subclassId]), ...(b.bonusFeats ?? []), ...Object.values(b.choices).flat()]) if (x) ids.add(x);
+  }
+  for (const s of c.spells) if (s.spellId) ids.add(s.spellId);
+  for (const i of c.inventory) if (i.itemId) ids.add(i.itemId);
+  const lists = ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items', 'optionalFeatures', 'beasts'] as const;
+  return userPacks.filter((p) => lists.some((k) => ((p[k] ?? []) as { id: string }[]).some((x) => ids.has(x.id))));
+}

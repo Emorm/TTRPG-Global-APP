@@ -1,5 +1,5 @@
 /** All content the builder can use, merged from content packs (SRD, Ocean Abyss, the user's own). */
-import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, OptionalFeatureDef, SourceId, SpeciesDef, SpellDef, SubclassDef } from '../../content/types';
+import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, LoreDef, OptionalFeatureDef, SourceId, SpeciesDef, SpellDef, SubclassDef } from '../../content/types';
 
 export interface Library {
   packs: ContentPack[];
@@ -12,13 +12,14 @@ export interface Library {
   optionalFeatures: Record<string, OptionalFeatureDef>;
   items: Record<string, ItemDef>;
   beasts: Record<string, BeastDef>;
+  lore: Record<string, LoreDef>;
   /** Books switched off for the whole app (Settings): hidden everywhere, like a character's own switched-off books. */
   off?: string[];
 }
 
 /** Merge packs in order; a later pack replaces an earlier entry with the same id (so users can patch content). */
 export function buildLibrary(packs: ContentPack[]): Library {
-  const lib: Library = { packs, classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, spells: {}, optionalFeatures: {}, items: {}, beasts: {} };
+  const lib: Library = { packs, classes: {}, subclasses: {}, species: {}, backgrounds: {}, feats: {}, spells: {}, optionalFeatures: {}, items: {}, beasts: {}, lore: {} };
   for (const p of packs) {
     for (const x of p.classes) lib.classes[x.id] = x;
     for (const x of p.subclasses) lib.subclasses[x.id] = x;
@@ -29,6 +30,7 @@ export function buildLibrary(packs: ContentPack[]): Library {
     for (const x of p.optionalFeatures ?? []) lib.optionalFeatures[x.id] = x;
     for (const x of p.items ?? []) lib.items[x.id] = x;
     for (const x of p.beasts ?? []) lib.beasts[x.id] = x;
+    for (const x of p.lore ?? []) lib.lore[x.id] = x;
   }
   return lib;
 }

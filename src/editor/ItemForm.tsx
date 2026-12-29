@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { loc } from '@/builder/labels';
 import { formatItemLines, parseItemLines, type EditableItem, type EditableKind } from '@/content/packs';
-import type { BackgroundDef, FeatDef, ItemDef, ItemEffects, Size, SpeciesDef, SubclassDef } from '@/content/types';
+import type { BackgroundDef, FeatDef, ItemDef, ItemEffects, LoreDef, Size, SpeciesDef, SubclassDef } from '@/content/types';
 import { FEAT_CATEGORIES, ITEM_CATEGORIES, ITEM_SLOTS, RARITIES } from '@/content/types';
 import { useI18n } from '@/i18n';
 import type { Library } from '@/rules/builder';
@@ -28,9 +28,9 @@ export function ItemForm({ kind, item, onChange, lib }: { kind: EditableKind; it
           <T>{item.id}</T>
           <T kind="muted">{t('content.fields.idHint')}</T>
         </View>
-        {kind !== 'feats' && kind !== 'items' ? <TextBox label={t('content.fields.summary')} value={common.summary} onChange={(summary) => onChange({ ...item, summary } as EditableItem)} /> : null}
+        {kind !== 'feats' && kind !== 'items' && kind !== 'lore' ? <TextBox label={t('content.fields.summary')} value={common.summary} onChange={(summary) => onChange({ ...item, summary } as EditableItem)} /> : null}
         <TextBox label={t('content.fields.nameTr')} value={common.tr?.name} onChange={(name) => onChange({ ...item, tr: { ...common.tr, name: name || undefined } })} />
-        {kind !== 'feats' && kind !== 'items' ? (
+        {kind !== 'feats' && kind !== 'items' && kind !== 'lore' ? (
           <TextBox label={t('content.fields.summaryTr')} value={common.tr?.summary} onChange={(summary) => onChange({ ...item, tr: { ...common.tr, summary: summary || undefined } } as EditableItem)} />
         ) : null}
       </Card>
@@ -39,7 +39,19 @@ export function ItemForm({ kind, item, onChange, lib }: { kind: EditableKind; it
       {kind === 'feats' ? <FeatFields item={item as FeatDef} onChange={onChange} lib={lib} /> : null}
       {kind === 'subclasses' ? <SubclassFields item={item as SubclassDef} onChange={onChange} lib={lib} /> : null}
       {kind === 'items' ? <ItemFields item={item as ItemDef} onChange={onChange} /> : null}
+      {kind === 'lore' ? <LoreFields item={item as LoreDef} onChange={onChange} /> : null}
     </>
+  );
+}
+
+function LoreFields({ item, onChange }: { item: LoreDef; onChange: (x: LoreDef) => void }) {
+  const { t } = useI18n();
+  return (
+    <Card>
+      <TextBox label={t('content.fields.loreCategory')} hint={t('content.fields.loreCategoryHint')} value={item.category} onChange={(category) => onChange({ ...item, category: category || undefined })} />
+      <TextBox label={t('content.fields.text')} value={item.text} onChange={(text) => onChange({ ...item, text })} multiline />
+      <TextBox label={t('content.fields.textTr')} value={item.tr?.text} onChange={(text) => onChange({ ...item, tr: { ...item.tr, text: text || undefined } })} multiline />
+    </Card>
   );
 }
 

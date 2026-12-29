@@ -651,6 +651,17 @@ export interface BeastDef {
   tr?: Translation;
 }
 
+/** A lore entry for the compendium: a place, person, faction, god or bit of history, in the pack author's words. */
+export interface LoreDef {
+  id: string;
+  name: string;
+  source: SourceId;
+  /** e.g. "Place", "Faction", "History" (free text, used to group entries). */
+  category?: string;
+  text: string;
+  tr?: Translation & { category?: string };
+}
+
 /** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */
 export interface ContentPack {
   id: SourceId;
@@ -670,4 +681,6 @@ export interface ContentPack {
   items: ItemDef[];
   /** Creatures with stat blocks: Wild Shape and Polymorph forms, familiars (optional). */
   beasts?: BeastDef[];
+  /** World lore for the compendium (optional). */
+  lore?: LoreDef[];
 }

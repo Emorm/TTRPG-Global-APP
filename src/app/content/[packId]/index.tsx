@@ -14,7 +14,7 @@ import { Button, Card, CommitField, Field, MenuRow, Panel, Screen, SwitchRow, T,
 
 /** Library items of a kind, by id. */
 function libraryItems(lib: Library, kind: EditableKind): Record<string, EditableItem> {
-  return kind === 'species' ? lib.species : kind === 'backgrounds' ? lib.backgrounds : kind === 'feats' ? lib.feats : kind === 'items' ? lib.items : lib.subclasses;
+  return kind === 'species' ? lib.species : kind === 'backgrounds' ? lib.backgrounds : kind === 'feats' ? lib.feats : kind === 'items' ? lib.items : kind === 'lore' ? lib.lore : lib.subclasses;
 }
 
 export default function PackScreen() {
@@ -44,7 +44,7 @@ export default function PackScreen() {
   const open = (kind: EditableKind, id: string) => router.push({ pathname: '/content/[packId]/[kind]/[itemId]', params: { packId: pack.id, kind, itemId: id } });
 
   async function add(kind: EditableKind, name: string) {
-    const taken = [...pack[kind].map((x) => x.id), ...Object.keys(libraryItems(lib, kind))];
+    const taken = [...(pack[kind] ?? []).map((x) => x.id), ...Object.keys(libraryItems(lib, kind))];
     const item = newItem(kind, name, pack.id, taken, Object.keys(lib.classes)[0]);
     await savePack(upsertItem(pack, kind, item as never));
     open(kind, item.id);
@@ -82,7 +82,7 @@ export default function PackScreen() {
 
   const copyList = copying
     ? Object.values(libraryItems(lib, copying))
-        .filter((x) => !pack[copying].some((p) => p.id === x.id))
+        .filter((x) => !(pack[copying] ?? []).some((p) => p.id === x.id))
         .filter((x) => {
           const q = query.trim().toLocaleLowerCase(language);
           return !q || loc(x, language).toLocaleLowerCase(language).includes(q) || x.name.toLowerCase().includes(q);

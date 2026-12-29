@@ -275,3 +275,20 @@ describe('old saves', () => {
     expect(c.profile.age).toBe('30');
   });
 });
+
+describe('sharing one character', () => {
+  it('writes the character with the homebrew packs it uses, and reads back', async () => {
+    const { makeCharacterShare, packsUsedBy, readBackup, characterShareFileName } = await import('../backup');
+    const { newCharacter } = await import('../factory');
+    const c = { ...newCharacter({ name: 'Ayla Storm' }), campaignId: 'camp-1', inventory: [{ id: 'i1', itemId: 'my-ring', name: 'My Ring', kind: 'gear' as const, quantity: 1, weight: 0, equipped: true, requiresAttunement: false, attuned: false, notes: '' }] };
+    const used = { id: 'mine', name: 'Mine', version: 1, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], items: [{ id: 'my-ring', name: 'My Ring', source: 'mine', category: 'ring' as const, text: '' }] };
+    const unused = { ...used, id: 'other', items: [] };
+    const packs = packsUsedBy(c, [used, unused]);
+    expect(packs.map((p) => p.id)).toEqual(['mine']);
+    const read = readBackup(makeCharacterShare(c, packs));
+    expect(read.ok && read.data.characters[0].name).toBe('Ayla Storm');
+    expect(read.ok && read.data.characters[0].campaignId).toBeUndefined();
+    expect(read.ok && read.data.packs[0].pack.id).toBe('mine');
+    expect(characterShareFileName(c)).toBe('Ayla-Storm.character.json');
+  });
+});

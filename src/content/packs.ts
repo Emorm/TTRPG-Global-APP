@@ -7,16 +7,16 @@
  * Pure data: no React, no storage.
  */
 import { ABILITIES, ACTIVATIONS, ARMOR_TRAINING, CONDITIONS, DAMAGE_TYPES, SKILL_LIST, WEAPON_TRAINING } from '../rules/types';
-import type { BackgroundDef, ChoiceDef, ChoiceKind, ContentPack, FeatDef, FeatureDef, Grants, ItemDef, OptionDef, SpeciesDef, StartingItem, SubclassDef, UsesCount } from './types';
+import type { BackgroundDef, ChoiceDef, ChoiceKind, ContentPack, FeatDef, FeatureDef, Grants, ItemDef, LoreDef, OptionDef, SpeciesDef, StartingItem, SubclassDef, UsesCount } from './types';
 import { FEAT_CATEGORIES, ITEM_CATEGORIES, RARITIES } from './types';
 
 /** The kinds of content the editor makes forms for. */
-export const EDITABLE_KINDS = ['species', 'backgrounds', 'feats', 'subclasses', 'items'] as const;
+export const EDITABLE_KINDS = ['species', 'backgrounds', 'feats', 'subclasses', 'items', 'lore'] as const;
 export type EditableKind = (typeof EDITABLE_KINDS)[number];
-export type EditableItem = SpeciesDef | BackgroundDef | FeatDef | SubclassDef | ItemDef;
+export type EditableItem = SpeciesDef | BackgroundDef | FeatDef | SubclassDef | ItemDef | LoreDef;
 
 /** Every list a pack has. */
-export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items'] as const;
+export const PACK_LISTS = ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items', 'lore'] as const;
 export type PackList = (typeof PACK_LISTS)[number];
 
 /** Built-in pack ids: user packs can't use them. */
@@ -86,6 +86,8 @@ export function newItem(kind: EditableKind, name: string, packId: string, taken:
       return { ...base, classId, summary: '', features: [] } satisfies SubclassDef;
     case 'items':
       return { ...base, category: 'gear', text: '' } satisfies ItemDef;
+    case 'lore':
+      return { ...base, category: '', text: '' } satisfies LoreDef;
   }
 }
 
@@ -112,7 +114,7 @@ function structuredCloneJson<T>(x: T): T {
 }
 
 /** Add or replace an item (matched by `previousId`, or its own id). */
-export function upsertItem<K extends PackList>(pack: ContentPack, kind: K, item: ContentPack[K][number], previousId = item.id): ContentPack {
+export function upsertItem<K extends PackList>(pack: ContentPack, kind: K, item: NonNullable<ContentPack[K]>[number], previousId = item.id): ContentPack {
   const list = (pack[kind] ?? []) as { id: string }[];
   const at = list.findIndex((x) => x.id === previousId);
   const next = at >= 0 ? list.map((x, i) => (i === at ? item : x)) : [...list, item];
@@ -242,6 +244,7 @@ export function importPack(text: string, takenIds: Iterable<string> = []): Impor
     items: [],
   };
   for (const k of PACK_LISTS) {
+    if (k === 'lore' && !Array.isArray(raw[k])) continue; // optional list
     const list = Array.isArray(raw[k]) ? (raw[k] as unknown[]) : [];
     (pack[k] as unknown[]) = list.filter(isObject).map((x) => ({ ...x, source: id }));
   }
@@ -361,6 +364,9 @@ export function validateItem(kind: EditableKind, item: EditableItem, known?: { f
       if (known) ((x.spells as { id: string }[] | undefined) ?? []).forEach((s) => !known.spells.has(s.id) && issues.push({ path: p('spells'), code: 'unknownSpell', detail: s.id }));
       break;
     }
+    case 'lore':
+      needString('text');
+      break;
     case 'subclasses': {
       needString('summary');
       needList('features');

@@ -7,7 +7,10 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useContent } from '@/data/content';
+import { shareJsonFile } from '@/editor/files';
 import { useI18n } from '@/i18n';
+import { characterShareFileName, makeCharacterShare, packsUsedBy } from '@/rules/backup';
 import {
   concentrationSave,
   concentrationSaveBonus,
@@ -43,6 +46,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
   const c = useColors();
   const [panel, setPanel] = useState<PanelKey | null>(null);
   const close = () => setPanel(null);
+  const userPacks = useContent().packs.map((p) => p.pack);
   const atZero = ch.hp.current === 0;
   const conditionCount = ch.conditions.length + (ch.exhaustion > 0 ? 1 : 0);
   const shapes = !!wildShapeLimits(ch) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
@@ -138,6 +142,14 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         <MenuRow label={t('builder.open')} onPress={() => go('build')} />
         <MenuRow label={t('layout.editCharacter')} onPress={() => go('edit')} />
         <MenuRow label={t('layout.printPdf')} onPress={() => go('print')} />
+        <MenuRow
+          label={t('share.character')}
+          detail={t('share.characterHint')}
+          onPress={() => {
+            close();
+            void shareJsonFile(characterShareFileName(ch), makeCharacterShare(ch, packsUsedBy(ch, userPacks))).catch(() => report([t('share.failed')]));
+          }}
+        />
         {shapes ? <MenuRow label={t('wildShape.open')} onPress={() => go('wildshape')} /> : null}
         <MenuRow label={t('companions.open')} detail={t('companions.openDetail')} onPress={() => go('companions')} />
       </Panel>
