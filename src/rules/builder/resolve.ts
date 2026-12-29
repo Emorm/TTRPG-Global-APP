@@ -530,6 +530,18 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
   }
 
+  // ---- Feats added on the sheet (DM rewards, Epic Boons): no prerequisites checked, the DM decided ----
+  for (const id of build.bonusFeats ?? []) {
+    const feat = lib.feats[id];
+    if (!feat) continue;
+    const key = `extra/feat=${feat.id}`;
+    feats.push({ key, feat, ignoreLevel: true });
+    visit(
+      { key, id: feat.id, name: feat.name, text: feat.text, level: 1, grants: feat.grants, choices: feat.choices, uses: feat.uses, activation: feat.activation, tr: feat.tr, listed: true, origin: 'feat' },
+      { origin: 'feat', source: feat.name, gate: level },
+    );
+  }
+
   // ---- Languages: Common + two standard languages ----
   grantList.push({ languages: ['Common'] });
   walkChoice('origin/languages', { id: 'languages', kind: 'language', count: 2, from: STANDARD_LANGUAGES }, { name: 'Languages' }, { origin: 'other', source: 'Origin', gate: level }, 1);

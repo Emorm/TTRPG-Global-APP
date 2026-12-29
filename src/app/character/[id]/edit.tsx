@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { LANGUAGES, TOOLS } from '@/content/srd/equipment';
 import { showAlert } from '@/ui/alert';
 import { useCampaigns, useCharacter } from '@/data/hooks';
 import { deleteCharacter } from '@/db/db';
@@ -31,6 +32,28 @@ const HIT_DICE: HitDie[] = [6, 8, 10, 12];
 const CASTER_TYPES: CasterType[] = ['none', 'full', 'half', 'third', 'pact'];
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+
+/** Names in a comma-separated field ("Dwarvish, Elvish"), compared without case. */
+const namesIn = (text: string) => text.split(',').map((s) => s.trim()).filter(Boolean);
+
+/** Pick standard names (tools, languages) into a free-text, comma-separated field; typed extras stay. */
+function ListChips({ all, text, onChange, label }: { all: readonly string[]; text: string; onChange: (text: string) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  const names = namesIn(text);
+  const has = (n: string) => names.some((x) => x.toLowerCase() === n.toLowerCase());
+  return (
+    <>
+      <Button kind="secondary" label={open ? `▾ ${label}` : `▸ ${label}`} onPress={() => setOpen(!open)} />
+      {open ? (
+        <Row>
+          {all.map((n) => (
+            <Chip key={n} label={n} selected={has(n)} onPress={() => onChange((has(n) ? names.filter((x) => x.toLowerCase() !== n.toLowerCase()) : [...names, n]).join(', '))} />
+          ))}
+        </Row>
+      ) : null}
+    </>
+  );
+}
 
 export default function EditCharacter() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -176,7 +199,9 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
         </Row>
         <Field label={t('training.otherWeapons')} value={tr.otherWeapons} onChangeText={(otherWeapons) => setTraining({ otherWeapons })} />
         <Field label={t('training.tools')} value={tr.tools} onChangeText={(tools) => setTraining({ tools })} />
+        <ListChips all={TOOLS} text={tr.tools} onChange={(tools) => setTraining({ tools })} label={t('training.pickTools')} />
         <Field label={t('training.languages')} value={tr.languages} onChangeText={(languages) => setTraining({ languages })} />
+        <ListChips all={LANGUAGES} text={tr.languages} onChange={(languages) => setTraining({ languages })} label={t('training.pickLanguages')} />
         <Field
           label={t('training.senses')}
           placeholder={t('training.sensesPlaceholder')}

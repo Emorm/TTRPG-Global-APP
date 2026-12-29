@@ -6,7 +6,20 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { ContentPack } from '@/content/types';
-import { normalizeCharacter, type Campaign, type Character } from '@/rules';
+import { CHARACTER_FORMAT, normalizeCharacter, type BackupData, type Campaign, type Character } from '@/rules';
+
+/** Parse stored rows one by one: a damaged row is skipped (and left in place) instead of hiding every other one. */
+function parseRows<X>(rows: { data: string }[], parse: (raw: never) => X): X[] {
+  const out: X[] = [];
+  for (const r of rows) {
+    try {
+      out.push(parse(JSON.parse(r.data) as never));
+    } catch {
+      // Kept in the database; a later version may be able to read it.
+    }
+  }
+  return out;
+}
 
 export const DATABASE_NAME = 'ttrpg-global.db';
 
@@ -69,7 +82,7 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
 
 export async function listCharacters(db: SQLiteDatabase): Promise<Character[]> {
   const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM characters ORDER BY updated_at DESC');
-  return rows.map((r) => normalizeCharacter(JSON.parse(r.data)));
+  return parseRows(rows, normalizeCharacter);
 }
 
 export async function getCharacter(db: SQLiteDatabase, id: string): Promise<Character | undefined> {
@@ -83,7 +96,7 @@ export async function saveCharacter(db: SQLiteDatabase, c: Character): Promise<v
      ON CONFLICT(id) DO UPDATE SET campaign_id = excluded.campaign_id, data = excluded.data, updated_at = excluded.updated_at`,
     c.id,
     c.campaignId ?? null,
-    JSON.stringify(c),
+    JSON.stringify({ ...c, format: Math.max(CHARACTER_FORMAT, c.format ?? 0) }),
     c.updatedAt,
   );
 }
@@ -96,7 +109,7 @@ export async function deleteCharacter(db: SQLiteDatabase, id: string): Promise<v
 
 export async function listCampaigns(db: SQLiteDatabase): Promise<Campaign[]> {
   const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM campaigns ORDER BY updated_at DESC');
-  return rows.map((r) => JSON.parse(r.data) as Campaign);
+  return parseRows(rows, (c: Campaign) => c);
 }
 
 export async function getCampaign(db: SQLiteDatabase, id: string): Promise<Campaign | undefined> {
@@ -164,4 +177,37 @@ export async function saveContentPack(db: SQLiteDatabase, pack: ContentPack, ena
 
 export async function deleteContentPack(db: SQLiteDatabase, id: string): Promise<void> {
   await db.runAsync('DELETE FROM content_packs WHERE id = ?', id);
+}
+
+// ---- Backup ----
+
+export async function readBackupData(db: SQLiteDatabase): Promise<BackupData> {
+  const [characters, campaigns, packs] = await Promise.all([listCharacters(db), listCampaigns(db), listContentPacks(db)]);
+  return { characters, campaigns, packs: packs.map((p) => ({ pack: p.pack, enabled: p.enabled })) };
+}
+
+/**
+ * Restore a backup. A character, campaign or pack already here is replaced only when the backup's
+ * copy is at least as new, so restoring an old file never undoes newer progress. Homebrew packs go
+ * through the content context (so the builder sees them at once), not through here.
+ */
+export async function restoreBackup(db: SQLiteDatabase, data: BackupData): Promise<{ restored: number; keptNewer: number }> {
+  let restored = 0;
+  let keptNewer = 0;
+  await db.withTransactionAsync(async () => {
+    for (const c of data.characters) {
+      const here = await db.getFirstAsync<{ updated_at: number }>('SELECT updated_at FROM characters WHERE id = ?', c.id);
+      if (here && here.updated_at > c.updatedAt) keptNewer++;
+      else {
+        await saveCharacter(db, c);
+        restored++;
+      }
+    }
+    for (const c of data.campaigns) {
+      const here = await db.getFirstAsync<{ updated_at: number }>('SELECT updated_at FROM campaigns WHERE id = ?', c.id);
+      if (here && here.updated_at > c.updatedAt) keptNewer++;
+      else await saveCampaign(db, c);
+    }
+  });
+  return { restored, keptNewer };
 }

@@ -6,7 +6,7 @@
  * (keeping how many uses were spent). Starting equipment is added once (applyStartingEquipment).
  */
 import { findArmor, findWeapon } from '../../content/srd/equipment';
-import type { Size } from '../../content/types';
+import type { Size, SpellDef } from '../../content/types';
 import { newId } from '../factory';
 import { applyItems, findItemDef, stripItems } from '../items';
 import { proficiencyBonus } from '../abilities';
@@ -16,6 +16,26 @@ import type { Library } from './library';
 import { resolve, type Resolution, type ResolvedSpell } from './resolve';
 
 export const BUILD_PREFIX = 'b:';
+
+/** What a sheet spell copies from its compendium entry (the rest says how this character casts it). */
+export function spellFields(def: SpellDef): Pick<Spell, 'spellId' | 'school' | 'name' | 'level' | 'concentration' | 'ritual' | 'notes' | 'castingTime' | 'range' | 'duration' | 'components' | 'attackOrSave' | 'effect' | 'upcast'> {
+  return {
+    spellId: def.id,
+    school: def.school,
+    name: def.name,
+    level: def.level,
+    concentration: def.concentration,
+    ritual: def.ritual,
+    notes: def.text,
+    castingTime: def.castingTime,
+    range: def.range,
+    duration: def.duration,
+    components: { v: def.components.v, s: def.components.s, m: !!def.components.m },
+    attackOrSave: def.attackOrSave,
+    effect: def.effect,
+    upcast: def.upcast,
+  };
+}
 const isGenerated = (id: string) => id.startsWith(BUILD_PREFIX);
 
 const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large' };
@@ -84,27 +104,16 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     if (existing && (existing.alwaysPrepared || !opts.alwaysPrepared) && (existing.prepared || !opts.prepared)) return;
     const abilityNote = opts.ability && opts.ability !== castingAbility ? `Casts with ${opts.ability.toUpperCase()}. ` : '';
     bySpell.set(sid, {
+      ...spellFields(def),
       id: sid,
-      spellId: id,
       classId: opts.classId,
       from: opts.from,
       cast: castFor(def.level, opts.origin, opts.classId, opts.cast, oldSpells.get(sid)),
-      school: def.school,
-      name: def.name,
-      level: def.level,
       prepared: opts.prepared || def.level === 0,
       alwaysPrepared: def.level > 0 && opts.alwaysPrepared ? true : undefined,
-      concentration: def.concentration,
-      ritual: def.ritual,
       notes: `${abilityNote}${def.text}`,
       origin: opts.origin,
-      castingTime: def.castingTime,
-      range: def.range,
-      duration: def.duration,
-      components: { v: def.components.v, s: def.components.s, m: !!def.components.m },
       attackOrSave: def.attackOrSave ?? oldSpells.get(sid)?.attackOrSave,
-      effect: def.effect,
-      upcast: def.upcast,
     });
   };
   for (const c of res.choices) {

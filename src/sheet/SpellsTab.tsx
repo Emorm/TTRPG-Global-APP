@@ -42,6 +42,7 @@ import { useLibrary } from '@/builder/useLibrary';
 import { applyBuild, BUILD_PREFIX, resolve, setChoice, togglePick, type ResolvedChoice } from '@/rules/builder';
 
 import type { SheetContext } from './context';
+import { SpellPicker } from './SpellPicker';
 
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 type TFn = SheetContext['t'];
@@ -116,7 +117,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;
   const slots = spellSlots(ch);
   const pact = pactSlots(ch);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
   const [only, setOnly] = useState<Filter>('all');
   const levels = LEVELS.filter((l) => ch.spells.some((s) => s.level === l));
   const hasFree = ch.spells.some((s) => isFreeSpell(ch, s));
@@ -188,7 +189,19 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
         </Card>
       ) : null}
 
-      {adding ? (
+      {adding === 'list' ? (
+        <SpellPicker
+          ch={ch}
+          lib={lib}
+          onDone={(spell) => {
+            if (spell) {
+              save({ ...ch, spells: [...ch.spells, spell] });
+              report([t('spells.added', { name: spell.name })]);
+            }
+            setAdding(false);
+          }}
+        />
+      ) : adding === 'custom' ? (
         <SpellForm
           ctx={ctx}
           onDone={(spell) => {
@@ -199,7 +212,8 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
       ) : (
         <Row>
           {prepChoices.length ? <Button label={t('spells.prepare')} onPress={() => setPreparing(!preparing)} /> : null}
-          <Button kind={prepChoices.length ? 'secondary' : 'primary'} label={`+ ${t('spells.addSpell')}`} onPress={() => setAdding(true)} />
+          <Button kind={prepChoices.length ? 'secondary' : 'primary'} label={`+ ${t('spells.fromList')}`} onPress={() => setAdding('list')} />
+          <Button kind="secondary" label={`+ ${t('spells.custom')}`} onPress={() => setAdding('custom')} />
         </Row>
       )}
 

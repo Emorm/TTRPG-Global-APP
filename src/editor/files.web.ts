@@ -27,3 +27,14 @@ export async function sharePackFile(pack: ContentPack): Promise<void> {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Download any JSON text (a backup) as a file. */
+export async function shareJsonFile(name: string, text: string): Promise<void> {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

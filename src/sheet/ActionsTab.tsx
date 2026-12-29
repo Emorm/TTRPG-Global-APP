@@ -46,7 +46,10 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
             }}
           />
         ) : (
-          <Button kind="secondary" label={`+ ${t('attacks.add')}`} onPress={() => setAdding(true)} />
+          <>
+            <T kind="muted">{t('attacks.fromWeapons')}</T>
+            <Button kind="secondary" label={`+ ${t('attacks.add')}`} onPress={() => setAdding(true)} />
+          </>
         )}
       </Card>
 

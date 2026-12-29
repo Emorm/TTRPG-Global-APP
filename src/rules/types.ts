@@ -360,6 +360,8 @@ export interface Character {
   classes?: CharacterClass[];
   /** The builder's choices; present on characters made or edited in the builder. */
   build?: Build;
+  /** Saved-data format (CHARACTER_FORMAT) the character was last written with. */
+  format?: number;
   abilities: AbilityScores;
   /** Overrides the class default, e.g. the Ocean Abyss naga Paladin casts with WIS. */
   spellcastingAbility?: Ability;

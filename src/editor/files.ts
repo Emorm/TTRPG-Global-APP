@@ -23,3 +23,11 @@ export async function sharePackFile(pack: ContentPack): Promise<void> {
   await file.write(exportPack(pack));
   await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: pack.name });
 }
+
+/** Write any JSON text (a backup) to a file in the cache and open the share sheet, to save it to Drive, Files… */
+export async function shareJsonFile(name: string, text: string): Promise<void> {
+  const file = new File(Paths.cache, name);
+  file.create({ overwrite: true });
+  await file.write(text);
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: name });
+}

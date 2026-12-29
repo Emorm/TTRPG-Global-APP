@@ -86,12 +86,24 @@ export function newCharacter(init: Partial<Character> & { name: string }): Chara
 }
 
 /**
+ * The version of the saved character format. Raise it when a change needs more than new optional
+ * fields, and teach normalizeCharacter to convert older saves. Unknown fields (from a newer app) are kept.
+ */
+export const CHARACTER_FORMAT = 1;
+
+const LIST_FIELDS = new Set(['conditions', 'slotsUsed', 'spells', 'attacks', 'features', 'inventory', 'classes', 'savingThrows', 'companions']);
+const BUILD_DEFAULTS = { version: 1, bgBonus: {}, method: 'standard', base: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }, classes: [], hpMode: 'fixed', choices: {}, equipment: {} };
+
+/**
  * Fill in fields added after a character was saved, so old saves keep working.
  * Call on everything read from storage.
  */
-export function normalizeCharacter(raw: Partial<Character> & Pick<Character, 'id' | 'name'>): Character {
+export function normalizeCharacter(stored: Partial<Character> & Pick<Character, 'id' | 'name'>): Character {
+  // A field saved as null (or a list saved as something else) gets its default instead of breaking a screen.
+  const raw = Object.fromEntries(Object.entries(stored).filter(([k, v]) => v !== null && (!LIST_FIELDS.has(k) || Array.isArray(v)))) as typeof stored;
   const className = raw.className ?? DEFAULTS.className;
   const abilities = { ...DEFAULTS.abilities, ...raw.abilities };
+  const build = raw.build && typeof raw.build === 'object' ? { ...BUILD_DEFAULTS, ...raw.build, choices: { ...raw.build.choices }, bgBonus: { ...raw.build.bgBonus }, equipment: { ...raw.build.equipment } } : undefined;
   return {
     ...DEFAULTS,
     savingThrows: classSaves(className),
@@ -109,6 +121,8 @@ export function normalizeCharacter(raw: Partial<Character> & Pick<Character, 'id
     turnNotes: { ...DEFAULTS.turnNotes, ...raw.turnNotes },
     defenses: { ...DEFAULTS.defenses, ...raw.defenses },
     profile: { ...raw.profile },
+    build,
+    format: Math.max(CHARACTER_FORMAT, raw.format ?? 0),
   } as Character;
 }
 

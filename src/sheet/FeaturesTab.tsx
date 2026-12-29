@@ -1,16 +1,46 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { ACTIVATIONS, newId, ORIGINS, setFeatureUsed, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
+import { ChoiceCard } from '@/builder/ChoiceCard';
+import { loc } from '@/builder/labels';
+import { useLibrary } from '@/builder/useLibrary';
+import type { FeatDef } from '@/content/types';
+import { useI18n } from '@/i18n';
+import { applyBuild, resolve, setChoice } from '@/rules/builder';
+
 import type { SheetContext } from './context';
+import { FeatPicker } from './FeatPicker';
 
 export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
-  const { ch, t, save } = ctx;
-  const [adding, setAdding] = useState(false);
+  const { ch, t, save, report } = ctx;
+  const { language } = useI18n();
+  const lib = useLibrary();
+  const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
   const [only, setOnly] = useState<Origin | 'all'>('all');
+  const build = ch.build;
+  const bonus = build?.bonusFeats ?? [];
+  const res = useMemo(() => (build && bonus.length ? resolve(build, lib) : undefined), [build, bonus.length, lib]);
+
+  /** A feat from the list: through the build when there is one (its bonuses and choices apply), else as a plain feature. */
+  const addFeat = (f: FeatDef) => {
+    if (build) {
+      if (bonus.includes(f.id) && !f.repeatable) return report([t('features.alreadyHave', { name: f.name })]);
+      save(applyBuild(ch, { ...build, bonusFeats: [...bonus, f.id] }, lib));
+    } else {
+      const max = typeof f.uses?.count === 'number' ? f.uses.count : f.uses ? 1 : 0;
+      save({ ...ch, features: [...ch.features, { id: newId(), name: f.name, source: t('origins.feat'), description: f.text, origin: 'feat', activation: f.activation, uses: max && f.uses ? { max, used: 0, recharge: f.uses.recharge } : undefined }] });
+    }
+    report([t('features.added', { name: f.name })]);
+  };
+  const removeFeat = (id: string) => {
+    if (!build) return;
+    const choices = Object.fromEntries(Object.entries(build.choices).filter(([k]) => !k.startsWith(`extra/feat=${id}/`)));
+    save(applyBuild(ch, { ...build, choices, bonusFeats: bonus.filter((x) => x !== id) }, lib));
+  };
   // Filter by where a feature comes from: only sources the character actually has.
   const origins = ORIGINS.filter((o) => ch.features.some((f) => f.origin === o));
   const shown = only === 'all' ? ch.features : ch.features.filter((f) => f.origin === only);
@@ -25,7 +55,16 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
           ))}
         </Row>
       ) : null}
-      {adding ? (
+      {adding === 'list' ? (
+        <FeatPicker
+          ch={ch}
+          lib={lib}
+          onDone={(f) => {
+            if (f) addFeat(f);
+            setAdding(false);
+          }}
+        />
+      ) : adding === 'custom' ? (
         <FeatureForm
           ctx={ctx}
           onDone={(feature) => {
@@ -34,8 +73,30 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
           }}
         />
       ) : (
-        <Button label={`+ ${t('features.add')}`} onPress={() => setAdding(true)} />
+        <Row>
+          <Button label={`+ ${t('features.fromList')}`} onPress={() => setAdding('list')} />
+          <Button kind="secondary" label={`+ ${t('features.custom')}`} onPress={() => setAdding('custom')} />
+        </Row>
       )}
+      {build && bonus.length ? (
+        <Card title={t('features.bonusFeats')}>
+          {bonus.map((id) => {
+            const feat = lib.feats[id];
+            const choices = res?.choices.filter((x) => x.key.startsWith(`extra/feat=${id}/`)) ?? [];
+            return (
+              <View key={id} style={{ gap: Space.sm }}>
+                <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                  <T style={{ fontWeight: '700', flexShrink: 1 }}>{feat ? loc(feat, language) : id}</T>
+                  <Button kind="secondary" label={t('common.delete')} onPress={() => removeFeat(id)} />
+                </Row>
+                {choices.map((choice) => (
+                  <ChoiceCard key={choice.key} choice={choice} lib={lib} onChange={(key, picks) => save(applyBuild(ch, setChoice(build, key, picks), lib))} />
+                ))}
+              </View>
+            );
+          })}
+        </Card>
+      ) : null}
       <Card>
         {ch.features.length === 0 ? <T kind="muted">{t('features.none')}</T> : null}
         {ch.features.length > 0 && shown.length === 0 ? <T kind="muted">{t('layout.noFeaturesHere')}</T> : null}

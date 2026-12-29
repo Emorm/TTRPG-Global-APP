@@ -378,6 +378,12 @@ export function BackgroundStep({ build, res, lib, update, onChoice }: StepProps)
         <T kind="muted">{t('builder.languagesHint')}</T>
         <FeatureList features={[]} choices={choices.filter((ch) => ch.key.startsWith('origin/'))} lib={lib} onChange={onChoice} byLevel={false} />
       </Card>
+
+      {build.bonusFeats?.length ? (
+        <Card title={t('features.bonusFeats')}>
+          <FeatureList features={res.features.filter((f) => f.key.startsWith('extra/feat='))} choices={choices.filter((ch) => ch.key.startsWith('extra/'))} lib={lib} onChange={onChoice} byLevel={false} />
+        </Card>
+      ) : null}
     </>
   );
 }

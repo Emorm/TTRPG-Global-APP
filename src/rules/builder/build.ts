@@ -44,6 +44,8 @@ export interface Build {
   optional?: { enabled?: boolean; declined?: string[] };
   /** Content sources (pack ids) switched off for this character: hidden from every list in the builder. */
   disabledSources?: string[];
+  /** Feats added on the sheet (a DM's reward, an Epic Boon): applied like any other feat, choices under extra/feat=<id>/…. */
+  bonusFeats?: string[];
 }
 
 export function newBuild(): Build {

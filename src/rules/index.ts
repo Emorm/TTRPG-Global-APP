@@ -12,3 +12,4 @@ export * from './wildShape';
 export * from './companions';
 export * from './types';
 export * from './vitals';
+export * from './backup';
