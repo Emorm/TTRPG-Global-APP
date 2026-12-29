@@ -42,7 +42,10 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   const feature = how.mode === 'free' && how.featureId ? c.features.find((f) => f.id === how.featureId) : undefined;
   if (feature?.uses) ways.push({ kind: 'free', left: Math.max(0, feature.uses.max - feature.uses.used), max: feature.uses.max });
   else if (how.mode === 'free' && how.free) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
-  if (spell.ritual) ways.push({ kind: 'ritual' });
+  // 2024: a prepared Ritual spell can be cast as a ritual; a Wizard's Ritual Adept also casts the
+  // rituals in the spellbook that aren't prepared.
+  const adept = spell.classId === 'wizard' && c.features.some((f) => f.name === 'Ritual Adept');
+  if (spell.ritual && (spell.prepared || adept)) ways.push({ kind: 'ritual' });
   if (how.mode === 'free' && !how.slots) return ways;
   const pact = pactSlots(c);
   if (pact.count > 0 && pact.level >= spell.level) ways.push({ kind: 'pact', level: pact.level, left: pactSlotsAvailable(c) });

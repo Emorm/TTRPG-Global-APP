@@ -3,6 +3,7 @@ import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
 import { CONTENT_REVISION } from '../builder/apply';
 import { atLevel, countFormula } from '../builder/resolve';
+import { castWays } from '../casting';
 import { addTurnItem, hideTurnItem, hitExtras, regainItemCharges, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
 import { newCharacter } from '../factory';
 import { applyItems, FORM_ATTACK_PREFIX, stripItems, WEAPON_ATTACK_PREFIX } from '../items';
@@ -314,5 +315,16 @@ describe('Human Resourceful', () => {
     const human = { ...make(build('fighter', 1)), heroicInspiration: false };
     const r = longRest(human, buildRuleSet([]), { place: 'standard' });
     expect(r.ok && r.result.character.heroicInspiration).toBe(true);
+  });
+});
+
+describe('ritual casting (2024)', () => {
+  it('needs the spell prepared, except a Wizard with Ritual Adept', () => {
+    const base = newCharacter({ name: 'R' });
+    const spell = { id: 's', name: 'Detect Magic', spellId: 'detect-magic', level: 1, ritual: true, prepared: false, notes: '', classId: 'wizard' } as Character['spells'][number];
+    expect(castWays(base, spell).some((w) => w.kind === 'ritual')).toBe(false);
+    expect(castWays(base, { ...spell, prepared: true }).some((w) => w.kind === 'ritual')).toBe(true);
+    const wiz = make(build('wizard', 1));
+    expect(castWays(wiz, spell).some((w) => w.kind === 'ritual')).toBe(true);
   });
 });
