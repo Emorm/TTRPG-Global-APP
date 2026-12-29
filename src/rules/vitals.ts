@@ -279,6 +279,8 @@ export function longRest(
     features: rechargeFeatures(c.features, 'long'),
     spells: rechargeSpellUses(c.spells, 'long'),
     inventory: restItemSpells(c.inventory),
+    // Human Resourceful (and the like): Heroic Inspiration after every Long Rest.
+    heroicInspiration: c.heroicInspiration || c.features.some((f) => /Heroic Inspiration (?:whenever|when) you finish a Long Rest/i.test(f.description)),
     deathSaves: NO_DEATH_SAVES,
   };
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });

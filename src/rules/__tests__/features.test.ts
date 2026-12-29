@@ -308,3 +308,11 @@ describe('condition rules the sheet mentions', () => {
     expect(stripItems(stone).defenses.resistances).toEqual([]);
   });
 });
+
+describe('Human Resourceful', () => {
+  it('gives Heroic Inspiration after a Long Rest', () => {
+    const human = { ...make(build('fighter', 1)), heroicInspiration: false };
+    const r = longRest(human, buildRuleSet([]), { place: 'standard' });
+    expect(r.ok && r.result.character.heroicInspiration).toBe(true);
+  });
+});
