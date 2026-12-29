@@ -48,7 +48,7 @@ function costOf(f: Resolution['features'][number], all: Resolution['features']):
   if (!f.cost) return undefined;
   const owners = all.filter((x) => x.id === f.cost!.feature && x.uses);
   const owner = owners.find((x) => x.classId === f.classId) ?? owners[0];
-  return owner ? { featureId: `${BUILD_PREFIX}${owner.key}`, amount: f.cost.amount ?? 1 } : undefined;
+  return owner ? { featureId: `${BUILD_PREFIX}${owner.key}`, amount: f.cost.amount ?? 1, optional: f.cost.optional, orSlot: f.cost.orSlot } : undefined;
 }
 
 const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large' };
@@ -57,7 +57,7 @@ const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium:
  * Bump when built-in class, species or feat content changes in a way saved characters should pick
  * up (uses, pools, dice, costs). Builder characters made from older content are remade once.
  */
-export const CONTENT_REVISION = 2;
+export const CONTENT_REVISION = 3;
 
 export function applyBuild(stored: Character, build: Build, lib: Library, res: Resolution = resolve(build, lib)): Character {
   // Work from the numbers without item effects; applyItems puts them back at the end.

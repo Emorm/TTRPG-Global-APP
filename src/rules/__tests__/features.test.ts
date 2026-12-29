@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
 import { CONTENT_REVISION } from '../builder/apply';
-import { atLevel } from '../builder/resolve';
+import { atLevel, countFormula } from '../builder/resolve';
 import { addTurnItem, hideTurnItem, hitExtras, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
 import { newCharacter } from '../factory';
 import { FORM_ATTACK_PREFIX, WEAPON_ATTACK_PREFIX } from '../items';
 import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
-import { featureCost, showsAsPool, spendFeature, spendPool } from '../resources';
+import { featureCost, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool } from '../resources';
 import type { Attack, Character, Feature } from '../types';
 import { revertShape, transform, wildShapeLimits } from '../wildShape';
 import { shortRest } from '../vitals';
@@ -210,5 +210,33 @@ describe('spells that add damage on a hit', () => {
     const ranger = make(build('ranger', 2));
     const marked: Character = { ...ranger, concentration: { spellId: 'item:i:hunters-mark', name: "Hunter's Mark" } };
     expect(hitExtras(marked, attack).filter((x) => x.name.startsWith("Hunter's Mark"))).toHaveLength(1);
+  });
+});
+
+describe('2024 options, feats and costs that act like abilities', () => {
+  it('a picked Metamagic option spends Sorcery Points itself (no separate copy)', () => {
+    const b = { ...build('sorcerer', 3), choices: { 'c:sorcerer/metamagic/metamagic': ['quickened-spell', 'careful-spell'] } };
+    const sorc = make(b);
+    const quick = sorc.features.find((f) => f.name.endsWith('Quickened Spell'))!;
+    expect(featureCost(sorc, quick)).toMatchObject({ amount: 2 });
+    expect(featureCost(sorc, quick)?.owner.name).toBe('Font of Magic');
+    expect(sorc.features.filter((f) => f.name.includes('Quickened Spell'))).toHaveLength(1);
+  });
+
+  it('Patient Defense can be used free or for a Focus Point; Wild Companion can take a spell slot', () => {
+    const monk = make(build('monk', 2));
+    expect(featureCost(monk, feature(monk, 'Patient Defense'))).toMatchObject({ amount: 1, optional: true });
+    const druid = make(build('druid', 2));
+    const wc = feature(druid, 'Wild Companion');
+    expect(featureCost(druid, wc)?.orSlot).toBe(1);
+    const paid = spendFeatureWithSlot(druid, wc)!;
+    expect(paid.slotsUsed[0]).toBe(1);
+  });
+
+  it('use counts can be a formula (Arcane Ward: twice the Wizard level + INT)', () => {
+    expect(countFormula('2*level+int', { level: 3, pb: 2, abilities: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 } })).toBe(9);
+    expect(countFormula('pb-1', { level: 1, pb: 3, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } })).toBe(2);
+    const abj = make(build('wizard', 3, 'abjurer'));
+    expect(feature(abj, 'Arcane Ward').uses).toMatchObject({ max: 9, pool: 'points' });
   });
 });

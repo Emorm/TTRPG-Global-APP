@@ -709,6 +709,12 @@ const en = {
     poolHealed: '{{name}}: you heal {{amount}} HP. Left: {{left}}.',
     fullHp: 'You are at full HP: nothing spent from {{name}}.',
     onHitHint: 'Added on a hit: open a weapon on the Actions tab and switch it on before rolling damage.',
+    useFree: 'Use free',
+    usePaid: 'Spend {{name}}',
+    useSlot: 'Use a spell slot',
+    usedFree: '{{name}}: used without spending anything.',
+    usedSlot: '{{name}}: paid with a spell slot.',
+    noSlot: '{{name}}: no spell slot left.',
   },
   turn: {
     tapHint: 'Tap an option to see what it does and use it.',

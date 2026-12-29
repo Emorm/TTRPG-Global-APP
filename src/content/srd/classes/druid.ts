@@ -87,7 +87,7 @@ export const druid: ClassDef = {
       name: 'Wild Companion',
       level: 2,
       activation: 'action',
-      cost: { feature: 'wild-shape' },
+      cost: { feature: 'wild-shape', orSlot: 1 },
       text: 'As a Magic action, expend a spell slot or a Wild Shape use to cast Find Familiar without Material components. The familiar is Fey and vanishes when you finish a Long Rest.',
     },
     {

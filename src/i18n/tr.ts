@@ -715,6 +715,12 @@ const tr: Strings = {
     poolHealed: '{{name}}: {{amount}} HP iyileştin. Kalan: {{left}}.',
     fullHp: 'Canın tam: {{name}} havuzundan bir şey harcanmadı.',
     onHitHint: 'İsabette eklenir: Eylemler sekmesinde bir silahı aç ve hasarı atmadan önce bunu aç.',
+    useFree: 'Ücretsiz kullan',
+    usePaid: '{{name}} harca',
+    useSlot: 'Büyü yuvası kullan',
+    usedFree: '{{name}}: hiçbir şey harcamadan kullanıldı.',
+    usedSlot: '{{name}}: bir büyü yuvasıyla ödendi.',
+    noSlot: '{{name}}: boş büyü yuvası kalmadı.',
   },
   turn: {
     tapHint: 'Ne işe yaradığını görmek ve kullanmak için bir seçeneğe dokun.',

@@ -65,18 +65,8 @@ const METAMAGIC_BASE: OptionDef[] = [
 
 const METAMAGIC: OptionDef[] = METAMAGIC_BASE.map((o) => {
   const amount = o.id === 'heightened-spell' || o.id === 'quickened-spell' ? 2 : 1;
-  return {
-    ...o,
-    features: [
-      {
-        id: `use-${o.id}`,
-        name: `Metamagic: ${o.name}`,
-        level: 2,
-        cost: { feature: 'font-of-magic', amount },
-        text: `Spend ${amount} Sorcery Point${amount > 1 ? 's' : ''} as you cast a spell to apply ${o.name}.`,
-      },
-    ],
-  };
+  // Picked options show on the sheet as "Metamagic: <name>" and spend Sorcery Points when used.
+  return { ...o, cost: { feature: 'font-of-magic', amount } };
 });
 
 const metamagic = (level: number, first: boolean): FeatureDef => ({

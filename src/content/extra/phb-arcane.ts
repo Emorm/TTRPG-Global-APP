@@ -37,7 +37,7 @@ export const dance: SubclassDef = {
       name: 'Dazzling Footwork',
       level: 3,
       text: 'While you wear no armor and carry no Shield: you have Advantage on Charisma (Performance) checks that involve dancing; your base AC is 10 + DEX modifier + CHA modifier; when you spend Bardic Inspiration as part of an action, Bonus Action or Reaction, you can also make one Unarmed Strike; and your Unarmed Strikes can use DEX and deal Bludgeoning damage equal to a roll of your Bardic Inspiration die + DEX modifier (without spending it).',
-      grants: { unarmoredAc: { abilities: ['cha'], noShield: true }, unarmed: { die: 'col:bardic-die', dex: true } },
+      grants: { unarmoredAc: { abilities: ['cha'], noShield: true }, unarmed: { die: 'col:bardic-die', dex: true, unarmored: true } },
     },
     {
       id: 'inspiring-movement',
@@ -461,7 +461,8 @@ export const abjurer: SubclassDef = {
       id: 'arcane-ward',
       name: 'Arcane Ward',
       level: 3,
-      uses: { count: 1, recharge: 'long' },
+      // The ward's Hit Points: spend them as it absorbs damage.
+      uses: { count: 'f:2*level+int', recharge: 'long', pool: 'points' },
       text: 'When you cast an Abjuration spell with a slot, you can create a ward on yourself until your next Long Rest, with HP equal to twice your Wizard level + INT modifier. It takes damage for you (after your Resistances and Vulnerabilities). Casting an Abjuration spell with a slot restores HP equal to twice the slot level, or you can spend a slot as a Bonus Action to do the same. Once created, you can’t create it again until a Long Rest.',
     },
     {

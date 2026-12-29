@@ -5,6 +5,7 @@
  * feature's text, so homebrew written the usual way works too.
  */
 import { parseDice, rollDie, type Rng } from './dice';
+import { castOptions, spendSlot } from './spellcasting';
 import type { Character, Feature, FeatureCost } from './types';
 
 /** A resource other features spend, and how to recognise its owner and the text that spends it. */
@@ -90,6 +91,14 @@ export function spendFeature(c: Character, feature: Feature): Character | undefi
   const cost = featureCost(c, feature);
   if (cost) return spendUses(c, cost.featureId, cost.amount);
   return feature.uses ? spendUses(c, feature.id, 1) : undefined;
+}
+
+/** Pay a feature's cost with a spell slot instead (Wild Companion): the lowest free slot it allows. */
+export function spendFeatureWithSlot(c: Character, feature: Feature): Character | undefined {
+  const min = feature.cost?.orSlot;
+  if (!min) return undefined;
+  const option = castOptions(c, min)[0];
+  return option ? spendSlot(c, option) : undefined;
 }
 
 /** Large counts (Lay on Hands, Sorcery Points at high level) read better as a number than as pips. */

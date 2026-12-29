@@ -154,7 +154,7 @@ export const zealot: SubclassDef = {
 // ---------------------------------------------------------------------------------------------
 // Fighter
 
-const MANEUVERS: OptionDef[] = [
+const MANEUVER_LIST: OptionDef[] = [
   { id: 'ambush', name: 'Ambush', text: 'When you make a Dexterity (Stealth) check or roll Initiative, spend a die and add it to the roll, unless you are Incapacitated.' },
   {
     id: 'bait-and-switch',
@@ -236,6 +236,17 @@ const MANEUVERS: OptionDef[] = [
     text: 'When you hit with an attack roll, spend a die and add it to the damage. A Large or smaller target makes a Strength save or falls Prone.',
   },
 ];
+
+/** Every maneuver spends a Superiority Die when used; some take a Bonus Action or a Reaction. */
+const MANEUVER_ACTION: Record<string, 'bonus' | 'reaction'> = {
+  'evasive-footwork': 'bonus',
+  'feinting-attack': 'bonus',
+  'lunging-attack': 'bonus',
+  rally: 'bonus',
+  parry: 'reaction',
+  riposte: 'reaction',
+};
+const MANEUVERS: OptionDef[] = MANEUVER_LIST.map((m) => ({ ...m, activation: MANEUVER_ACTION[m.id], cost: { feature: 'combat-superiority' } }));
 
 export const battleMaster: SubclassDef = {
   id: 'battle-master',

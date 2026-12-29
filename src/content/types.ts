@@ -149,6 +149,11 @@ export interface OptionDef {
   name: string;
   text: string;
   roll?: FeatureRoll;
+  /** A picked option is a usable ability on the sheet (a Metamagic option, an invocation). */
+  activation?: Activation;
+  uses?: FeatureUses;
+  /** Using it spends another feature's uses (Metamagic: Sorcery Points), like FeatureDef.cost. */
+  cost?: FeatureCostDef;
   grants?: Grants;
   choices?: ChoiceDef[];
   /** Features this option unlocks, by level (e.g. an Elf lineage's spells at levels 3 and 5). */
@@ -206,7 +211,8 @@ export interface Grants {
    * used while unarmored and without a Shield (Martial Arts). `monkWeapons`: the same for Simple melee
    * and Light Martial melee weapons. The biggest die counts.
    */
-  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean };
+  /** `unarmored`: the die only counts without armor or a Shield (College of Dance). */
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmored?: boolean };
   /** Medium armor lets up to this much DEX count (Medium Armor Master: 3). */
   mediumArmorDex?: number;
   /** The class it comes from casts its spells with this ability instead (Ocean Abyss: Wisdom Paladin). */
@@ -249,8 +255,24 @@ export interface Grants {
  * a value from one of the class's table columns ('col:rages'), or a list of 20 values by class level
  * (a subclass pool that grows, e.g. Psionic Energy Dice). Always at least 1.
  */
-/** A count, PB, an ability modifier (plus a number: 'mod:cha+1'), a class table column, or a list by class level. */
-export type UsesCount = number | 'pb' | `mod:${Ability}` | `mod:${Ability}+${number}` | `col:${string}` | number[];
+/**
+ * A count, PB, an ability modifier (plus a number: 'mod:cha+1'), a class table column, a list by
+ * class level, or a sum ('f:2*level+int'): terms are numbers, 'level' (class level), 'pb' or an
+ * ability's modifier, each optionally times a number.
+ */
+export type UsesCount = number | 'pb' | `mod:${Ability}` | `mod:${Ability}+${number}` | `col:${string}` | `f:${string}` | number[];
+
+/**
+ * What using a feature spends: another feature's uses (its id in the same class or subclass) and how
+ * many. `optional`: it can also be used for free (with a lesser effect). `orSlot`: a spell slot of
+ * at least that level can pay instead.
+ */
+export interface FeatureCostDef {
+  feature: string;
+  amount?: number;
+  optional?: boolean;
+  orSlot?: number;
+}
 
 export interface FeatureUses {
   count: UsesCount;
@@ -280,7 +302,7 @@ export interface FeatureDef {
    * Using it spends another feature's uses: that feature's id (same class or subclass) and how many.
    * Usually read from the text ("expend a Wild Shape use"); set it when the text doesn't say it plainly.
    */
-  cost?: { feature: string; amount?: number };
+  cost?: FeatureCostDef;
   grants?: Grants;
   choices?: ChoiceDef[];
   /** Dice the feature rolls (Sneak Attack, Second Wind); see FeatureRoll. */
@@ -479,7 +501,11 @@ export interface FeatDef extends Tagged {
   repeatable?: boolean;
   text: string;
   activation?: Activation;
-  uses?: { count: UsesCount; recharge: Recharge };
+  uses?: FeatureUses;
+  /** Dice it rolls (Boon of Recovery's d10s, Charger's extra damage on a hit). */
+  roll?: FeatureRoll;
+  /** Using it spends another feature's uses, like FeatureDef.cost. */
+  cost?: FeatureCostDef;
   grants?: Grants;
   /** Includes the feat's ability increase as an 'ability' choice. */
   choices?: ChoiceDef[];

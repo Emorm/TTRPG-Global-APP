@@ -151,7 +151,7 @@ export interface AggregateGrants {
   vulnerabilities: Set<string>;
   exhaustionImmunity: boolean;
   senses: string[];
-  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean };
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmoredDie?: string };
   mediumArmorDex: number;
 }
 
@@ -355,8 +355,10 @@ function addGrants(g: AggregateGrants, x: Grants | undefined): void {
   g.mediumArmorDex = Math.max(g.mediumArmorDex, x.mediumArmorDex ?? 0);
   if (x.unarmed) {
     const u = g.unarmed ?? {};
+    const bigger = (a?: string, b?: string) => (dieAverage(a) > dieAverage(b) ? a : b);
     g.unarmed = {
-      die: dieAverage(x.unarmed.die) > dieAverage(u.die) ? x.unarmed.die : u.die,
+      die: x.unarmed.unarmored ? u.die : bigger(x.unarmed.die, u.die),
+      unarmoredDie: x.unarmed.unarmored ? bigger(x.unarmed.die, u.unarmoredDie) : u.unarmoredDie,
       dex: u.dex || x.unarmed.dex || undefined,
       monkWeapons: u.monkWeapons || x.unarmed.monkWeapons || undefined,
     };
@@ -503,6 +505,9 @@ export function resolve(build: Build, lib: Library): Resolution {
             grants: opt.grants,
             choices: opt.choices,
             roll: opt.roll,
+            activation: opt.activation,
+            uses: opt.uses,
+            cost: opt.cost,
             tr: opt.tr ? { name: opt.tr.name, text: opt.tr.text } : undefined,
             listed: def.id !== 'spell-ability',
           },
@@ -530,6 +535,8 @@ export function resolve(build: Build, lib: Library): Resolution {
             choices: feat.choices,
             uses: feat.uses,
             activation: feat.activation,
+            roll: feat.roll,
+            cost: feat.cost,
             tr: feat.tr,
             listed: true,
             origin: 'feat',
@@ -588,7 +595,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       // The origin feat is fixed by the background; its own choices live under bg/feat=<id>/…
       feats.push({ key: `bg/feat=${feat.id}`, feat });
       visit(
-        { key: `bg/feat=${feat.id}`, id: feat.id, name: feat.name, text: feat.text, level: 1, grants: feat.grants, choices: feat.choices, uses: feat.uses, activation: feat.activation, tr: feat.tr, listed: true, origin: 'feat' },
+        { key: `bg/feat=${feat.id}`, id: feat.id, name: feat.name, text: feat.text, level: 1, grants: feat.grants, choices: feat.choices, uses: feat.uses, activation: feat.activation, roll: feat.roll, cost: feat.cost, tr: feat.tr, listed: true, origin: 'feat' },
         { ...ctx, source: feat.name },
       );
     }
@@ -605,7 +612,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     const key = `extra/feat=${feat.id}`;
     feats.push({ key, feat, ignoreLevel: true });
     visit(
-      { key, id: feat.id, name: feat.name, text: feat.text, level: 1, grants: feat.grants, choices: feat.choices, uses: feat.uses, activation: feat.activation, tr: feat.tr, listed: true, origin: 'feat' },
+      { key, id: feat.id, name: feat.name, text: feat.text, level: 1, grants: feat.grants, choices: feat.choices, uses: feat.uses, activation: feat.activation, roll: feat.roll, cost: feat.cost, tr: feat.tr, listed: true, origin: 'feat' },
       { origin: 'feat', source: feat.name, gate: level },
     );
   }
@@ -773,6 +780,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     if (typeof count === 'number') max = count;
     else if (Array.isArray(count)) max = count[Math.min(count.length, ctx.classLevel ?? level) - 1] ?? 1;
     else if (count === 'pb') max = pb;
+    else if (count.startsWith('f:')) max = countFormula(count.slice(2), { level: ctx.classLevel ?? level, pb, abilities });
     else if (count.startsWith('mod:')) {
       const [ab, plus] = count.slice(4).split('+');
       max = abilityModifier(abilities[ab as Ability]) + (parseInt(plus ?? '0', 10) || 0);
@@ -1071,4 +1079,24 @@ export function dropGrantedPicks(build: Build, lib: Library): { build: Build; dr
 /** Choices that can be changed during play, on the sheet (see ChoiceDef.onSheet). */
 export function sheetChoices(res: Resolution): ResolvedChoice[] {
   return res.choices.filter((x) => x.def.onSheet || x.def.kind === 'weaponMastery');
+}
+
+/** A sum of terms like '2*level+int' or 'pb+1' (see UsesCount). Unknown terms count as 0. */
+export function countFormula(expr: string, at: { level: number; pb: number; abilities: Record<Ability, number> }): number {
+  let total = 0;
+  for (const raw of expr.replace(/\s+/g, '').replace(/-/g, '+-').split('+')) {
+    if (!raw) continue;
+    const sign = raw.startsWith('-') ? -1 : 1;
+    const parts = raw.replace(/^-/, '').split('*');
+    let value = 1;
+    for (const p of parts) {
+      if (/^\d+$/.test(p)) value *= parseInt(p, 10);
+      else if (p === 'level') value *= at.level;
+      else if (p === 'pb') value *= at.pb;
+      else if ((ABILITIES as readonly string[]).includes(p)) value *= abilityModifier(at.abilities[p as Ability]);
+      else value = 0;
+    }
+    total += sign * value;
+  }
+  return total;
 }

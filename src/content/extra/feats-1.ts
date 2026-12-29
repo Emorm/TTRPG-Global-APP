@@ -431,6 +431,7 @@ export const FEATS_1: FeatDef[] = [
   boon('boon-of-desperate-resilience', 'Boon of Desperate Resilience', 'faerun', 'While Bloodied, you have Resistance to all damage except Force.', ['str', 'con']),
   boon('boon-of-energy-resistance', 'Boon of Energy Resistance', 'phb2024', 'Pick two of Acid, Cold, Fire, Lightning, Necrotic, Poison, Psychic, Radiant and Thunder: you have Resistance to them (you can change them on a Long Rest). When you take damage of a chosen type, you can take a Reaction to force a creature you can see within 60 feet (not behind Total Cover) to make a DEX save (DC 8 + CON mod + PB) or take 2d12 + your CON modifier damage of that type.', ALL, {
     activation: 'reaction',
+    roll: { dice: '2d12+{mod:con}', kind: 'damage', label: 'Reflected energy (DEX save)' },
     choices: [{ id: 'resistances', kind: 'damageType', count: 2, from: ENERGY, label: 'Resistances' }],
   }),
   boon('boon-of-erupting-spellpower', 'Boon of Erupting Spellpower', 'arcanaUnleashed', 'When you cast a damaging spell with a spell slot, you can treat every 1 or 2 on its damage dice as a 3, and creatures it damages are also knocked Prone. You regain this when you roll Initiative or finish a Short or Long Rest.', MENTAL, {
@@ -479,7 +480,9 @@ export const FEATS_1: FeatDef[] = [
     grants: { immunities: ['poison'], conditionImmunities: ['poisoned'] },
   }),
   boon('boon-of-recovery', 'Boon of Recovery', 'phb2024', 'Once per Long Rest, when you would drop to 0 HP, you drop to 1 HP instead and regain half your HP maximum. You also have a pool of ten d10s: as a Bonus Action, spend any number and regain HP equal to the roll. The pool refills on a Long Rest.', ALL, {
-    uses: { count: 1, recharge: 'long' },
+    activation: 'bonus',
+    roll: { dice: '1d10', kind: 'heal' },
+    uses: { count: 10, recharge: 'long', pool: 'dice' },
   }),
   boon('boon-of-revelry', 'Boon of Revelry', 'faerun', 'You always have Irresistible Dance prepared and can cast it once per Long Rest without a slot, or with slots; it needs no components and damage can’t break your Concentration on it. A creature Charmed by it can’t cast spells with Verbal components.', MENTAL, {
     uses: { count: 1, recharge: 'long' },

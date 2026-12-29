@@ -69,44 +69,20 @@ const DISCIPLINES: OptionDef[] = [
     id: 'psionic-backlash',
     name: 'Psionic Backlash',
     text: 'Reaction when a creature you can see hits you with an attack: expend and roll a Psionic Energy Die and reduce the damage by twice the roll + your INT modifier (min 2). The attacker then makes a WIS save or takes Psychic damage equal to the amount reduced.',
-    features: [
-      {
-        id: 'psionic-backlash-use',
-        name: 'Psionic Backlash',
-        level: 2,
-        activation: 'reaction',
-        cost: { feature: 'psionic-power' },
-        text: 'Reaction when hit by a creature you can see: spend a Psionic Energy Die to reduce the damage and possibly reflect it as Psychic damage.',
-      },
-    ],
+    activation: 'reaction',
+    cost: { feature: 'psionic-power' },
   },
   {
     id: 'psionic-guards',
     name: 'Psionic Guards',
     text: 'At the start of your turn, expend a Psionic Energy Die: until your next turn starts you are immune to Charmed and Frightened (ending them if present) and have Advantage on INT saves. You can still use another discipline this turn.',
-    features: [
-      {
-        id: 'psionic-guards-use',
-        name: 'Psionic Guards',
-        level: 2,
-        cost: { feature: 'psionic-power' },
-        text: 'At the start of your turn, spend a Psionic Energy Die to guard your mind until your next turn.',
-      },
-    ],
+    cost: { feature: 'psionic-power' },
   },
   {
     id: 'sharpened-mind',
     name: 'Sharpened Mind',
     text: 'At the start of your turn, expend and roll a Psionic Energy Die and note the result. For 1 minute (or until Incapacitated) your weapon attacks, Psion spells and Psion features ignore Psychic Resistance, and once per turn you can swap one Psychic damage die for the noted number. You can still use another discipline this turn.',
-    features: [
-      {
-        id: 'sharpened-mind-use',
-        name: 'Sharpened Mind',
-        level: 2,
-        cost: { feature: 'psionic-power' },
-        text: 'At the start of your turn, spend and roll a Psionic Energy Die to sharpen your mind for 1 minute.',
-      },
-    ],
+    cost: { feature: 'psionic-power' },
   },
 ];
 

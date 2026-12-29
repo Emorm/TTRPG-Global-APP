@@ -78,15 +78,7 @@ const INVOCATIONS: OptionDef[] = [
     name: 'Gaze of Two Minds',
     text: 'Prerequisite: level 5+ Warlock. As a Bonus Action, touch a willing creature and perceive through its senses until the end of your next turn; extend it each turn with a Bonus Action while on the same plane. Meanwhile you use its special senses and, within 60 feet of it, can cast spells as if from its space.',
     prerequisite: { level: 5 },
-    features: [
-      {
-        id: 'gaze-of-two-minds-use',
-        name: 'Gaze of Two Minds',
-        level: 5,
-        activation: 'bonus',
-        text: 'Bonus Action: touch a willing creature and perceive through its senses until the end of your next turn (extend with a Bonus Action each turn).',
-      },
-    ],
+    activation: 'bonus',
   },
   {
     id: 'gift-of-the-depths',
@@ -161,15 +153,7 @@ const INVOCATIONS: OptionDef[] = [
     id: 'pact-of-the-blade',
     name: 'Pact of the Blade',
     text: 'As a Bonus Action, conjure a Simple or Martial Melee weapon in your hand or bond with a magic weapon you touch (not one someone else is attuned or bonded to). You are proficient with it, can use it as a Spellcasting Focus, can use CHA for its attack and damage rolls, and can make it deal Necrotic, Psychic or Radiant damage. The bond ends if you use this again, the weapon is more than 5 feet away for 1 minute, or you die.',
-    features: [
-      {
-        id: 'conjure-pact-weapon',
-        name: 'Pact of the Blade: Conjure Weapon',
-        level: 1,
-        activation: 'bonus',
-        text: 'Bonus Action: conjure your pact weapon in your hand, or bond with a magic weapon you touch.',
-      },
-    ],
+    activation: 'bonus',
   },
   {
     id: 'pact-of-the-chain',

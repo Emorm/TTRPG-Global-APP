@@ -78,12 +78,14 @@ export const FEATS_2: FeatDef[] = [
     source: 'phb2024',
     category: 'general',
     prerequisite: { level: 4, anyAbility: { str: 13, dex: 13 } },
+    roll: { dice: '1d8', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Charge (moved 10+ ft straight)' } },
     text: 'Increase STR or DEX by 1 (max 20). Dashing adds 10 feet to your Speed for that action. Once per turn, if you move 10+ feet in a straight line right before hitting with a melee attack as part of the Attack action, deal an extra 1d8 damage or push the target up to 10 feet (if it is at most one size larger).',
     choices: [plusOne(['str', 'dex'])],
   },
   {
     id: 'chef',
     name: 'Chef',
+    roll: { dice: '1d8', kind: 'heal', label: 'Short Rest meal (extra when spending Hit Point Dice)' },
     source: 'phb2024',
     category: 'general',
     prerequisite: { level: 4 },
@@ -290,6 +292,7 @@ export const FEATS_2: FeatDef[] = [
   {
     id: 'poisoner',
     activation: 'bonus',
+    roll: { dice: '2d8', kind: 'damage', label: 'Poison (dose, on a failed CON save)' },
     name: 'Poisoner',
     source: 'phb2024',
     category: 'general',

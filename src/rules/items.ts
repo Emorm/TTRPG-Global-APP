@@ -460,7 +460,9 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const ua = c.unarmed;
     const ability: Ability = ua?.dex && martialArtsOk && dex > str ? 'dex' : 'str';
     const mod = ability === 'dex' ? dex : str;
-    const die = ua?.die && (!ua.dex || martialArtsOk || !ua.monkWeapons) ? ua.die : undefined;
+    const always = ua?.die && (!ua.dex || martialArtsOk || !ua.monkWeapons) ? ua.die : undefined;
+    const unarmored = martialArtsOk ? ua?.unarmoredDie : undefined;
+    const die = dieAvg(unarmored) > dieAvg(always) ? unarmored : always;
     const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: 'Unarmed Strike', oneHanded: false, properties: [] } };
     const atk = sumMods(c, 'attack', { ctx, ability });
     const dmgMods = sumMods(c, 'damage', { ctx, ability });

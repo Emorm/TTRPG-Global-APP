@@ -129,6 +129,10 @@ export type Pool = 'points' | 'heal' | 'dice';
 export interface FeatureCost {
   featureId: string;
   amount: number;
+  /** It can also be used without paying (Patient Defense: a free Disengage; pay for Disengage + Dodge). */
+  optional?: boolean;
+  /** A spell slot of at least this level can pay instead (Wild Companion). */
+  orSlot?: number;
 }
 
 /**
@@ -579,7 +583,8 @@ export interface Character {
   /** What you are attacking right now (Actions tab): rolls say hit or miss against its AC. */
   target?: { name: string; ac?: number };
   /** Unarmed Strike die and Martial Arts (from features; see Grants.unarmed). */
-  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean };
+  /** `unarmoredDie`: a die that only counts without armor or a Shield (College of Dance). */
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmoredDie?: string };
   /** Base walking speed in feet, before Exhaustion. */
   speed: number;
   hp: { max: number; current: number; temp: number };

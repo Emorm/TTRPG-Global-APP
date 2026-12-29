@@ -148,7 +148,7 @@ export const SRD_FEATS: FeatDef[] = [
     'Boon of Fate',
     'When you or another creature within 60 feet of you succeeds or fails a D20 Test, you can roll 2d4 and add or subtract the total from the d20 roll. Once used, you can’t again until you roll Initiative or finish a Short or Long Rest.',
     ALL,
-    { uses: { count: 1, recharge: 'short' } },
+    { uses: { count: 1, recharge: 'short' }, roll: { dice: '2d4', kind: 'other', label: 'Add to or subtract from the d20' } },
   ),
   boon(
     'boon-of-irresistible-offense',

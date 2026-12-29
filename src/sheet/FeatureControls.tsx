@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { featureCost, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendPool, usesLeft, type Feature } from '@/rules';
+import { castOptions, featureCost, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -34,6 +34,16 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       save(next);
       report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - cost.amount }) : t('turn.used', { name: feature.name, left: left - 1 })]);
     }, false);
+  };
+
+  // Patient Defense without Focus (a free Disengage), or Wild Companion paid with a spell slot.
+  const useFree = () => report([t('featureUse.usedFree', { name: feature.name })]);
+  const slotOk = !!cost?.orSlot && castOptions(ch, cost.orSlot).length > 0;
+  const useSlot = () => {
+    const next = spendFeatureWithSlot(ch, feature);
+    if (!next) return report([t('featureUse.noSlot', { name: feature.name })]);
+    save(next);
+    report([t('featureUse.usedSlot', { name: feature.name })]);
   };
 
   const n = Math.max(1, Math.min(amount, left));
@@ -89,7 +99,9 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       <Row style={{ justifyContent: 'flex-end' }}>
         <EffectToggle ctx={ctx} feature={feature} />
         {dicePool ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
-        {plainUse ? <Button label={t('turn.use')} disabled={cost ? costLeft < cost.amount : left <= 0} onPress={use} /> : null}
+        {cost?.optional ? <Button kind="secondary" label={t('featureUse.useFree')} onPress={useFree} /> : null}
+        {cost?.orSlot ? <Button kind="secondary" label={t('featureUse.useSlot')} disabled={!slotOk} onPress={useSlot} /> : null}
+        {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={cost ? costLeft < cost.amount : left <= 0} onPress={use} /> : null}
       </Row>
       {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}
     </View>

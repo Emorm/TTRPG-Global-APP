@@ -131,7 +131,7 @@ export const monk: ClassDef = {
       name: 'Patient Defense',
       level: 2,
       activation: 'bonus',
-      cost: { feature: 'monks-focus', amount: 1 },
+      cost: { feature: 'monks-focus', amount: 1, optional: true },
       text: 'Spend 1 Focus Point to take both the Disengage and Dodge actions as a Bonus Action (from Monk level 10 you also gain Temporary HP equal to two rolls of your Martial Arts die). Without spending Focus you can still Disengage as a Bonus Action.',
     },
     {
@@ -139,7 +139,7 @@ export const monk: ClassDef = {
       name: 'Step of the Wind',
       level: 2,
       activation: 'bonus',
-      cost: { feature: 'monks-focus', amount: 1 },
+      cost: { feature: 'monks-focus', amount: 1, optional: true },
       text: 'Spend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance doubles this turn (from Monk level 10 you can carry a willing Large or smaller creature within 5 feet along). Without spending Focus you can still Dash as a Bonus Action.',
     },
     {
