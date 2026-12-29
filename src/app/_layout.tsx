@@ -3,6 +3,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { Platform, useColorScheme } from 'react-native';
 
 import { ContentProvider } from '@/data/content';
+import { PrefsProvider } from '@/data/prefs';
 import { DATABASE_NAME, migrate } from '@/db/db';
 import { I18nProvider } from '@/i18n';
 import { LanguageToggle } from '@/ui/kit';
@@ -23,6 +24,7 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate}>
       <ContentProvider>
+      <PrefsProvider>
       <I18nProvider>
         <ThemeProvider value={navTheme}>
           <Stack
@@ -47,6 +49,7 @@ export default function RootLayout() {
           </Stack>
         </ThemeProvider>
       </I18nProvider>
+      </PrefsProvider>
       </ContentProvider>
     </SQLiteProvider>
   );

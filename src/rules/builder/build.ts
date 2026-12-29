@@ -146,8 +146,14 @@ export function setSourceEnabled(build: Build, source: string, enabled: boolean)
   return { ...build, disabledSources: enabled ? rest : [...rest, source] };
 }
 
-export function sourceEnabled(build: Pick<Build, 'disabledSources'>, source: string): boolean {
-  return !build.disabledSources?.includes(source);
+/** Whether a book is on for this character: not switched off for the character, nor for the whole app (`lib.off`). */
+export function sourceEnabled(build: Pick<Build, 'disabledSources'> | undefined, source: string, lib?: { off?: string[] }): boolean {
+  return !build?.disabledSources?.includes(source) && !lib?.off?.includes(source);
+}
+
+/** Every book that is off for this character: its own switches plus the app-wide ones. */
+export function offSources(build: Pick<Build, 'disabledSources'> | undefined, lib?: { off?: string[] }): string[] {
+  return [...new Set([...(build?.disabledSources ?? []), ...(lib?.off ?? [])])];
 }
 
 export function setHpRoll(build: Build, classId: string, classLevel: number, value: number): Build {

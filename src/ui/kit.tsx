@@ -190,13 +190,17 @@ export function Toast({ messages, onHide, durationMs = 5000 }: { messages: strin
 
 type TextKind = 'body' | 'muted' | 'label' | 'big';
 
-export function T({ children, kind = 'body', style }: { children: ReactNode; kind?: TextKind; style?: StyleProp<TextStyle> }) {
+export function T({ children, kind = 'body', style, numberOfLines }: { children: ReactNode; kind?: TextKind; style?: StyleProp<TextStyle>; numberOfLines?: number }) {
   const c = useColors();
   const { language } = useI18n();
   const color = kind === 'muted' || kind === 'label' ? c.muted : c.text;
   // Uppercase labels in JS with the app language: CSS-style textTransform ignores Turkish (i → İ).
   const content = kind === 'label' && typeof children === 'string' ? children.toLocaleUpperCase(language) : children;
-  return <Text style={[styles[kind], { color }, style]}>{content}</Text>;
+  return (
+    <Text numberOfLines={numberOfLines} style={[styles[kind], { color }, style]}>
+      {content}
+    </Text>
+  );
 }
 
 export function Heading({ children }: { children: ReactNode }) {

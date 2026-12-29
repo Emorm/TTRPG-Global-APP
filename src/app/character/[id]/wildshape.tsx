@@ -12,6 +12,7 @@ import { useLibrary } from '@/builder/useLibrary';
 import type { BeastDef } from '@/content/types';
 import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
+import { offSources } from '@/rules/builder';
 import {
   beastSpeeds,
   formatCr,
@@ -52,9 +53,9 @@ export default function WildShapeScreen() {
   const known = useMemo(() => new Set(ch?.wildShape?.known ?? []), [ch?.wildShape?.known]);
   // Books switched off in the builder hide their beasts, except forms already learned.
   const beasts = useMemo(() => {
-    const off = new Set(ch?.build?.disabledSources ?? []);
+    const off = new Set(offSources(ch?.build, lib));
     return Object.values(lib.beasts).filter((b) => !off.has(b.source) || known.has(b.id));
-  }, [lib, ch?.build?.disabledSources, known]);
+  }, [lib, ch?.build, known]);
 
   const rows = useMemo(() => {
     if (!ch) return [];

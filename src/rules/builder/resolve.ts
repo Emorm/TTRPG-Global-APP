@@ -19,7 +19,7 @@ import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, FeatureRoll, Grants, Opt
 import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
-import { characterLevel, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
+import { characterLevel, offSources, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
 import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
 
@@ -370,7 +370,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   const grantList: Grants[] = [];
   /** Where each feature/option/feat grant came from, to tell "you already have this from …". */
   const grantFrom: { key: string; source: string; grants: Grants }[] = [];
-  const off = new Set(build.disabledSources ?? []);
+  const off = new Set(offSources(build, lib));
   const problems: BuildProblem[] = [];
   const warnings: BuildWarning[] = [];
   const usesToResolve: { feature: ResolvedFeature; count: UsesCount; ctx: Ctx }[] = [];

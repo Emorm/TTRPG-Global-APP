@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { bookName } from '@/content/sources';
 import type { Size } from '@/content/types';
 import { useI18n } from '@/i18n';
 import { abilityModifier, formatModifier, roll } from '@/rules';
@@ -66,7 +67,7 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
   const classes = Object.values(lib.classes)
-    .filter((x) => sourceEnabled(build, x.source) || build.classes.some((cl) => cl.classId === x.id))
+    .filter((x) => sourceEnabled(build, x.source, lib) || build.classes.some((cl) => cl.classId === x.id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const level = characterLevel(build);
 
@@ -103,7 +104,7 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
         if (!cls) return null;
         const others = level - cl.level;
         const mcProblem = res.problems.find((p): p is Extract<BuildProblem, { kind: 'multiclass' }> => p.kind === 'multiclass' && p.classId === cls.id);
-        const subs = subclassesOf(lib, cls.id).filter((s) => sourceEnabled(build, s.source) || cl.subclassId === s.id);
+        const subs = subclassesOf(lib, cls.id).filter((s) => sourceEnabled(build, s.source, lib) || cl.subclassId === s.id);
         return (
           <Card key={cls.id} title={`${loc(cls, language)} ${cl.level}`}>
             <Row>
@@ -177,7 +178,7 @@ function SourceGroups<X extends { id: string; source: string }>({ items, lib, re
       {sources.map((source) => {
         const list = items.filter((x) => x.source === source);
         const shown = open[source] ?? !/2014$/.test(source);
-        const title = source === 'srd' ? t('builder.coreRules') : sourceName(lib, source);
+        const title = bookName(lib.packs, source, 'class');
         return (
           <Card key={source} title={`${title} · ${list.length}`}>
             {shown ? list.map(render) : null}
@@ -193,8 +194,9 @@ function SourceGroups<X extends { id: string; source: string }>({ items, lib, re
 function SourcesCard({ build, lib, update }: StepProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const packs = lib.packs.filter((p) => p.id !== 'srd');
-  const offCount = (build.disabledSources ?? []).length;
+  const appOff = lib.off ?? [];
+  const packs = lib.packs.filter((p) => p.id !== 'srd' && !appOff.includes(p.id));
+  const offCount = (build.disabledSources ?? []).filter((id) => !appOff.includes(id)).length;
   const size = (p: (typeof packs)[number]) => p.classes.length + p.subclasses.length + p.species.length + p.backgrounds.length + p.feats.length + p.spells.length + (p.optionalFeatures?.length ?? 0) + (p.items?.length ?? 0) + (p.beasts?.length ?? 0);
   return (
     <Card title={offCount ? `${t('builder.sources.title')} · −${offCount}` : t('builder.sources.title')}>
@@ -207,6 +209,7 @@ function SourcesCard({ build, lib, update }: StepProps) {
         <>
           <T kind="muted">{t('builder.sources.hint')}</T>
           <T kind="muted">✓ {t('builder.sources.core')}</T>
+          {appOff.length ? <T kind="muted">{t('builder.sources.appOff', { count: appOff.length })}</T> : null}
           {packs.map((p) => (
             <View key={p.id} style={{ gap: Space.xs }}>
               <SwitchRow label={p.name} value={sourceEnabled(build, p.id)} onChange={(v) => update(setSourceEnabled(build, p.id, v))} />
@@ -315,7 +318,7 @@ export function BackgroundStep({ build, res, lib, update, onChoice }: StepProps)
       <>
         <Card title={t('builder.chooseBackground')}>
           {Object.values(lib.backgrounds)
-            .filter((b) => sourceEnabled(build, b.source) || build.backgroundId === b.id)
+            .filter((b) => sourceEnabled(build, b.source, lib) || build.backgroundId === b.id)
             .map((b) => (
             <MenuRow
               key={b.id}
@@ -402,11 +405,11 @@ export function SpeciesStep({ build, res, lib, update, onChoice }: StepProps) {
     return (
       <Card title={t('builder.chooseSpecies')}>
         {Object.values(lib.species)
-          .filter((s) => sourceEnabled(build, s.source) || build.speciesId === s.id)
+          .filter((s) => sourceEnabled(build, s.source, lib) || build.speciesId === s.id)
           .map((s) => (
           <MenuRow
             key={s.id}
-            label={`${loc(s, language)}${s.source !== 'srd' ? ` · ${lib.packs.find((p) => p.id === s.source)?.name ?? s.source}` : ''}`}
+            label={`${loc(s, language)} · ${bookName(lib.packs, s.source, 'species')}`}
             selected={s.id === build.speciesId}
             detail={locSummary(s, language)}
             onPress={() => {

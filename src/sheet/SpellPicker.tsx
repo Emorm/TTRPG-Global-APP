@@ -2,12 +2,15 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { loc, spellLine } from '@/builder/labels';
+import { loc, spellFacts } from '@/builder/labels';
 import { useI18n } from '@/i18n';
 import { newId, type Character, type Spell } from '@/rules';
-import { spellFields, type Library } from '@/rules/builder';
+import { offSources, spellFields, type Library } from '@/rules/builder';
+import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
+
+import { booksOf, SpellFilterBar } from './SpellFilterBar';
 
 const PAGE = 40;
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -26,7 +29,8 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
   const [scope, setScope] = useState<'class' | 'all'>(lists.length ? 'class' : 'all');
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string>();
-  const off = useMemo(() => ch.build?.disabledSources ?? [], [ch.build?.disabledSources]);
+  const [filter, setFilter] = useState<SpellFilter>({});
+  const off = useMemo(() => offSources(ch.build, lib), [ch.build, lib]);
   const onSheet = new Set(ch.spells.map((s) => s.spellId).filter(Boolean));
 
   const all = useMemo(
@@ -37,6 +41,7 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
   const matches = all.filter((s) => {
     if (level !== 'all' && s.level !== level) return false;
     if (scope === 'class' && !s.classes.some((x) => lists.includes(x))) return false;
+    if (!matchesSpellFilter(s, filter)) return false;
     return !q || s.name.toLocaleLowerCase(language).includes(q) || (s.tr?.name ?? '').toLocaleLowerCase(language).includes(q);
   });
   const reset = () => setLimit(PAGE);
@@ -65,6 +70,7 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
             <Chip key={l} label={l === 0 ? t('spells.cantrips') : String(l)} selected={level === l} onPress={() => (setLevel(l), reset())} />
           ))}
         </Row>
+        <SpellFilterBar filter={filter} onChange={(f) => (setFilter(f), reset())} books={booksOf(all, lib.packs)} packs={lib.packs} />
         <T kind="muted">{t('spells.found', { count: matches.length })}</T>
         {matches.slice(0, limit).map((s) => {
           const expanded = open === s.id;
@@ -80,7 +86,7 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
                   {have ? '✓ ' : ''}
                   {loc(s, language)}
                 </T>
-                <T kind="muted">{spellLine(s, t)}</T>
+                <T kind="muted" style={{ fontSize: 13 }}>{spellFacts(s, t, lib)}</T>
               </Pressable>
               {expanded ? (
                 <View style={{ gap: Space.sm, padding: Space.sm }}>

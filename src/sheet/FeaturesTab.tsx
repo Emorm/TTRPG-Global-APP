@@ -12,6 +12,8 @@ import type { FeatDef } from '@/content/types';
 import { useI18n } from '@/i18n';
 import { applyBuild, resolve, setChoice, sheetChoices } from '@/rules/builder';
 
+import { Hint } from '@/ui/Hint';
+
 import type { SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
@@ -51,6 +53,7 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
 
   return (
     <>
+      <Hint text="hints.features" />
       {origins.length > 0 ? (
         <Row>
           <Chip label={t('layout.all')} selected={only === 'all'} onPress={() => setOnly('all')} />

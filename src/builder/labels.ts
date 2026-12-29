@@ -1,5 +1,7 @@
 /** Display names for builder content in the current language (option names in Turkish, rules text in English). */
-import type { ChoiceDef, SpellDef } from '@/content/types';
+import { bookName } from '@/content/sources';
+import type { ChoiceDef, SpellDef, SpellSchool } from '@/content/types';
+import { materialOf } from '@/rules/spellInfo';
 import type { Language, TKey } from '@/i18n';
 import type { Library } from '@/rules/builder';
 import type { DamageType, Skill } from '@/rules/types';
@@ -20,6 +22,29 @@ export function locSummary(x: { summary: string; tr?: { summary?: string } }, la
 
 export function spellLine(s: SpellDef, t: T): string {
   return s.level === 0 ? t('builder.cantrip') : t('builder.spellLevel', { level: s.level });
+}
+
+export function schoolName(school: string, t: T): string {
+  return t(`spells.schools.${school as SpellSchool}`);
+}
+
+/** "V, S, M (a diamond worth 300+ GP, consumed)": the material is spelled out only when it costs GP or is used up. */
+export function componentsText(comp: { v: boolean; s: boolean; m?: string | boolean } | undefined): string {
+  if (!comp) return '';
+  const mat = materialOf(comp.m);
+  const m = comp.m ? (mat && (mat.gp || mat.consumed) ? `M (${mat.text})` : 'M') : '';
+  return [comp.v ? 'V' : '', comp.s ? 'S' : '', m].filter(Boolean).join(', ');
+}
+
+/** Components, Concentration and Ritual on one line. */
+export function spellTags(s: SpellDef, t: T): string {
+  return [componentsText(s.components), s.concentration ? t('spells.concentration') : '', s.ritual ? t('spells.ritual') : ''].filter(Boolean).join(' · ');
+}
+
+/** Two lines for a spell in a list: level, school, time and range; then tags and its book. */
+export function spellFacts(s: SpellDef, t: T, lib: Pick<Library, 'packs'>): string {
+  const head = [spellLine(s, t), schoolName(s.school, t), s.castingTime, s.range].filter(Boolean).join(' · ');
+  return `${head}\n${[spellTags(s, t), bookName(lib.packs, s.source, 'spell')].filter(Boolean).join(' · ')}`;
 }
 
 /** The name shown for one value of a choice. */
@@ -52,19 +77,19 @@ export function valueLabel(def: ChoiceDef, v: string, lib: Library, t: T, langua
   }
 }
 
-/** Longer text for a value (spells, feats, options), shown in the picker. */
-export function valueDetail(def: ChoiceDef, v: string, lib: Library, t: T, language: Language): string | undefined {
+/** Text for a value (spells, feats, options) in the picker: short facts, and the longer rules text. */
+export function valueDetail(def: ChoiceDef, v: string, lib: Library, t: T, language: Language): { facts?: string; body?: string } | undefined {
   if (def.kind === 'cantrip' || def.kind === 'spell') {
     const s = lib.spells[v];
-    return s ? `${spellLine(s, t)} · ${s.school} · ${s.castingTime} · ${s.range}\n${locText(s, language)}` : undefined;
+    return s ? { facts: spellFacts(s, t, lib), body: locText(s, language) } : undefined;
   }
   if (def.kind === 'feat') {
     const f = lib.feats[v];
-    return f ? locText(f, language) : undefined;
+    return f ? { facts: bookName(lib.packs, f.source, 'feat'), body: locText(f, language) } : undefined;
   }
   if (def.kind === 'option') {
     const o = def.options?.find((x) => x.id === v);
-    return o ? locText(o, language) : undefined;
+    return o ? { body: locText(o, language) } : undefined;
   }
   return undefined;
 }

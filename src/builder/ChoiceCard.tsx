@@ -4,6 +4,8 @@ import { Pressable, View } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { togglePick, type ChoiceNote, type Library, type ResolvedChoice } from '@/rules/builder';
+import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { booksOf, SpellFilterBar } from '@/sheet/SpellFilterBar';
 import { Button, Chip, Field, Panel, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -35,8 +37,21 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
   const repeat = def.kind === 'ability' && def.allowRepeat;
   const done = remaining === 0;
 
+  const [filter, setFilter] = useState<SpellFilter>({});
+  const [level, setLevel] = useState<number>();
+  const [more, setMore] = useState<string>();
+  const spellKind = def.kind === 'cantrip' || def.kind === 'spell';
+  const spellDefs = spellKind ? available.map((v) => lib.spells[v]).filter((s) => !!s) : [];
+  const levels = [...new Set(spellDefs.map((s) => s.level))].sort((a, b) => a - b);
+
   const q = query.trim().toLocaleLowerCase(language);
-  const shown = q ? available.filter((v) => label(v).toLocaleLowerCase(language).includes(q)) : available;
+  const shown = available.filter((v) => {
+    if (q && !label(v).toLocaleLowerCase(language).includes(q)) return false;
+    const s = spellKind ? lib.spells[v] : undefined;
+    if (s && level !== undefined && s.level !== level) return false;
+    if (s && !matchesSpellFilter(s, filter)) return false;
+    return true;
+  });
 
   return (
     <View style={{ gap: Space.sm, padding: Space.md, borderRadius: Radius.md, borderWidth: 1, borderColor: done ? c.border : c.accent, backgroundColor: c.background }}>
@@ -86,6 +101,16 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
 
       <Panel visible={open} title={`${choiceTitle(def, t, language, choice.owner)} · ${done ? t('builder.complete') : t('builder.left', { count: remaining })}`} onClose={() => setOpen(false)}>
         {available.length > 10 ? <Field label={t('builder.search')} value={query} onChangeText={setQuery} /> : null}
+        {spellKind && levels.length > 1 ? (
+          <Row>
+            <Chip label={t('layout.all')} selected={level === undefined} onPress={() => setLevel(undefined)} />
+            {levels.map((l) => (
+              <Chip key={l} label={l === 0 ? t('spells.cantrips') : String(l)} selected={level === l} onPress={() => setLevel(level === l ? undefined : l)} />
+            ))}
+          </Row>
+        ) : null}
+        {spellKind && available.length > 6 ? <SpellFilterBar filter={filter} onChange={setFilter} books={booksOf(spellDefs, lib.packs)} packs={lib.packs} /> : null}
+        {spellKind && shown.length !== available.length ? <T kind="muted">{t('spells.found', { count: shown.length })}</T> : null}
         {shown.length === 0 ? <T kind="muted">{t('builder.nothingAvailable')}</T> : null}
         {shown.map((v) => {
           const selected = picks.includes(v);
@@ -112,10 +137,22 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
                 {selected ? '✓ ' : ''}
                 {label(v)}
               </T>
-              {detail ? (
+              {detail?.facts ? (
                 <T kind="muted" style={{ fontSize: 13 }}>
-                  {detail}
+                  {detail.facts}
                 </T>
+              ) : null}
+              {detail?.body ? (
+                <>
+                  <T style={{ fontSize: 13 }} numberOfLines={more === v ? undefined : 3}>
+                    {detail.body}
+                  </T>
+                  {detail.body.length > 160 ? (
+                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setMore(more === v ? undefined : v)}>
+                      <T style={{ fontSize: 13, color: c.accent, fontWeight: '600' }}>{more === v ? t('common.less') : t('common.more')}</T>
+                    </Pressable>
+                  ) : null}
+                </>
               ) : null}
               {notes[v] ? <T style={{ fontSize: 13, color: c.danger }}>⚠ {noteText(notes[v], lib, t)}</T> : null}
             </Pressable>

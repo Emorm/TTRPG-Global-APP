@@ -1,20 +1,35 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 
+import { BUILT_IN_PACKS } from '@/content';
 import { useContent } from '@/data/content';
+import { usePrefs } from '@/data/prefs';
 import { readBackupData, restoreBackup } from '@/db/db';
 import { pickPackFile, shareJsonFile } from '@/editor/files';
 import { useI18n, type Language } from '@/i18n';
 import { backupFileName, makeBackup, readBackup } from '@/rules';
 import { showAlert } from '@/ui/alert';
-import { Button, Card, Chip, MenuRow, Row, Screen, T } from '@/ui/kit';
+import { Button, Card, Chip, MenuRow, Row, Screen, SwitchRow, T } from '@/ui/kit';
+
+/** Built-in books that can be switched off (the 2024 core rules always stay on). */
+const BOOKS = BUILT_IN_PACKS.filter((p) => p.id !== 'srd');
+const is2014 = (id: string) => /2014$/.test(id);
 
 export default function SettingsScreen() {
   const { t, language, setLanguage } = useI18n();
   const db = useSQLiteContext();
   const content = useContent();
   const [busy, setBusy] = useState(false);
+  const [booksOpen, setBooksOpen] = useState(false);
+  const { hints, setHints } = usePrefs();
+  const off = content.sourcesOff;
+  const setBook = (id: string, on: boolean) => void content.setSourcesOff(on ? off.filter((x) => x !== id) : [...off, id]);
+  const set2014 = (on: boolean) => {
+    const rest = off.filter((x) => !is2014(x));
+    void content.setSourcesOff(on ? rest : [...rest, ...BOOKS.map((b) => b.id).filter(is2014)]);
+  };
   const options: { value: Language; label: string }[] = [
     { value: 'en', label: t('settings.english') },
     { value: 'tr', label: t('settings.turkish') },
@@ -68,6 +83,20 @@ export default function SettingsScreen() {
           ))}
         </Row>
       </Card>
+      <Card title={t('settings.hints')}>
+        <SwitchRow label={t('settings.hints')} value={hints} onChange={(v) => void setHints(v)} />
+        <T kind="muted">{t('settings.hintsHint')}</T>
+      </Card>
+      <Card title={t('settings.books')}>
+        <T kind="muted">{t('settings.booksHint')}</T>
+        <T>{t('settings.booksOn', { on: BOOKS.filter((b) => !off.includes(b.id)).length, total: BOOKS.length })}</T>
+        <Row>
+          <Chip label={t('settings.off2014')} selected={false} onPress={() => set2014(false)} />
+          <Chip label={t('settings.on2014')} selected={false} onPress={() => set2014(true)} />
+        </Row>
+        <Button kind="secondary" label={booksOpen ? t('settings.hide') : t('settings.show')} onPress={() => setBooksOpen(!booksOpen)} />
+        {booksOpen ? BOOKS.map((b) => <SwitchRow key={b.id} label={b.name} value={!off.includes(b.id)} onChange={(v) => setBook(b.id, v)} />) : null}
+      </Card>
       <Card title={t('backup.title')}>
         <T kind="muted">{t('backup.hint')}</T>
         <Button label={t('backup.save')} disabled={busy} onPress={() => void saveBackup()} />
@@ -77,6 +106,7 @@ export default function SettingsScreen() {
         <MenuRow label={t('content.open')} detail={t('content.openHint')} onPress={() => router.push('/content')} />
       </Card>
       <Card title={t('settings.about')}>
+        <T>{t('settings.version', { version: Constants.expoConfig?.version ?? '?' })}</T>
         <T kind="muted">{t('settings.legal')}</T>
       </Card>
     </Screen>

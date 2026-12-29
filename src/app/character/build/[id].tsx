@@ -16,6 +16,7 @@ import { saveCharacter } from '@/db/db';
 import { useI18n } from '@/i18n';
 import { newCharacter, type Character } from '@/rules';
 import { applyStartingEquipment, BUILDER_STEPS, defaultBase, dropGrantedPicks, newBuild, pendingByStep, resolve, setChoice, setOptionalEnabled, type Build, type BuilderStep, type DroppedPick } from '@/rules/builder';
+import { Hint } from '@/ui/Hint';
 import { Button, Card, Screen, SegmentedTabs, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
@@ -114,6 +115,7 @@ function Builder({
           ))}
         </Card>
       ) : null}
+      <Hint text={`hints.build.${step}`} />
       {step === 'class' ? <ClassStep {...props} /> : null}
       {step === 'background' ? <BackgroundStep {...props} /> : null}
       {step === 'species' ? <SpeciesStep {...props} /> : null}

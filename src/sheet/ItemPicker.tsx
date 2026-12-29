@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { bookName } from '@/content/sources';
 import type { ItemCategory, ItemDef } from '@/content/types';
 import type { TKey } from '@/i18n';
 import { baseItemOptions, itemFromDef, type Item } from '@/rules';
@@ -90,7 +91,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
           }}
           style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.sm, borderRadius: Radius.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}>
           <T style={{ fontWeight: '600' }}>{d.name}</T>
-          <T kind="muted">{itemSubtitle(t, d)}</T>
+          <T kind="muted">{`${itemSubtitle(t, d)} · ${bookName(lib.packs, d.source, 'item', !!d.rarity)}`}</T>
         </Pressable>
       ))}
       <View style={{ gap: Space.sm }}>

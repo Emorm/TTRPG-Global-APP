@@ -20,6 +20,9 @@ interface ContentState {
   savePack: (pack: ContentPack, enabled?: boolean) => Promise<void>;
   deletePack: (id: string) => Promise<void>;
   setEnabled: (id: string, enabled: boolean) => Promise<void>;
+  /** Books switched off for the whole app. */
+  sourcesOff: string[];
+  setSourcesOff: (ids: string[]) => Promise<void>;
 }
 
 /** Built-in content only, to tell which user items replace a built-in one. */
@@ -32,18 +35,24 @@ const ContentContext = createContext<ContentState>({
   savePack: async () => {},
   deletePack: async () => {},
   setEnabled: async () => {},
+  sourcesOff: [],
+  setSourcesOff: async () => {},
 });
+
+const SOURCES_OFF = 'sourcesOff';
 
 export function ContentProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [packs, setPacks] = useState<store.StoredPack[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [sourcesOff, setOff] = useState<string[]>([]);
 
   useEffect(() => {
     let live = true;
-    void store.listContentPacks(db).then((list) => {
+    void Promise.all([store.listContentPacks(db), store.getSetting(db, SOURCES_OFF)]).then(([list, off]) => {
       if (!live) return;
       setPacks(list);
+      setOff(parseOff(off));
       setLoaded(true);
     });
     return () => {
@@ -80,13 +89,34 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     [packs, savePack],
   );
 
+  const setSourcesOff = useCallback(
+    async (ids: string[]) => {
+      setOff(ids);
+      await store.setSetting(db, SOURCES_OFF, JSON.stringify(ids));
+    },
+    [db],
+  );
+
   const lib = useMemo(() => {
     const user = packs.filter((p) => p.enabled).map((p) => usablePack(p.pack));
-    return user.length ? buildLibrary([...BUILT_IN_PACKS, ...user]) : BUILT_IN_LIBRARY;
-  }, [packs]);
+    const base = user.length ? buildLibrary([...BUILT_IN_PACKS, ...user]) : BUILT_IN_LIBRARY;
+    return sourcesOff.length ? { ...base, off: sourcesOff } : base;
+  }, [packs, sourcesOff]);
 
-  const value = useMemo(() => ({ lib, packs, loaded, savePack, deletePack, setEnabled }), [lib, packs, loaded, savePack, deletePack, setEnabled]);
+  const value = useMemo(
+    () => ({ lib, packs, loaded, savePack, deletePack, setEnabled, sourcesOff, setSourcesOff }),
+    [lib, packs, loaded, savePack, deletePack, setEnabled, sourcesOff, setSourcesOff],
+  );
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
+}
+
+function parseOff(raw?: string): string[] {
+  try {
+    const v: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 export function useContent(): ContentState {

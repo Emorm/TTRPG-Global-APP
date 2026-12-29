@@ -11,6 +11,7 @@ import { useLibrary } from '@/builder/useLibrary';
 import type { BeastDef } from '@/content/types';
 import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
+import { offSources } from '@/rules/builder';
 import {
   addCompanion,
   beastSpeeds,
@@ -73,6 +74,7 @@ export default function CompanionsScreen() {
       <AddCompanion
         ch={ch}
         beasts={lib.beasts}
+        off={offSources(ch.build, lib)}
         onAdd={(comp) => {
           void update(addCompanion(ch, comp, lib.beasts));
           setMessages([t('companions.added', { name: comp.name })]);
@@ -144,7 +146,7 @@ function CompanionCard({
   );
 }
 
-function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<string, BeastDef>; onAdd: (comp: Omit<Companion, 'hp'>) => void }) {
+function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Record<string, BeastDef>; off: string[]; onAdd: (comp: Omit<Companion, 'hp'>) => void }) {
   const { t } = useI18n();
   const c = useColors();
   const suggested = suggestedCompanions(ch);
@@ -163,15 +165,15 @@ function AddCompanion({ ch, beasts, onAdd }: { ch: Character; beasts: Record<str
   const [summonForm, setSummonForm] = useState<string | undefined>(undefined);
 
   const choices = useMemo(() => {
-    const off = new Set(ch.build?.disabledSources ?? []);
-    const all = Object.values(beasts).filter((b) => !off.has(b.source));
+    const hidden = new Set(off);
+    const all = Object.values(beasts).filter((b) => !hidden.has(b.source));
     const pool = kind === 'familiar' ? familiarForms(all) : all;
     const q = query.trim().toLowerCase();
     return pool
       .filter((b) => !q || b.name.toLowerCase().includes(q))
       .sort((a, b) => a.cr - b.cr || a.name.localeCompare(b.name))
       .slice(0, 30);
-  }, [beasts, kind, query, ch.build?.disabledSources]);
+  }, [beasts, kind, query, off]);
 
   const picksBeast = kind === 'familiar' || kind === 'beast' || (kind === 'summon' && !summon);
   const picked = beastId ? beasts[beastId] : undefined;

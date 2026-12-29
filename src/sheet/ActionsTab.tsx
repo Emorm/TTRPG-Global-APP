@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { ACTIVATIONS, attackOutcome, attackTest, currentSpeed, damageRoll, newId, roll, suggestedCompanions, turnPlan, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnItem, type TurnNotes } from '@/rules';
 import { Button, Card, CommitField, Field, Row, Stepper, T } from '@/ui/kit';
+import { Hint } from '@/ui/Hint';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rollTest, type SheetContext } from './context';
@@ -26,6 +27,7 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
 
   return (
     <>
+      <Hint text="hints.actions" />
       {shapes ? <Button label={`🐾 ${t('wildShape.open')}`} onPress={() => router.push(`/character/${ch.id}/wildshape`)} /> : null}
       {showCompanions ? (
         <Button

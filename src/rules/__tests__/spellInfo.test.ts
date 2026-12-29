@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+
+import { BUILT_IN_PACKS } from '../../content';
+import { bookName } from '../../content/sources';
+import { castTimeKind, matchesSpellFilter, materialOf } from '../spellInfo';
+
+const spells = BUILT_IN_PACKS.flatMap((p) => p.spells);
+const byId = (id: string) => spells.find((s) => s.id === id)!;
+
+describe('spell tags and filters', () => {
+  it('reads material costs', () => {
+    expect(materialOf('a diamond worth 300+ GP, consumed')).toEqual({ text: 'a diamond worth 300+ GP, consumed', gp: 300, consumed: true });
+    expect(materialOf('a feather')?.gp).toBeUndefined();
+    expect(materialOf(true)).toBeUndefined();
+  });
+
+  it('sorts casting times', () => {
+    expect(castTimeKind('Bonus Action')).toBe('bonus');
+    expect(castTimeKind('Reaction, which you take when you are hit')).toBe('reaction');
+    expect(castTimeKind('1 minute')).toBe('longer');
+    expect(castTimeKind('Action or Ritual')).toBe('action');
+  });
+
+  it('filters spells', () => {
+    const revivify = byId('revivify');
+    expect(matchesSpellFilter(revivify, { noCost: true })).toBe(false);
+    expect(matchesSpellFilter(byId('detect-magic'), { ritual: true, concentration: true })).toBe(true);
+    expect(matchesSpellFilter(byId('shield'), { time: 'reaction' })).toBe(true);
+    expect(matchesSpellFilter(byId('fireball'), { time: 'bonus' })).toBe(false);
+  });
+
+  it('names the 2024 core book for SRD content', () => {
+    expect(bookName(BUILT_IN_PACKS, 'srd', 'spell')).toBe("Player's Handbook (2024)");
+    expect(bookName(BUILT_IN_PACKS, 'srd', 'item', true)).toBe("Dungeon Master's Guide (2024)");
+    expect(bookName(BUILT_IN_PACKS, 'srd', 'beast')).toBe('Monster Manual (2024)');
+    expect(bookName(BUILT_IN_PACKS, 'xge2014', 'spell')).toBe("Xanathar's Guide to Everything (2014)");
+  });
+
+  it('gives every spell a book with a name', () => {
+    const named = new Set(['srd', ...BUILT_IN_PACKS.map((p) => p.id)]);
+    for (const s of spells) expect(named.has(s.source), `${s.id} (${s.source})`).toBe(true);
+    // 2014 copies of a 2024 spell carry "(2014)" in their name.
+    const names2024 = new Set(spells.filter((s) => s.source === 'srd' || s.source === 'phb2024').map((s) => s.name));
+    for (const s of spells.filter((x) => /2014$/.test(x.source))) expect(names2024.has(s.name), `${s.name} (${s.source})`).toBe(false);
+  });
+});
+
+describe('app-wide books', () => {
+  it('adds the books switched off in Settings to the character\'s own', async () => {
+    const { offSources, sourceEnabled } = await import('../builder');
+    const lib = { off: ['phb2014'] };
+    expect(offSources({ disabledSources: ['wow'] }, lib).sort()).toEqual(['phb2014', 'wow']);
+    expect(sourceEnabled({ disabledSources: [] }, 'phb2014', lib)).toBe(false);
+    expect(sourceEnabled({ disabledSources: [] }, 'xge2014', lib)).toBe(true);
+    expect(sourceEnabled(undefined, 'wow')).toBe(true);
+  });
+});
+
+it('treats SRD spells as part of the 2024 Player\'s Handbook in the book filter', () => {
+  expect(matchesSpellFilter(byId('fireball'), { book: 'phb2024' })).toBe(true);
+});

@@ -43,8 +43,12 @@ import { Button, Card, Chip, Field, PipButtons, Row, StatTile, SwitchRow, T } fr
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { ChoiceCard } from '@/builder/ChoiceCard';
+import { componentsText } from '@/builder/labels';
+import { bookName } from '@/content/sources';
 import { useLibrary } from '@/builder/useLibrary';
 import { applyBuild, BUILD_PREFIX, resolve, setChoice, togglePick, type ResolvedChoice } from '@/rules/builder';
+
+import { Hint } from '@/ui/Hint';
 
 import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
@@ -160,6 +164,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
 
   return (
     <>
+      <Hint text="hints.spells" />
       {ability && dc !== undefined && attack !== undefined ? (
         <Row style={{ gap: Space.sm }}>
           <StatTile label={t(`abilityNames.${ability}`)} value={formatModifier(abilityModifier(ch.abilities[ability]))} />
@@ -378,13 +383,14 @@ function SpellDetails({
   const summon = summonForSpell(spell.spellId);
   const [withSummon, setWithSummon] = useState(true);
   const [summonForm, setSummonForm] = useState(summon?.forms[0].id);
-  const comp = spell.components;
+  const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
   const facts = [
     spell.castingTime,
     spell.range,
     spell.duration,
-    comp ? [comp.v ? 'V' : '', comp.s ? 'S' : '', comp.m ? 'M' : ''].filter(Boolean).join(', ') : '',
+    componentsText(def?.components ?? spell.components),
     spell.attackOrSave,
+    def ? t('spells.tags.book', { book: bookName(lib.packs, def.source, 'spell') }) : '',
   ].filter(Boolean);
 
   const cast = () => {

@@ -29,9 +29,11 @@ import {
   type ItemKind,
   type ItemWarning,
 } from '@/rules';
-import type { Library } from '@/rules/builder';
+import { offSources, type Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, NumberField, Row, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
+
+import { Hint } from '@/ui/Hint';
 
 import type { SheetContext } from './context';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
@@ -46,6 +48,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
 
   return (
     <>
+      <Hint text="hints.inventory" />
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <T style={{ color: weight > capacity ? c.danger : c.text, fontWeight: '700' }}>{t('inventory.carried', { weight, capacity })}</T>
@@ -69,7 +72,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
         <ItemPicker
           t={t}
           lib={lib}
-          disabledSources={ch.build?.disabledSources}
+          disabledSources={offSources(ch.build, lib)}
           onDone={(item) => {
             if (item) ctx.save(upsertItem(ch, item));
             setAdding(undefined);

@@ -2,9 +2,11 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { bookName } from '@/content/sources';
 import { FEAT_CATEGORIES, type FeatCategory, type FeatDef } from '@/content/types';
 import { loc, locText } from '@/builder/labels';
 import { useI18n } from '@/i18n';
+import { offSources } from '@/rules/builder';
 import type { Character } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
@@ -20,13 +22,13 @@ export function FeatPicker({ ch, lib, onDone }: { ch: Character; lib: Library; o
   const [category, setCategory] = useState<FeatCategory | 'all'>('all');
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string>();
-  const off = useMemo(() => ch.build?.disabledSources ?? [], [ch.build?.disabledSources]);
+  const off = useMemo(() => offSources(ch.build, lib), [ch.build, lib]);
 
   const all = useMemo(() => Object.values(lib.feats).filter((f) => !off.includes(f.source)).sort((a, b) => a.name.localeCompare(b.name)), [lib, off]);
   const categories = FEAT_CATEGORIES.filter((k) => all.some((f) => f.category === k));
   const q = query.trim().toLocaleLowerCase(language);
   const matches = all.filter((f) => (category === 'all' || f.category === category) && (!q || f.name.toLocaleLowerCase(language).includes(q) || (f.tr?.name ?? '').toLocaleLowerCase(language).includes(q)));
-  const source = (id: string) => lib.packs.find((p) => p.id === id)?.name ?? id;
+  const source = (id: string) => bookName(lib.packs, id, 'feat');
 
   return (
     <View ref={top} collapsable={false}>

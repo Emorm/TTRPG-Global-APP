@@ -12,6 +12,8 @@ export interface Library {
   optionalFeatures: Record<string, OptionalFeatureDef>;
   items: Record<string, ItemDef>;
   beasts: Record<string, BeastDef>;
+  /** Books switched off for the whole app (Settings): hidden everywhere, like a character's own switched-off books. */
+  off?: string[];
 }
 
 /** Merge packs in order; a later pack replaces an earlier entry with the same id (so users can patch content). */
