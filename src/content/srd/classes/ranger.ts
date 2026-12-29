@@ -120,6 +120,7 @@ export const ranger: ClassDef = {
     {
       id: 'tireless',
       name: 'Tireless',
+      roll: { dice: '1d8+{mod:wis}', kind: 'temp' },
       level: 10,
       activation: 'action',
       uses: { count: 'mod:wis', recharge: 'long' },
@@ -212,6 +213,7 @@ export const hunter: SubclassDef = {
             {
               id: 'colossus-slayer',
               name: 'Colossus Slayer',
+              roll: { dice: '1d8', kind: 'damage' },
               text: 'Once per turn, when you hit a creature that is missing any of its Hit Points with a weapon, it takes an extra 1d8 damage.',
             },
             {

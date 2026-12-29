@@ -72,6 +72,7 @@ export const SAX_RANGER_FEATURES: OptionalFeatureDef[] = [
   {
     ...base,
     id: 'sax-tireless',
+    roll: { dice: '{level}', kind: 'temp' },
     name: 'Tireless (Remastered)',
     level: 10,
     replaces: ['tireless'],

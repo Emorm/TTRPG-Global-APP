@@ -15,7 +15,7 @@
  * An option's own choices continue the path with `:<optionId>/…`, a feat's with `=<featId>/…`.
  */
 import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
-import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
+import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, FeatureRoll, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
 import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
@@ -40,6 +40,8 @@ export interface ResolvedFeature {
   classId?: string;
   /** Comes from an optional class feature. */
   optional?: boolean;
+  /** Dice it rolls, with class columns and level filled in ({pb} and {mod:x} stay for the sheet). */
+  roll?: FeatureRoll;
 }
 
 export interface ResolvedChoice {
@@ -201,6 +203,7 @@ interface Node {
   listed: boolean;
   origin?: Origin;
   optional?: boolean;
+  roll?: FeatureRoll;
 }
 
 const SKILL_SET = new Set<string>(SKILL_LIST);
@@ -288,6 +291,14 @@ function emptyGrants(): AggregateGrants {
     senses: [],
     mediumArmorDex: 0,
   };
+}
+
+/** Put a class table column and the class level into a feature's roll. */
+function fillRoll(r: FeatureRoll, cls: ClassDef | undefined, classLevel: number): FeatureRoll {
+  const dice = r.dice
+    .replace(/\{level\}/g, String(classLevel))
+    .replace(/\{col:([\w-]+)\}/g, (_, id: string) => String(cls?.columns?.find((x) => x.id === id)?.values[classLevel - 1] ?? 0));
+  return { ...r, dice };
 }
 
 /** Average of a die like '1d8' (for picking the bigger Unarmed Strike die). */
@@ -390,6 +401,7 @@ export function resolve(build: Build, lib: Library): Resolution {
         tr: node.tr,
         classId: here.classId,
         optional: node.optional,
+        roll: node.roll ? fillRoll(node.roll, here.cls, here.classLevel ?? level) : undefined,
       };
       features.push(f);
       if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here });
@@ -459,6 +471,7 @@ export function resolve(build: Build, lib: Library): Resolution {
             level: lvl,
             grants: opt.grants,
             choices: opt.choices,
+            roll: opt.roll,
             tr: opt.tr ? { name: opt.tr.name, text: opt.tr.text } : undefined,
             listed: def.id !== 'spell-ability',
           },

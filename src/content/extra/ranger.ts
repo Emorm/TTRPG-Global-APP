@@ -273,6 +273,7 @@ export const gloomStalker: SubclassDef = {
     laterSpells('gloom-stalker', 'Gloom Stalker Spells', 17, ['seeming'], 'Seeming'),
     {
       id: 'dread-ambusher',
+      roll: { dice: '2d6', kind: 'damage', label: 'Psychic' },
       grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
       name: 'Dread Ambusher',
       level: 3,

@@ -258,6 +258,7 @@ export const warriorOfTheOpenHand: SubclassDef = {
     {
       id: 'wholeness-of-body',
       name: 'Wholeness of Body',
+      roll: { dice: '{col:martial-arts}+{mod:wis}', kind: 'heal' },
       level: 6,
       activation: 'bonus',
       uses: { count: 'mod:wis', recharge: 'long' },

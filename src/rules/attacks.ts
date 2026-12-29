@@ -7,7 +7,8 @@ import type { Library } from './builder/library';
 import { parseDice, type D20Mode } from './dice';
 import { spellEffect, startEffect } from './effects';
 import { findItemDef, resolveItems } from './items';
-import type { Attack, Character, Condition, Item, Spell } from './types';
+import { abilityModifier, proficiencyBonus } from './abilities';
+import type { Ability, Attack, Character, Condition, Feature, Item, Spell } from './types';
 import { exhaustionD20Penalty } from './vitals';
 import type { D20TestInfo } from './proficiency';
 
@@ -126,4 +127,15 @@ export function castFromItem(
 /** A Long Rest brings back the once-a-day spells of items without charges. */
 export function restItemSpells(inventory: Item[]): Item[] {
   return inventory.map((i) => (i.spellsUsed ? { ...i, spellsUsed: undefined } : i));
+}
+
+// ---- Feature dice ----
+
+/** A feature's roll as a dice expression for this character: {pb} and {mod:x} filled in. */
+export function featureRollExpression(c: Character, roll: NonNullable<Feature['roll']>): string {
+  return roll.dice
+    .replace(/\{pb\}/g, String(proficiencyBonus(c.level)))
+    .replace(/\{mod:(\w+)\}/g, (_, a: string) => String(Math.max(1, abilityModifier(c.abilities[a as Ability] ?? 10))))
+    .replace(/\+-/g, '-')
+    .replace(/\s+/g, '');
 }

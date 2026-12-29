@@ -118,6 +118,7 @@ export const barbarian: ClassDef = {
     {
       id: 'brutal-strike',
       name: 'Brutal Strike',
+      roll: { dice: '1d10', kind: 'damage' },
       level: 9,
       text: 'When you use Reckless Attack, you can give up Advantage on one Strength-based attack roll on your turn. If it hits, the target takes an extra 1d10 damage of the weapon\'s or Unarmed Strike\'s type and you apply one effect: Forceful Blow (push the target 15 ft straight away; you may move up to half your Speed toward it without provoking Opportunity Attacks) or Hamstring Blow (its Speed drops by 15 ft until the start of your next turn).',
     },

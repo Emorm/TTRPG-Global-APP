@@ -108,6 +108,7 @@ export interface OptionDef {
   id: string;
   name: string;
   text: string;
+  roll?: FeatureRoll;
   grants?: Grants;
   choices?: ChoiceDef[];
   /** Features this option unlocks, by level (e.g. an Elf lineage's spells at levels 3 and 5). */
@@ -220,6 +221,8 @@ export interface FeatureDef {
   uses?: { count: UsesCount; recharge: Recharge };
   grants?: Grants;
   choices?: ChoiceDef[];
+  /** Dice the feature rolls (Sneak Attack, Second Wind); see FeatureRoll. */
+  roll?: FeatureRoll;
   /** Hidden from the sheet's feature list (e.g. the "Ability Score Improvement" slot itself). */
   hidden?: boolean;
   /**
@@ -228,6 +231,18 @@ export interface FeatureDef {
    */
   replaces?: string[];
   tr?: Translation;
+}
+
+/**
+ * Dice a feature rolls, shown with a Roll button. `dice` may hold {col:<column>} (class table),
+ * {level} (class level), {pb} and {mod:<ability>}: '{col:sneak-attack}', '1d10+{level}', '{pb}d4'.
+ * 'heal' and 'temp' offer to apply the result to your Hit Points.
+ */
+export interface FeatureRoll {
+  dice: string;
+  kind: 'damage' | 'heal' | 'temp' | 'other';
+  /** Damage type or a short label ('Psychic'). */
+  label?: string;
 }
 
 export interface StartingItem {

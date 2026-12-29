@@ -327,6 +327,9 @@ const en = {
     lost: 'Concentration save {{total}} vs DC {{dc}}: {{name}} ends.',
   },
   features: {
+    rolled: { damage: '{{name}}: {{total}} {{label}} damage', heal: '{{name}}: you regain {{total}} Hit Points', temp: '{{name}}: {{total}} Temporary Hit Points', other: '{{name}}: {{total}}' },
+    rollAria: 'Roll {{dice}} for {{name}}',
+    rollBad: 'Can’t roll “{{dice}}”.',
     changeable: 'Change after a rest',
     changeableHint: 'These picks can change during play (a land type, Hunter’s Prey, weapon masteries). Change them here without opening the builder.',
     change: 'Change',

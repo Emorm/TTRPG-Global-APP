@@ -622,6 +622,7 @@ const gloomStalker: SubclassDef = {
     {
       id: 'dread-ambusher',
       name: 'Dread Ambusher',
+      roll: { dice: '1d8', kind: 'damage' },
       level: 3,
       text: 'Add your WIS modifier to Initiative rolls. On your first turn of each combat, your walking Speed rises by 10 feet for that turn, and if you take the Attack action you can make one extra weapon attack, which deals an extra 1d8 damage of the weapon\'s type on a hit.',
       grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },

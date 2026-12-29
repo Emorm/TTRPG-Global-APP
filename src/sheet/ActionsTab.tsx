@@ -8,6 +8,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rollTest, type SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
+import { FeatureRollButton } from './FeatureRollButton';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
@@ -66,6 +67,7 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
                   {f.name}
                   {f.uses ? ` (${f.uses.max - f.uses.used}/${f.uses.max})` : ''}
                 </T>
+                <FeatureRollButton ctx={ctx} feature={f} />
                 <EffectToggle ctx={ctx} feature={f} compact />
               </Row>
             ))}

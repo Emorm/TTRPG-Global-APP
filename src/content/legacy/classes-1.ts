@@ -569,6 +569,7 @@ const fighter2014: ClassDef = {
     {
       id: 'second-wind',
       name: 'Second Wind',
+      roll: { dice: '1d10+{level}', kind: 'heal' },
       level: 1,
       activation: 'bonus',
       uses: { count: 1, recharge: 'short' },

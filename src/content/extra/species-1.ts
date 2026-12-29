@@ -52,6 +52,7 @@ export const SPECIES_1: SpeciesDef[] = [
       darkvision(60),
       {
         id: 'healing-hands',
+        roll: { dice: '{pb}d4', kind: 'heal' },
         name: 'Healing Hands',
         level: 1,
         activation: 'action',

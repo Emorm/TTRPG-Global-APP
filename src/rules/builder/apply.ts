@@ -74,6 +74,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
         level: f.level,
         origin: f.origin,
         activation: f.activation,
+        roll: f.roll,
         uses: f.uses ? { ...f.uses, used: Math.min(old?.uses?.used ?? 0, f.uses.max) } : undefined,
       };
     });

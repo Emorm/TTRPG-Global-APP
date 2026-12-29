@@ -342,6 +342,7 @@ export const paladin2014: ClassDef = {
     {
       id: 'divine-smite',
       name: 'Divine Smite',
+      roll: { dice: '2d8', kind: 'damage', label: 'Radiant' },
       level: 2,
       text: 'When you hit with a melee weapon attack, you can expend a spell slot to deal extra Radiant damage: 2d8 for a 1st-level slot, +1d8 per slot level above 1st (max 5d8), and +1d8 more against Undead or Fiends (max 6d8).',
     },
@@ -596,6 +597,7 @@ export const rogue2014: ClassDef = {
     {
       id: 'sneak-attack',
       name: 'Sneak Attack',
+      roll: { dice: '{col:sneak-attack}', kind: 'damage' },
       level: 1,
       text: "Once per turn, deal extra damage (Sneak Attack column) to a creature you hit with a Finesse or ranged weapon attack if you have Advantage, or if another enemy of the target that isn't Incapacitated is within 5 feet of it and you don't have Disadvantage.",
     },

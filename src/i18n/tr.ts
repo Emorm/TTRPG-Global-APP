@@ -333,6 +333,9 @@ const tr: Strings = {
     lost: 'Konsantrasyon kurtarması {{total}} / DC {{dc}}: {{name}} bitti.',
   },
   features: {
+    rolled: { damage: '{{name}}: {{total}} {{label}} hasar', heal: '{{name}}: {{total}} Can Puanı geri kazanırsın', temp: '{{name}}: {{total}} Geçici Can Puanı', other: '{{name}}: {{total}}' },
+    rollAria: '{{name}} için {{dice}} at',
+    rollBad: '“{{dice}}” atılamıyor.',
     changeable: 'Dinlenmeden sonra değiştir',
     changeableHint: 'Bu seçimler oyun sırasında değişebilir (arazi türü, Avcının Avı [Hunter’s Prey], silah ustalıkları [weapon mastery]). Kurucuyu açmadan burada değiştir.',
     change: 'Değiştir',

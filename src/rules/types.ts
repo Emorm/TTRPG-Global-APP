@@ -108,6 +108,8 @@ export interface Feature {
   level?: number;
   origin?: Origin;
   activation?: Activation;
+  /** Dice it rolls (Sneak Attack '3d6', Second Wind '1d10+5'); may hold {pb} and {mod:wis}. */
+  roll?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string };
 }
 
 /**

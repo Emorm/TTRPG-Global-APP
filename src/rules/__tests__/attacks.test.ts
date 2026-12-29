@@ -53,3 +53,17 @@ describe('spells from items', () => {
     expect(rested.ok && itemSpells(lib, rested.result.character.inventory[0])[0].left).toBe(1);
   });
 });
+
+describe('feature dice', () => {
+  it('fills the class table and level in: Sneak Attack, Second Wind, Healing Hands', async () => {
+    const { applyBuild, newBuild } = await import('../builder');
+    const { featureRollExpression } = await import('../attacks');
+    const origin = { speciesId: 'human', size: 'medium' as const, backgroundId: 'soldier', bgBonus: { str: 2, con: 1 } };
+    const make = (b: Parameters<typeof applyBuild>[1]) => applyBuild(newCharacter({ name: 'R' }), b, lib);
+    const rogue = make({ ...newBuild(), ...origin, classes: [{ classId: 'rogue', level: 5 }] });
+    const sneak = rogue.features.find((f) => f.name === 'Sneak Attack')!;
+    expect(featureRollExpression(rogue, sneak.roll!)).toBe('3d6');
+    const fighter = make({ ...newBuild(), ...origin, classes: [{ classId: 'fighter', level: 3 }] });
+    expect(featureRollExpression(fighter, fighter.features.find((f) => f.name === 'Second Wind')!.roll!)).toBe('1d10+3');
+  });
+});

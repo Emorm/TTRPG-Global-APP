@@ -47,6 +47,7 @@ export const fighter: ClassDef = {
     {
       id: 'second-wind',
       name: 'Second Wind',
+      roll: { dice: '1d10+{level}', kind: 'heal' },
       level: 1,
       activation: 'bonus',
       uses: { count: 'col:second-wind', recharge: 'short' },
