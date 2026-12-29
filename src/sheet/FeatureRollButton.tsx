@@ -1,4 +1,4 @@
-import { featureRollExpression, heal, roll, setFeatureUsed, setTempHp, type Feature } from '@/rules';
+import { featureCost, featureRollExpression, heal, roll, setTempHp, spendFeature, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -14,9 +14,13 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
   if (!feature.roll) return null;
   const r = feature.roll;
   const expr = featureRollExpression(ch, r);
-  const uses = feature.uses;
-  const spends = !!uses;
-  const noUses = spends && uses!.used >= uses!.max;
+  // What a roll spends: another feature's uses (Land's Aid → Wild Shape) or one of its own.
+  const cost = featureCost(ch, feature);
+  const payer = cost?.owner ?? (feature.uses ? feature : undefined);
+  const amount = cost?.amount ?? 1;
+  const spends = !!payer;
+  const left = payer ? usesLeft(payer) : 0;
+  const noUses = spends && left < amount;
   const doRoll = () => {
     let result;
     try {
@@ -26,14 +30,23 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
     }
     const dice = result.terms.filter((x) => x.term.kind === 'dice').flatMap((x) => x.rolls).join(', ');
     const lines = [t(`features.rolled.${r.kind}`, { name: feature.name, total: result.total, label: r.label ?? '' }).trim(), `${expr} · ${dice}`];
-    const spent = spends ? setFeatureUsed(ch, feature.id, uses!.used + 1) : ch;
+    const spent = spends ? (spendFeature(ch, feature) ?? ch) : ch;
     if (r.kind === 'heal') return apply(heal(spent, result.total, rules), lines);
     if (r.kind === 'temp') return apply(setTempHp(spent, result.total), lines);
     report(lines);
   };
   // Spending a use asks first, so a stray tap while scrolling costs nothing.
   const onPress = () =>
-    spends ? confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: uses!.max - uses!.used - 1 }), t('turn.use'), t('common.cancel'), doRoll, false) : doRoll();
+    spends
+      ? confirmThen(
+          t('turn.useTitle'),
+          cost ? t('featureUse.spendsOther', { amount, name: payer!.name, left: left - amount }) : t('turn.useAsk', { name: feature.name, left: left - 1 }),
+          t('turn.use'),
+          t('common.cancel'),
+          doRoll,
+          false,
+        )
+      : doRoll();
   return (
     <Button
       kind="secondary"

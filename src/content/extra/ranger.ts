@@ -166,6 +166,7 @@ export const demonHunter: SubclassDef = {
     {
       id: 'torment',
       name: 'Torment',
+      roll: { dice: '1d8', kind: 'damage', label: 'Fire', onHit: { oncePerTurn: true, name: 'Torment (Hunter\'s Mark target)' } },
       level: 7,
       text: "A creature marked by your Hunter's Mark has Disadvantage on attacks against anyone but you. Once per turn, when you hit it with a weapon or Ranger spell, either it subtracts 1d4 from its next saving throw before the end of your next turn, or it takes an extra 1d8 Fire damage.",
     },
@@ -212,6 +213,7 @@ export const feyWanderer: SubclassDef = {
     {
       id: 'dreadful-strikes',
       name: 'Dreadful Strikes',
+      roll: { dice: '{at:3=1d4,11=1d6}', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true } },
       level: 3,
       text: 'When you hit a creature with a weapon, you can deal an extra 1d4 Psychic damage to it, no more than once per turn per target. The extra damage becomes 1d6 at Ranger level 11.',
     },
@@ -273,7 +275,7 @@ export const gloomStalker: SubclassDef = {
     laterSpells('gloom-stalker', 'Gloom Stalker Spells', 17, ['seeming'], 'Seeming'),
     {
       id: 'dread-ambusher',
-      roll: { dice: '2d6', kind: 'damage', label: 'Psychic' },
+      roll: { dice: '2d6', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, spends: true, name: 'Dreadful Strike' } },
       grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
       name: 'Dread Ambusher',
       level: 3,

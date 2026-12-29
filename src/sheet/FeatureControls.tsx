@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { featureCost, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendPool, usesLeft, type Feature } from '@/rules';
+import { confirmThen } from '@/ui/alert';
+import { Button, Row, Stepper, T } from '@/ui/kit';
+import { Space } from '@/ui/theme';
+
+import type { SheetContext } from './context';
+import { EffectToggle } from './EffectToggle';
+import { FeatureRollButton } from './FeatureRollButton';
+
+/**
+ * Everything you can do with a feature, like a spell's Cast button: what it spends and what is left,
+ * a Use button, its dice, its effect switch, and for pools (Lay on Hands) spending a chosen number
+ * of points, or healing yourself with them. The Features tab and "My turn at a glance" both show it.
+ */
+export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetContext; feature: Feature; pips?: boolean }) {
+  const { ch, t, save, report, apply, rules } = ctx;
+  const [amount, setAmount] = useState(1);
+  const uses = feature.uses;
+  const cost = featureCost(ch, feature);
+  const pool = showsAsPool(feature);
+  const left = usesLeft(feature);
+  const costLeft = cost ? usesLeft(cost.owner) : 0;
+
+  // A feature that spends another's uses, or its own one at a time, without dice: a plain Use button.
+  const plainUse = !feature.roll && !pool && (cost || (uses && !pips));
+  const use = () => {
+    const what = cost ? t('featureUse.spendsOther', { amount: cost.amount, name: cost.owner.name, left: costLeft - cost.amount }) : t('turn.useAsk', { name: feature.name, left: left - 1 });
+    confirmThen(t('turn.useTitle'), what, t('turn.use'), t('common.cancel'), () => {
+      const next = spendFeature(ch, feature);
+      if (!next) return report([t('featureUse.noneLeft', { name: cost?.owner.name ?? feature.name })]);
+      save(next);
+      report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - cost.amount }) : t('turn.used', { name: feature.name, left: left - 1 })]);
+    }, false);
+  };
+
+  const n = Math.max(1, Math.min(amount, left));
+  const spend = (healSelf: boolean) => {
+    const done = spendPool(ch, feature.id, n, healSelf);
+    if (!done || done.spent === 0) return report([t(healSelf ? 'featureUse.fullHp' : 'featureUse.noneLeft', { name: feature.name })]);
+    const line = t(healSelf ? 'featureUse.poolHealed' : 'featureUse.poolSpent', { name: feature.name, amount: done.spent, left: left - done.spent });
+    if (healSelf) apply(heal(done.character, done.spent, rules), [line]);
+    else {
+      save(done.character);
+      report([line]);
+    }
+  };
+
+  // A dice pool (Healing Light): spend n dice and roll them, healing yourself or reporting the total.
+  const rollDice = (healSelf: boolean) => {
+    const r = rollPoolDice(ch, feature, n);
+    if (!r) return report([t('featureUse.noneLeft', { name: feature.name })]);
+    const line = t('featureUse.diceRolled', { name: feature.name, total: r.total, dice: `${r.expression} · ${r.dice.join(', ')}`, left: left - n });
+    if (healSelf) apply(heal(r.character, r.total, rules), [line]);
+    else {
+      save(r.character);
+      report([line]);
+    }
+  };
+  const dicePool = uses?.pool === 'dice' && !!feature.roll;
+
+  return (
+    <View style={{ gap: Space.xs }}>
+      {cost ? <T kind="muted">{t('featureUse.costLine', { amount: cost.amount, name: cost.owner.name, left: costLeft, max: cost.owner.uses?.max ?? 0 })}</T> : null}
+      {pool && uses ? (
+        <View style={{ gap: Space.xs }}>
+          <Stepper label={t('featureUse.poolLeft', { max: uses.max })} value={left} min={0} max={uses.max} onChange={(v) => save(setFeatureUsed(ch, feature.id, uses.max - v))} />
+          {left > 0 ? (
+            <>
+              <Stepper label={t('featureUse.amount')} value={n} min={1} max={left} onChange={setAmount} />
+              {dicePool ? (
+                <Row>
+                  {feature.roll!.kind === 'heal' ? <Button label={t('featureUse.rollHealSelf', { count: n })} onPress={() => rollDice(true)} /> : null}
+                  <Button kind={feature.roll!.kind === 'heal' ? 'secondary' : 'primary'} label={t('featureUse.rollDice', { count: n })} onPress={() => rollDice(false)} />
+                </Row>
+              ) : (
+                <Row>
+                  {uses.pool === 'heal' ? <Button label={t('featureUse.healSelf', { amount: n })} onPress={() => spend(true)} /> : null}
+                  <Button kind={uses.pool === 'heal' ? 'secondary' : 'primary'} label={t('featureUse.spend', { amount: n })} onPress={() => confirmThen(t('turn.useTitle'), t('featureUse.spendAsk', { amount: n, name: feature.name }), t('turn.use'), t('common.cancel'), () => spend(false), false)} />
+                </Row>
+              )}
+              {uses.pool === 'heal' ? <T kind="muted">{t('featureUse.healHint')}</T> : null}
+            </>
+          ) : null}
+        </View>
+      ) : null}
+      <Row style={{ justifyContent: 'flex-end' }}>
+        <EffectToggle ctx={ctx} feature={feature} />
+        {dicePool ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
+        {plainUse ? <Button label={t('turn.use')} disabled={cost ? costLeft < cost.amount : left <= 0} onPress={use} /> : null}
+      </Row>
+      {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}
+    </View>
+  );
+}

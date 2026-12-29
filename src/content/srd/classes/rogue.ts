@@ -51,7 +51,7 @@ export const rogue: ClassDef = {
     {
       id: 'sneak-attack',
       name: 'Sneak Attack',
-      roll: { dice: '{col:sneak-attack}', kind: 'damage' },
+      roll: { dice: '{col:sneak-attack}', kind: 'damage', onHit: { weapon: 'finesseOrRanged', oncePerTurn: true } },
       level: 1,
       text: 'Once per turn, deal extra damage (see the Sneak Attack column) to one creature you hit with a Finesse or Ranged weapon attack, if you have Advantage on the roll. You don’t need Advantage if an ally that isn’t Incapacitated is within 5 feet of the target and you don’t have Disadvantage. The extra damage is the weapon’s type.',
     },

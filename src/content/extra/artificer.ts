@@ -547,6 +547,7 @@ export const battleSmith: SubclassDef = {
     {
       id: 'arcane-jolt',
       name: 'Arcane Jolt',
+      roll: { dice: '2d6', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true } },
       level: 9,
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'Once per turn, when you hit with a magic weapon or your Steel Defender hits, deal an extra 2d6 Force damage to the target, or let one creature or object you can see within 30 feet of it regain 2d6 HP. Uses equal your INT modifier (minimum 1) per Long Rest.',

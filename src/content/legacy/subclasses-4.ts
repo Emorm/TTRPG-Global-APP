@@ -600,7 +600,8 @@ const celestial: SubclassDef = {
       name: 'Healing Light',
       level: 1,
       activation: 'bonus',
-      uses: { count: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], recharge: 'long' },
+      uses: { count: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], recharge: 'long', pool: 'dice' },
+      roll: { dice: '1d6', kind: 'heal' },
       text: 'You have a pool of d6s equal to 1 + your Warlock level. Bonus Action: heal a creature you can see within 60 feet by rolling up to your CHA modifier (min 1) dice from the pool. The pool refills on a Long Rest.',
     },
     {
@@ -1782,6 +1783,7 @@ const battleSmith: SubclassDef = {
     {
       id: 'arcane-jolt',
       name: 'Arcane Jolt',
+      roll: { dice: '2d6', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true } },
       level: 9,
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'When you hit with a magic weapon attack or your steel defender hits, you can deal an extra 2d6 Force to the target, or heal a creature or object you can see within 30 feet of the target for 2d6 HP. Once per turn.',

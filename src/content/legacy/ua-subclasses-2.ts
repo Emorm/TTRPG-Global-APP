@@ -422,6 +422,7 @@ const aRanFeyWanderer: SubclassDef = {
     {
       id: 'blessings-of-the-courts',
       name: 'Blessings of the Courts',
+      roll: { dice: '3d6', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, name: 'Blessings of the Courts (spell slot)' } },
       level: 7,
       text: 'Once per turn when you hit with a weapon, you can spend a spell slot to deal an extra 3d6 Psychic damage; the target makes a WIS save against your spell DC or is Frightened of you until the end of your next turn. You also add your WIS modifier to CHA checks.',
     },
@@ -558,6 +559,7 @@ const aRanSwarmkeeper: SubclassDef = {
     {
       id: 'gathered-swarm',
       name: 'Gathered Swarm',
+      roll: { dice: '{at:1=1d6,11=2d6}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true } },
       level: 3,
       activation: 'bonus',
       uses: { count: 'mod:wis', recharge: 'long' },
@@ -1706,7 +1708,8 @@ const cWarCelestial: SubclassDef = {
       name: 'Healing Light',
       level: 1,
       activation: 'bonus',
-      uses: { count: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], recharge: 'long' },
+      uses: { count: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], recharge: 'long', pool: 'dice' },
+      roll: { dice: '1d6', kind: 'heal' },
       text: 'You have a pool of d6s equal to 1 + your Warlock level. Bonus Action: touch a creature and spend up to your CHA modifier (min 1) of the dice; it regains HP equal to their total. The pool refills on a Long Rest.',
     },
     {
@@ -2205,7 +2208,8 @@ const cWarUndyingLight: SubclassDef = {
       name: 'Healing Light',
       level: 14,
       activation: 'bonus',
-      uses: { count: 15, recharge: 'long' },
+      uses: { count: 15, recharge: 'long', pool: 'dice' },
+      roll: { dice: '1d6', kind: 'heal' },
       text: 'You have a pool of 15d6. Bonus Action: touch a creature and spend 1–5 dice from the pool; it regains that many d6 HP. The pool refills on a Long Rest.',
     },
   ],

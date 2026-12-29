@@ -587,7 +587,7 @@ const mystic: ClassDef = {
       id: 'psi-points',
       name: 'Psi Points',
       level: 1,
-      uses: { count: 'col:psi-points', recharge: 'long' },
+      uses: { count: 'col:psi-points', recharge: 'long', pool: 'points' },
       text: 'You have a pool of psi points (Psi Points column) to fuel discipline options; talents cost none. You regain all of them on a Long Rest. You cannot spend more than your Psi Limit on one use of a discipline (2 at level 1, up to 7 from level 9).',
     },
     {
@@ -632,6 +632,7 @@ const mystic: ClassDef = {
     {
       id: 'potent-psionics',
       name: 'Potent Psionics',
+      roll: { dice: '{at:1=1d8,14=2d8}', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true } },
       level: 8,
       text: 'Once on each of your turns when you hit a creature with a weapon, deal an extra 1d8 Psychic damage (2d8 from level 14). You also add your Intelligence modifier to the damage of your psionic talents.',
     },

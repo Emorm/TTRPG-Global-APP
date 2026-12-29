@@ -213,7 +213,7 @@ export const hunter: SubclassDef = {
             {
               id: 'colossus-slayer',
               name: 'Colossus Slayer',
-              roll: { dice: '1d8', kind: 'damage' },
+              roll: { dice: '1d8', kind: 'damage', onHit: { oncePerTurn: true } },
               text: 'Once per turn, when you hit a creature that is missing any of its Hit Points with a weapon, it takes an extra 1d8 damage.',
             },
             {

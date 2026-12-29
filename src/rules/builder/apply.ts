@@ -11,6 +11,8 @@ import { newId } from '../factory';
 import { pruneSummons } from '../companions';
 import { pruneEffects } from '../effects';
 import { applyItems, findItemDef, stripItems } from '../items';
+import { withFormStats } from '../wildShape';
+import { withVersionTag } from '../versions';
 import { proficiencyBonus } from '../abilities';
 import type { AttackRules, Character, CharacterClass, Feature, Item, Overrides, Skill, Spell, SpellCasting } from '../types';
 import type { Build } from './build';
@@ -24,7 +26,8 @@ export function spellFields(def: SpellDef): Pick<Spell, 'spellId' | 'school' | '
   return {
     spellId: def.id,
     school: def.school,
-    name: def.name,
+    // "Summon Greater Demon (2014)": older and playtest spells say so on the sheet too.
+    name: withVersionTag(def.name, def.source),
     level: def.level,
     concentration: def.concentration,
     ritual: def.ritual,
@@ -40,7 +43,21 @@ export function spellFields(def: SpellDef): Pick<Spell, 'spellId' | 'school' | '
 }
 const isGenerated = (id: string) => id.startsWith(BUILD_PREFIX);
 
+/** A feature's cost (FeatureDef.cost) as the sheet id of the feature it spends, from the same class if it can. */
+function costOf(f: Resolution['features'][number], all: Resolution['features']): Feature['cost'] {
+  if (!f.cost) return undefined;
+  const owners = all.filter((x) => x.id === f.cost!.feature && x.uses);
+  const owner = owners.find((x) => x.classId === f.classId) ?? owners[0];
+  return owner ? { featureId: `${BUILD_PREFIX}${owner.key}`, amount: f.cost.amount ?? 1 } : undefined;
+}
+
 const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large' };
+
+/**
+ * Bump when built-in class, species or feat content changes in a way saved characters should pick
+ * up (uses, pools, dice, costs). Builder characters made from older content are remade once.
+ */
+export const CONTENT_REVISION = 1;
 
 export function applyBuild(stored: Character, build: Build, lib: Library, res: Resolution = resolve(build, lib)): Character {
   // Work from the numbers without item effects; applyItems puts them back at the end.
@@ -76,6 +93,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
         activation: f.activation,
         roll: f.roll,
         uses: f.uses ? { ...f.uses, used: Math.min(old?.uses?.used ?? 0, f.uses.max) } : undefined,
+        cost: costOf(f, res.features),
       };
     });
 
@@ -194,6 +212,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
       exhaustionImmune: res.grants.exhaustionImmunity || ch.defenses.exhaustionImmune || undefined,
     },
     build,
+    contentRevision: CONTENT_REVISION,
     updatedAt: Date.now(),
   };
   return applyItems({ ...base, attacks: ch.attacks.filter((a) => !isGenerated(a.id)) }, lib);
@@ -253,8 +272,13 @@ export function applyStartingEquipment(ch: Character, build: Build, lib: Library
  * load and save; it does not touch anything else the builder writes.
  */
 export function refreshCharacter(ch: Character, lib: Library): Character {
-  const mods = ch.build ? resolve(ch.build, lib).mods : ch.mods;
-  return applyItems(pruneSummons(pruneEffects({ ...ch, mods: mods?.length ? mods : undefined })), lib);
+  const res = ch.build ? resolve(ch.build, lib) : undefined;
+  // Content changed in an update (a feature gained a pool, dice or a cost): remake the builder parts once.
+  if (ch.build && res && (ch.contentRevision ?? 0) < CONTENT_REVISION) {
+    return refreshCharacter({ ...applyBuild(ch, ch.build, lib, res), contentRevision: CONTENT_REVISION }, lib);
+  }
+  const mods = res ? res.mods : ch.mods;
+  return applyItems(withFormStats(pruneSummons(pruneEffects({ ...ch, mods: mods?.length ? mods : undefined })), lib.beasts ?? {}), lib);
 }
 
 /** Fighting styles and feats the weapon rows and damage rolls follow. */

@@ -42,7 +42,7 @@ export const paladin: ClassDef = {
       name: 'Lay on Hands',
       level: 1,
       activation: 'bonus',
-      uses: { count: 1, recharge: 'long' },
+      uses: { count: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], recharge: 'long', pool: 'heal' },
       text: 'You have a healing pool of 5 × your Paladin level Hit Points, refilled on a Long Rest. As a Bonus Action, touch a creature and restore any number of HP from the pool, or spend 5 HP from it to end the Poisoned condition on the creature.',
     },
     {
@@ -134,6 +134,7 @@ export const paladin: ClassDef = {
     {
       id: 'radiant-strikes',
       name: 'Radiant Strikes',
+      grants: { mods: [{ target: 'damage', value: '1d8', weapon: 'melee' }] },
       level: 11,
       text: 'When you hit with a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage.',
     },

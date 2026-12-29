@@ -2,16 +2,44 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ACTIVATIONS, setFeatureUsed, attackOutcome, attackTest, currentSpeed, damageRoll, newId, rollAttackDamage, suggestedCompanions, turnPlan, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnItem, type TurnNotes } from '@/rules';
-import { Button, Card, CommitField, Field, Panel, Row, Stepper, T } from '@/ui/kit';
+import {
+  ACTIVATIONS,
+  addTurnItem,
+  attackOutcome,
+  attackTest,
+  currentSpeed,
+  damageRoll,
+  FORM_ATTACK_PREFIX,
+  hideTurnItem,
+  hitExtras,
+  newId,
+  resetTurnLayout,
+  rollAttackDamage,
+  rollHitExtras,
+  suggestedCompanions,
+  turnCandidates,
+  turnKey,
+  turnPlan,
+  WEAPON_ATTACK_PREFIX,
+  wildShapeLimits,
+  featureCost,
+  usesLeft,
+  type Attack,
+  type D20Mode,
+  type Feature,
+  type TurnItem,
+  type TurnNotes,
+  type TurnSection,
+} from '@/rules';
+import { Button, Card, Chip, CommitField, Field, Panel, Row, Stepper, T } from '@/ui/kit';
 import { Hint } from '@/ui/Hint';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rulesText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import { rollTest, type SheetContext } from './context';
-import { EffectToggle } from './EffectToggle';
-import { FeatureRollButton } from './FeatureRollButton';
+import { FeatureControls } from './FeatureControls';
+import { SpellRow } from './SpellsTab';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
@@ -68,14 +96,7 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
           <View key={a} style={{ gap: Space.xs }}>
             <T kind="label">{t(`activations.${a}`)}</T>
             {features.map((f) => (
-              <Row key={f.id} style={{ flexWrap: 'nowrap', justifyContent: 'space-between' }}>
-                <T style={{ flex: 1 }}>
-                  {f.name}
-                  {f.uses ? ` (${f.uses.max - f.uses.used}/${f.uses.max})` : ''}
-                </T>
-                <FeatureRollButton ctx={ctx} feature={f} />
-                <EffectToggle ctx={ctx} feature={f} compact />
-              </Row>
+              <ActionFeatureRow key={f.id} ctx={ctx} feature={f} />
             ))}
           </View>
         ))}
@@ -93,47 +114,105 @@ function TurnCard({ ctx, toast }: { ctx: SheetContext; toast?: ReactNode }) {
   const { ch, t, save } = ctx;
   const c = useColors();
   const [open, setOpen] = useState<TurnItem | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState<TurnSection | null>(null);
   const plan = turnPlan(ch, currentSpeed(ch));
   const items = (k: keyof TurnNotes): TurnItem[] => (k === 'move' ? [] : plan[k]);
   const label = (x: TurnItem) => (x.kind === 'basic' ? t(`turn.basic.${x.name as 'opportunityAttack'}`) : x.name);
+  const chipText = (x: TurnItem) => (
+    <T style={{ fontSize: 13 }}>
+      {x.kind === 'spell' ? '✦ ' : ''}
+      {label(x)}
+      {x.detail ? <T kind="muted" style={{ fontSize: 12 }}>{` ${x.kind === 'spell' ? t('turn.spellLevel', { level: x.detail }) : x.detail}`}</T> : null}
+    </T>
+  );
+  const candidates = adding ? turnCandidates(ch, adding) : [];
   return (
     <Card title={t('turn.title')}>
+      <Row style={{ justifyContent: 'flex-end' }}>
+        {editing && ch.turnLayout ? <Button kind="secondary" label={t('turn.reset')} onPress={() => save(resetTurnLayout(ch))} /> : null}
+        <Button kind="secondary" label={editing ? t('turn.done') : `✎ ${t('turn.edit')}`} onPress={() => setEditing(!editing)} />
+      </Row>
+      {editing ? <T kind="muted">{t('turn.editHint')}</T> : null}
       {TURN_KEYS.map((k) => (
         <View key={k} style={{ gap: Space.xs }}>
           <T kind="label">{`${t(`turn.${k}`)} · ${t(`turn.${k}Hint`)}`}</T>
           {k === 'move' ? <T style={{ fontWeight: '700' }}>{t('sheet.speedValue', { speed: plan.speed })}</T> : null}
-          {items(k).length ? (
+          {items(k).length || (editing && k !== 'move') ? (
             <Row style={{ gap: Space.xs }}>
-              {items(k).map((x, i) => (
+              {items(k).map((x) => (
                 <Pressable
-                  key={`${x.kind}-${x.id ?? x.name}-${i}`}
+                  key={turnKey(x)}
                   accessibilityRole="button"
-                  accessibilityHint={t('turn.tapHint')}
-                  onPress={() => setOpen(x)}
-                  style={{ borderRadius: Radius.md, borderWidth: 1, borderColor: x.kind === 'spell' ? c.accent : c.border, paddingHorizontal: Space.sm, paddingVertical: 6, minHeight: 36, justifyContent: 'center' }}>
-                  <T style={{ fontSize: 13 }}>
-                    {x.kind === 'spell' ? '✦ ' : ''}
-                    {label(x)}
-                    {x.detail ? <T kind="muted" style={{ fontSize: 12 }}>{` ${x.kind === 'spell' ? t('turn.spellLevel', { level: x.detail }) : x.detail}`}</T> : null}
-                  </T>
+                  accessibilityLabel={editing ? t('turn.remove', { name: label(x) }) : undefined}
+                  accessibilityHint={editing ? undefined : t('turn.tapHint')}
+                  onPress={() => (editing ? save(hideTurnItem(ch, k as TurnSection, x)) : setOpen(x))}
+                  style={{ borderRadius: Radius.md, borderWidth: 1, borderColor: x.kind === 'spell' ? c.accent : c.border, paddingHorizontal: Space.sm, paddingVertical: 6, minHeight: 36, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {chipText(x)}
+                  {editing ? <T style={{ color: c.danger, fontWeight: '800' }}>×</T> : null}
                 </Pressable>
               ))}
+              {editing && k !== 'move' ? <Chip label={t('turn.add')} onPress={() => setAdding(k as TurnSection)} /> : null}
             </Row>
           ) : null}
           <CommitField label={t('turn.notes')} value={ch.turnNotes[k]} multiline onCommit={(text) => save({ ...ch, turnNotes: { ...ch.turnNotes, [k]: text } })} />
         </View>
       ))}
-      <T kind="muted">{t('turn.tapHint')}</T>
+      {editing ? null : <T kind="muted">{t('turn.tapHint')}</T>}
       <Panel visible={!!open} title={open ? label(open) : ''} onClose={() => setOpen(null)} overlay={toast}>
         {open ? <TurnItemDetail ctx={ctx} item={open} /> : null}
+      </Panel>
+      <Panel visible={!!adding} title={adding ? t('turn.addTitle', { section: t(`turn.${adding}`) }) : ''} onClose={() => setAdding(null)} overlay={toast}>
+        {candidates.length ? (
+          <Row style={{ gap: Space.xs }}>
+            {candidates.map((x) => (
+              <Pressable
+                key={turnKey(x)}
+                accessibilityRole="button"
+                onPress={() => {
+                  save(addTurnItem(ch, adding!, x));
+                  setAdding(null);
+                }}
+                style={{ borderRadius: Radius.md, borderWidth: 1, borderColor: x.kind === 'spell' ? c.accent : c.border, paddingHorizontal: Space.sm, paddingVertical: 6, minHeight: 40, justifyContent: 'center' }}>
+                {chipText(x)}
+              </Pressable>
+            ))}
+          </Row>
+        ) : (
+          <T kind="muted">{t('turn.nothingToAdd')}</T>
+        )}
       </Panel>
     </Card>
   );
 }
 
+/** A feature on the Actions tab: its name and what is left; tap to open its controls (Use, dice, pool). */
+function ActionFeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const cost = featureCost(ctx.ch, feature);
+  const left = feature.uses ? `${feature.uses.max - feature.uses.used}/${feature.uses.max}` : cost ? `${cost.owner.name} ${usesLeft(cost.owner)}/${cost.owner.uses?.max ?? 0}` : '';
+  return (
+    <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent', padding: Space.xs, gap: Space.xs }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 40, justifyContent: 'center' }}>
+        <T>
+          {feature.name}
+          {left ? <T kind="muted">{`  ${left}`}</T> : null}
+        </T>
+      </Pressable>
+      {open ? (
+        <>
+          {feature.description ? <T>{rulesText(feature.description, ctx.language, ctx.t)}</T> : null}
+          <FeatureControls ctx={ctx} feature={feature} />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 /** What one "My turn" option does, and a way to use it right there (spending a use asks first). */
 function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
-  const { ch, t, save, report } = ctx;
+  const { ch, t } = ctx;
   if (item.kind === 'basic') return <T>{t('turn.basicHelp.opportunityAttack')}</T>;
   if (item.kind === 'attack') {
     const attack = ch.attacks.find((a) => a.id === item.id);
@@ -148,33 +227,17 @@ function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
   if (item.kind === 'spell') {
     const spell = ch.spells.find((s) => s.id === item.id);
     if (!spell) return null;
-    return (
-      <>
-        <T kind="muted">{[spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ')}</T>
-        {spell.effect ? <T>{spell.effect}</T> : null}
-        {spell.notes ? <T>{rulesText(spell.notes, ctx.language, t)}</T> : null}
-        <T kind="muted">{t('turn.spellHelp')}</T>
-      </>
-    );
+    // The same row as on the Spells tab, already open: Cast picks the slot or free use.
+    return <SpellRow ctx={ctx} spell={spell} setPrepared={() => false} startOpen />;
   }
   const feature = ch.features.find((f) => f.id === item.id);
   if (!feature) return null;
   const uses = feature.uses;
-  const left = uses ? uses.max - uses.used : 0;
-  const useOne = () =>
-    confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: left - 1 }), t('turn.use'), t('common.cancel'), () => {
-      save(setFeatureUsed(ch, feature.id, uses!.used + 1));
-      report([t('turn.used', { name: feature.name, left: left - 1 })]);
-    });
   return (
     <>
       {feature.description ? <T>{rulesText(feature.description, ctx.language, t)}</T> : null}
-      {uses ? <T style={{ fontWeight: '700' }}>{t('turn.usesLeft', { left, max: uses.max })}</T> : null}
-      <Row>
-        <FeatureRollButton ctx={ctx} feature={feature} />
-        <EffectToggle ctx={ctx} feature={feature} />
-        {uses && !feature.roll ? <Button label={t('turn.use')} disabled={left <= 0} onPress={useOne} /> : null}
-      </Row>
+      {uses ? <T style={{ fontWeight: '700' }}>{t('turn.usesLeft', { left: uses.max - uses.used, max: uses.max })}</T> : null}
+      <FeatureControls ctx={ctx} feature={feature} />
     </>
   );
 }
@@ -200,6 +263,7 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
 
   if (editing) {
     return (
@@ -215,7 +279,9 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
   }
   const test = attackTest(ch, attack);
   const dmg = damageRoll(attack.damage);
-  const fromWeapon = attack.id.startsWith(WEAPON_ATTACK_PREFIX);
+  const fromWeapon = attack.id.startsWith(WEAPON_ATTACK_PREFIX) || attack.id.startsWith(FORM_ATTACK_PREFIX);
+  const extras = hitExtras(ch, attack);
+  const chosen = extras.filter((x) => picked.includes(x.featureId));
 
   const rollHit = (mode?: D20Mode) => {
     if (!test) return;
@@ -239,6 +305,14 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
     const lines = [t('attacks.damageResult', { name: attack.name, total: r.total, type: r.type }), `${t('attacks.damageDetail', { dice: r.dice.join(', ') })} · ${r.expression}`];
     if (r.raised) lines.push(t(attack.rolls?.rerollLow ? 'attacks.gwfReroll' : 'attacks.gwfRaised'));
     if (r.other !== undefined) lines.push(t('attacks.savage', { other: r.other }));
+    if (!chosen.length) return report(lines);
+    // Extras the player switched on (Sneak Attack, Psionic Strike): rolled on their own, uses spent.
+    const out = rollHitExtras(ch, chosen, crit);
+    for (const x of chosen) if (!out.rolls.some((y) => y.name === x.name)) lines.push(t('attacks.extraNone', { name: x.name }));
+    for (const x of out.rolls) lines.push(t('attacks.extraRolled', { name: x.name, total: x.total, label: x.label ?? '', dice: x.expression }));
+    lines.push(t('attacks.totalWithExtras', { total: r.total + out.rolls.reduce((a, x) => a + x.total, 0) }));
+    setPicked([]);
+    if (out.character !== ch) save(out.character);
     report(lines);
   };
 
@@ -271,6 +345,23 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
             {test ? <Button kind="secondary" label={t('attacks.disadvantage')} onPress={() => rollHit('disadvantage')} /> : null}
             {dmg ? <Button kind="secondary" label={t('attacks.critDamage')} onPress={() => rollDamage(true)} /> : null}
           </Row>
+          {extras.length && dmg ? (
+            <View style={{ gap: Space.xs }}>
+              <T kind="label">{t('attacks.extras')}</T>
+              <Row style={{ gap: Space.xs }}>
+                {extras.map((x) => (
+                  <Chip
+                    key={x.featureId}
+                    selected={picked.includes(x.featureId)}
+                    disabled={x.spends && !x.left}
+                    label={[`${x.name} ${x.dice}`, x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
+                    onPress={() => setPicked(picked.includes(x.featureId) ? picked.filter((y) => y !== x.featureId) : [...picked, x.featureId])}
+                  />
+                ))}
+              </Row>
+              <T kind="muted">{t('attacks.extrasHint')}</T>
+            </View>
+          ) : null}
           {fromWeapon ? (
             <T kind="muted">{t('attacks.weaponRow')}</T>
           ) : (

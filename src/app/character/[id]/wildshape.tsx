@@ -24,10 +24,11 @@ import {
   wildShapeLimits,
   wildShapeProblems,
   wildShapeUsesLeft,
+  WILD_SHAPE_TEMP_ENDS,
   type FormProblem,
 } from '@/rules';
 import { BeastStats } from '@/sheet/BeastCard';
-import { Button, Card, Chip, Field, Row, SegmentedTabs, Stepper, T, Toast } from '@/ui/kit';
+import { Button, Card, Chip, Field, Row, SegmentedTabs, Stepper, SwitchRow, T, Toast } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 type Mode = 'wildShape' | 'polymorph';
@@ -38,7 +39,7 @@ export default function WildShapeScreen() {
   const { t } = useI18n();
   const c = useColors();
   const lib = useLibrary();
-  const { character: ch, update } = useCharacter(id);
+  const { character: ch, update, rules, campaign } = useCharacter(id);
   const limits = ch ? wildShapeLimits(ch) : undefined;
   const [mode, setMode] = useState<Mode | undefined>(undefined);
   const activeMode: Mode = mode ?? (limits ? 'wildShape' : 'polymorph');
@@ -103,13 +104,15 @@ export default function WildShapeScreen() {
           ) : (
             <T kind="muted">{t('wildShape.keep')}</T>
           )}
+          {active.stats ? <T kind="muted">{t(active.how === 'polymorph' ? 'wildShape.sheetUsesAll' : 'wildShape.sheetUses')}</T> : null}
           {activeBeast ? <BeastStats beast={activeBeast} /> : null}
           <Button
             kind="secondary"
             label={t('wildShape.revert')}
             onPress={() => {
-              void update(revertShape(ch));
-              setMessages([t('wildShape.reverted')]);
+              const lose = rules.wildShapeTempHpEnds && !!active.tempHp;
+              void update(revertShape(ch, rules.wildShapeTempHpEnds));
+              setMessages([t('wildShape.reverted'), lose ? t('wildShape.tempLost') : '' ].filter(Boolean));
             }}
           />
         </Card>
@@ -143,6 +146,17 @@ export default function WildShapeScreen() {
                 .join(' · ')}
             </Text>
             {limits.replacesHp ? <Text style={{ color: c.muted }}>{t('wildShape.replacesHp')}</Text> : null}
+            {limits.tempHp ? (
+              campaign?.modules.includes(WILD_SHAPE_TEMP_ENDS.id) ? (
+                <Text style={{ color: c.muted }}>{t('wildShape.campaignRule')}</Text>
+              ) : (
+                <SwitchRow
+                  label={t(WILD_SHAPE_TEMP_ENDS.nameKey)}
+                  value={!!ch.ruleOptions?.includes(WILD_SHAPE_TEMP_ENDS.id)}
+                  onChange={(on) => void update({ ...ch, ruleOptions: on ? [...(ch.ruleOptions ?? []), WILD_SHAPE_TEMP_ENDS.id] : (ch.ruleOptions ?? []).filter((x) => x !== WILD_SHAPE_TEMP_ENDS.id) })}
+                />
+              )
+            ) : null}
           </View>
         ) : (
           <T kind="muted">{t('wildShape.notDruid')}</T>

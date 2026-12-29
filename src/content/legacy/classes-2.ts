@@ -324,6 +324,7 @@ export const paladin2014: ClassDef = {
       name: 'Lay on Hands',
       level: 1,
       activation: 'action',
+      uses: { count: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], recharge: 'long', pool: 'heal' },
       text: 'You have a healing pool of 5 × your Paladin level HP, refilled on a Long Rest. As an action, touch a creature to restore HP from the pool, or spend 5 HP from it to cure one disease or neutralize one poison (several at once if you pay for each). No effect on Undead or Constructs.',
     },
     {
@@ -342,7 +343,7 @@ export const paladin2014: ClassDef = {
     {
       id: 'divine-smite',
       name: 'Divine Smite',
-      roll: { dice: '2d8', kind: 'damage', label: 'Radiant' },
+      roll: { dice: '2d8', kind: 'damage', label: 'Radiant', onHit: { weapon: 'melee' } },
       level: 2,
       text: 'When you hit with a melee weapon attack, you can expend a spell slot to deal extra Radiant damage: 2d8 for a 1st-level slot, +1d8 per slot level above 1st (max 5d8), and +1d8 more against Undead or Fiends (max 6d8).',
     },
@@ -380,6 +381,7 @@ export const paladin2014: ClassDef = {
     {
       id: 'improved-divine-smite',
       name: 'Improved Divine Smite',
+      grants: { mods: [{ target: 'damage', value: '1d8', weapon: 'melee' }] },
       level: 11,
       text: 'Whenever you hit a creature with a melee weapon, it takes an extra 1d8 Radiant damage.',
     },
@@ -597,7 +599,7 @@ export const rogue2014: ClassDef = {
     {
       id: 'sneak-attack',
       name: 'Sneak Attack',
-      roll: { dice: '{col:sneak-attack}', kind: 'damage' },
+      roll: { dice: '{col:sneak-attack}', kind: 'damage', onHit: { weapon: 'finesseOrRanged', oncePerTurn: true } },
       level: 1,
       text: "Once per turn, deal extra damage (Sneak Attack column) to a creature you hit with a Finesse or ranged weapon attack if you have Advantage, or if another enemy of the target that isn't Incapacitated is within 5 feet of it and you don't have Disadvantage.",
     },
@@ -760,6 +762,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
     level: 1,
     replaces: ['favored-enemy', 'favored-enemy-6', 'favored-enemy-14'],
     uses: { count: 'pb', recharge: 'long' },
+    roll: { dice: '{at:1=1d4,6=1d6,14=1d8}', kind: 'damage', onHit: { oncePerTurn: true } },
     text: 'Replaces Favored Enemy (and still works with Foe Slayer). When you hit a creature with an attack roll, you can mark it as your favored enemy for 1 minute or until your concentration ends (as with a spell). The first time each turn you hit and damage it, including the marking hit, deal +1d4 damage (1d6 at level 6, 1d8 at level 14). Uses equal to your Proficiency Bonus per Long Rest.',
   },
   {

@@ -103,13 +103,46 @@ export interface Feature {
   /** Free text, e.g. "Ranger 1" or "Ocean Abyss". */
   source: string;
   description: string;
-  uses?: { max: number; used: number; recharge: Recharge };
+  /**
+   * Uses or points. `pool`: a pool of points spent a few at a time (Lay on Hands); 'heal' pools can
+   * heal the character straight from the sheet.
+   */
+  uses?: { max: number; used: number; recharge: Recharge; pool?: Pool };
+  /** Using it spends another feature's uses (Land's Aid spends a Wild Shape use). See resources.ts. */
+  cost?: FeatureCost;
   /** Level it was gained at. */
   level?: number;
   origin?: Origin;
   activation?: Activation;
   /** Dice it rolls (Sneak Attack '3d6', Second Wind '1d10+5'); may hold {pb} and {mod:wis}. */
-  roll?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string };
+  roll?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string; onHit?: OnHit };
+}
+
+/**
+ * 'points' = spend any number at once; 'heal' = a healing pool of Hit Points (Lay on Hands); 'dice' =
+ * a pool of dice spent a few at a time and rolled (Healing Light's d6s); the die is the feature's roll.
+ */
+export type Pool = 'points' | 'heal' | 'dice';
+
+/** What using a feature spends: uses of another feature (by id on the sheet). */
+export interface FeatureCost {
+  featureId: string;
+  amount: number;
+}
+
+/**
+ * Damage a feature adds to a weapon hit (Sneak Attack, Psionic Strike, Colossus Slayer). The attack
+ * row offers it when the attack qualifies; a feature with uses spends one each time it is added.
+ */
+export interface OnHit {
+  /** Which attacks qualify: any weapon (default), melee only, ranged only, or Finesse or ranged (Sneak Attack). */
+  weapon?: 'any' | 'melee' | 'ranged' | 'finesseOrRanged';
+  /** Only once per turn (a reminder; the sheet does not track turns). */
+  oncePerTurn?: boolean;
+  /** Spend one of the feature's own uses each time (Psionic Strike). */
+  spends?: boolean;
+  /** Short name shown on the attack row when it differs from the feature's ('Psionic Strike'). */
+  name?: string;
 }
 
 /**
@@ -385,6 +418,12 @@ export interface TurnNotes {
   move: string;
 }
 
+/** The player's own "My turn at a glance": rows taken off, and rows added to a section. Keys are `kind:id`. */
+export interface TurnLayout {
+  hidden?: string[];
+  added?: { action?: string[]; bonus?: string[]; reaction?: string[] };
+}
+
 /** Where an item is listed on the printed gear page. */
 export const ITEM_KINDS = ['gear', 'consumable', 'treasure'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
@@ -442,8 +481,16 @@ export interface ItemEffectsApplied {
 }
 
 /** One line of the Armor Class breakdown. `name` is an item, feature or spell; `ability` an ability used. */
+/** A Beast form's game numbers while Wild Shaped or Polymorphed. */
+export interface FormStats {
+  ac: number;
+  speed: number;
+  abilities: Record<Ability, number>;
+  attacks: { name: string; toHit: number; damage: string; text: string }[];
+}
+
 export interface AcPart {
-  kind: 'armor' | 'dex' | 'base' | 'itemBase' | 'effectBase' | 'unarmored' | 'ability' | 'pb' | 'defense' | 'shield' | 'item' | 'mod' | 'features' | 'minimum' | 'fixed';
+  kind: 'form' | 'armor' | 'dex' | 'base' | 'itemBase' | 'effectBase' | 'unarmored' | 'ability' | 'pb' | 'defense' | 'shield' | 'item' | 'mod' | 'features' | 'minimum' | 'fixed';
   value: number;
   name?: string;
   ability?: Ability;
@@ -503,6 +550,10 @@ export interface Character {
   build?: Build;
   /** Saved-data format (CHARACTER_FORMAT) the character was last written with. */
   format?: number;
+  /** Content revision the builder features were last made from (CONTENT_REVISION): older ones are remade. */
+  contentRevision?: number;
+  /** Optional rules this character plays with outside a campaign (ids from modules.ts). */
+  ruleOptions?: string[];
   abilities: AbilityScores;
   /** Overrides the class default, e.g. the Ocean Abyss naga Paladin casts with WIS. */
   spellcastingAbility?: Ability;
@@ -547,7 +598,16 @@ export interface Character {
   /** Wild Shape forms the Druid knows, and the Beast form the character is in now. */
   wildShape?: {
     known: string[];
-    active?: { beastId: string; name: string; how: 'wildShape' | 'polymorph'; formHp?: { current: number; max: number } };
+    active?: {
+      beastId: string;
+      name: string;
+      how: 'wildShape' | 'polymorph';
+      formHp?: { current: number; max: number };
+      /** The form's numbers, kept when changing shape so the sheet can use them (AC, abilities, attacks). */
+      stats?: FormStats;
+      /** Temporary Hit Points the change gave (a house rule can take them away on changing back). */
+      tempHp?: number;
+    };
   };
   /** Familiars, steeds, a Beast Master's companion and other creatures at the character's side. */
   companions?: Companion[];
@@ -560,6 +620,7 @@ export interface Character {
   senses: string;
   defenses: Defenses;
   turnNotes: TurnNotes;
+  turnLayout?: TurnLayout;
   profile: Profile;
   inventory: Item[];
   currency: Currency;

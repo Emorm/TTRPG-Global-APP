@@ -5,7 +5,7 @@
  *
  * Pure data: no React, no storage. Text is English; `tr` holds optional Turkish.
  */
-import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie, Modifier, Recharge, Skill, SpellBonus, WeaponTraining } from '../rules/types';
+import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie, Modifier, OnHit, Pool, Recharge, Skill, SpellBonus, WeaponTraining } from '../rules/types';
 
 /** Where content comes from. User packs use their own pack id. */
 export type SourceId = 'srd' | 'oceanAbyss' | (string & {});
@@ -220,7 +220,13 @@ export interface FeatureDef {
   /** What it does, in our own words (never copied from non-SRD books). */
   text: string;
   activation?: Activation;
-  uses?: { count: UsesCount; recharge: Recharge };
+  /** `pool`: points spent a few at a time ('heal' for Lay on Hands); see Feature.uses. */
+  uses?: { count: UsesCount; recharge: Recharge; pool?: Pool };
+  /**
+   * Using it spends another feature's uses: that feature's id (same class or subclass) and how many.
+   * Usually read from the text ("expend a Wild Shape use"); set it when the text doesn't say it plainly.
+   */
+  cost?: { feature: string; amount?: number };
   grants?: Grants;
   choices?: ChoiceDef[];
   /** Dice the feature rolls (Sneak Attack, Second Wind); see FeatureRoll. */
@@ -245,6 +251,8 @@ export interface FeatureRoll {
   kind: 'damage' | 'heal' | 'temp' | 'other';
   /** Damage type or a short label ('Psychic'). */
   label?: string;
+  /** Damage added to a weapon hit (Sneak Attack, Psionic Strike); see OnHit. */
+  onHit?: OnHit;
 }
 
 export interface StartingItem {

@@ -31,6 +31,7 @@ function divineStrike(damage: string): FeatureDef {
     name: 'Divine Strike',
     level: 8,
     replaces: ['blessed-strikes', 'improved-blessed-strikes'],
+    roll: { dice: '{at:8=1d8,14=2d8}', kind: 'damage', label: damage.replace(/ damage$/i, ''), onHit: { oncePerTurn: true } },
     text: `Once on each of your turns when you hit a creature with a weapon attack, the attack deals an extra 1d8 ${damage} (2d8 from level 14).`,
   };
 }
@@ -805,7 +806,8 @@ const twilightDruidUa: SubclassDef = {
       id: 'harvests-scythe',
       name: "Harvest's Scythe",
       level: 2,
-      uses: { count: LEVEL, recharge: 'long' },
+      uses: { count: LEVEL, recharge: 'long', pool: 'dice' },
+      roll: { dice: '1d10', kind: 'damage', label: 'Necrotic' },
       text: "You have a pool of d10s equal to your Druid level. When a spell deals damage, spend up to half your Druid level of them to add their roll as Necrotic damage. If it kills a hostile creature, you or an ally you see within 30 feet regains 2 HP per die spent (5 per die if an Undead died). Regained on a Long Rest.",
     },
     {
@@ -1793,6 +1795,7 @@ const tranquilityUa: SubclassDef = {
       name: 'Healing Hands',
       level: 3,
       activation: 'action',
+      uses: { count: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200], recharge: 'long', pool: 'heal' },
       text: 'You have a healing pool of 10 × Monk level HP, refilled on a Long Rest. Touch a creature to restore HP from it, or spend 5 to cure a disease or neutralize a poison (each separately). During Flurry of Blows you can swap one strike for this. No effect on Undead or Constructs.',
     },
     {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { ACTIVATIONS, newId, ORIGINS, setFeatureUsed, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
+import { ACTIVATIONS, newId, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -16,8 +16,7 @@ import { Hint } from '@/ui/Hint';
 
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
-import { EffectToggle } from './EffectToggle';
-import { FeatureRollButton } from './FeatureRollButton';
+import { FeatureControls } from './FeatureControls';
 import { FeatPicker } from './FeatPicker';
 
 export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
@@ -202,13 +201,10 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
         <T style={{ fontWeight: '700' }}>{feature.name}</T>
         {meta ? <T kind="muted">{meta}</T> : null}
       </Pressable>
-      <EffectToggle ctx={ctx} feature={feature} />
-      {feature.roll ? (
-        <Row style={{ justifyContent: 'flex-end', paddingHorizontal: Space.xs }}>
-          <FeatureRollButton ctx={ctx} feature={feature} />
-        </Row>
-      ) : null}
-      {uses ? (
+      <View style={{ paddingHorizontal: Space.xs }}>
+        <FeatureControls ctx={ctx} feature={feature} pips />
+      </View>
+      {uses && !showsAsPool(feature) ? (
         <Row style={{ justifyContent: 'space-between', paddingHorizontal: Space.xs }}>
           <T kind="muted">{t('features.recharges', { rest: uses.recharge === 'short' ? t('features.rechargeShort') : t('features.rechargeLong') })}</T>
           <PipButtons label={feature.name} total={uses.max} available={uses.max - uses.used} onChange={(available) => save(setFeatureUsed(ch, feature.id, uses.max - available))} />
@@ -294,7 +290,7 @@ function FeatureForm({ ctx, initial, onDone }: { ctx: SheetContext; initial?: Fe
           label={initial ? t('common.save') : t('common.add')}
           disabled={!name.trim()}
           onPress={() => {
-            const uses = max ? Math.min(max, 20) : undefined;
+            const uses = max ? Math.min(max, 999) : undefined;
             onDone({
               id: initial?.id ?? newId(),
               name: name.trim(),

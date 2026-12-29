@@ -17,7 +17,7 @@
 import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
 import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, FeatureRoll, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
 import { abilityModifier, proficiencyBonus } from '../abilities';
-import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Modifier, type Skill, type SourcedModifier, type SpellBonus } from '../types';
+import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Pool, type Recharge, type Modifier, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, offSources, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
 import { newerVersion, otherVersionOf, withVersionTag } from '../versions';
@@ -36,7 +36,9 @@ export interface ResolvedFeature {
   /** e.g. "Fighter 2", "Elf", "Alert". */
   source: string;
   activation?: FeatureDef['activation'];
-  uses?: { max: number; recharge: Recharge };
+  uses?: { max: number; recharge: Recharge; pool?: Pool };
+  /** Spends another feature's uses (FeatureDef.cost). */
+  cost?: FeatureDef['cost'];
   hidden?: boolean;
   tr?: Translation;
   classId?: string;
@@ -204,7 +206,8 @@ interface Node {
   level: number;
   grants?: Grants;
   choices?: ChoiceDef[];
-  uses?: { count: UsesCount; recharge: Recharge };
+  uses?: { count: UsesCount; recharge: Recharge; pool?: Pool };
+  cost?: FeatureDef['cost'];
   activation?: FeatureDef['activation'];
   hidden?: boolean;
   tr?: Translation;
@@ -302,9 +305,21 @@ function emptyGrants(): AggregateGrants {
   };
 }
 
+/**
+ * A value that changes with the class level: '{at:3=1d6,5=1d8,11=1d10}' is 1d6 from level 3, 1d8
+ * from 5 and so on (the first entry also counts below its level).
+ */
+export function atLevel(table: string, classLevel: number): string {
+  const steps = table.split(',').map((x) => x.split('=')).filter((x) => x.length === 2).map(([l, v]) => ({ level: Number(l), value: v.trim() }));
+  let out = steps[0]?.value ?? '';
+  for (const s of steps) if (classLevel >= s.level) out = s.value;
+  return out;
+}
+
 /** Put a class table column and the class level into a feature's roll. */
 function fillRoll(r: FeatureRoll, cls: ClassDef | undefined, classLevel: number): FeatureRoll {
   const dice = r.dice
+    .replace(/\{at:([^}]+)\}/g, (_, table: string) => atLevel(table, classLevel))
     .replace(/\{level\}/g, String(classLevel))
     .replace(/\{col:([\w-]+)\}/g, (_, id: string) => String(cls?.columns?.find((x) => x.id === id)?.values[classLevel - 1] ?? 0));
   return { ...r, dice };
@@ -406,6 +421,7 @@ export function resolve(build: Build, lib: Library): Resolution {
         origin,
         source: here.source,
         activation: node.activation,
+        cost: node.cost,
         hidden: node.hidden,
         tr: node.tr,
         classId: here.classId,
@@ -414,7 +430,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       };
       features.push(f);
       if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here });
-      if (f.uses === undefined && node.uses) f.uses = { max: 1, recharge: node.uses.recharge };
+      if (f.uses === undefined && node.uses) f.uses = { max: 1, recharge: node.uses.recharge, pool: node.uses.pool };
     }
     // Class and subclass features grow with the class level; others with the character level.
     let nodeGrants = node.grants && grantsAtLevel(node.grants, here.classLevel ?? level);
@@ -763,7 +779,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       const v = col?.values[(ctx.classLevel ?? 1) - 1];
       max = typeof v === 'number' ? v : parseInt(String(v ?? '1'), 10) || 1;
     }
-    feature.uses = { max: Math.max(1, max), recharge: feature.uses?.recharge ?? 'long' };
+    feature.uses = { max: Math.max(1, max), recharge: feature.uses?.recharge ?? 'long', pool: feature.uses?.pool };
   }
 
   // ---- Availability of every choice ----

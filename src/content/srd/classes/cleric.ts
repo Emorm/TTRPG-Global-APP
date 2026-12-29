@@ -114,6 +114,7 @@ export const cleric: ClassDef = {
             {
               id: 'divine-strike',
               name: 'Divine Strike',
+              roll: { dice: '{at:7=1d8,14=2d8}', kind: 'damage', label: 'Necrotic or Radiant', onHit: { oncePerTurn: true } },
               text: 'Once on each of your turns when you hit with a weapon attack, deal an extra 1d8 Necrotic or Radiant damage (your choice). Becomes 2d8 at level 14.',
             },
             {

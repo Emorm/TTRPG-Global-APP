@@ -1505,7 +1505,7 @@ export const SPELLS_0_3: SpellDef[] = [
   {
     id: 'stinking-cloud', name: 'Stinking Cloud', source: 'srd', level: 3, school: 'conjuration',
     classes: ['bard', 'sorcerer', 'wizard'],
-    castingTime: 'Bonus Action', range: '90 feet', components: { v: true, s: true, m: 'a rotten egg' },
+    castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a rotten egg' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'CON save', effect: 'Poisoned',
     text: 'A 20-foot-radius sphere of nauseating gas is Heavily Obscured. A creature starting its turn in it must succeed on a CON save or be Poisoned until the end of that turn, unable to take an action or Bonus Action. Strong wind disperses it.',

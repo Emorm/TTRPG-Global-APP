@@ -562,6 +562,7 @@ const feyWanderer: SubclassDef = {
     {
       id: 'dreadful-strikes',
       name: 'Dreadful Strikes',
+      roll: { dice: '{at:3=1d4,11=1d6}', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true } },
       level: 3,
       text: 'When you hit a creature with a weapon, you can deal an extra 1d4 Psychic damage (1d6 from Ranger level 11). Each target can take this only once per turn.',
     },
@@ -622,7 +623,7 @@ const gloomStalker: SubclassDef = {
     {
       id: 'dread-ambusher',
       name: 'Dread Ambusher',
-      roll: { dice: '1d8', kind: 'damage' },
+      roll: { dice: '1d8', kind: 'damage', onHit: { name: 'Dread Ambusher (first turn)' } },
       level: 3,
       text: 'Add your WIS modifier to Initiative rolls. On your first turn of each combat, your walking Speed rises by 10 feet for that turn, and if you take the Attack action you can make one extra weapon attack, which deals an extra 1d8 damage of the weapon\'s type on a hit.',
       grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
@@ -854,6 +855,7 @@ const swarmkeeper: SubclassDef = {
     {
       id: 'gathered-swarm',
       name: 'Gathered Swarm',
+      roll: { dice: '1d6', kind: 'damage', label: 'Piercing', onHit: { oncePerTurn: true } },
       level: 3,
       text: 'A swarm of intangible spirits lives in your space. Once on each of your turns, right after you hit a creature with an attack, pick one: the target takes 1d6 Piercing; the target makes a STR save against your spell save DC or is moved up to 15 feet horizontally in a direction you choose; or you are moved 5 feet horizontally.',
     },

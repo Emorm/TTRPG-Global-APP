@@ -321,11 +321,12 @@ function RemovedSpells({ ctx }: { ctx: SheetContext }) {
   );
 }
 
-function SpellRow({ ctx, spell, setPrepared }: { ctx: SheetContext; spell: Spell; setPrepared: (spell: Spell, prepared: boolean) => boolean }) {
+/** One spell: tap to open its details and Cast. `startOpen` shows it open (in "My turn at a glance"). */
+export function SpellRow({ ctx, spell, setPrepared, startOpen = false }: { ctx: SheetContext; spell: Spell; setPrepared: (spell: Spell, prepared: boolean) => boolean; startOpen?: boolean }) {
   const { ch, t, save, report, expert } = ctx;
   const c = useColors();
   const lib = useLibrary();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [editing, setEditing] = useState(false);
   // Builder spells change only with Expert editing; edits and removals are kept as edits (Reset, Restore).
   const built = !!ch.build && isBuilt(spell.id);

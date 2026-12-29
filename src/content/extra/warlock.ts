@@ -87,6 +87,8 @@ export const celestialPatron: SubclassDef = {
       name: 'Healing Light',
       level: 3,
       activation: 'bonus',
+      uses: { count: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], recharge: 'long', pool: 'dice' },
+      roll: { dice: '1d6', kind: 'heal' },
       text: 'You have a pool of d6s equal to 1 + your Warlock level, refilled on a Long Rest. As a Bonus Action, spend up to your CHA modifier (min 1) of them to heal yourself or a creature you can see within 60 feet by the total rolled.',
     },
     {

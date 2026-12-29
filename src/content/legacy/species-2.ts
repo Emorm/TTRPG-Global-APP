@@ -117,7 +117,7 @@ export const SPECIES_2014_2: SpeciesDef[] = [
         text: 'You gain proficiency in Stealth, and you can move through and stop in a space big enough for a Small creature without squeezing.',
         grants: { skills: ['stealth'] },
       },
-      { id: 'surprise-attack', name: 'Surprise Attack', level: 1, text: "When you hit a creature with an attack roll before it has taken a turn in this combat, it takes an extra 2d6 damage." },
+      { id: 'surprise-attack', name: 'Surprise Attack', level: 1, roll: { dice: '2d6', kind: 'damage', onHit: { name: 'Surprise Attack (before it acts)' } }, text: "When you hit a creature with an attack roll before it has taken a turn in this combat, it takes an extra 2d6 damage." },
       versionChoice([
         MPMM_VERSION,
         version(

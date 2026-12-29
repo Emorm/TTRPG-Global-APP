@@ -121,7 +121,8 @@ export const zealot: SubclassDef = {
       name: 'Warrior of the Gods',
       level: 3,
       activation: 'bonus',
-      uses: { count: [4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7], recharge: 'long' },
+      uses: { count: [4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7], recharge: 'long', pool: 'dice' },
+      roll: { dice: '1d12', kind: 'heal' },
       text: 'You have a pool of d12s for healing: 4 dice, rising to 5 at Barbarian level 6, 6 at level 12 and 7 at level 17. As a Bonus Action, spend any number of them, roll, and regain that many Hit Points. The pool refills after a Long Rest.',
     },
     {
@@ -246,6 +247,7 @@ export const battleMaster: SubclassDef = {
       name: 'Combat Superiority',
       level: 3,
       uses: { count: [4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6], recharge: 'short' },
+      roll: { dice: '{at:3=1d8,10=1d10,18=1d12}', kind: 'damage', onHit: { spends: true, name: 'Maneuver (Superiority Die)' } },
       text: 'You learn three maneuvers, fuelled by Superiority Dice (d8s): four dice, five at Fighter level 7 and six at level 15, all regained after a Short or Long Rest. Maneuver saves use DC 8 + STR or DEX modifier (your choice) + Proficiency Bonus. You can swap one maneuver whenever you gain a Fighter level; you use at most one maneuver per attack.',
       choices: [{ id: 'maneuvers', kind: 'option', count: 3, group: 'maneuvers', label: 'Choose 3 maneuvers', options: MANEUVERS }],
     },
@@ -380,6 +382,7 @@ export const psiWarrior: SubclassDef = {
       name: 'Psionic Power',
       level: 3,
       uses: { count: [4, 4, 4, 4, 6, 6, 6, 6, 8, 8, 8, 8, 10, 10, 10, 10, 12, 12, 12, 12], recharge: 'long' },
+      roll: { dice: '{at:3=1d6,5=1d8,11=1d10,17=1d12}+{mod:int}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true, name: 'Psionic Strike' } },
       text: 'You have Psionic Energy Dice: 4d6 at Fighter level 3, 6d8 at 5, 8d8 at 9, 8d10 at 11, 10d10 at 13 and 12d12 at 17. Regain one after a Short Rest and all after a Long Rest. Protective Field (Reaction): when you or a creature within 30 feet takes damage, spend a die to reduce it by the roll + INT modifier (min 1). Psionic Strike: once per turn after you hit a target within 30 feet with a weapon, spend a die to add roll + INT modifier Force damage. Telekinetic Movement (Magic action): move a Large or smaller loose object or a willing creature within 30 feet up to 30 feet (or a Tiny object to or from your hand); once per Short or Long Rest, or spend a die.',
     },
     {

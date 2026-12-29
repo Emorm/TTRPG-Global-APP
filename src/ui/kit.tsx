@@ -260,14 +260,15 @@ export function Button({
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function Chip({ label, selected = false, onPress, disabled }: { label: string; selected?: boolean; onPress: () => void; disabled?: boolean }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.chip, { borderColor: selected ? c.accent : c.border, backgroundColor: selected ? c.accent : 'transparent' }]}>
+      style={[styles.chip, { borderColor: selected ? c.accent : c.border, backgroundColor: selected ? c.accent : 'transparent', opacity: disabled ? 0.45 : 1 }]}>
       <Text style={{ color: selected ? c.onAccent : c.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );

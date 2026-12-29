@@ -18,6 +18,8 @@ import { textMods } from './textMods';
 
 /** Prefix of attack rows made from weapons; they are rebuilt on every applyItems. */
 export const WEAPON_ATTACK_PREFIX = 'b:weapon:';
+/** Attack rows made from a Wild Shape or Polymorph form (rebuilt like weapon rows). */
+export const FORM_ATTACK_PREFIX = 'b:form:';
 
 export const SLOT_LIMITS: Record<ItemSlot, number> = { head: 1, eyes: 1, neck: 1, cloak: 1, body: 1, bracers: 1, gloves: 1, ring: 2, belt: 1, boots: 1 };
 
@@ -535,18 +537,25 @@ export function stripItems(c: Character): Character {
 export function applyItems(ch: Character, lib: ItemLib): Character {
   const c = stripItems(ch);
   const s = summarizeItems(c, lib);
+  // A Wild Shape or Polymorph form: its AC, Speed and physical scores (all six for Polymorph) and its attacks.
+  const active = c.wildShape?.active;
+  const form = active?.stats;
+  const finalAbilities = { ...s.abilities };
+  if (form) for (const a of active!.how === 'polymorph' ? ABILITIES : (['str', 'dex', 'con'] as const)) finalAbilities[a] = form.abilities[a];
   const abilities: Partial<Record<Ability, number>> = {};
-  for (const a of ABILITIES) if (s.abilities[a] !== c.abilities[a]) abilities[a] = s.abilities[a] - c.abilities[a];
+  for (const a of ABILITIES) if (finalAbilities[a] !== c.abilities[a]) abilities[a] = finalAbilities[a] - c.abilities[a];
   // A typed-over Armor Class (Expert editing) is the final number: armor and items don't change it.
   const fixedAc = c.overrides?.stats?.armorClass;
   const baseAc = fixedAc ?? (s.ac !== undefined ? s.ac : c.armorClass);
-  const acDelta = fixedAc !== undefined || s.ac !== undefined ? 0 : s.acBonus;
+  const itemAc = fixedAc !== undefined || s.ac !== undefined ? 0 : s.acBonus;
+  const acDelta = form ? form.ac - baseAc : itemAc;
+  const speedDelta = form ? form.speed - c.speed : s.speed;
   const added = <T extends string>(have: T[], extra: T[]) => extra.filter((x) => !have.includes(x));
   const applied: ItemEffectsApplied = {
     ...EMPTY,
     abilities,
     ac: acDelta,
-    speed: s.speed,
+    speed: speedDelta,
     saves: s.saves,
     spellAttack: s.spellAttack,
     spellDc: s.spellDc,
@@ -560,14 +569,22 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
     mods: s.mods.length ? s.mods : undefined,
     armor: s.armor,
     shield: s.shield || undefined,
-    acParts: fixedAc !== undefined ? [{ kind: 'fixed', value: fixedAc }] : s.acParts.length ? s.acParts : undefined,
+    acParts: form ? [{ kind: 'form', value: form.ac, name: active!.name }] : fixedAc !== undefined ? [{ kind: 'fixed', value: fixedAc }] : s.acParts.length ? s.acParts : undefined,
   };
+  const formAttacks: Attack[] = (form?.attacks ?? []).map((a, i) => ({
+    id: `${FORM_ATTACK_PREFIX}${i}`,
+    name: a.name,
+    bonus: formatModifier(a.toHit),
+    damage: a.damage,
+    range: /range\s+([\d/]+\s*ft)/i.exec(a.text)?.[1] ?? /reach\s+(\d+\s*ft)/i.exec(a.text)?.[1] ?? '',
+    notes: active!.name,
+  }));
   return {
     ...c,
-    abilities: s.abilities,
+    abilities: finalAbilities,
     armorClass: baseAc + acDelta,
     shield: c.acRules ? s.shield : c.shield,
-    speed: c.speed + s.speed,
+    speed: c.speed + speedDelta,
     senses: c.senses + applied.senses,
     defenses: {
       resistances: [...c.defenses.resistances, ...applied.resistances],
@@ -576,7 +593,8 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
       conditionImmunities: [...c.defenses.conditionImmunities, ...applied.conditionImmunities],
       exhaustionImmune: c.defenses.exhaustionImmune || applied.exhaustionImmune || undefined,
     },
-    attacks: [...c.attacks.filter((a) => !a.id.startsWith(WEAPON_ATTACK_PREFIX)), ...s.attacks],
+    // In a Beast form the weapon rows give way to the form's own attacks.
+    attacks: [...c.attacks.filter((a) => !a.id.startsWith(WEAPON_ATTACK_PREFIX) && !a.id.startsWith(FORM_ATTACK_PREFIX)), ...(form ? formAttacks : s.attacks)],
     itemEffects: applied,
   };
 }

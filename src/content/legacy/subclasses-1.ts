@@ -26,6 +26,7 @@ function divineStrike(damage: string): FeatureDef {
     name: 'Divine Strike',
     level: 8,
     replaces: ['blessed-strikes', 'improved-blessed-strikes'],
+    roll: { dice: '{at:8=1d8,14=2d8}', kind: 'damage', label: damage.replace(/ damage$/i, ''), onHit: { oncePerTurn: true } },
     text: `Once on each of your turns when you hit a creature with a weapon attack, the attack deals an extra 1d8 ${damage} (2d8 from level 14).`,
   };
 }
@@ -842,6 +843,7 @@ const whispers: SubclassDef = {
     {
       id: 'psychic-blades',
       name: 'Psychic Blades',
+      roll: { dice: '{at:3=2d6,5=3d6,10=5d6,15=8d6}', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true } },
       level: 3,
       text: 'Once per round on your turn, when you hit with a weapon attack, you can expend a Bardic Inspiration use to deal an extra 2d6 Psychic damage (3d6 at level 5, 5d6 at 10, 8d6 at 15).',
     },

@@ -6,10 +6,11 @@ import type { SpellDef } from '../content/types';
 import type { Library } from './builder/library';
 import { parseDice, rollDie, type D20Mode, type Rng } from './dice';
 import { spellEffect, startEffect } from './effects';
-import { findItemDef, resolveItems } from './items';
+import { findItemDef, FORM_ATTACK_PREFIX, resolveItems, WEAPON_ATTACK_PREFIX } from './items';
 import { abilityModifier, proficiencyBonus } from './abilities';
-import type { Ability, Attack, Character, Condition, Feature, Item, Spell } from './types';
+import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell } from './types';
 import { sumMods } from './modifiers';
+import { featureCost } from './resources';
 import { exhaustionD20Penalty } from './vitals';
 import type { D20TestInfo } from './proficiency';
 
@@ -112,6 +113,84 @@ export function rollAttackDamage(attack: Pick<Attack, 'damage' | 'rolls'>, crit 
   if (!rules.twice) return first;
   const second = once();
   return second.total > first.total ? { ...second, other: first.total } : { ...first, other: second.total };
+}
+
+// ---- Extra damage on a hit (Sneak Attack, Psionic Strike, Colossus Slayer) ----
+
+export interface HitExtra {
+  featureId: string;
+  name: string;
+  /** Dice for this character ('3d6', '1d8+3'). */
+  dice: string;
+  /** Damage type or label ('Force'), if the feature names one. */
+  label?: string;
+  oncePerTurn: boolean;
+  /** Spends a use each time: the feature's own (Psionic Strike) or another's (Psychic Blades → Bardic Inspiration). */
+  spends: boolean;
+  /** The feature whose uses it spends. */
+  payerId?: string;
+  /** Uses left when it spends them. */
+  left?: number;
+}
+
+/** Whether a weapon row qualifies for an extra (unknown attacks typed in by hand always do). */
+function attackFits(attack: Attack, weapon: OnHit['weapon']): boolean {
+  if (!weapon || weapon === 'any' || !attack.id.startsWith(WEAPON_ATTACK_PREFIX)) return true;
+  const ranged = /Ammunition/i.test(attack.notes);
+  if (weapon === 'ranged') return ranged;
+  if (weapon === 'melee') return !ranged;
+  return ranged || /Finesse/i.test(attack.notes);
+}
+
+/**
+ * Damage the character's features can add when this attack hits. Beast-form attacks get none (the
+ * features that add damage need a weapon); unarmed and weapon rows follow each feature's rule.
+ */
+export function hitExtras(c: Character, attack: Attack): HitExtra[] {
+  if (attack.id.startsWith(FORM_ATTACK_PREFIX)) return [];
+  const out: HitExtra[] = [];
+  for (const f of c.features) {
+    const r = f.roll;
+    if (!r?.onHit || r.kind !== 'damage' || !attackFits(attack, r.onHit.weapon)) continue;
+    const payer = r.onHit.spends && f.uses ? f : featureCost(c, f)?.owner;
+    out.push({
+      featureId: f.id,
+      name: r.onHit.name ?? f.name,
+      dice: featureRollExpression(c, r),
+      label: r.label,
+      oncePerTurn: !!r.onHit.oncePerTurn,
+      spends: !!payer,
+      payerId: payer?.id,
+      left: payer?.uses ? payer.uses.max - payer.uses.used : undefined,
+    });
+  }
+  return out;
+}
+
+export interface ExtraRoll {
+  name: string;
+  total: number;
+  expression: string;
+  label?: string;
+}
+
+/** Roll the chosen extras (dice doubled on a Critical Hit) and spend the uses they cost. */
+export function rollHitExtras(c: Character, extras: HitExtra[], crit = false, rng: Rng = Math.random): { character: Character; rolls: ExtraRoll[] } {
+  let character = c;
+  const rolls: ExtraRoll[] = [];
+  for (const x of extras) {
+    if (x.spends) {
+      const f = character.features.find((y) => y.id === (x.payerId ?? x.featureId));
+      if (!f?.uses || f.uses.used >= f.uses.max) continue;
+      character = { ...character, features: character.features.map((y) => (y === f ? { ...f, uses: { ...f.uses!, used: f.uses!.used + 1 } } : y)) };
+    }
+    const d = damageRoll(x.dice, crit);
+    let total = 0;
+    if (d) for (const term of parseDice(d.expression)) total += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => rollDie(term.sides, rng)).reduce((a, b) => a + b, 0);
+    else total = parseInt(x.dice, 10) || 0;
+    rolls.push({ name: x.name, total, expression: d?.expression ?? x.dice, label: x.label });
+  }
+  return { character: character === c ? c : { ...character, updatedAt: Date.now() }, rolls };
 }
 
 // ---- Spells from items ----
@@ -230,22 +309,109 @@ export function readySpell(s: Spell): boolean {
 }
 
 /** Everything you can do on your turn, sorted by Action, Bonus Action and Reaction. */
-export function turnPlan(c: Character, speed: number): TurnPlan {
-  const plan: TurnPlan = { action: [], bonus: [], reaction: [], speed };
-  for (const a of c.attacks) plan.action.push({ kind: 'attack', name: a.name, detail: [a.bonus, a.damage].filter(Boolean).join(' · '), id: a.id });
+export type TurnSection = 'action' | 'bonus' | 'reaction';
+export const TURN_SECTIONS: TurnSection[] = ['action', 'bonus', 'reaction'];
+
+/** A row's key in TurnLayout: 'spell:b:fireball', 'feature:b:class:paladin/lay-on-hands', 'basic:opportunityAttack'. */
+export const turnKey = (x: Pick<TurnItem, 'kind' | 'id' | 'name'>): string => `${x.kind}:${x.id ?? x.name}`;
+
+const spellItem = (s: Spell): TurnItem => ({ kind: 'spell', name: s.name, detail: s.level === 0 ? undefined : String(s.level), id: s.id });
+const featureItem = (f: Feature): TurnItem => ({ kind: 'feature', name: f.name, detail: f.uses ? `${f.uses.max - f.uses.used}/${f.uses.max}` : undefined, id: f.id });
+const attackItem = (a: Attack): TurnItem => ({ kind: 'attack', name: a.name, detail: [a.bonus, a.damage].filter(Boolean).join(' · '), id: a.id });
+
+/** Where each row goes on its own, before the player's changes. */
+function naturalPlan(c: Character): Record<TurnSection, TurnItem[]> {
+  const plan: Record<TurnSection, TurnItem[]> = { action: [], bonus: [], reaction: [] };
+  for (const a of c.attacks) plan.action.push(attackItem(a));
   for (const f of c.features) {
     if (!f.activation || f.activation === 'always') continue;
-    const detail = f.uses ? `${f.uses.max - f.uses.used}/${f.uses.max}` : undefined;
-    plan[f.activation].push({ kind: 'feature', name: f.name, detail, id: f.id });
+    plan[f.activation].push(featureItem(f));
   }
   for (const s of c.spells) {
     const when = castAs(s);
     if (!when || !readySpell(s)) continue;
-    plan[when].push({ kind: 'spell', name: s.name, detail: s.level === 0 ? undefined : String(s.level), id: s.id });
+    plan[when].push(spellItem(s));
   }
   plan.reaction.push({ kind: 'basic', name: 'opportunityAttack' });
   return plan;
 }
+
+/** The row for a key, if the character still has it. */
+function itemFor(c: Character, key: string): TurnItem | undefined {
+  const [kind, ...rest] = key.split(':');
+  const id = rest.join(':');
+  if (kind === 'spell') {
+    const s = c.spells.find((x) => x.id === id);
+    return s ? spellItem(s) : undefined;
+  }
+  if (kind === 'feature') {
+    const f = c.features.find((x) => x.id === id);
+    return f ? featureItem(f) : undefined;
+  }
+  if (kind === 'attack') {
+    const a = c.attacks.find((x) => x.id === id);
+    return a ? attackItem(a) : undefined;
+  }
+  return kind === 'basic' ? { kind: 'basic', name: id } : undefined;
+}
+
+/** Everything you can do on your turn, sorted by Action, Bonus Action and Reaction, with the player's changes. */
+export function turnPlan(c: Character, speed: number): TurnPlan {
+  const natural = naturalPlan(c);
+  const hidden = new Set(c.turnLayout?.hidden ?? []);
+  const plan: TurnPlan = { action: [], bonus: [], reaction: [], speed };
+  for (const k of TURN_SECTIONS) {
+    const added = (c.turnLayout?.added?.[k] ?? []).map((key) => itemFor(c, key)).filter((x): x is TurnItem => !!x);
+    const seen = new Set<string>();
+    plan[k] = [...natural[k].filter((x) => !hidden.has(turnKey(x))), ...added].filter((x) => {
+      const key = turnKey(x);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+  return plan;
+}
+
+/** Take a row off a section (it stays usable on its own tab). */
+export function hideTurnItem(c: Character, section: TurnSection, item: TurnItem): Character {
+  const key = turnKey(item);
+  const layout = c.turnLayout ?? {};
+  const added = layout.added?.[section] ?? [];
+  const next = added.includes(key)
+    ? { ...layout, added: { ...layout.added, [section]: added.filter((x) => x !== key) } }
+    : { ...layout, hidden: [...new Set([...(layout.hidden ?? []), key])] };
+  return { ...c, turnLayout: next, updatedAt: Date.now() };
+}
+
+/** Put a row on a section: back where it was if it was taken off, or added there. */
+export function addTurnItem(c: Character, section: TurnSection, item: TurnItem): Character {
+  const key = turnKey(item);
+  const layout = c.turnLayout ?? {};
+  if (naturalPlan(c)[section].some((x) => turnKey(x) === key)) {
+    return { ...c, turnLayout: { ...layout, hidden: (layout.hidden ?? []).filter((x) => x !== key) }, updatedAt: Date.now() };
+  }
+  const added = layout.added?.[section] ?? [];
+  return { ...c, turnLayout: { ...layout, added: { ...layout.added, [section]: [...added.filter((x) => x !== key), key] } }, updatedAt: Date.now() };
+}
+
+/**
+ * What the "+" of a section offers: the character's own attacks, spells they can cast now and
+ * features with an activation or uses, that are not already in that section.
+ */
+export function turnCandidates(c: Character, section: TurnSection): TurnItem[] {
+  const shown = new Set(turnPlan(c, 0)[section].map(turnKey));
+  const all: TurnItem[] = [
+    ...c.attacks.map(attackItem),
+    ...c.spells.filter(readySpell).map(spellItem),
+    ...c.features.filter((f) => (f.activation && f.activation !== 'always') || f.uses || f.roll || f.cost).map(featureItem),
+    ...(section === 'reaction' ? [{ kind: 'basic' as const, name: 'opportunityAttack' }] : []),
+  ];
+  return all.filter((x) => !shown.has(turnKey(x)));
+}
+
+/** Put every row back where it goes on its own. */
+export const resetTurnLayout = (c: Character): Character => ({ ...c, turnLayout: undefined, updatedAt: Date.now() });
 
 /** Whether an attack roll hits a target's AC: a natural 20 always hits (Critical Hit), a natural 1 always misses. */
 export function attackOutcome(total: number, natural: number | undefined, ac: number): 'crit' | 'hit' | 'miss' {

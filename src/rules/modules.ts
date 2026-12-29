@@ -20,15 +20,22 @@ export interface RuleSet {
   doomClock: boolean;
   /** New builds start with optional class features turned on (each character can still switch them off). */
   optionalFeatures: boolean;
+  /** House rule: Wild Shape's Temporary Hit Points end when the form does (by the rules they stay). */
+  wildShapeTempHpEnds: boolean;
 }
 
 export interface RuleModule {
   id: string;
   /** i18n keys for the module's name and description. */
-  nameKey: 'modules.core.name' | 'modules.oceanAbyss.name';
-  descriptionKey: 'modules.core.description' | 'modules.oceanAbyss.description';
+  nameKey: 'modules.core.name' | 'modules.oceanAbyss.name' | 'modules.wildShapeTemp.name';
+  descriptionKey: 'modules.core.description' | 'modules.oceanAbyss.description' | 'modules.wildShapeTemp.description';
   /** Always on; cannot be switched off. */
   locked?: boolean;
+  /**
+   * 'pack' = a campaign's set of house rules (Ocean Abyss). 'option' = one small house rule a campaign
+   * or a single character can switch on; anything that differs from the published rules is one of these.
+   */
+  kind?: 'pack' | 'option';
   settings: Partial<RuleSet>;
 }
 
@@ -45,6 +52,7 @@ export const CORE_2024: RuleModule = {
     maxStartingScore: 17,
     doomClock: false,
     optionalFeatures: false,
+    wildShapeTempHpEnds: false,
   },
 };
 
@@ -61,7 +69,18 @@ export const OCEAN_ABYSS: RuleModule = {
   },
 };
 
-export const ALL_MODULES: RuleModule[] = [CORE_2024, OCEAN_ABYSS];
+export const WILD_SHAPE_TEMP_ENDS: RuleModule = {
+  id: 'wild-shape-temp-ends',
+  kind: 'option',
+  nameKey: 'modules.wildShapeTemp.name',
+  descriptionKey: 'modules.wildShapeTemp.description',
+  settings: { wildShapeTempHpEnds: true },
+};
+
+export const ALL_MODULES: RuleModule[] = [CORE_2024, OCEAN_ABYSS, WILD_SHAPE_TEMP_ENDS];
+
+/** Single optional rules (see RuleModule.kind). */
+export const RULE_OPTIONS = ALL_MODULES.filter((m) => m.kind === 'option');
 
 /** Merge the core module with the enabled modules, in list order (later modules win). */
 export function buildRuleSet(enabledModuleIds: readonly string[] = []): RuleSet {

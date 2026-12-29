@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import { BUILT_IN_PACKS } from '../../content';
+import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
+import { CONTENT_REVISION } from '../builder/apply';
+import { atLevel } from '../builder/resolve';
+import { addTurnItem, hideTurnItem, hitExtras, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
+import { newCharacter } from '../factory';
+import { FORM_ATTACK_PREFIX, WEAPON_ATTACK_PREFIX } from '../items';
+import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
+import { featureCost, showsAsPool, spendFeature, spendPool } from '../resources';
+import type { Attack, Character, Feature } from '../types';
+import { revertShape, transform, wildShapeLimits } from '../wildShape';
+
+const lib = buildLibrary(BUILT_IN_PACKS);
+
+function build(classId: string, level: number, subclassId?: string): Build {
+  return {
+    ...newBuild(),
+    speciesId: 'human',
+    size: 'medium',
+    backgroundId: 'acolyte',
+    base: { str: 8, dex: 14, con: 14, int: 16, wis: 16, cha: 16 },
+    classes: [{ classId, level, subclassId }],
+  };
+}
+const make = (b: Build): Character => refreshCharacter(applyBuild(newCharacter({ name: 'Test' }), b, lib), lib);
+const feature = (c: Character, name: string): Feature => {
+  const f = c.features.find((x) => x.name === name);
+  if (!f) throw new Error(`no feature ${name}`);
+  return f;
+};
+
+describe('level tables in feature dice', () => {
+  it('picks the step the level has reached', () => {
+    expect(atLevel('3=1d6,5=1d8,11=1d10,17=1d12', 3)).toBe('1d6');
+    expect(atLevel('3=1d6,5=1d8,11=1d10,17=1d12', 10)).toBe('1d8');
+    expect(atLevel('3=1d6,5=1d8,11=1d10,17=1d12', 20)).toBe('1d12');
+  });
+});
+
+describe('Lay on Hands is a healing pool', () => {
+  it('holds 5 × Paladin level points and heals only what is missing', () => {
+    const pal = make(build('paladin', 4));
+    const loh = feature(pal, 'Lay on Hands');
+    expect(loh.uses).toMatchObject({ max: 20, used: 0, pool: 'heal' });
+    expect(showsAsPool(loh)).toBe(true);
+    const hurt = { ...pal, hp: { ...pal.hp, current: pal.hp.max - 6 } };
+    const out = spendPool(hurt, loh.id, 10, true)!;
+    expect(out.spent).toBe(6);
+    expect(feature(out.character, 'Lay on Hands').uses!.used).toBe(6);
+    expect(spendPool(pal, loh.id, 25)).toBeUndefined();
+  });
+});
+
+describe('features that spend another feature', () => {
+  it("Land's Aid spends a Wild Shape use", () => {
+    const druid = make(build('druid', 3, 'land'));
+    const aid = feature(druid, "Land's Aid");
+    const cost = featureCost(druid, aid)!;
+    expect(cost.owner.name).toBe('Wild Shape');
+    expect(cost.amount).toBe(1);
+    const after = spendFeature(druid, aid)!;
+    expect(feature(after, 'Wild Shape').uses!.used).toBe(1);
+    // Not enough left: nothing happens.
+    const empty = { ...druid, features: druid.features.map((f) => (f.name === 'Wild Shape' ? { ...f, uses: { ...f.uses!, used: f.uses!.max } } : f)) };
+    expect(spendFeature(empty, aid)).toBeUndefined();
+    // Its dice grow with the level.
+    expect(feature(make(build('druid', 10, 'land')), "Land's Aid").roll?.dice).toBe('3d6');
+  });
+
+  it('reads Focus and Channel Divinity costs from the text', () => {
+    const c = {
+      features: [
+        { id: 'f', name: "Monk's Focus", source: '', description: '', uses: { max: 5, used: 0, recharge: 'short' as const } },
+        { id: 'cd', name: 'Channel Divinity', source: '', description: '', uses: { max: 2, used: 0, recharge: 'short' as const } },
+        { id: 's', name: 'Shadow Arts', source: '', description: 'You can spend 2 Focus Points to cast Darkness.' },
+        { id: 'p', name: 'Preserve Life', source: '', description: 'As a Magic action, expend a use of your Channel Divinity to heal.' },
+        { id: 'x', name: 'Watchful', source: '', description: 'When you use your Channel Divinity you also see invisible things.' },
+      ],
+    };
+    expect(featureCost(c, c.features[2])).toMatchObject({ featureId: 'f', amount: 2 });
+    expect(featureCost(c, c.features[3])).toMatchObject({ featureId: 'cd', amount: 1 });
+    expect(featureCost(c, c.features[4])).toBeUndefined();
+  });
+});
+
+describe('saved characters pick up content changes', () => {
+  it('remakes builder features made from older content once', () => {
+    const pal = applyBuild(newCharacter({ name: 'Old' }), build('paladin', 4), lib);
+    const old: Character = {
+      ...pal,
+      contentRevision: undefined,
+      features: pal.features.map((f) => (f.name === 'Lay on Hands' ? { ...f, uses: { max: 1, used: 0, recharge: 'long' } } : f)),
+    };
+    const now = refreshCharacter(old, lib);
+    expect(now.contentRevision).toBe(CONTENT_REVISION);
+    expect(feature(now, 'Lay on Hands').uses?.max).toBe(20);
+  });
+});
+
+describe('Wild Shape uses the form on the sheet', () => {
+  it("takes the Beast's AC, Speed, physical scores and attacks, and gives them back", () => {
+    const druid = make(build('druid', 4));
+    const bear = Object.values(lib.beasts).find((b) => b.cr <= 0.5 && b.actions.some((a) => a.toHit !== undefined) && !b.speed.fly)!;
+    const shaped = refreshCharacter(transform(druid, bear, 'wildShape', wildShapeLimits(druid)), lib);
+    expect(shaped.armorClass).toBe(bear.ac);
+    expect(shaped.speed).toBe(bear.speed.walk);
+    expect(shaped.abilities.str).toBe(bear.abilities.str);
+    expect(shaped.abilities.wis).toBe(druid.abilities.wis);
+    expect(shaped.attacks.some((a) => a.id.startsWith(FORM_ATTACK_PREFIX))).toBe(true);
+    expect(shaped.attacks.some((a) => a.id.startsWith(WEAPON_ATTACK_PREFIX))).toBe(false);
+    expect(shaped.hp.temp).toBe(4);
+
+    const back = refreshCharacter(revertShape(shaped), lib);
+    expect(back.armorClass).toBe(druid.armorClass);
+    expect(back.abilities).toEqual(druid.abilities);
+    expect(back.speed).toBe(druid.speed);
+    expect(back.attacks.some((a) => a.id.startsWith(FORM_ATTACK_PREFIX))).toBe(false);
+    // By the rules the Temporary Hit Points stay; the house rule takes what is left of them.
+    expect(back.hp.temp).toBe(4);
+    expect(revertShape({ ...shaped, hp: { ...shaped.hp, temp: 3 } }, true).hp.temp).toBe(0);
+  });
+
+  it('turns the house rule on per character or per campaign', () => {
+    expect(buildRuleSet([]).wildShapeTempHpEnds).toBe(false);
+    expect(buildRuleSet([WILD_SHAPE_TEMP_ENDS.id]).wildShapeTempHpEnds).toBe(true);
+  });
+});
+
+describe('extra damage on a hit', () => {
+  const weapon = (notes: string): Attack => ({ id: `${WEAPON_ATTACK_PREFIX}x`, name: 'Blade', bonus: '+5', damage: '1d8+3 Slashing', range: '5 ft', notes });
+
+  it('offers Sneak Attack only with Finesse or ranged weapons', () => {
+    const rogue = make(build('rogue', 5));
+    expect(hitExtras(rogue, weapon('Finesse, Light')).map((x) => x.name)).toContain('Sneak Attack');
+    expect(hitExtras(rogue, weapon('Ammunition (80/320)')).map((x) => x.name)).toContain('Sneak Attack');
+    expect(hitExtras(rogue, weapon('Heavy, Two-Handed'))).toHaveLength(0);
+    expect(hitExtras(rogue, weapon('Finesse'))[0].dice).toBe('3d6');
+  });
+
+  it('Psionic Strike spends a Psionic Energy Die', () => {
+    const psi = make(build('fighter', 5, 'psi-warrior'));
+    const [strike] = hitExtras(psi, weapon('Versatile (1d10)'));
+    expect(strike.name).toBe('Psionic Strike');
+    expect(strike.dice).toBe('1d8+3');
+    expect(strike.spends).toBe(true);
+    const out = rollHitExtras(psi, [strike], false, () => 0.5);
+    expect(out.rolls[0].total).toBe(8);
+    expect(feature(out.character, 'Psionic Power').uses!.used).toBe(1);
+  });
+});
+
+describe('My turn at a glance can be changed', () => {
+  it('takes a spell off, offers it on +, and puts it back', () => {
+    const wiz = make(build('cleric', 3, 'life'));
+    const before = turnPlan(wiz, 30).action;
+    const spellRow = before.find((x) => x.kind === 'spell')!;
+    expect(spellRow).toBeDefined();
+    const hidden = hideTurnItem(wiz, 'action', spellRow);
+    expect(turnPlan(hidden, 30).action.some((x) => x.id === spellRow.id)).toBe(false);
+    // Still a spell of the character, so + offers it.
+    expect(turnCandidates(hidden, 'action').some((x) => x.id === spellRow.id)).toBe(true);
+    const back = addTurnItem(hidden, 'action', spellRow);
+    expect(turnPlan(back, 30).action.some((x) => x.id === spellRow.id)).toBe(true);
+    // A row can also go to another section, and come off it again.
+    const moved = addTurnItem(wiz, 'bonus', spellRow);
+    expect(turnPlan(moved, 30).bonus.some((x) => x.id === spellRow.id)).toBe(true);
+    expect(turnPlan(hideTurnItem(moved, 'bonus', spellRow), 30).bonus.some((x) => x.id === spellRow.id)).toBe(false);
+  });
+});
+
+describe('costs the text rules out', () => {
+  it('"instead of expending" spends nothing', () => {
+    const c = {
+      features: [
+        { id: 'cs', name: 'Combat Superiority', source: '', description: '', uses: { max: 4, used: 0, recharge: 'short' as const } },
+        { id: 'r', name: 'Relentless', source: '', description: 'Once per turn you can roll 1d8 instead of expending a Superiority Die.' },
+        { id: 'e', name: 'Eventide', source: '', description: 'You can expending a Superiority Die to do it.' },
+      ],
+    };
+    expect(featureCost(c, c.features[1])).toBeUndefined();
+    expect(featureCost(c, c.features[2])).toMatchObject({ featureId: 'cs' });
+  });
+});

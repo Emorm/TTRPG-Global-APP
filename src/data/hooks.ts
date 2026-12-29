@@ -138,7 +138,8 @@ export function useCharacter(id: string) {
     [db, id, write],
   );
 
-  const rules: RuleSet = buildRuleSet(query.data.campaign?.modules);
+  // The campaign's modules plus the optional rules this character switched on for themselves.
+  const rules: RuleSet = buildRuleSet([...(query.data.campaign?.modules ?? []), ...(stored?.ruleOptions ?? [])]);
   // Shown with feature bonuses and item effects worked out from the current content.
   const character = useMemo(() => (stored ? refreshCharacter(stored, lib) : undefined), [stored, lib]);
   return { ...query.data, character, rules, loaded: query.loaded, update, undo, redo, restore, canUndo: historyCount > 0, canRedo: redoCount > 0 };

@@ -575,6 +575,7 @@ const oathOfTheEbonBlade: SubclassDef = {
     {
       id: 'death-coil',
       name: 'Death Coil',
+      roll: { dice: '1d8', kind: 'damage', label: 'Necrotic' },
       level: 3,
       replaces: ['lay-on-hands'],
       activation: 'bonus',
@@ -631,6 +632,7 @@ const oathOfTheEbonBlade: SubclassDef = {
     {
       id: 'runic-strikes',
       name: 'Runic Strikes',
+      grants: { mods: [{ target: 'damage', value: '1d8', weapon: 'melee' }] },
       level: 11,
       replaces: ['radiant-strikes'],
       text: 'Replaces Radiant Strikes. When you hit with a melee weapon or Unarmed Strike, the target takes an extra 1d8 Necrotic damage.',

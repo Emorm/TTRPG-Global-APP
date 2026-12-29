@@ -9,7 +9,7 @@
  * at 8; Moon CR 1 from level 2 and a third of the level from 6. The form's Hit Points replace yours.
  */
 import type { BeastDef } from '../content/types';
-import type { Character } from './types';
+import type { Character, FormStats } from './types';
 
 export interface WildShapeLimits {
   edition: '2024' | '2014';
@@ -107,6 +107,18 @@ export function toggleKnownForm(c: Character, beastId: string, limits: WildShape
  * Change into a Beast. Wild Shape spends a use when the sheet tracks them and gives Temporary Hit
  * Points (they don't stack: the higher number stays). Polymorph spends nothing here (the spell does).
  */
+/** The numbers the sheet takes from a Beast form: AC, walking Speed, scores and its attacks. */
+export function formStats(b: BeastDef): FormStats {
+  return {
+    ac: b.ac,
+    speed: b.speed.walk,
+    abilities: { ...b.abilities },
+    attacks: [...b.actions, ...(b.bonusActions ?? [])]
+      .filter((a) => a.toHit !== undefined && a.damage)
+      .map((a) => ({ name: a.name, toHit: a.toHit!, damage: a.damage!, text: a.text })),
+  };
+}
+
 export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymorph', limits?: WildShapeLimits): Character {
   let next: Character = { ...c, updatedAt: Date.now() };
   if (how === 'wildShape') {
@@ -117,13 +129,30 @@ export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymor
     if (limits && limits.tempHp > 0) next.hp = { ...c.hp, temp: Math.max(c.hp.temp, limits.tempHp) };
   }
   const formHp = how === 'polymorph' || limits?.replacesHp ? b.hp : undefined;
-  next.wildShape = { known: c.wildShape?.known ?? [], active: { beastId: b.id, name: b.name, how, formHp: formHp === undefined ? undefined : { current: formHp, max: formHp } } };
+  const tempHp = how === 'wildShape' && limits?.tempHp ? limits.tempHp : undefined;
+  next.wildShape = {
+    known: c.wildShape?.known ?? [],
+    active: { beastId: b.id, name: b.name, how, formHp: formHp === undefined ? undefined : { current: formHp, max: formHp }, stats: formStats(b), tempHp },
+  };
   return next;
 }
 
-export function revertShape(c: Character): Character {
-  if (!c.wildShape?.active) return c;
-  return { ...c, wildShape: { known: c.wildShape.known }, updatedAt: Date.now() };
+/**
+ * Change back. By the rules the Temporary Hit Points stay until used up or a Long Rest; with the
+ * 'wild-shape-temp-ends' optional rule (`loseTempHp`) whatever is left of them goes too.
+ */
+export function revertShape(c: Character, loseTempHp = false): Character {
+  const active = c.wildShape?.active;
+  if (!active) return c;
+  const hp = loseTempHp && active.tempHp ? { ...c.hp, temp: Math.max(0, c.hp.temp - active.tempHp) } : c.hp;
+  return { ...c, hp, wildShape: { known: c.wildShape!.known }, updatedAt: Date.now() };
+}
+
+/** A form changed into before the sheet kept its numbers: add them from the Beast list. */
+export function withFormStats(c: Character, beasts: Record<string, BeastDef>): Character {
+  const a = c.wildShape?.active;
+  const b = a && !a.stats ? beasts[a.beastId] : undefined;
+  return b ? { ...c, wildShape: { ...c.wildShape!, active: { ...a!, stats: formStats(b) } } } : c;
 }
 
 /** Set the form's own Hit Points (2014 Wild Shape and Polymorph). Reaching 0 ends the form. */

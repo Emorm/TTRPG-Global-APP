@@ -73,7 +73,8 @@ const dreams: SubclassDef = {
       name: 'Balm of the Summer Court',
       level: 2,
       activation: 'bonus',
-      uses: { count: LEVEL, recharge: 'long' },
+      uses: { count: LEVEL, recharge: 'long', pool: 'dice' },
+      roll: { dice: '1d6', kind: 'heal' },
       text: 'You have a pool of d6s equal to your Druid level. As a Bonus Action, pick an ally you can see within 120 feet and spend up to half your Druid level of those dice: it regains HP equal to their total plus 1 Temporary Hit Point per die spent. The pool refills after a Long Rest.',
     },
     {
@@ -526,6 +527,7 @@ const battleMaster2014: SubclassDef = {
       name: 'Combat Superiority',
       level: 3,
       uses: { count: [0, 0, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6], recharge: 'short' },
+      roll: { dice: '{at:3=1d8,10=1d10,18=1d12}', kind: 'damage', onHit: { spends: true, name: 'Maneuver (Superiority Die)' } },
       text: 'You learn three maneuvers (two more at Fighter levels 7, 10 and 15; each time you can also swap one). You have four Superiority Dice (d8s), five at level 7 and six at level 15, regained on a Short or Long Rest; one maneuver per attack. Save DC = 8 + Proficiency Bonus + STR or DEX modifier. Maneuvers marked TCE are the optional ones from Tasha\'s.',
       choices: [{ id: 'maneuvers', kind: 'option', count: 3, group: 'maneuvers', label: 'Choose 3 maneuvers', options: MANEUVERS_2014 }],
     },
@@ -788,6 +790,7 @@ const psiWarrior2014: SubclassDef = {
       name: 'Psionic Power',
       level: 3,
       uses: { count: [4, 4, 4, 4, 6, 6, 6, 6, 8, 8, 8, 8, 10, 10, 10, 10, 12, 12, 12, 12], recharge: 'long' },
+      roll: { dice: '{at:3=1d6,5=1d8,11=1d10,17=1d12}+{mod:int}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true, name: 'Psionic Strike' } },
       text: 'You have Psionic Energy Dice equal to twice your Proficiency Bonus: d6, d8 at Fighter level 5, d10 at 11, d12 at 17. All return after a Long Rest; once per Short Rest you can regain one as a Bonus Action. Protective Field: when you or a creature within 30 feet takes damage, use your Reaction and a die to reduce it by the roll + INT modifier (minimum 1). Psionic Strike: once per turn, right after you hit a target within 30 feet with a weapon, spend a die to add the roll + INT modifier as Force damage. Telekinetic Movement: as an action, move a Large or smaller loose object or willing creature within 30 feet up to 30 feet (or a Tiny object to or from your hand); once per Short Rest, or spend a die to do it again.',
     },
     {
