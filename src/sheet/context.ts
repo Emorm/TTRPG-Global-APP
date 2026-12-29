@@ -1,5 +1,5 @@
 import type { TKey } from '@/i18n';
-import { rollD20, type Character, type D20TestInfo, type RuleSet, type VitalsEvent, type VitalsResult } from '@/rules';
+import { naturalD20, rollD20, type Character, type D20TestInfo, type RuleSet, type VitalsEvent, type VitalsResult } from '@/rules';
 import { formatModifier } from '@/rules';
 
 type T = (key: TKey, params?: Record<string, string | number>) => string;
@@ -28,8 +28,9 @@ export function describeEvent(t: T, e: VitalsEvent): string {
 }
 
 /** Roll a D20 Test and describe it, e.g. "Stealth: 17" + "d20 14, (6) +3" + why it had Disadvantage. */
-export function rollTest(t: T, label: string, info: D20TestInfo): string[] {
+export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined) => void): string[] {
   const r = rollD20(info.modifier, info.mode, Math.random, info.dice);
+  onRoll?.(naturalD20(r));
   const d20 = r.terms[0];
   const dice = d20.rolls.map((v, i) => (d20.kept.includes(i) ? String(v) : `(${v})`)).join(', ');
   const extra = (info.dice ?? []).map((d) => ` +${d}`).join('');

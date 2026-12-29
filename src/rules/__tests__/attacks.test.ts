@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+
+import { BUILT_IN_PACKS } from '../../content';
+import { attackTest, castFromItem, damageRoll, itemSpells, parseAttackBonus } from '../attacks';
+import { buildLibrary } from '../builder';
+import { newCharacter } from '../factory';
+import { itemFromDef } from '../items';
+import { buildRuleSet } from '../modules';
+import type { Character } from '../types';
+import { longRest } from '../vitals';
+
+const lib = buildLibrary(BUILT_IN_PACKS);
+
+describe('attack rolls', () => {
+  it('reads the to-hit bonus and extra dice', () => {
+    expect(parseAttackBonus('+7')).toEqual({ modifier: 7, dice: [] });
+    expect(parseAttackBonus('+5 +1d4')).toEqual({ modifier: 5, dice: ['1d4'] });
+    expect(parseAttackBonus('-1')).toEqual({ modifier: -1, dice: [] });
+    expect(parseAttackBonus('DC 13')).toBeUndefined();
+    expect(parseAttackBonus('')).toBeUndefined();
+  });
+
+  it('makes a damage expression, doubling dice on a Critical Hit', () => {
+    expect(damageRoll('1d8+5 Piercing')).toEqual({ expression: '1d8+5', type: 'Piercing' });
+    expect(damageRoll('1d8+5 +1d6 Slashing', true)).toEqual({ expression: '2d8+5+2d6', type: 'Slashing' });
+    expect(damageRoll('2d6-1 Fire', true)?.expression).toBe('4d6-1');
+    expect(damageRoll('Buff')).toBeUndefined();
+    expect(damageRoll('5 Bludgeoning')).toBeUndefined();
+  });
+
+  it('conditions set the attack mode; Invisible gives Advantage', () => {
+    const c = newCharacter({ name: 'A' });
+    expect(attackTest({ ...c, conditions: ['poisoned'] }, { bonus: '+4' })?.mode).toBe('disadvantage');
+    expect(attackTest({ ...c, conditions: ['invisible'] }, { bonus: '+4' })?.mode).toBe('advantage');
+    expect(attackTest({ ...c, conditions: ['invisible', 'prone'] }, { bonus: '+4' })?.mode).toBe('normal');
+    expect(attackTest({ ...c, exhaustion: 2 }, { bonus: '+4' })?.modifier).toBe(0);
+  });
+});
+
+describe('spells from items', () => {
+  const withRing = (equipped: boolean): Character => {
+    const c = newCharacter({ name: 'B' });
+    return { ...c, inventory: [{ ...itemFromDef(lib.items['ring-of-candor']), id: 'ring', equipped }] };
+  };
+
+  it('the Ring of Candor casts Zone of Truth once per Long Rest, only while worn', () => {
+    expect(castFromItem(withRing(false), lib, 'ring', 'zone-of-truth')).toBeUndefined();
+    const cast = castFromItem(withRing(true), lib, 'ring', 'zone-of-truth')!;
+    expect(cast).toBeDefined();
+    expect(itemSpells(lib, cast.character.inventory[0])[0].left).toBe(0);
+    expect(castFromItem(cast.character, lib, 'ring', 'zone-of-truth')).toBeUndefined();
+    const rested = longRest(cast.character, buildRuleSet(), { place: 'standard' });
+    expect(rested.ok && itemSpells(lib, rested.result.character.inventory[0])[0].left).toBe(1);
+  });
+});

@@ -5,6 +5,7 @@
 import { abilityModifier } from './abilities';
 import { concentrationDC, rechargeSpellUses } from './casting';
 import { restCompanions } from './companions';
+import { restItemSpells } from './attacks';
 import { endEffectsOnRest } from './effects';
 import type { LongRestPlace, RuleSet } from './modules';
 import type { Character, DamageType, Defenses, Feature, Recharge } from './types';
@@ -259,6 +260,7 @@ export function longRest(
     pactSlotsUsed: 0,
     features: rechargeFeatures(c.features, 'long'),
     spells: rechargeSpellUses(c.spells, 'long'),
+    inventory: restItemSpells(c.inventory),
     deathSaves: NO_DEATH_SAVES,
   };
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });

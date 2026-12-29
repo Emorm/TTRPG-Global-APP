@@ -6,7 +6,10 @@ import type { TKey } from '@/i18n';
 import {
   attunedCount,
   canAttune,
+  castFromItem,
   chargesLeft,
+  itemActive,
+  itemSpells,
   findItemDef,
   stripItems,
   summarizeItems,
@@ -175,6 +178,16 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
   const [open, setOpen] = useState(false);
   const def = findItemDef(lib, item);
   const charges = chargesLeft(lib, item);
+  const spells = itemSpells(lib, item);
+  const active = spells.length > 0 && itemActive(lib, ch, item.id);
+  const castSpell = (spellId: string, name: string) => {
+    const res = castFromItem(ch, lib, item.id, spellId);
+    if (!res) return;
+    const lines = [t('items.castFrom', { name, item: item.name })];
+    for (const e of res.events) lines.push(e.type === 'concentrationEnded' ? t('spells.concentrationEndedOn', { name: e.name }) : t('effects.started', { name: e.name }));
+    save(res.character);
+    report(lines);
+  };
   const badges = [item.equipped ? t('inventory.equipped') : '', item.attuned ? t('inventory.attuned') : ''].filter(Boolean).join(' · ');
 
   return (
@@ -215,6 +228,25 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
               <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={charges <= 0} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: (item.chargesUsed ?? 0) + 1 }))} />
               <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={charges >= def.charges.max} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: Math.max(0, (item.chargesUsed ?? 0) - 1) }))} />
             </Row>
+          ) : null}
+          {spells.length ? (
+            <View style={{ gap: Space.xs }}>
+              <T kind="label">{t('items.castsSpells')}</T>
+              {spells.map((s) => (
+                <Row key={s.spellId} style={{ flexWrap: 'nowrap' }}>
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '700' }}>{s.name}</T>
+                    <T kind="muted">
+                      {[s.cost ? t('items.spellCost', { cost: s.cost }) : s.left ? t('items.spellDaily') : t('items.spellUsed'), s.def?.castingTime, s.def?.duration, s.def?.concentration ? t('effects.concentration') : '']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </T>
+                  </View>
+                  <Button label={t('spells.cast')} disabled={!active || s.left < 1} onPress={() => castSpell(s.spellId, s.name)} />
+                </Row>
+              ))}
+              {!active ? <T kind="muted">{t('items.castNeedsActive')}</T> : null}
+            </View>
           ) : null}
           <Row>
             <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />

@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ACTIVATIONS, newId, suggestedCompanions, wildShapeLimits, type Attack, type TurnNotes } from '@/rules';
+import { ACTIVATIONS, attackTest, damageRoll, newId, roll, suggestedCompanions, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnNotes } from '@/rules';
 import { Button, Card, CommitField, Field, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
-import type { SheetContext } from './context';
+import { rollTest, type SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
@@ -48,6 +48,7 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
           />
         ) : (
           <>
+            {ch.attacks.length ? <T kind="muted">{t('attacks.tapHint')}</T> : null}
             <T kind="muted">{t('attacks.fromWeapons')}</T>
             <Button kind="secondary" label={`+ ${t('attacks.add')}`} onPress={() => setAdding(true)} />
           </>
@@ -82,9 +83,10 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
 }
 
 function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
-  const { ch, t, save } = ctx;
+  const { ch, t, save, report } = ctx;
   const c = useColors();
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
 
   if (editing) {
     return (
@@ -98,19 +100,66 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
       />
     );
   }
+  const test = attackTest(ch, attack);
+  const dmg = damageRoll(attack.damage);
+  const fromWeapon = attack.id.startsWith(WEAPON_ATTACK_PREFIX);
+
+  const rollHit = (mode?: D20Mode) => {
+    if (!test) return;
+    let natural: number | undefined;
+    const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? { ...test, mode, reasons: [] } : test, (n) => (natural = n));
+    if (natural === 20) lines.push(t('attacks.crit'));
+    else if (natural === 1) lines.push(t('attacks.natOne'));
+    report(lines);
+  };
+  const rollDamage = (crit: boolean) => {
+    const d = damageRoll(attack.damage, crit);
+    if (!d) return;
+    const r = roll(d.expression);
+    const dice = r.terms.filter((x) => x.term.kind === 'dice').flatMap((x) => x.rolls).join(', ');
+    report([t('attacks.damageResult', { name: attack.name, total: r.total, type: d.type }), `${t('attacks.damageDetail', { dice })} · ${d.expression}`]);
+  };
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint={t('common.edit')}
-      onPress={() => setEditing(true)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 48, paddingHorizontal: Space.sm, borderRadius: Radius.md, backgroundColor: c.surfaceAlt }}>
-      <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '700' }}>{attack.name}</T>
-        {attack.range || attack.notes ? <T kind="muted">{[attack.range, attack.notes].filter(Boolean).join(' · ')}</T> : null}
+    <View style={{ borderRadius: Radius.md, backgroundColor: c.surfaceAlt, padding: Space.xs, gap: Space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: 48 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.xs }}>
+          <T style={{ fontWeight: '700' }}>{attack.name}</T>
+          {attack.range || attack.notes ? <T kind="muted">{[attack.range, attack.notes].filter(Boolean).join(' · ')}</T> : null}
+        </Pressable>
+        {attack.bonus ? (
+          test ? (
+            <Button label={attack.bonus} accessibilityLabel={t('attacks.rollHitAria', { name: attack.name })} onPress={() => rollHit()} style={{ minHeight: 40, paddingHorizontal: Space.sm }} />
+          ) : (
+            <T style={{ fontWeight: '800', color: c.accent }}>{attack.bonus}</T>
+          )
+        ) : null}
+        {attack.damage ? (
+          dmg ? (
+            <Button kind="secondary" label={attack.damage} accessibilityLabel={t('attacks.rollDamageAria', { name: attack.name })} onPress={() => rollDamage(false)} style={{ minHeight: 40, paddingHorizontal: Space.sm, maxWidth: 150 }} />
+          ) : (
+            <T>{attack.damage}</T>
+          )
+        ) : null}
       </View>
-      {attack.bonus ? <T style={{ fontWeight: '800', color: c.accent }}>{attack.bonus}</T> : null}
-      {attack.damage ? <T>{attack.damage}</T> : null}
-    </Pressable>
+      {open ? (
+        <View style={{ gap: Space.sm, paddingHorizontal: Space.xs, paddingBottom: Space.xs }}>
+          <Row>
+            {test ? <Button kind="secondary" label={t('attacks.advantage')} onPress={() => rollHit('advantage')} /> : null}
+            {test ? <Button kind="secondary" label={t('attacks.disadvantage')} onPress={() => rollHit('disadvantage')} /> : null}
+            {dmg ? <Button kind="secondary" label={t('attacks.critDamage')} onPress={() => rollDamage(true)} /> : null}
+          </Row>
+          {fromWeapon ? (
+            <T kind="muted">{t('attacks.weaponRow')}</T>
+          ) : (
+            <Row>
+              <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />
+              <Button kind="secondary" label={t('common.delete')} onPress={() => save({ ...ch, attacks: ch.attacks.filter((a) => a.id !== attack.id) })} />
+            </Row>
+          )}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
