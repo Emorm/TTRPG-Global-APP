@@ -1,7 +1,7 @@
 /** Skills, saving throws and the numbers derived from them. */
 import { abilityModifier, proficiencyBonus } from './abilities';
 import type { D20Mode } from './dice';
-import { sumMods, type ModSum } from './modifiers';
+import { sumMods, type ModSum, type Reminder } from './modifiers';
 import { exhaustionD20Penalty } from './vitals';
 import { SKILLS, type Ability, type Character, type Condition, type Skill } from './types';
 
@@ -37,13 +37,18 @@ export interface D20TestInfo {
   advantageFrom?: string[];
   /** A lower d20 counts as this (Reliable Talent). */
   minD20?: number;
+  /** Bonuses that only count against something, to mention with the roll. */
+  reminders?: Reminder[];
+  /** A 1 on the d20 is rerolled once (Halfling Luck). */
+  rerollOnes?: boolean;
 }
 
 /** Roll mode from conditions and from modifiers that give Advantage; Advantage and Disadvantage cancel out. */
-export function rollMode(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability, mods?: ModSum): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom'> {
+export function rollMode(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability, mods?: ModSum): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom' | 'reminders' | 'rerollOnes'> {
   const base = modeFrom(c, kind, ability);
-  if (!mods?.advantage) return base;
-  return { mode: base.mode === 'disadvantage' ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom };
+  const extra = { ...(mods?.reminders?.length ? { reminders: mods.reminders } : {}), ...(mods?.rerollOnes ? { rerollOnes: true } : {}) };
+  if (!mods?.advantage) return { ...base, ...extra };
+  return { mode: base.mode === 'disadvantage' ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom, ...extra };
 }
 
 function modeFrom(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability): Pick<D20TestInfo, 'mode' | 'reasons'> {
@@ -105,7 +110,15 @@ export function savingThrow(c: Character, ability: Ability): D20TestInfo {
 export function concentrationSave(c: Character): D20TestInfo {
   const save = saveMods(c, 'con');
   const conc = sumMods(c, 'concentration');
-  const both: ModSum = { flat: save.flat + conc.flat, dice: [...save.dice, ...conc.dice], parts: [], advantage: save.advantage || conc.advantage, advantageFrom: [...(save.advantageFrom ?? []), ...(conc.advantageFrom ?? [])] };
+  const both: ModSum = {
+    flat: save.flat + conc.flat,
+    dice: [...save.dice, ...conc.dice],
+    parts: [],
+    advantage: save.advantage || conc.advantage,
+    advantageFrom: [...(save.advantageFrom ?? []), ...(conc.advantageFrom ?? [])],
+    reminders: [...(save.reminders ?? []), ...(conc.reminders ?? [])],
+    rerollOnes: save.rerollOnes || conc.rerollOnes,
+  };
   return { modifier: saveBonus(c, 'con') + conc.flat + exhaustionD20Penalty(c.exhaustion), dice: both.dice, ...rollMode(c, 'save', 'con', both) };
 }
 

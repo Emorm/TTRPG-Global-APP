@@ -18,3 +18,4 @@ export * from './effects';
 export * from './attacks';
 export * from './summons';
 export * from './itemUse';
+export * from './textMods';

@@ -13,6 +13,7 @@ import { newId } from './factory';
 import { MAX_ATTUNED } from './inventory';
 import { sumMods, type ModContext, type ModSum } from './modifiers';
 import { ABILITIES, type Ability, type AbilityScores, type Attack, type Character, type Condition, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
+import { textMods } from './textMods';
 
 /** Prefix of attack rows made from weapons; they are rebuilt on every applyItems. */
 export const WEAPON_ATTACK_PREFIX = 'b:weapon:';
@@ -244,7 +245,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   }
   const shieldCounts = !!shield && training.has('shields');
   // Bonuses from items, features and active effects that need to know what is worn (AC, Speed, weapons).
-  const itemMods: SourcedModifier[] = active.flatMap((r) => (r.effects?.mods ?? []).map((m) => ({ ...m, label: m.label ?? r.item.name })));
+  const itemMods: SourcedModifier[] = active.flatMap((r) => [...(r.effects?.mods ?? []), ...textMods(r.def?.text).filter((m) => !r.effects?.mods?.some((x) => x.target === m.target && x.vs === m.vs))].map((m) => ({ ...m, label: m.label ?? r.item.name })));
   const armorKind = body ? (body.armor!.category as 'light' | 'medium' | 'heavy') : undefined;
   const withMods: Character = { ...c, abilities, itemEffects: { ...EMPTY, mods: itemMods, armor: armorKind, shield: !!shield } };
   const effects = c.effects ?? [];

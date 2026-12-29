@@ -11,7 +11,7 @@ import {
   itemActive,
   itemSpells,
   itemUse,
-  useItem,
+  consumeItem,
   findItemDef,
   stripItems,
   summarizeItems,
@@ -181,7 +181,7 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
   const { ch, t, save, report, rules } = ctx;
   const use = itemUse(item.itemId);
   const onUse = () => {
-    const res = useItem(ch, item, rules);
+    const res = consumeItem(ch, item, rules);
     if (!res) return;
     const lines = [t('items.used', { name: item.name })];
     if (res.healed !== undefined) lines.push(t('items.usedHeal', { amount: res.healed }));

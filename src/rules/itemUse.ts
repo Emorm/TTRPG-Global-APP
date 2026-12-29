@@ -78,7 +78,7 @@ export interface UseResult {
 }
 
 /** Use one of `item` (it must have a use). Returns undefined when it has none. */
-export function useItem(c: Character, item: Item, rules: RuleSet, rng?: Rng): UseResult | undefined {
+export function consumeItem(c: Character, item: Item, rules: RuleSet, rng?: Rng): UseResult | undefined {
   const use = itemUse(item.itemId);
   if (!use) return undefined;
   let ch = item.quantity > 1 ? upsertItem(c, { ...item, quantity: item.quantity - 1 }) : removeItem(c, item.id);

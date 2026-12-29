@@ -4,7 +4,7 @@
  * apply to it and can show them one by one.
  */
 import { abilityModifier, proficiencyBonus } from './abilities';
-import type { Ability, Character, Modifier, ModTarget, Skill, SourcedModifier } from './types';
+import type { Ability, Character, Modifier, ModTarget, Skill, SourcedModifier, VsKey } from './types';
 
 /** Every modifier working right now, each with the name it comes from. */
 export function activeMods(c: Character): SourcedModifier[] {
@@ -93,6 +93,17 @@ export interface ModSum {
   advantageFrom?: string[];
   /** The lowest d20 that counts (Reliable Talent). */
   minD20?: number;
+  /** Bonuses that only count against something (Fey Ancestry: Advantage vs Charmed), shown with the roll. */
+  reminders?: Reminder[];
+  /** A 1 on the d20 is rerolled (Halfling Luck). */
+  rerollOnes?: boolean;
+}
+
+export interface Reminder {
+  label: string;
+  vs: VsKey;
+  advantage?: boolean;
+  value?: number | string;
 }
 
 /**
@@ -107,6 +118,12 @@ export function sumMods(c: Character, target: ModTarget, opts: { ability?: Abili
     if (!abilityMatches(m, opts.ability)) continue;
     if (m.skill && m.skill !== opts.skill) continue;
     if (!whenHolds(m, ctx) || !weaponMatches(m, ctx)) continue;
+    if (m.rerollOnes) out.rerollOnes = true;
+    if (m.vs) {
+      const v = modValue(c, m);
+      out.reminders = [...(out.reminders ?? []), { label: m.label, vs: m.vs, advantage: m.advantage, value: v === 0 ? undefined : v }];
+      continue;
+    }
     if (m.advantage) {
       out.advantage = true;
       out.advantageFrom = [...(out.advantageFrom ?? []), m.label];

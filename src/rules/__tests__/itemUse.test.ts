@@ -5,7 +5,7 @@ import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from
 import { featureEffect, startEffect } from '../effects';
 import { newCharacter } from '../factory';
 import { itemFromDef } from '../items';
-import { itemUse, useItem } from '../itemUse';
+import { itemUse, consumeItem } from '../itemUse';
 import { buildRuleSet } from '../modules';
 import type { Character, Item } from '../types';
 
@@ -28,7 +28,7 @@ function make(build: Build, items: Item[] = []): Character {
 const item = (id: string, over: Partial<Item> = {}): Item => ({ ...itemFromDef(lib.items[id]), ...over });
 const useFirst = (c: Character, id: string) => {
   const it = c.inventory.find((x) => x.itemId === id)!;
-  return refreshCharacter(useItem(c, it, rules, () => 0.5)!.character, lib);
+  return refreshCharacter(consumeItem(c, it, rules, () => 0.5)!.character, lib);
 };
 
 describe('items that change ability scores, with the real content', () => {

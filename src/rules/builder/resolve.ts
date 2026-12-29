@@ -17,10 +17,11 @@
 import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
 import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, FeatureRoll, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
 import { abilityModifier, proficiencyBonus } from '../abilities';
-import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SourcedModifier, type SpellBonus } from '../types';
+import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Modifier, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, offSources, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
 import { newerVersion, otherVersionOf } from '../versions';
+import { textMods } from '../textMods';
 import type { Library } from './library';
 import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
 
@@ -1000,7 +1001,11 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
   }
 
-  const mods: SourcedModifier[] = grantFrom.flatMap((g) => (g.grants.mods ?? []).map((m) => ({ ...m, label: m.label ?? g.source })));
+  const tagged: SourcedModifier[] = grantFrom.flatMap((g) => (g.grants.mods ?? []).map((m) => ({ ...m, label: m.label ?? g.source })));
+  // Bonuses only written in the text (Fey Ancestry, Halfling Luck, Spell Resistance), unless already tagged.
+  const same = (a: Modifier, b: Modifier) => a.target === b.target && !!a.advantage === !!b.advantage && a.vs === b.vs && !!a.rerollOnes === !!b.rerollOnes;
+  const fromText: SourcedModifier[] = features.flatMap((f) => textMods(f.text).filter((m) => !tagged.some((x) => x.label === f.name && same(x, m))).map((m) => ({ ...m, label: f.name })));
+  const mods = [...tagged, ...fromText];
   return { level, classes, features, choices, feats, spells, spellBonuses, mods, grants, abilities, maxHp, problems, warnings, pending };
 }
 

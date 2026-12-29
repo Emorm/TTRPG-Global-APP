@@ -161,7 +161,18 @@ export interface Modifier {
   minD20?: number;
   /** Name shown in the breakdown; defaults to the feature, item or effect it comes from. */
   label?: string;
+  /**
+   * Only against this (saves against being Charmed, attacks on the marked target). The app can't tell,
+   * so it isn't added: the roll shows it as a reminder instead.
+   */
+  vs?: VsKey;
+  /** A 1 on the d20 is rerolled once (Halfling Luck). */
+  rerollOnes?: boolean;
 }
+
+/** What a conditional bonus works against (keys of `mods.vs` in the strings). */
+export const VS_KEYS = ['charmed', 'frightened', 'poisoned', 'grappled', 'paralyzed', 'prone', 'spells', 'magic', 'marked', 'illusions', 'traps', 'disease', 'lightning', 'sleep'] as const;
+export type VsKey = (typeof VS_KEYS)[number];
 
 /** A modifier with the name of what it comes from, as stored on a character. */
 export type SourcedModifier = Modifier & { label: string };

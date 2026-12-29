@@ -9,6 +9,7 @@ import { spellEffect, startEffect } from './effects';
 import { findItemDef, resolveItems } from './items';
 import { abilityModifier, proficiencyBonus } from './abilities';
 import type { Ability, Attack, Character, Condition, Feature, Item, Spell } from './types';
+import { sumMods } from './modifiers';
 import { exhaustionD20Penalty } from './vitals';
 import type { D20TestInfo } from './proficiency';
 
@@ -30,7 +31,16 @@ export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advanta
   // Invisible gives Advantage; with Disadvantage too they cancel out.
   const adv = has('invisible') || !!attack.advantage;
   const mode: D20Mode = reasons.length && adv ? 'normal' : reasons.length ? 'disadvantage' : adv ? 'advantage' : 'normal';
-  return { modifier: b.modifier + exhaustionD20Penalty(c.exhaustion), dice: b.dice, mode, reasons };
+  // Reminders (Precise Hunter: Advantage on the marked target) and Halfling Luck.
+  const mods = sumMods(c, 'attack');
+  return {
+    modifier: b.modifier + exhaustionD20Penalty(c.exhaustion),
+    dice: b.dice,
+    mode,
+    reasons,
+    ...(mods.reminders?.length ? { reminders: mods.reminders } : {}),
+    ...(mods.rerollOnes ? { rerollOnes: true } : {}),
+  };
 }
 
 /**
