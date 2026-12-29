@@ -492,6 +492,8 @@ export interface Character {
   xp?: number;
   /** e.g. "Medium". */
   size?: string;
+  /** Naga Gorging: the different kinds of creatures eaten so far (the GM decides when they add up to growth). */
+  gorgingMeals?: string[];
   /** Carrying a shield (already counted in armorClass). */
   shield?: boolean;
   level: number;

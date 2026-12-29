@@ -20,3 +20,4 @@ export * from './attacks';
 export * from './summons';
 export * from './itemUse';
 export * from './textMods';
+export * from './amalgam';

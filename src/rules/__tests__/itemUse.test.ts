@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
 import { featureEffect, startEffect } from '../effects';
-import { currentSize, gorgingStage, setGorgingStage } from '../gorging';
+import { addGorgingMeal, currentSize, gorgingStage, removeGorgingMeal, setGorgingStage } from '../gorging';
 import { carryingCapacity } from '../inventory';
 import { newCharacter } from '../factory';
 import { itemFromDef } from '../items';
@@ -117,5 +117,16 @@ describe('Ocean Abyss Naga', () => {
     const c = naga();
     const old = { ...c, effects: [{ id: 'feature:x', name: 'Gorging', source: 'Gorging', scores: { str: 2, dex: -2 } }] };
     expect(gorgingStage(old)).toBe(2);
+  });
+});
+
+describe('Naga meals', () => {
+  it('logs each kind of creature once', () => {
+    const c = make({ ...fighter, speciesId: 'naga', bgBonus: { str: 2, con: 1 } });
+    let x = addGorgingMeal(c, 'Goblin');
+    x = addGorgingMeal(x, ' goblin ');
+    x = addGorgingMeal(x, 'Owlbear');
+    expect(x.gorgingMeals).toEqual(['Goblin', 'Owlbear']);
+    expect(removeGorgingMeal(x, 'Goblin').gorgingMeals).toEqual(['Owlbear']);
   });
 });

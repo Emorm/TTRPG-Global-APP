@@ -51,7 +51,7 @@ export function uniqueId(name: string, taken: Iterable<string>, fallback = 'item
 
 export function emptyPack(name: string, takenIds: Iterable<string>): ContentPack {
   const id = uniqueId(`pack-${name}`, [...takenIds, ...BUILT_IN_IDS], 'pack');
-  return { id, name: name.trim() || 'My content', version: 1, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], items: [] };
+  return { id, name: name.trim() || 'My content', version: 1, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], items: [], lore: [] };
 }
 
 /** Items of one kind in a pack. */

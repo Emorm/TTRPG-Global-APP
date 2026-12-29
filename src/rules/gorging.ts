@@ -1,6 +1,7 @@
 /**
- * Ocean Abyss Naga Gorging: a naga grows by eating, one stage per big meal, through five stages
- * (Medium, Hulking, Large, Towering, Huge), and shrinks one stage after a week without one.
+ * Ocean Abyss Naga Gorging: a naga grows by eating many different kinds of creatures, through five
+ * stages (Medium, Hulking, Large, Towering, Huge). Growth is permanent; the GM decides when the meals
+ * add up to the next stage (and may shrink a naga that goes too long without feeding).
  * Each stage is an active effect on the character (id `feature:<Gorging feature id>`), so it changes
  * scores, size, carrying capacity and the Jaws attack the same way any other effect does.
  */
@@ -74,6 +75,19 @@ export function setGorgingStage(c: Character, feature: Pick<Feature, 'id' | 'nam
   const s = Math.min(GORGING_MAX, Math.max(0, Math.round(stage)));
   const effects = s ? [...rest, { id: `feature:${feature.id}`, name: feature.name, source: feature.name, ...gorgingBody(s) }] : rest;
   return { ...c, effects: effects.length ? effects : undefined, updatedAt: Date.now() };
+}
+
+/** Log a kind of creature eaten; the same kind again adds nothing (variety is what counts). */
+export function addGorgingMeal(c: Character, kind: string): Character {
+  const k = kind.trim();
+  const meals = c.gorgingMeals ?? [];
+  if (!k || meals.some((m) => m.toLowerCase() === k.toLowerCase())) return c;
+  return { ...c, gorgingMeals: [...meals, k], updatedAt: Date.now() };
+}
+
+export function removeGorgingMeal(c: Character, kind: string): Character {
+  const meals = (c.gorgingMeals ?? []).filter((m) => m !== kind);
+  return { ...c, gorgingMeals: meals.length ? meals : undefined, updatedAt: Date.now() };
 }
 
 const SIZE_CARRY: Record<string, number> = { tiny: 0.5, small: 1, medium: 1, large: 2, huge: 4, gargantuan: 8 };

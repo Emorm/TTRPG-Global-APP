@@ -89,7 +89,7 @@ export default function ItemScreen() {
     }
     const next = { ...(data as EditableItem), source: pack.id };
     const blocking = validateItem(itemKind, next).filter((i) => isBreaking(i) || i.code === 'value');
-    const idTaken = typeof next.id === 'string' && next.id !== savedId && (pack[itemKind] as EditableItem[]).some((x) => x.id === next.id);
+    const idTaken = typeof next.id === 'string' && next.id !== savedId && ((pack[itemKind] ?? []) as EditableItem[]).some((x) => x.id === next.id);
     if (typeof next.id !== 'string' || !next.id || typeof next.name !== 'string' || blocking.length || idTaken) {
       const problem = idTaken
         ? t('content.issue.duplicateId', { where: next.name, detail: next.id })
