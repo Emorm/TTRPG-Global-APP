@@ -62,6 +62,7 @@ const pathOfTheSpiritualGuardian: SubclassDef = {
       id: 'spiritual-protectors',
       name: 'Spiritual Protectors',
       level: 3,
+      roll: { dice: '1d4', kind: 'damage', label: 'Cold, Fire or Lightning', onHit: { name: 'Spiritual Protectors: Strike (while raging)' } },
       text: "While raging, when you hit a creature with a weapon or Unarmed Strike, choose one effect. Distract: until the start of your next turn it has Disadvantage on attack rolls against anyone other than you (and other barbarians with this feature). Hinder: you can apply the Slow mastery property on top of the weapon's own mastery. Strike: it takes an extra 1d4 Cold, Fire or Lightning damage (your choice).",
     },
     {
@@ -69,6 +70,7 @@ const pathOfTheSpiritualGuardian: SubclassDef = {
       name: 'Spirit Shield',
       level: 6,
       activation: 'reaction',
+      roll: { dice: '{col:rage-damage}d6', kind: 'other', label: 'Damage prevented' },
       text: 'While raging, when a creature you can see within 30 feet takes damage, you can take a Reaction to reduce that damage by the total of a number of d6s equal to your Rage Damage bonus.',
     },
     {
@@ -109,6 +111,8 @@ const collegeOfSpirits: SubclassDef = {
       id: 'spirits-from-beyond',
       name: 'Spirits from Beyond',
       level: 3,
+      activation: 'action',
+      roll: { dice: '1{col:bardic-die}', kind: 'other', label: 'Spirit die (BI)' },
       text: "When you take the Bonus Action to give Bardic Inspiration, you can instead roll the die and channel the matching spirit; it stays until you unleash it or finish a Short or Long Rest. As a Bonus Action you can expend a Bardic Inspiration use to choose a spirit numbered up to your die's highest face instead. As a Magic action, unleash it on a creature you can see within 30 feet (saves use your spell save DC; BI = a roll of your Bardic die). 1 Beloved: heals BI + CHA. 2 Sharpshooter: BI + CHA Force. 3 Avenger: until the end of your next turn, creatures hitting it in melee take BI Force. 4 Renegade: it can use its Reaction to teleport 30 feet. 5 Fortune Teller: Advantage on D20 Tests until the start of your next turn. 6 Wayfarer: Temp HP = BI + Bard level and +10 ft Speed while they last. 7 Trickster: WIS save or 2 BI Psychic and Charmed until the start of your next turn (half, not charmed, on a success). 8 Shade: Invisible until the end of its next turn or until it attacks, deals damage or casts; then each creature within 5 feet makes a CON save or takes 2 BI Necrotic. 9 Arsonist: DEX save, 4 BI Fire (half on a success). 10 Coward: it and chosen creatures within 30 feet make WIS saves or are Frightened until the start of your next turn (Speed halved, action or Bonus Action, not both). 11 Brute: chosen creatures within 30 feet of it make STR saves, 3 BI Thunder and Prone (half, not prone, on a success). 12 Priest: heals 2 BI and ends Blinded, Charmed, Deafened, Paralyzed, Poisoned or Stunned.",
     },
     {
@@ -116,6 +120,7 @@ const collegeOfSpirits: SubclassDef = {
       name: 'Empowered Channeling',
       level: 6,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '1d6', kind: 'other', label: 'Added to damage or healing' },
       text: 'Once per turn, when a Bard spell you cast with a spell slot deals damage or restores HP, add 1d6 to one damage roll or to the healing. You always have Spirit Guardians prepared and can cast it once per Long Rest without a slot; when you cast it you can give you and allies in its Emanation Half Cover (once per Short or Long Rest).',
       grants: { spells: [{ id: 'spirit-guardians' }] },
     },
@@ -157,6 +162,7 @@ const collegeOfTheMoon: SubclassDef = {
       name: 'Blessing of Moonlight',
       level: 6,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d4', kind: 'heal' },
       text: 'You always have Moonbeam prepared. Once per Long Rest, when you cast it you can glow with Dim Light out to 5 feet while it lasts; whenever a creature fails its save against that Moonbeam, another creature of your choice you can see within 60 feet regains 2d4 HP.',
       grants: { spells: [{ id: 'moonbeam' }] },
     },
@@ -246,6 +252,7 @@ const arcaneArcher: SubclassDef = {
       name: 'Arcane Shot',
       level: 3,
       uses: { count: 'mod:int', recharge: 'short' },
+      roll: { dice: '{at:3=1d6,10=1d8,15=1d10,18=1d12}', kind: 'damage', label: 'Arcane Shot die (some shots deal 2)', onHit: { weapon: 'ranged', oncePerTurn: true, spends: true, name: 'Arcane Shot' } },
       text: 'You learn two Arcane Shot options (one more at Fighter levels 7, 10, 15 and 18; swap one whenever you learn one). Once per turn, when you make a ranged attack with an Ammunition weapon, apply one, usually on a hit. Uses equal your INT modifier (min 1), all regained on a Short or Long Rest. Your Arcane Shot die is a d6 (d8 at level 10, d10 at 15, d12 at 18); saves use DC 8 + INT modifier + Proficiency Bonus.',
       choices: [{ id: 'shots', kind: 'option', count: 2, group: 'arcane-shots', label: 'Choose 2 Arcane Shots', options: ARCANE_SHOTS }],
     },
@@ -337,6 +344,7 @@ const banneret: SubclassDef = {
       name: 'Group Recovery',
       level: 3,
       uses: { count: 1, recharge: 'short' },
+      roll: { dice: '1d4+{level}', kind: 'heal', label: 'Each chosen ally' },
       text: 'When you use Second Wind to regain HP, up to your CHA modifier (min 1) allies within 30 feet of you each regain 1d4 + your Fighter level HP. Once per Short or Long Rest.',
     },
     {
@@ -380,6 +388,7 @@ const sorrowKnight: SubclassDef = {
       name: 'Despairing Strikes',
       level: 3,
       uses: { count: [0, 0, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5], recharge: 'short' },
+      roll: { dice: '{at:3=1d8,10=1d10,15=1d12}', kind: 'damage', label: 'Psychic', onHit: { spends: true, name: 'Despairing Strike' } },
       text: 'You have Despairing Strike dice: three d8s (four d10s at Fighter level 10, five d12s at 15), all regained on a Short or Long Rest. When you hit with a weapon attack, expend one die (one per attack) for extra Psychic damage equal to its roll and one effect (DC 8 + WIS modifier + Proficiency Bonus). Abandoned: INT save or Deafened until the end of your next turn, treating every creature it sees as an enemy. Dread: it has Disadvantage on its next save before the start of your next turn.',
     },
     {
@@ -446,6 +455,7 @@ const warriorOfMysticBrews: SubclassDef = {
       id: 'tipsy-sway',
       name: 'Tipsy Sway',
       level: 6,
+      activation: 'reaction',
       text: 'Standing up from Prone costs you only 5 feet of movement. When an enemy misses you with a melee attack, you can take a Reaction and spend 1 Focus Point to make it hit another creature of your choice within 5 feet of you (not the attacker).',
     },
     {
@@ -576,6 +586,7 @@ const oathOfTheEbonBlade: SubclassDef = {
       id: 'death-coil',
       name: 'Death Coil',
       roll: { dice: '1d8', kind: 'damage', label: 'Necrotic' },
+      uses: { count: 'mod:cha+1', recharge: 'long', pool: 'dice' },
       level: 3,
       replaces: ['lay-on-hands'],
       activation: 'bonus',
@@ -698,6 +709,7 @@ const oathOfTheHoly: SubclassDef = {
       id: 'lightbringers-aura',
       name: "Lightbringer's Aura",
       level: 7,
+      roll: { dice: '1d6', kind: 'heal', label: 'Extra, Bloodied target in your aura' },
       text: 'When a spell or Lay On Hands of yours heals a Bloodied creature in your Aura of Protection, it regains an extra 1d6 HP.',
     },
     {
@@ -753,6 +765,7 @@ const oathOfTheNobleGenies: SubclassDef = {
       id: 'elemental-smite',
       name: 'Elemental Smite',
       level: 3,
+      roll: { dice: '2d4', kind: 'damage', label: "Fire (Efreeti's Fury, each target)" },
       text: "Right after you cast Divine Smite, you can expend one use of Channel Divinity for one effect (saves use your spell save DC). Dao's Crush: the target is Grappled (escape DC = your spell save DC) and Restrained while grappled. Djinni's Escape: teleport up to 30 feet to a space you can see and turn semi-incorporeal until the end of your next turn (Resistance to Bludgeoning, Piercing and Slashing; immune to Grappled, Prone and Restrained). Efreeti's Fury: the target takes an extra 2d4 Fire, and another creature you can see within 30 feet also takes 2d4 Fire. Marid's Surge: the target and chosen creatures within 10 feet of you make a STR save or are pushed 15 feet away and knocked Prone.",
     },
     {
@@ -775,6 +788,7 @@ const oathOfTheNobleGenies: SubclassDef = {
       level: 15,
       activation: 'reaction',
       uses: { count: 'mod:cha', recharge: 'long' },
+      roll: { dice: '2d10+{mod:cha}', kind: 'damage', label: 'Acid, Cold, Fire, Lightning or Thunder' },
       text: 'When an attack roll hits you, take a Reaction to halve the damage (round down); the attacker makes a DEX save, taking 2d10 + your CHA modifier Acid, Cold, Fire, Lightning or Thunder damage (your choice) on a failure, or half on a success. Uses equal your CHA modifier (min 1) per Long Rest.',
     },
     {

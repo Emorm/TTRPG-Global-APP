@@ -42,6 +42,8 @@ export const arcanaDomain: SubclassDef = {
       id: 'modify-magic',
       name: 'Modify Magic',
       level: 3,
+      cost: { feature: 'channel-divinity' },
+      roll: { dice: '2d8+{level}', kind: 'temp', label: 'Fortifying Spell' },
       text: 'Channel Divinity (no action, as you cast a spell): Fortifying Spell gives one of its targets 2d8 + your Cleric level Temporary Hit Points; or Tenacious Spell makes a creature you see that succeeds on a save against the spell subtract 1d6 from its next save against that spell.',
     },
     {
@@ -100,6 +102,8 @@ export const disciplineDomain: SubclassDef = {
       name: 'Holy Bolt',
       level: 3,
       activation: 'bonus',
+      cost: { feature: 'channel-divinity' },
+      roll: { dice: '2d10+{mod:wis}', kind: 'damage', label: 'Radiant' },
       text: 'Channel Divinity (Bonus Action): make a ranged spell attack against a creature within 60 feet, dealing 2d10 + your Wisdom modifier Radiant damage on a hit. A creature you can see within 60 feet also regains 1d10 + your Wisdom modifier Hit Points.',
     },
     {
@@ -114,6 +118,7 @@ export const disciplineDomain: SubclassDef = {
       name: 'Luminous Barrier',
       level: 6,
       activation: 'bonus',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity (Bonus Action): each creature blessed by Atonement gains Temporary Hit Points equal to your Cleric level + Wisdom modifier, and has Resistance to all damage while those Temporary Hit Points last.',
     },
     {
@@ -143,6 +148,7 @@ export const graveDomain: SubclassDef = {
       name: 'Circle of Mortality',
       level: 3,
       activation: 'always',
+      roll: { dice: '{at:3=1d4,11=1d6}', kind: 'damage', label: 'Necrotic', onHit: { oncePerTurn: true, name: 'Circle of Mortality (target below max HP)' } },
       text: 'Once per turn, a creature below its Hit Point maximum that you damage with a spell or attack takes an extra 1d4 Necrotic damage (1d6 from Cleric level 11). You can cast Spare the Dying as a Bonus Action, and healing dice from your spells or Channel Divinity are maximized on a creature at 0 Hit Points.',
     },
     {
@@ -150,6 +156,7 @@ export const graveDomain: SubclassDef = {
       name: 'Path to the Grave',
       level: 3,
       activation: 'bonus',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity (Bonus Action): curse a creature you can see within 30 feet until the start of your next turn, giving it Disadvantage on attack rolls and saving throws. When you or an ally hits it with an attack roll, you can end the curse to deal extra Necrotic or Radiant damage equal to your Cleric level.',
     },
     {
@@ -200,6 +207,7 @@ export const knowledgeDomain: SubclassDef = {
       name: 'Mind Magic',
       level: 3,
       activation: 'action',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity (Magic action): cast one Divination spell you have prepared from your Knowledge Domain list without a spell slot or Material components.',
     },
     {
@@ -239,6 +247,8 @@ export const lightDomain: SubclassDef = {
       name: 'Radiance of the Dawn',
       level: 3,
       activation: 'action',
+      cost: { feature: 'channel-divinity' },
+      roll: { dice: '2d10+{level}', kind: 'damage', label: 'Radiant' },
       text: 'Channel Divinity (Magic action): dispel magical Darkness in a 30-foot Emanation. Creatures of your choice in it make a CON save, taking 2d10 + your Cleric level Radiant damage on a failure, half on a success.',
     },
     {
@@ -253,6 +263,7 @@ export const lightDomain: SubclassDef = {
       id: 'improved-warding-flare',
       name: 'Improved Warding Flare',
       level: 6,
+      roll: { dice: '2d6+{mod:wis}', kind: 'temp' },
       text: 'You regain all uses of Warding Flare on a Short or Long Rest, and the target of the warded attack gains 2d6 + your Wisdom modifier Temporary Hit Points.',
     },
     {
@@ -284,6 +295,7 @@ export const shadowDomain: SubclassDef = {
       name: 'Shadowform',
       level: 3,
       activation: 'bonus',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity (Bonus Action): for 1 minute you can Hide as a Bonus Action in Dim Light or Darkness, and add 1d6 to one damage roll of each slot spell that deals Psychic or Necrotic damage. It ends early if you are Incapacitated or deal Radiant damage with a spell.',
     },
     {
@@ -291,6 +303,7 @@ export const shadowDomain: SubclassDef = {
       name: 'Devouring Plague',
       level: 3,
       uses: { count: 'mod:wis', recharge: 'long' },
+      roll: { dice: '1d10', kind: 'damage', label: 'Necrotic (you heal as much)' },
       text: 'When a creature you can see within 30 feet fails a saving throw, it takes 1d10 Necrotic damage and you regain that many Hit Points. The source gives no action cost; agree one with your DM.',
     },
     {
@@ -336,6 +349,7 @@ export const trickeryDomain: SubclassDef = {
       name: 'Invoke Duplicity',
       level: 3,
       activation: 'bonus',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity (Bonus Action): create an intangible illusion of yourself within 30 feet for 1 minute. You can cast spells from its space, have Advantage on attacks against a creature when you and the illusion are both within 5 feet of it, and move it 30 feet as a Bonus Action (staying within 120 feet).',
     },
     {
@@ -371,6 +385,7 @@ export const warDomain: SubclassDef = {
       name: 'Guided Strike',
       level: 3,
       activation: 'reaction',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity: when you or a creature within 30 feet misses with an attack roll, add +10 to that roll. Doing it for another creature takes your Reaction.',
     },
     {

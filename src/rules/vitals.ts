@@ -197,7 +197,13 @@ export function changeSupplies(c: Character, delta: number): VitalsResult {
 // ---- Features with limited uses ----
 
 function rechargeFeatures(features: Feature[], on: Recharge): Feature[] {
-  return features.map((f) => (f.uses && (on === 'long' || f.uses.recharge === 'short') ? { ...f, uses: { ...f.uses, used: 0 } } : f));
+  return features.map((f) => {
+    if (!f.uses) return f;
+    if (on === 'long' || f.uses.recharge === 'short') return { ...f, uses: { ...f.uses, used: 0 } };
+    // Some Long Rest features give back a use or two on a Short Rest (2024 Channel Divinity).
+    if (f.uses.shortRest && f.uses.used > 0) return { ...f, uses: { ...f.uses, used: Math.max(0, f.uses.used - f.uses.shortRest) } };
+    return f;
+  });
 }
 
 export function setFeatureUsed(c: Character, featureId: string, used: number): Character {

@@ -154,6 +154,7 @@ export const demonHunter: SubclassDef = {
       name: 'Soul Fragments',
       level: 3,
       uses: { count: 'mod:wis', recharge: 'long' },
+      roll: { dice: '{at:3=1d12,15=2d12}+{mod:wis}', kind: 'damage', label: 'Psychic (Soul Cleave)' },
       text: 'After a Long Rest you gain soul fragments equal to your WIS mod (min 1; +1 from level 13, +2 from level 17); they crumble at your next Long Rest. Spend 1 to cast Feather Fall or Jump without a slot, or once per turn to replace one attack with a 10-ft Emanation: each creature in it makes a DEX save, taking 1d12 + WIS Psychic on a failure, and you heal WIS HP. When an enemy you can see within 30 ft dies, your Reaction regains one fragment.',
     },
     {
@@ -275,7 +276,7 @@ export const gloomStalker: SubclassDef = {
     laterSpells('gloom-stalker', 'Gloom Stalker Spells', 17, ['seeming'], 'Seeming'),
     {
       id: 'dread-ambusher',
-      roll: { dice: '2d6', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, spends: true, name: 'Dreadful Strike' } },
+      roll: { dice: '{at:3=2d6,11=2d8}', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, spends: true, name: 'Dreadful Strike' } },
       grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
       name: 'Dread Ambusher',
       level: 3,
@@ -341,6 +342,7 @@ export const hollowWarden: SubclassDef = {
       id: 'hungering-might',
       name: 'Hungering Might',
       level: 7,
+      roll: { dice: '1d10+{mod:wis}', kind: 'heal', label: 'Transformed and Bloodied, once per turn on a hit' },
       text: 'Add your WIS mod (min +1) to Constitution saving throws. Once per turn, when you hit with an attack roll while transformed and Bloodied, you regain 1d10 + your WIS mod Hit Points.',
     },
     {
@@ -381,6 +383,7 @@ export const winterWalker: SubclassDef = {
       id: 'frigid-explorer',
       name: 'Frigid Explorer',
       level: 3,
+      roll: { dice: '{at:3=1d4,11=1d6}', kind: 'damage', label: 'Cold', onHit: { oncePerTurn: true } },
       text: 'You have Resistance to Cold damage, and your weapon attacks, Ranger spells and Ranger features ignore Cold Resistance. Once per turn, a weapon hit deals an extra 1d4 Cold damage (1d6 from Ranger level 11).',
       grants: { resistances: ['cold'] },
     },
@@ -388,6 +391,7 @@ export const winterWalker: SubclassDef = {
       id: 'hunters-rime',
       name: "Hunter's Rime",
       level: 3,
+      roll: { dice: '1d10+{level}', kind: 'temp' },
       text: "When you cast Hunter's Mark, you gain 1d10 + your Ranger level Temporary Hit Points. The marked creature can't take the Disengage action.",
     },
     {
@@ -396,6 +400,7 @@ export const winterWalker: SubclassDef = {
       level: 7,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '1d10+{level}', kind: 'heal' },
       text: 'Magic action: up to your WIS mod (min 1) creatures you can see each regain 1d10 + your Ranger level HP and have Advantage on saves to avoid or end Frightened for 1 hour.',
     },
     {
@@ -411,6 +416,7 @@ export const winterWalker: SubclassDef = {
       name: 'Frozen Haunt',
       level: 15,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d4', kind: 'damage', label: 'Cold' },
       text: "When you cast Hunter's Mark you can take a ghostly snow form until the spell ends (once per Long Rest, or spend a level 4+ slot). In it you are immune to Cold damage and to Grappled, Prone and Restrained; creatures you choose in a 15-ft Emanation take 2d4 Cold when you transform and at the start of your turns; and you can move through creatures and objects as Difficult Terrain, taking 1d10 Force if you end a turn inside one.",
     },
   ],
@@ -498,6 +504,7 @@ export const RANGER_SUBCLASS_OPTIONALS: OptionalFeatureDef[] = [
     ...sax,
     subclassId: 'gloom-stalker',
     id: 'sax-gloom-stalker-dread-ambusher',
+    roll: { dice: '{at:3=2d6,11=2d8}', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, spends: true, name: 'Dreadful Strike' } },
     grants: { mods: [{ target: 'initiative', value: 'mod:wis' }] },
     name: 'Dread Ambusher (Remastered)',
     level: 3,

@@ -16,6 +16,7 @@ import {
   castSpell,
   spellEffect,
   summonForSpell,
+  callingForSpell,
   summonStats,
   startEffect,
   castWays,
@@ -56,6 +57,7 @@ import { Hint } from '@/ui/Hint';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
+import { CallingPicker, type CallingPick } from './CallingPicker';
 
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 type TFn = SheetContext['t'];
@@ -472,6 +474,9 @@ function SpellDetails({
   const summon = summonForSpell(spell.spellId);
   const [withSummon, setWithSummon] = useState(true);
   const [summonForm, setSummonForm] = useState(summon?.forms[0].id);
+  // Spells that call creatures from a list (Summon Greater Demon, Conjure Animals 2014).
+  const calling = summon ? undefined : callingForSpell(spell.spellId);
+  const [callPick, setCallPick] = useState<CallingPick>({ count: 1 });
   const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
   const facts = [
     spell.castingTime,
@@ -520,6 +525,17 @@ function SpellDetails({
         lib.beasts,
       );
       lines.push(t('companions.summoned', { name: stats?.name ?? summon.name }));
+    }
+    const called = calling && withSummon && callPick.beastId ? lib.beasts[callPick.beastId] : undefined;
+    if (called) {
+      for (let i = 0; i < callPick.count; i++) {
+        next = addCompanion(
+          next,
+          { id: newId(), name: callPick.count > 1 ? `${called.name} ${i + 1}` : called.name, kind: 'summon', beastId: called.id, slotLevel: level, concentrationSpellId: spell.concentration ? spell.id : undefined },
+          lib.beasts,
+        );
+      }
+      lines.push(t('callings.called', { name: called.name, count: callPick.count }));
     }
     if (effect && withEffect) {
       next = startEffect(next, skip ? { ...effect, concentration: undefined, lasts: 'short' } : effect);
@@ -581,6 +597,12 @@ function SpellDetails({
                   ))}
                 </Row>
               ) : null}
+            </>
+          ) : null}
+          {calling ? (
+            <>
+              <SwitchRow label={t('companions.summonOnCast')} value={withSummon} onChange={setWithSummon} />
+              {withSummon ? <CallingPicker calling={calling} slot={level} beasts={lib.beasts} value={callPick} onChange={setCallPick} /> : null}
             </>
           ) : null}
           {confirm && conflict ? (

@@ -96,8 +96,16 @@ export const paladin: ClassDef = {
       id: 'channel-divinity',
       name: 'Channel Divinity',
       level: 3,
-      uses: { count: 'col:channel-divinity', recharge: 'short' },
+      uses: { count: 'col:channel-divinity', recharge: 'long', shortRest: 1 },
       text: 'You channel divine energy (2 uses, 3 from level 11); you regain one use on a Short Rest and all on a Long Rest. Divine Sense: as a Bonus Action, for 10 minutes you know the location of any Celestial, Fiend or Undead within 60 feet, and sense consecrated or desecrated places there.',
+    },
+    {
+      id: 'divine-sense',
+      name: 'Divine Sense',
+      level: 3,
+      activation: 'bonus',
+      cost: { feature: 'channel-divinity' },
+      text: 'Channel Divinity (Bonus Action): for 10 minutes or until you are Incapacitated, you know where any Celestial, Fiend or Undead within 60 feet is and its creature type, and you sense consecrated or desecrated places within that range.',
     },
     { id: 'subclass', name: 'Paladin Subclass', level: 3, text: 'Choose a Paladin subclass (Sacred Oath). You gain its features at Paladin levels 3, 7, 15 and 20.' },
     asi(4),
@@ -122,6 +130,7 @@ export const paladin: ClassDef = {
       name: 'Abjure Foes',
       level: 9,
       activation: 'action',
+      cost: { feature: 'channel-divinity' },
       text: 'As a Magic action, expend one use of Channel Divinity: up to your Charisma modifier (minimum 1) creatures you can see within 60 feet make a Wisdom save or are Frightened for 1 minute or until they take damage. While Frightened this way, a creature can only move, take an action, or take a Bonus Action on its turn (one of them).',
     },
     {
@@ -203,6 +212,7 @@ export const oathOfDevotion: SubclassDef = {
       id: 'sacred-weapon',
       name: 'Sacred Weapon',
       level: 3,
+      cost: { feature: 'channel-divinity' },
       text: 'When you take the Attack action, expend one use of Channel Divinity to imbue a Melee weapon you hold for 10 minutes (or until you use this again): add your Charisma modifier (minimum +1) to its attack rolls, it can deal Radiant instead of its normal damage, and it sheds Bright Light in a 20-foot radius and Dim Light 20 feet beyond. You can end it early (no action).',
     },
     {

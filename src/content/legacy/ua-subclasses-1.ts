@@ -120,6 +120,7 @@ const giantUa: SubclassDef = {
     },
     {
       id: 'elemental-cleaver',
+      roll: { dice: '{at:6=1d6,14=2d6}', kind: 'damage', onHit: { name: 'Elemental Cleaver (while raging)' } },
       name: 'Elemental Cleaver',
       level: 6,
       activation: 'bonus',
@@ -182,6 +183,7 @@ const wildSoulUa: SubclassDef = {
     },
     {
       id: 'arcane-rebuke',
+      roll: { dice: '3d6', kind: 'damage', label: 'Force' },
       name: 'Arcane Rebuke',
       level: 10,
       activation: 'reaction',
@@ -331,6 +333,7 @@ const satireUa: SubclassDef = {
 
 const loreholdBardUa: SubclassDef = {
   id: 'mage-of-lorehold-bard-ua2014',
+  setting: 'strixhaven',
   classId: 'bard',
   name: 'Mage of Lorehold (UA 2014)',
   source: 'ua2014',
@@ -376,6 +379,7 @@ const loreholdBardUa: SubclassDef = {
 
 const silverquillBardUa: SubclassDef = {
   id: 'mage-of-silverquill-bard-ua2014',
+  setting: 'strixhaven',
   classId: 'bard',
   name: 'Mage of Silverquill (UA 2014)',
   source: 'ua2014',
@@ -462,6 +466,7 @@ const fateUa: SubclassDef = {
     },
     {
       id: 'strands-of-fate',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Strands of Fate',
       level: 2,
       activation: 'bonus',
@@ -522,6 +527,7 @@ const cityUa: SubclassDef = {
     },
     {
       id: 'spirits-of-the-city',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Spirits of the City',
       level: 2,
       activation: 'action',
@@ -574,6 +580,7 @@ const protectionUa: SubclassDef = {
     },
     {
       id: 'radiant-defense',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '2d10+{level}', kind: 'damage', label: 'Radiant' },
       name: 'Channel Divinity: Radiant Defense',
       level: 2,
       activation: 'action',
@@ -635,6 +642,7 @@ const twilightClericUa: SubclassDef = {
     },
     {
       id: 'twilight-sanctuary',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '1d8', kind: 'temp' },
       name: 'Channel Divinity: Twilight Sanctuary',
       level: 2,
       activation: 'action',
@@ -681,6 +689,7 @@ const unityUa: SubclassDef = {
     },
     {
       id: 'shared-burden',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Shared Burden',
       level: 2,
       activation: 'reaction',
@@ -772,6 +781,7 @@ const starsUa: SubclassDef = {
     },
     {
       id: 'cosmic-omen',
+      roll: { dice: '1d6', kind: 'other', label: 'Add or subtract' },
       name: 'Cosmic Omen',
       level: 6,
       activation: 'reaction',
@@ -889,6 +899,7 @@ const wildfireUa: SubclassDef = {
 
 const prismariDruidUa: SubclassDef = {
   id: 'mage-of-prismari-druid-ua2014',
+  setting: 'strixhaven',
   classId: 'druid',
   name: 'Mage of Prismari (UA 2014)',
   source: 'ua2014',
@@ -933,6 +944,7 @@ const prismariDruidUa: SubclassDef = {
 
 const witherbloomDruidUa: SubclassDef = {
   id: 'mage-of-witherbloom-druid-ua2014',
+  setting: 'strixhaven',
   classId: 'druid',
   name: 'Mage of Witherbloom (UA 2014)',
   source: 'ua2014',
@@ -999,6 +1011,7 @@ const arcaneArcherUa: SubclassDef = {
   features: [
     {
       id: 'arcane-arrow',
+      roll: { dice: '{at:3=2d6,18=4d6}', kind: 'damage', label: 'Force' },
       name: 'Arcane Arrow',
       level: 3,
       activation: 'bonus',
@@ -1107,6 +1120,7 @@ const bruteUa: SubclassDef = {
   features: [
     {
       id: 'brute-force',
+      roll: { dice: '{at:3=1d4,10=1d6,16=1d8,20=1d10}', kind: 'damage', onHit: { name: 'Brute Force' } },
       name: 'Brute Force',
       level: 3,
       text: 'When you hit with a weapon you are proficient with and deal damage, add 1d4 (1d6 at level 10, 1d8 at 16, 1d10 at 20).',
@@ -1132,6 +1146,7 @@ const bruteUa: SubclassDef = {
     },
     {
       id: 'survivor',
+      roll: { dice: '5+{mod:con}', kind: 'heal' },
       name: 'Survivor',
       level: 18,
       text: 'At the start of each of your turns in combat, regain 5 + CON modifier HP if you have no more than half your HP left (but not 0).',
@@ -1362,6 +1377,7 @@ const psychicWarriorUa: SubclassDef = {
     },
     {
       id: 'strength-of-mind',
+      roll: { dice: '2d6+{mod:int}', kind: 'damage', label: 'Force' },
       name: 'Strength of Mind',
       level: 7,
       activation: 'bonus',
@@ -1377,6 +1393,7 @@ const psychicWarriorUa: SubclassDef = {
     },
     {
       id: 'agonizing-strikes',
+      roll: { dice: '2d10', kind: 'damage', label: 'Psychic', onHit: { weapon: 'any', spends: true, name: 'Agonizing Strikes' } },
       name: 'Agonizing Strikes',
       level: 15,
       uses: { count: 'mod:int', recharge: 'long' },
@@ -1425,6 +1442,7 @@ const runeKnightUa: SubclassDef = {
     },
     {
       id: 'giant-might',
+      roll: { dice: '{at:3=1d6,10=1d8}', kind: 'damage', onHit: { name: 'Giant Might (while active)' } },
       name: 'Giant Might',
       level: 3,
       activation: 'bonus',
@@ -1742,6 +1760,7 @@ const mercyUa: SubclassDef = {
     },
     {
       id: 'hands-of-healing',
+      roll: { dice: '{col:martial-arts}+{mod:wis}', kind: 'heal' },
       name: 'Hands of Healing',
       level: 3,
       activation: 'action',
@@ -1749,6 +1768,7 @@ const mercyUa: SubclassDef = {
     },
     {
       id: 'hands-of-harm',
+      roll: { dice: '{col:martial-arts}', kind: 'damage', label: 'Necrotic', onHit: { oncePerTurn: true, name: 'Hands of Harm (1 ki)' } },
       name: 'Hands of Harm',
       level: 3,
       text: 'Once per turn when you hit with an Unarmed Strike, spend 1 ki to add one Martial Arts die of Necrotic damage, or three dice if the target is Incapacitated or Poisoned.',

@@ -70,7 +70,7 @@ export const cleric: ClassDef = {
       id: 'channel-divinity',
       name: 'Channel Divinity',
       level: 2,
-      uses: { count: 'col:channel-divinity', recharge: 'short' },
+      uses: { count: 'col:channel-divinity', recharge: 'long', shortRest: 1 },
       text: 'Channel divine energy for effects such as Divine Spark and Turn Undead (save DC = your spell save DC). Uses: 2 (3 at level 6, 4 at level 18). Regain one use on a Short Rest and all on a Long Rest.',
     },
     {
@@ -78,6 +78,8 @@ export const cleric: ClassDef = {
       name: 'Divine Spark',
       level: 2,
       activation: 'action',
+      cost: { feature: 'channel-divinity' },
+      roll: { dice: '{at:2=1d8,7=2d8,13=3d8,18=4d8}+{mod:wis}', kind: 'damage', label: 'Radiant or Necrotic (or Hit Points restored)' },
       text: 'Channel Divinity (Magic action): point your Holy Symbol at a creature within 30 feet and roll 1d8 + Wisdom modifier. Either restore that many Hit Points, or the target makes a Constitution save, taking that much Radiant or Necrotic damage (your choice) on a failure and half on a success. The dice become 2d8 at level 7, 3d8 at 13 and 4d8 at 18.',
     },
     {
@@ -85,6 +87,7 @@ export const cleric: ClassDef = {
       name: 'Turn Undead',
       level: 2,
       activation: 'action',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity (Magic action): each Undead of your choice within 30 feet makes a Wisdom save. On a failure it is Frightened and Incapacitated for 1 minute and tries to move away from you; this ends early if it takes damage, or if you are Incapacitated or die.',
     },
     {
@@ -98,6 +101,7 @@ export const cleric: ClassDef = {
       id: 'sear-undead',
       name: 'Sear Undead',
       level: 5,
+      roll: { dice: '{mod:wis}d8', kind: 'damage', label: 'Radiant' },
       text: 'When you use Turn Undead, roll a number of d8s equal to your Wisdom modifier (minimum 1); each Undead that fails the save takes that much Radiant damage (it is still turned).',
     },
     {
@@ -222,6 +226,7 @@ export const lifeDomain: SubclassDef = {
       name: 'Preserve Life',
       level: 3,
       activation: 'action',
+      cost: { feature: 'channel-divinity' },
       text: 'Channel Divinity (Magic action): restore a total of Hit Points equal to five times your Cleric level, divided as you choose among Bloodied creatures in a 30-foot Emanation. No creature can be healed above half its Hit Point maximum this way.',
     },
     {

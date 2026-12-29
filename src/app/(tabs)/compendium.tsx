@@ -4,12 +4,14 @@ import { Pressable, View } from 'react-native';
 
 import { loc, locSummary, locText, schoolName, spellFacts } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
+import { Tags, worldName, SHOWN_TAGS } from '@/builder/TagLine';
 import { bookName, type ContentKind } from '@/content/sources';
-import type { FeatureDef } from '@/content/types';
+import type { FeatureDef, Tagged } from '@/content/types';
 import { useI18n, type TKey } from '@/i18n';
 import { CONDITIONS } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { entryTags, matchesTagFilter, tagChoices, type EntryTags, type TagFilter } from '@/rules/tags';
 import { BeastStats } from '@/sheet/BeastCard';
 import { itemSubtitle } from '@/sheet/ItemPicker';
 import { booksOf, SpellFilterBar } from '@/sheet/SpellFilterBar';
@@ -38,6 +40,8 @@ interface Entry {
   source: string;
   /** One short line under the name. */
   sub: string;
+  /** Rules version, world and mechanic tags (not for lore and rules). */
+  tags?: EntryTags;
   render: () => React.ReactNode;
 }
 
@@ -48,6 +52,7 @@ export default function CompendiumScreen() {
   const [kind, setKind] = useState<Kind>(Object.keys(lib.lore).length ? 'lore' : 'classes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SpellFilter>({});
+  const [tagFilter, setTagFilter] = useState<TagFilter>({});
   const [level, setLevel] = useState<number>();
   const [open, setOpen] = useState<string>();
   const [limit, setLimit] = useState(PAGE);
@@ -57,6 +62,7 @@ export default function CompendiumScreen() {
   const q = query.trim().toLocaleLowerCase(language);
   const shown = all.filter((e) => {
     if (q && !`${e.name} ${e.sub}`.toLocaleLowerCase(language).includes(q)) return false;
+    if (e.tags && !matchesTagFilter(e.tags, tagFilter)) return false;
     if (kind === 'spells') {
       const s = lib.spells[e.id];
       if (level !== undefined && s.level !== level) return false;
@@ -64,8 +70,11 @@ export default function CompendiumScreen() {
     }
     return true;
   });
+  const choices = useMemo(() => tagChoices(all.flatMap((e) => (e.tags ? [e.tags] : []))), [all]);
+  const shownTags = choices.tags.filter((x) => (SHOWN_TAGS as readonly string[]).includes(x));
   const pick = (k: Kind) => {
     setKind(k);
+    setTagFilter({});
     setOpen(undefined);
     setLimit(PAGE);
   };
@@ -91,6 +100,34 @@ export default function CompendiumScreen() {
             <SpellFilterBar filter={filter} onChange={setFilter} books={booksOf(Object.values(lib.spells), lib.packs)} packs={lib.packs} />
           </>
         ) : null}
+        {choices.versions.length > 1 ? (
+          <Row>
+            <T kind="label">{t('compendium.filterVersion')}</T>
+            <Chip label={t('layout.all')} selected={!tagFilter.version} onPress={() => setTagFilter({ ...tagFilter, version: undefined })} />
+            {choices.versions.map((v) => (
+              <Chip key={v} label={t(`rulesVersions.${v}`)} selected={tagFilter.version === v} onPress={() => setTagFilter({ ...tagFilter, version: tagFilter.version === v ? undefined : v })} />
+            ))}
+          </Row>
+        ) : null}
+        {choices.settings.length ? (
+          <Row>
+            <T kind="label">{t('compendium.filterWorld')}</T>
+            <Chip label={t('layout.all')} selected={!tagFilter.setting} onPress={() => setTagFilter({ ...tagFilter, setting: undefined })} />
+            <Chip label={t('compendium.anyWorld')} selected={tagFilter.setting === 'none'} onPress={() => setTagFilter({ ...tagFilter, setting: tagFilter.setting === 'none' ? undefined : 'none' })} />
+            {choices.settings.map((w) => (
+              <Chip key={w} label={worldName(t, w)} selected={tagFilter.setting === w} onPress={() => setTagFilter({ ...tagFilter, setting: tagFilter.setting === w ? undefined : w })} />
+            ))}
+          </Row>
+        ) : null}
+        {shownTags.length ? (
+          <Row>
+            <T kind="label">{t('compendium.filterTag')}</T>
+            <Chip label={t('layout.all')} selected={!tagFilter.tag} onPress={() => setTagFilter({ ...tagFilter, tag: undefined })} />
+            {shownTags.map((x) => (
+              <Chip key={x} label={t(`mechTags.${x}` as TKey)} selected={tagFilter.tag === x} onPress={() => setTagFilter({ ...tagFilter, tag: tagFilter.tag === x ? undefined : x })} />
+            ))}
+          </Row>
+        ) : null}
         <T kind="muted">{t('compendium.found', { count: shown.length })}</T>
         {kind === 'lore' && all.length === 0 ? <T>{t('compendium.loreEmpty')}</T> : null}
       </Card>
@@ -108,6 +145,7 @@ export default function CompendiumScreen() {
                 <T kind="muted" style={{ fontSize: 13 }}>
                   {[e.sub, kind === 'rules' ? '' : bookName(lib.packs, e.source, kind === 'items' ? 'item' : BOOK_KIND[kind], kind === 'items' && !!lib.items[e.id]?.rarity)].filter(Boolean).join(' · ')}
                 </T>
+                {e.tags ? <Tags tags={e.tags} /> : null}
               </Pressable>
               {expanded ? <View style={{ gap: Space.sm, padding: Space.sm }}>{e.render()}</View> : null}
             </View>
@@ -141,6 +179,13 @@ function Features({ features, language }: { features: FeatureDef[]; language: La
 const byName = <X extends { name: string }>(a: X, b: X) => a.name.localeCompare(b.name);
 
 function entries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
+  const list = rawEntries(lib, kind, t, language);
+  if (kind === 'lore' || kind === 'rules') return list;
+  const defs: Record<string, Tagged & { source: string }> = lib[kind];
+  return list.map((e) => (defs[e.id] ? { ...e, tags: entryTags(defs[e.id], lib.packs) } : e));
+}
+
+function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
   switch (kind) {
     case 'lore':
       return Object.values(lib.lore)

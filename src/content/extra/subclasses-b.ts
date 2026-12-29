@@ -37,6 +37,7 @@ export const phantom: SubclassDef = {
       name: 'Wails from the Grave',
       level: 3,
       uses: { count: 'mod:dex', recharge: 'long' },
+      roll: { dice: '{at:3=1d6,5=2d6,9=3d6,13=4d6,17=5d6}', kind: 'damage', label: 'Necrotic (second creature)' },
       text: 'Right after you deal Sneak Attack damage on your turn, pick a second creature you can see within 30 feet of the first: it takes Necrotic damage equal to half your Sneak Attack dice (rounded up). Uses equal your DEX modifier (min 1) per Long Rest.',
     },
     {
@@ -239,6 +240,7 @@ export const spellfire: SubclassDef = {
       id: 'spellfire-burst',
       name: 'Spellfire Burst',
       level: 3,
+      roll: { dice: '{at:3=1d4,14=1d8}', kind: 'damage', label: 'Fire or Radiant (Radiant Fire)' },
       text: 'Once per turn, when you spend at least 1 Sorcery Point as part of a Magic action or Bonus Action, add one effect: Bolstering Flames (you or a creature you can see within 30 feet gains 1d4 + CHA modifier Temporary HP) or Radiant Fire (a creature you can see within 30 feet takes 1d4 Fire or Radiant damage).',
     },
     ...subclassSpells('spellfire', 'Spellfire Spells', [
@@ -251,6 +253,7 @@ export const spellfire: SubclassDef = {
       id: 'absorb-spells',
       name: 'Absorb Spells',
       level: 6,
+      roll: { dice: '1d4', kind: 'other', label: 'Sorcery Points regained' },
       text: 'You always have Counterspell prepared. Whenever a target fails its save against your Counterspell, you regain 1d4 Sorcery Points.',
       grants: { spells: [{ id: 'counterspell' }] },
     },

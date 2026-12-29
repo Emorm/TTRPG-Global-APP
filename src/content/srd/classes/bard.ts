@@ -53,7 +53,8 @@ export const bard: ClassDef = {
       name: 'Bardic Inspiration',
       level: 1,
       activation: 'bonus',
-      uses: { count: 'mod:cha', recharge: 'long' },
+      uses: { count: 'mod:cha', recharge: 'long', shortFrom: 5 },
+      roll: { dice: '1{col:bardic-die}', kind: 'other', label: 'Bardic Inspiration die' },
       text: 'As a Bonus Action, give a creature within 60 feet that can see or hear you a Bardic Inspiration die (d6; d8 at 5, d10 at 10, d12 at 15). Within the next hour, when it fails a D20 Test it can roll the die and add it, possibly turning the failure into a success. A creature holds one die at a time. Uses equal your Charisma modifier (minimum 1); from level 5 (Font of Inspiration) they also return on a Short Rest.',
     },
     {
@@ -167,6 +168,7 @@ export const collegeOfLore: SubclassDef = {
       name: 'Cutting Words',
       level: 3,
       activation: 'reaction',
+      roll: { dice: '1{col:bardic-die}', kind: 'other', label: 'Subtracted from the roll' },
       text: 'When a creature you can see within 60 feet makes a damage roll or succeeds on an ability check or attack roll, you can take a Reaction and expend a Bardic Inspiration use: roll the die and subtract it from the roll, reducing the damage or possibly turning the success into a failure.',
     },
     {
@@ -192,6 +194,8 @@ export const collegeOfLore: SubclassDef = {
       id: 'peerless-skill',
       name: 'Peerless Skill',
       level: 14,
+      cost: { feature: 'bardic-inspiration' },
+      roll: { dice: '1{col:bardic-die}', kind: 'other', label: 'Added to the roll' },
       text: 'When you fail an ability check or attack roll, you can expend a Bardic Inspiration use: roll the die and add it, possibly turning the failure into a success. If it still fails, the use isn\'t expended.',
     },
   ],

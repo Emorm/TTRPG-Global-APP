@@ -9,8 +9,8 @@ const asi = (level: number): FeatureDef => ({
   choices: [{ id: 'feat', kind: 'feat', count: 1, featCategories: ['general'] }],
 });
 
-/** The SRD 5.2.1 Metamagic options. */
-const METAMAGIC: OptionDef[] = [
+/** The SRD 5.2.1 Metamagic options (each gets a small sheet feature that spends its Sorcery Points). */
+const METAMAGIC_BASE: OptionDef[] = [
   {
     id: 'careful-spell',
     name: 'Careful Spell',
@@ -62,6 +62,22 @@ const METAMAGIC: OptionDef[] = [
     text: 'Cost 1 SP. When you cast a spell that can target an extra creature when upcast (e.g. Charm Person), raise its effective spell level by 1.',
   },
 ];
+
+const METAMAGIC: OptionDef[] = METAMAGIC_BASE.map((o) => {
+  const amount = o.id === 'heightened-spell' || o.id === 'quickened-spell' ? 2 : 1;
+  return {
+    ...o,
+    features: [
+      {
+        id: `use-${o.id}`,
+        name: `Metamagic: ${o.name}`,
+        level: 2,
+        cost: { feature: 'font-of-magic', amount },
+        text: `Spend ${amount} Sorcery Point${amount > 1 ? 's' : ''} as you cast a spell to apply ${o.name}.`,
+      },
+    ],
+  };
+});
 
 const metamagic = (level: number, first: boolean): FeatureDef => ({
   id: first ? 'metamagic' : `metamagic-${level}`,
@@ -115,7 +131,8 @@ export const sorcerer: ClassDef = {
       id: 'font-of-magic',
       name: 'Font of Magic',
       level: 2,
-      uses: { count: 'col:sorcery-points', recharge: 'long' },
+      activation: 'bonus',
+      uses: { count: 'col:sorcery-points', recharge: 'long', pool: 'points' },
       text: 'You have Sorcery Points (see the table). Expend a spell slot to gain points equal to its level (no action). As a Bonus Action, turn points into a spell slot: level 1 costs 2, level 2 costs 3, level 3 costs 5, level 4 costs 6, level 5 costs 7 (minimum Sorcerer level 2/3/5/7/9). Created slots vanish on a Long Rest.',
     },
     metamagic(2, true),
@@ -132,7 +149,9 @@ export const sorcerer: ClassDef = {
       id: 'sorcery-incarnate',
       name: 'Sorcery Incarnate',
       level: 7,
-      text: 'With no Innate Sorcery uses left, you can still activate it by spending 2 Sorcery Points. While Innate Sorcery is active, you can apply up to two Metamagic options to each spell.',
+      activation: 'bonus',
+      cost: { feature: 'font-of-magic', amount: 2 },
+      text: 'With no Innate Sorcery uses left, you can still activate it as a Bonus Action by spending 2 Sorcery Points. While Innate Sorcery is active, you can apply up to two Metamagic options to each spell.',
     },
     asi(8),
     metamagic(10, false),

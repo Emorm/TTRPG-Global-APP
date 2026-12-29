@@ -10,6 +10,7 @@ import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
 import { featureCost, showsAsPool, spendFeature, spendPool } from '../resources';
 import type { Attack, Character, Feature } from '../types';
 import { revertShape, transform, wildShapeLimits } from '../wildShape';
+import { shortRest } from '../vitals';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 
@@ -180,5 +181,34 @@ describe('costs the text rules out', () => {
     };
     expect(featureCost(c, c.features[1])).toBeUndefined();
     expect(featureCost(c, c.features[2])).toMatchObject({ featureId: 'cs' });
+  });
+});
+
+describe('Short Rest refills (2024)', () => {
+  it('Channel Divinity gives back one use; Bardic Inspiration all of them from level 5', () => {
+    const cleric = make(build('cleric', 6));
+    const spent = { ...cleric, features: cleric.features.map((f) => (f.name === 'Channel Divinity' && f.uses ? { ...f, uses: { ...f.uses, used: 3 } } : f)) };
+    expect(feature(shortRest(spent).character, 'Channel Divinity').uses?.used).toBe(2);
+
+    expect(feature(make(build('bard', 4)), 'Bardic Inspiration').uses?.recharge).toBe('long');
+    expect(feature(make(build('bard', 5)), 'Bardic Inspiration').uses?.recharge).toBe('short');
+  });
+});
+
+describe('spells that add damage on a hit', () => {
+  it("Hex adds 1d6 Necrotic while you concentrate on it; the Ranger's own line replaces Hunter's Mark", () => {
+    const attack: Attack = { id: 'x', name: 'Dagger', bonus: '+5', damage: '1d4+3', range: '5 ft.', notes: '' };
+    const base = newCharacter({ name: 'W' });
+    const hexed: Character = {
+      ...base,
+      spells: [{ id: 's1', name: 'Hex', spellId: 'hex', level: 1, prepared: true, notes: '', concentration: true }],
+      concentration: { spellId: 's1', name: 'Hex' },
+    };
+    expect(hitExtras(hexed, attack).map((x) => `${x.name} ${x.dice} ${x.label}`)).toEqual(['Hex 1d6 Necrotic']);
+    expect(hitExtras(base, attack)).toEqual([]);
+
+    const ranger = make(build('ranger', 2));
+    const marked: Character = { ...ranger, concentration: { spellId: 'item:i:hunters-mark', name: "Hunter's Mark" } };
+    expect(hitExtras(marked, attack).filter((x) => x.name.startsWith("Hunter's Mark"))).toHaveLength(1);
   });
 });

@@ -161,6 +161,7 @@ const moon2014: SubclassDef = {
   features: [
     {
       id: 'combat-wild-shape',
+      roll: { dice: '1d8', kind: 'heal', label: 'per level of the slot spent' },
       name: 'Combat Wild Shape',
       level: 2,
       activation: 'bonus',
@@ -180,6 +181,7 @@ const moon2014: SubclassDef = {
     },
     {
       id: 'elemental-wild-shape',
+      activation: 'bonus',
       name: 'Elemental Wild Shape',
       level: 10,
       text: 'You can expend two Wild Shape uses at once to become an air, earth, fire or water elemental.',
@@ -258,6 +260,7 @@ const spores2014: SubclassDef = {
     spellStep('spores', 9, ['cloudkill', 'contagion']),
     {
       id: 'halo-of-spores',
+      roll: { dice: '{at:2=1d4,6=1d6,10=1d8,14=1d10}', kind: 'damage', label: 'Necrotic' },
       name: 'Halo of Spores',
       level: 2,
       activation: 'reaction',
@@ -265,6 +268,7 @@ const spores2014: SubclassDef = {
     },
     {
       id: 'symbiotic-entity',
+      roll: { dice: '{level}+{level}+{level}+{level}', kind: 'temp' },
       name: 'Symbiotic Entity',
       level: 2,
       activation: 'action',
@@ -318,7 +322,23 @@ const stars2014: SubclassDef = {
       text: 'As a Bonus Action, expend a Wild Shape use to take a starry form for 10 minutes instead of a beast (sheds bright light 10 ft, dim 10 ft more; ends if dismissed, Incapacitated or used again). Pick a constellation each time. Archer: when you take the form and as a Bonus Action on later turns, make a ranged spell attack within 60 feet for 1d8 + WIS modifier Radiant. Chalice: when a slotted spell of yours heals someone, you or another creature within 30 feet regains 1d8 + WIS modifier HP. Dragon: on INT or WIS checks and CON saves to keep Concentration, treat a d20 roll of 9 or lower as 10.',
     },
     {
+      id: 'starry-form-archer',
+      name: 'Starry Form: Archer',
+      level: 2,
+      activation: 'bonus',
+      roll: { dice: '{at:2=1d8,10=2d8}+{mod:wis}', kind: 'damage', label: 'Radiant' },
+      text: 'While in Starry Form with the Archer constellation: as a Bonus Action, make a ranged spell attack at a creature within 60 feet, dealing 1d8 + WIS modifier Radiant on a hit (2d8 from Druid level 10). No extra Wild Shape use.',
+    },
+    {
+      id: 'starry-form-chalice',
+      name: 'Starry Form: Chalice',
+      level: 2,
+      roll: { dice: '{at:2=1d8,10=2d8}+{mod:wis}', kind: 'heal' },
+      text: 'While in Starry Form with the Chalice constellation: when a spell you cast with a slot restores HP, you or another creature within 30 feet regains 1d8 + WIS modifier HP (2d8 from Druid level 10).',
+    },
+    {
       id: 'cosmic-omen',
+      roll: { dice: '1d6', kind: 'other', label: 'Add or subtract' },
       name: 'Cosmic Omen',
       level: 6,
       activation: 'reaction',
@@ -360,6 +380,7 @@ const wildfire: SubclassDef = {
     spellStep('wildfire', 9, ['flame-strike', 'mass-cure-wounds']),
     {
       id: 'summon-wildfire-spirit',
+      roll: { dice: '2d6', kind: 'damage', label: 'Fire' },
       name: 'Summon Wildfire Spirit',
       level: 2,
       activation: 'action',
@@ -367,12 +388,14 @@ const wildfire: SubclassDef = {
     },
     {
       id: 'enhanced-bond',
+      roll: { dice: '1d8', kind: 'other', label: 'Extra fire damage or healing' },
       name: 'Enhanced Bond',
       level: 6,
       text: 'While your spirit is summoned, a spell you cast that deals Fire damage or heals adds 1d8 to one damage or healing roll, and spells with a range other than Self can originate from you or the spirit.',
     },
     {
       id: 'cauterizing-flames',
+      roll: { dice: '2d10+{mod:wis}', kind: 'heal', label: 'Heal, or Fire damage' },
       name: 'Cauterizing Flames',
       level: 10,
       activation: 'reaction',
@@ -489,7 +512,7 @@ const banneret2014: SubclassDef = {
   ],
 };
 
-const MANEUVERS_2014: OptionDef[] = [
+const MANEUVER_LIST_2014: OptionDef[] = [
   { id: 'commanders-strike', name: "Commander's Strike", text: 'When you take the Attack action, give up one attack and use a Bonus Action to direct an ally who can see or hear you; it can use its Reaction to make one weapon attack, adding the die to its damage.' },
   { id: 'disarming-attack', name: 'Disarming Attack', text: 'On a weapon hit, add the die to damage; the target makes a STR save or drops an object of your choice it holds, which lands at its feet.' },
   { id: 'distracting-strike', name: 'Distracting Strike', text: 'On a weapon hit, add the die to damage; the next attack roll against the target by someone other than you, before your next turn starts, has Advantage.' },
@@ -514,6 +537,32 @@ const MANEUVERS_2014: OptionDef[] = [
   { id: 'quick-toss', name: 'Quick Toss (TCE)', text: 'As a Bonus Action, make a ranged attack with a thrown weapon (you can draw it as part of this), adding the die to damage on a hit.' },
   { id: 'tactical-assessment', name: 'Tactical Assessment (TCE)', text: 'Add the die to an INT (Investigation or History) or WIS (Insight) check.' },
 ];
+
+/** Superiority Die size by Fighter level. */
+const SUPERIORITY_DIE = '{at:3=1d8,10=1d10,18=1d12}';
+
+/**
+ * Maneuvers you use as a Bonus Action or Reaction (or that replace an attack with one): each also gets
+ * a small feature so it shows among your actions and spends a Superiority Die when used.
+ */
+const MANEUVER_USE: Record<string, { activation: 'bonus' | 'reaction'; roll?: FeatureDef['roll'] }> = {
+  'commanders-strike': { activation: 'bonus' },
+  'feinting-attack': { activation: 'bonus' },
+  parry: { activation: 'reaction', roll: { dice: `${SUPERIORITY_DIE}+{mod:dex}`, kind: 'other', label: 'Damage prevented' } },
+  rally: { activation: 'bonus', roll: { dice: `${SUPERIORITY_DIE}+{mod:cha}`, kind: 'temp', label: 'For an ally' } },
+  riposte: { activation: 'reaction' },
+  brace: { activation: 'reaction' },
+  'grappling-strike': { activation: 'bonus' },
+  'quick-toss': { activation: 'bonus' },
+};
+
+const MANEUVERS_2014: OptionDef[] = MANEUVER_LIST_2014.map((o) => {
+  const use = MANEUVER_USE[o.id];
+  if (!use) return o;
+  const name = o.name.replace(' (TCE)', '');
+  const feature: FeatureDef = { id: `maneuver-${o.id}`, name: `Maneuver: ${name}`, level: 3, activation: use.activation, text: `Expend one Superiority Die. ${o.text}`, ...(use.roll ? { roll: use.roll } : {}) };
+  return { ...o, features: [feature] };
+});
 
 const battleMaster2014: SubclassDef = {
   id: 'battle-master-2014',
@@ -594,6 +643,7 @@ const cavalier2014: SubclassDef = {
     },
     {
       id: 'unwavering-mark',
+      activation: 'bonus',
       name: 'Unwavering Mark',
       level: 3,
       uses: { count: 'mod:str', recharge: 'long' },
@@ -601,6 +651,7 @@ const cavalier2014: SubclassDef = {
     },
     {
       id: 'warding-maneuver',
+      roll: { dice: '1d8', kind: 'other', label: 'AC bonus' },
       name: 'Warding Maneuver',
       level: 7,
       activation: 'reaction',
@@ -663,6 +714,7 @@ const champion2014: SubclassDef = {
     },
     {
       id: 'survivor',
+      roll: { dice: '5+{mod:con}', kind: 'heal' },
       name: 'Survivor',
       level: 18,
       text: 'At the start of each of your turns, if you have at least 1 HP but no more than half your HP, regain 5 + your CON modifier HP.',
@@ -708,6 +760,7 @@ const echoKnight: SubclassDef = {
     },
     {
       id: 'reclaim-potential',
+      roll: { dice: '2d6+{mod:con}', kind: 'temp' },
       name: 'Reclaim Potential',
       level: 15,
       uses: { count: 'mod:con', recharge: 'long' },
@@ -794,6 +847,30 @@ const psiWarrior2014: SubclassDef = {
       text: 'You have Psionic Energy Dice equal to twice your Proficiency Bonus: d6, d8 at Fighter level 5, d10 at 11, d12 at 17. All return after a Long Rest; once per Short Rest you can regain one as a Bonus Action. Protective Field: when you or a creature within 30 feet takes damage, use your Reaction and a die to reduce it by the roll + INT modifier (minimum 1). Psionic Strike: once per turn, right after you hit a target within 30 feet with a weapon, spend a die to add the roll + INT modifier as Force damage. Telekinetic Movement: as an action, move a Large or smaller loose object or willing creature within 30 feet up to 30 feet (or a Tiny object to or from your hand); once per Short Rest, or spend a die to do it again.',
     },
     {
+      id: 'protective-field',
+      name: 'Protective Field',
+      level: 3,
+      activation: 'reaction',
+      roll: { dice: '{at:3=1d6,5=1d8,11=1d10,17=1d12}+{mod:int}', kind: 'other', label: 'Damage prevented' },
+      text: 'When you or a creature you can see within 30 feet takes damage, use your Reaction and expend one Psionic Energy Die: the damage drops by the roll + your INT modifier (minimum 1).',
+    },
+    {
+      id: 'telekinetic-movement',
+      name: 'Telekinetic Movement',
+      level: 3,
+      activation: 'action',
+      uses: { count: 1, recharge: 'short' },
+      text: 'As an action, move a Large or smaller loose object or willing creature within 30 feet up to 30 feet to a space you can see, or move a Tiny object to or from your hand. Once per Short Rest, or expend a Psionic Energy Die to use it again.',
+    },
+    {
+      id: 'psi-powered-leap',
+      name: 'Psi-Powered Leap',
+      level: 7,
+      activation: 'bonus',
+      uses: { count: 1, recharge: 'short' },
+      text: 'As a Bonus Action, gain a Fly Speed equal to twice your walking Speed until the end of the turn. Once per Short Rest, or expend a Psionic Energy Die to use it again.',
+    },
+    {
       id: 'telekinetic-adept',
       name: 'Telekinetic Adept',
       level: 7,
@@ -857,6 +934,7 @@ const runeKnight: SubclassDef = {
     },
     {
       id: 'giants-might',
+      roll: { dice: '{at:3=1d6,10=1d8,18=1d10}', kind: 'damage', onHit: { oncePerTurn: true, name: "Giant's Might (while active)" } },
       name: "Giant's Might",
       level: 3,
       activation: 'bonus',
@@ -921,6 +999,7 @@ const samurai: SubclassDef = {
     },
     {
       id: 'fighting-spirit',
+      roll: { dice: '{at:3=5,10=10,15=15}', kind: 'temp' },
       name: 'Fighting Spirit',
       level: 3,
       activation: 'bonus',
@@ -976,6 +1055,7 @@ const ascendantDragon: SubclassDef = {
     },
     {
       id: 'breath-of-the-dragon',
+      roll: { dice: '{col:martial-arts}+{col:martial-arts}', kind: 'damage', label: 'Acid, Cold, Fire, Lightning or Poison' },
       name: 'Breath of the Dragon',
       level: 3,
       uses: { count: 'pb', recharge: 'long' },
@@ -1149,6 +1229,7 @@ const kensei: SubclassDef = {
     },
     {
       id: 'one-with-the-blade',
+      roll: { dice: '{col:martial-arts}', kind: 'damage', onHit: { oncePerTurn: true, name: 'Deft Strike (1 ki)' } },
       name: 'One with the Blade',
       level: 6,
       text: 'Kensei weapon attacks count as magical for overcoming resistance and immunity. Deft Strike: once per turn, when you hit with a kensei weapon, spend 1 ki to add one Martial Arts die of damage.',
@@ -1178,6 +1259,7 @@ const longDeath: SubclassDef = {
   features: [
     {
       id: 'touch-of-death',
+      roll: { dice: '{mod:wis}+{level}', kind: 'temp' },
       name: 'Touch of Death',
       level: 3,
       text: 'When you reduce a creature within 5 feet to 0 HP, gain Temporary HP equal to your WIS modifier + Monk level (minimum 1).',
@@ -1197,6 +1279,7 @@ const longDeath: SubclassDef = {
     },
     {
       id: 'touch-of-the-long-death',
+      roll: { dice: '2d10', kind: 'damage', label: 'Necrotic, per ki spent' },
       name: 'Touch of the Long Death',
       level: 17,
       activation: 'action',
@@ -1221,6 +1304,7 @@ const mercy2014: SubclassDef = {
     },
     {
       id: 'hands-of-healing',
+      roll: { dice: '{col:martial-arts}+{mod:wis}', kind: 'heal' },
       name: 'Hands of Healing',
       level: 3,
       activation: 'action',
@@ -1228,6 +1312,7 @@ const mercy2014: SubclassDef = {
     },
     {
       id: 'hands-of-harm',
+      roll: { dice: '{col:martial-arts}+{mod:wis}', kind: 'damage', label: 'Necrotic', onHit: { oncePerTurn: true, name: 'Hands of Harm (1 ki)' } },
       name: 'Hands of Harm',
       level: 3,
       text: 'Once per turn, when you hit with an Unarmed Strike, spend 1 ki to deal extra Necrotic damage equal to one Martial Arts die + WIS modifier.',
@@ -1246,6 +1331,7 @@ const mercy2014: SubclassDef = {
     },
     {
       id: 'hand-of-ultimate-mercy',
+      roll: { dice: '4d10+{mod:wis}', kind: 'heal' },
       name: 'Hand of Ultimate Mercy',
       level: 17,
       activation: 'action',
@@ -1270,6 +1356,7 @@ const openHand2014: SubclassDef = {
     },
     {
       id: 'wholeness-of-body',
+      roll: { dice: '{level}+{level}+{level}', kind: 'heal' },
       name: 'Wholeness of Body',
       level: 6,
       activation: 'action',
@@ -1347,6 +1434,7 @@ const sunSoul: SubclassDef = {
   features: [
     {
       id: 'radiant-sun-bolt',
+      roll: { dice: '{col:martial-arts}+{mod:dex}', kind: 'damage', label: 'Radiant' },
       name: 'Radiant Sun Bolt',
       level: 3,
       text: 'You gain a ranged spell attack (30 feet) usable with the Attack action: proficient, adds DEX to hit and damage, deals Radiant damage with your Martial Arts die. When you use it in the Attack action, spend 1 ki to make it twice as a Bonus Action. With Extra Attack, every attack of the action can be this bolt.',
@@ -1361,6 +1449,7 @@ const sunSoul: SubclassDef = {
     },
     {
       id: 'searing-sunburst',
+      roll: { dice: '2d6', kind: 'damage', label: 'Radiant (+2d6 per ki)' },
       name: 'Searing Sunburst',
       level: 11,
       activation: 'action',

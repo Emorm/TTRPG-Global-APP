@@ -202,7 +202,7 @@ describe('resolve', () => {
     const b = setSubclass(setClassLevel(fighterBuild(), 'fighter', 10), 'fighter', 'champion');
     const res = resolve(b, lib);
     expect(choice(res, 'c:fighter/weapon-mastery/mastery')!.def.count).toBe(5);
-    expect(res.features.find((f) => f.id === 'second-wind')!.uses).toEqual({ max: 4, recharge: 'short' });
+    expect(res.features.find((f) => f.id === 'second-wind')!.uses).toEqual({ max: 4, recharge: 'long', shortRest: 1 });
   });
 
   it('gives a wizard cantrips, a spellbook and prepared spells from it', () => {
@@ -270,7 +270,7 @@ describe('applyBuild', () => {
     expect(out.hp.max).toBe(12);
     expect(out.skills.perception).toBe(1);
     expect(out.features.find((f) => f.id === 'mine')).toBeDefined();
-    expect(out.features.find((f) => f.name === 'Second Wind')!.uses).toEqual({ max: 2, used: 0, recharge: 'short' });
+    expect(out.features.find((f) => f.name === 'Second Wind')!.uses).toEqual({ max: 2, used: 0, recharge: 'long', shortRest: 1 });
     // Chain Mail 16 + Defense fighting style 1.
     expect(out.armorClass).toBe(17);
     // The breakdown names each part and adds up to the AC.

@@ -48,6 +48,7 @@ import { Space, useColors } from '@/ui/theme';
 import { noteText, sourceName } from './ChoiceCard';
 import { FeatureList } from './FeatureList';
 import { loc, locSummary, valueLabel } from './labels';
+import { worldSuffix } from './TagLine';
 
 export interface StepProps {
   build: Build;
@@ -121,7 +122,7 @@ export function ClassStep({ build, res, lib, update, onChoice }: StepProps) {
             {cl.level >= cls.subclassLevel ? (
               <Row>
                 {subs.map((s) => (
-                  <Chip key={s.id} label={loc(s, language)} selected={cl.subclassId === s.id} onPress={() => update(setSubclass(build, cls.id, cl.subclassId === s.id ? undefined : s.id))} />
+                  <Chip key={s.id} label={`${loc(s, language)}${worldSuffix(t, s, lib)}`} selected={cl.subclassId === s.id} onPress={() => update(setSubclass(build, cls.id, cl.subclassId === s.id ? undefined : s.id))} />
                 ))}
               </Row>
             ) : (
@@ -321,7 +322,7 @@ export function BackgroundStep({ build, res, lib, update, onChoice }: StepProps)
             .map((b) => (
             <MenuRow
               key={b.id}
-              label={loc(b, language)}
+              label={`${loc(b, language)}${worldSuffix(t, b, lib)}`}
               selected={b.id === build.backgroundId}
               detail={`${locSummary(b, language)}\n${abilityList(b.abilities, t)} · ${lib.feats[b.feat] ? loc(lib.feats[b.feat], language) : b.feat}`}
               onPress={() => {
@@ -408,7 +409,7 @@ export function SpeciesStep({ build, res, lib, update, onChoice }: StepProps) {
           .map((s) => (
           <MenuRow
             key={s.id}
-            label={`${loc(s, language)} · ${bookName(lib.packs, s.source, 'species')}`}
+            label={`${loc(s, language)} · ${bookName(lib.packs, s.source, 'species')}${worldSuffix(t, s, lib)}`}
             selected={s.id === build.speciesId}
             detail={locSummary(s, language)}
             onPress={() => {

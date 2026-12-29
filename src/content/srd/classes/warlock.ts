@@ -56,6 +56,7 @@ const INVOCATIONS: OptionDef[] = [
     name: 'Eldritch Smite',
     text: 'Prerequisite: level 5+ Warlock, Pact of the Blade. Once per turn when you hit with your pact weapon, expend a Pact Magic slot to deal an extra 1d8 Force damage plus 1d8 per slot level, and you can knock a Huge or smaller target Prone.',
     prerequisite: { level: 5, options: ['pact-of-the-blade'] },
+    roll: { dice: '{at:5=4d8,7=5d8,9=6d8}', kind: 'damage', label: 'Force (full-level Pact slot)', onHit: { oncePerTurn: true, name: 'Eldritch Smite (spend a Pact slot)' } },
   },
   {
     id: 'eldritch-spear',
@@ -77,6 +78,15 @@ const INVOCATIONS: OptionDef[] = [
     name: 'Gaze of Two Minds',
     text: 'Prerequisite: level 5+ Warlock. As a Bonus Action, touch a willing creature and perceive through its senses until the end of your next turn; extend it each turn with a Bonus Action while on the same plane. Meanwhile you use its special senses and, within 60 feet of it, can cast spells as if from its space.',
     prerequisite: { level: 5 },
+    features: [
+      {
+        id: 'gaze-of-two-minds-use',
+        name: 'Gaze of Two Minds',
+        level: 5,
+        activation: 'bonus',
+        text: 'Bonus Action: touch a willing creature and perceive through its senses until the end of your next turn (extend with a Bonus Action each turn).',
+      },
+    ],
   },
   {
     id: 'gift-of-the-depths',
@@ -110,6 +120,7 @@ const INVOCATIONS: OptionDef[] = [
     name: 'Lifedrinker',
     text: 'Prerequisite: level 9+ Warlock, Pact of the Blade. Once per turn when you hit with your pact weapon, deal an extra 1d6 Necrotic, Psychic or Radiant damage, and you can spend a Hit Point Die to heal its roll + CON modifier (min 1).',
     prerequisite: { level: 9, options: ['pact-of-the-blade'] },
+    roll: { dice: '1d6', kind: 'damage', label: 'Necrotic, Psychic or Radiant', onHit: { oncePerTurn: true, name: 'Lifedrinker (pact weapon)' } },
   },
   {
     id: 'mask-of-many-faces',
@@ -150,6 +161,15 @@ const INVOCATIONS: OptionDef[] = [
     id: 'pact-of-the-blade',
     name: 'Pact of the Blade',
     text: 'As a Bonus Action, conjure a Simple or Martial Melee weapon in your hand or bond with a magic weapon you touch (not one someone else is attuned or bonded to). You are proficient with it, can use it as a Spellcasting Focus, can use CHA for its attack and damage rolls, and can make it deal Necrotic, Psychic or Radiant damage. The bond ends if you use this again, the weapon is more than 5 feet away for 1 minute, or you die.',
+    features: [
+      {
+        id: 'conjure-pact-weapon',
+        name: 'Pact of the Blade: Conjure Weapon',
+        level: 1,
+        activation: 'bonus',
+        text: 'Bonus Action: conjure your pact weapon in your hand, or bond with a magic weapon you touch.',
+      },
+    ],
   },
   {
     id: 'pact-of-the-chain',
@@ -342,6 +362,7 @@ export const fiendPatron: SubclassDef = {
       id: 'dark-ones-blessing',
       name: "Dark One's Blessing",
       level: 3,
+      roll: { dice: '{mod:cha}+{level}', kind: 'temp' },
       text: 'When you reduce an enemy to 0 HP, or someone else does so to an enemy within 10 feet of you, gain Temporary Hit Points equal to your CHA modifier + Warlock level (min 1).',
     },
     {
@@ -380,6 +401,7 @@ export const fiendPatron: SubclassDef = {
       name: "Dark One's Own Luck",
       level: 6,
       uses: { count: 'mod:cha', recharge: 'long' },
+      roll: { dice: '1d10', kind: 'other', label: 'Added to the check or save' },
       text: 'When you make an ability check or saving throw, add 1d10 to it, even after seeing the roll but before its effects happen. At most once per roll.',
     },
     {
@@ -393,6 +415,7 @@ export const fiendPatron: SubclassDef = {
       name: 'Hurl Through Hell',
       level: 14,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '8d10', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, spends: true } },
       text: 'Once per turn when you hit a creature with an attack roll, it makes a CHA save against your spell save DC. On a failure it vanishes through the Lower Planes, taking 8d10 Psychic damage (unless it is a Fiend) and being Incapacitated until the end of your next turn, when it returns. You can expend a Pact Magic slot (no action) to restore a spent use.',
     },
   ],

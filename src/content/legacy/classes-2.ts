@@ -47,6 +47,7 @@ const STYLES: Record<string, OptionDef> = {
   },
   interception: {
     id: 'interception',
+    roll: { dice: '1d10+{pb}', kind: 'other', label: 'Damage prevented' },
     name: 'Interception',
     text: 'While you hold a shield or a Simple or Martial weapon, when a creature you can see hits someone other than you within 5 feet of you, use your Reaction to reduce that damage by 1d10 + your Proficiency Bonus (minimum 0).',
   },
@@ -170,8 +171,37 @@ export const monk2014: ClassDef = {
       id: 'ki',
       name: 'Ki',
       level: 2,
-      uses: { count: 'col:ki', recharge: 'short' },
+      uses: { count: 'col:ki', recharge: 'short', pool: 'points' },
       text: 'You have ki points equal to your Monk level, all regained after a Short or Long Rest of which you spend 30 minutes meditating. Ki save DC = 8 + Proficiency Bonus + WIS modifier. Flurry of Blows: right after the Attack action, 1 ki for two Unarmed Strikes as a Bonus Action. Patient Defense: 1 ki to Dodge as a Bonus Action. Step of the Wind: 1 ki to Dash or Disengage as a Bonus Action, and your jump distance doubles this turn. Subclass features that spend Focus Points use ki instead.',
+    },
+    {
+      id: 'martial-arts-strike',
+      name: 'Martial Arts: Bonus Unarmed Strike',
+      level: 1,
+      activation: 'bonus',
+      roll: { dice: '{col:martial-arts}+{mod:dex}', kind: 'damage', label: 'Bludgeoning' },
+      text: 'After you take the Attack action with an Unarmed Strike or a monk weapon on your turn, make one Unarmed Strike as a Bonus Action (no ki).',
+    },
+    {
+      id: 'flurry-of-blows',
+      name: 'Flurry of Blows',
+      level: 2,
+      activation: 'bonus',
+      text: 'Right after you take the Attack action on your turn, spend 1 ki point to make two Unarmed Strikes as a Bonus Action (instead of the one from Martial Arts).',
+    },
+    {
+      id: 'patient-defense',
+      name: 'Patient Defense',
+      level: 2,
+      activation: 'bonus',
+      text: 'Spend 1 ki point to take the Dodge action as a Bonus Action on your turn.',
+    },
+    {
+      id: 'step-of-the-wind',
+      name: 'Step of the Wind',
+      level: 2,
+      activation: 'bonus',
+      text: 'Spend 1 ki point to take the Dash or Disengage action as a Bonus Action on your turn; your jump distance doubles for the turn.',
     },
     {
       id: 'unarmored-movement',
@@ -183,6 +213,7 @@ export const monk2014: ClassDef = {
     { id: 'subclass', name: 'Monastic Tradition', level: 3, text: 'Choose a Monk subclass. You gain its features at Monk levels 3, 6, 11 and 17.' },
     {
       id: 'deflect-missiles',
+      roll: { dice: '1d10+{mod:dex}+{level}', kind: 'other', label: 'Damage prevented' },
       name: 'Deflect Missiles',
       level: 3,
       activation: 'reaction',
@@ -317,6 +348,7 @@ export const paladin2014: ClassDef = {
       name: 'Divine Sense',
       level: 1,
       activation: 'action',
+      uses: { count: 'mod:cha+1', recharge: 'long' },
       text: 'As an action, until the end of your next turn you sense the location and kind (Celestial, Fiend or Undead) of such creatures within 60 feet not behind total cover, and any consecrated or desecrated place or object there. Uses: 1 + your Charisma modifier per Long Rest.',
     },
     {
@@ -722,6 +754,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
   {
     ...MONK,
     id: 'monk-2014-quickened-healing',
+    roll: { dice: '{col:martial-arts}+{pb}', kind: 'heal' },
     name: 'Quickened Healing',
     level: 4,
     activation: 'action',
@@ -789,6 +822,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
   {
     ...RANGER,
     id: 'ranger-2014-deft-explorer-tireless',
+    roll: { dice: '1d8+{mod:wis}', kind: 'temp' },
     partOf: 'ranger-2014-deft-explorer',
     name: 'Deft Explorer: Tireless',
     level: 10,
@@ -819,7 +853,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
     level: 3,
     replaces: ['primeval-awareness'],
     text: "Replaces Primeval Awareness. You learn extra spells that don't count against your Spells Known: Speak with Animals (level 3), Beast Sense (5), Speak with Plants (9), Locate Creature (13) and Commune with Nature (17). You can cast each of them once without a spell slot, regaining that use on a Long Rest.",
-    grants: { spells: [{ id: 'speak-with-animals' }] },
+    grants: { spells: [{ id: 'speak-with-animals', free: 1, recharge: 'long' }] },
   },
   {
     ...RANGER,
@@ -829,7 +863,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
     level: 5,
     hidden: true,
     text: 'You learn Beast Sense.',
-    grants: { spells: [{ id: 'beast-sense' }] },
+    grants: { spells: [{ id: 'beast-sense', free: 1, recharge: 'long' }] },
   },
   {
     ...RANGER,
@@ -839,7 +873,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
     level: 9,
     hidden: true,
     text: 'You learn Speak with Plants.',
-    grants: { spells: [{ id: 'speak-with-plants' }] },
+    grants: { spells: [{ id: 'speak-with-plants', free: 1, recharge: 'long' }] },
   },
   {
     ...RANGER,
@@ -849,7 +883,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
     level: 13,
     hidden: true,
     text: 'You learn Locate Creature.',
-    grants: { spells: [{ id: 'locate-creature' }] },
+    grants: { spells: [{ id: 'locate-creature', free: 1, recharge: 'long' }] },
   },
   {
     ...RANGER,
@@ -859,7 +893,7 @@ export const OPTIONALS_2014_2: OptionalFeatureDef[] = [
     level: 17,
     hidden: true,
     text: 'You learn Commune with Nature.',
-    grants: { spells: [{ id: 'commune-with-nature' }] },
+    grants: { spells: [{ id: 'commune-with-nature', free: 1, recharge: 'long' }] },
   },
   martialVersatility('ranger-2014', 'Ranger'),
   {

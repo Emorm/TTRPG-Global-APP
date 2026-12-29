@@ -15,7 +15,7 @@
  * An option's own choices continue the path with `:<optionId>/…`, a feat's with `=<featId>/…`.
  */
 import { LANGUAGES, STANDARD_LANGUAGES, TOOLS, WEAPONS } from '../../content/srd/equipment';
-import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, FeatureRoll, Grants, OptionDef, SpellDef, Spellcasting, Translation, UsesCount } from '../../content/types';
+import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, FeatureRoll, Grants, OptionDef, SpellDef, Spellcasting, FeatureUses, Translation, UsesCount } from '../../content/types';
 import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Pool, type Recharge, type Modifier, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
@@ -36,7 +36,7 @@ export interface ResolvedFeature {
   /** e.g. "Fighter 2", "Elf", "Alert". */
   source: string;
   activation?: FeatureDef['activation'];
-  uses?: { max: number; recharge: Recharge; pool?: Pool };
+  uses?: { max: number; recharge: Recharge; pool?: Pool; shortRest?: number };
   /** Spends another feature's uses (FeatureDef.cost). */
   cost?: FeatureDef['cost'];
   hidden?: boolean;
@@ -206,7 +206,7 @@ interface Node {
   level: number;
   grants?: Grants;
   choices?: ChoiceDef[];
-  uses?: { count: UsesCount; recharge: Recharge; pool?: Pool };
+  uses?: FeatureUses;
   cost?: FeatureDef['cost'];
   activation?: FeatureDef['activation'];
   hidden?: boolean;
@@ -397,7 +397,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   const off = new Set(offSources(build, lib));
   const problems: BuildProblem[] = [];
   const warnings: BuildWarning[] = [];
-  const usesToResolve: { feature: ResolvedFeature; count: UsesCount; ctx: Ctx }[] = [];
+  const usesToResolve: { feature: ResolvedFeature; count: UsesCount; ctx: Ctx; def: FeatureUses }[] = [];
   /** Extra spell lists per class (Magical Secrets). */
   const classLists: Record<string, Set<string>> = {};
   /** Single spells added to a class's list (optional features). */
@@ -429,7 +429,7 @@ export function resolve(build: Build, lib: Library): Resolution {
         roll: node.roll ? fillRoll(node.roll, here.cls, here.classLevel ?? level) : undefined,
       };
       features.push(f);
-      if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here });
+      if (node.uses) usesToResolve.push({ feature: f, count: node.uses.count, ctx: here, def: node.uses });
       if (f.uses === undefined && node.uses) f.uses = { max: 1, recharge: node.uses.recharge, pool: node.uses.pool };
     }
     // Class and subclass features grow with the class level; others with the character level.
@@ -768,18 +768,27 @@ export function resolve(build: Build, lib: Library): Resolution {
 
   // ---- Uses ----
   const pb = proficiencyBonus(level);
-  for (const { feature, count, ctx } of usesToResolve) {
+  for (const { feature, count, ctx, def } of usesToResolve) {
     let max: number;
     if (typeof count === 'number') max = count;
     else if (Array.isArray(count)) max = count[Math.min(count.length, ctx.classLevel ?? level) - 1] ?? 1;
     else if (count === 'pb') max = pb;
-    else if (count.startsWith('mod:')) max = abilityModifier(abilities[count.slice(4) as Ability]);
+    else if (count.startsWith('mod:')) {
+      const [ab, plus] = count.slice(4).split('+');
+      max = abilityModifier(abilities[ab as Ability]) + (parseInt(plus ?? '0', 10) || 0);
+    }
     else {
       const col = ctx.cls?.columns?.find((c) => c.id === count.slice(4));
       const v = col?.values[(ctx.classLevel ?? 1) - 1];
       max = typeof v === 'number' ? v : parseInt(String(v ?? '1'), 10) || 1;
     }
-    feature.uses = { max: Math.max(1, max), recharge: feature.uses?.recharge ?? 'long', pool: feature.uses?.pool };
+    const shortNow = def.shortFrom !== undefined && (ctx.classLevel ?? level) >= def.shortFrom;
+    feature.uses = {
+      max: Math.max(1, max),
+      recharge: shortNow ? 'short' : (feature.uses?.recharge ?? 'long'),
+      pool: feature.uses?.pool,
+      shortRest: shortNow ? undefined : def.shortRest,
+    };
   }
 
   // ---- Availability of every choice ----

@@ -132,7 +132,7 @@ export const sorcerer2014: ClassDef = {
       name: 'Font of Magic',
       level: 2,
       activation: 'bonus',
-      uses: { count: 'col:sorcery-points', recharge: 'long' },
+      uses: { count: 'col:sorcery-points', recharge: 'long', pool: 'points' },
       text: 'You have Sorcery Points (see the table), regained on a Long Rest. As a Bonus Action, expend a spell slot to gain points equal to its level, or spend points to create one slot: level 1 costs 2, level 2 costs 3, level 3 costs 5, level 4 costs 6, level 5 costs 7 (no higher). Created slots vanish on a Long Rest.',
     },
     metamagic(3, 2),
@@ -265,6 +265,24 @@ const INVOCATION_ROWS: InvRow[] = [
   ['Witch Sight', 'Prerequisite: level 15. Within 30 feet and line of sight, you see the true form of shapechangers and of creatures hidden by illusion or transmutation magic.', { ...lvl(15), grants: { senses: ['Witch Sight 30 ft'] } }],
 ];
 
+/**
+ * Invocations you use as an action, Bonus Action or Reaction, or that add damage to a hit: each gets a small
+ * feature (same text) so it shows among your actions, with its uses and dice.
+ */
+const INVOCATION_USE: Record<string, Omit<FeatureDef, 'id' | 'name' | 'text'>> = {
+  'cloak-of-flies': { level: 5, activation: 'bonus', uses: { count: 1, recharge: 'short' } },
+  'eldritch-smite': { level: 5, roll: { dice: '{at:5=4d8,7=5d8,9=6d8}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, name: 'Eldritch Smite (Pact slot)' } } },
+  'gaze-of-two-minds': { level: 2, activation: 'action' },
+  'ghostly-gaze': { level: 7, activation: 'action', uses: { count: 1, recharge: 'short' } },
+  lifedrinker: { level: 12, roll: { dice: '{mod:cha}', kind: 'damage', label: 'Necrotic', onHit: { name: 'Lifedrinker (pact weapon)' } } },
+  'maddening-hex': { level: 5, activation: 'bonus', roll: { dice: '{mod:cha}', kind: 'damage', label: 'Psychic' } },
+  'one-with-shadows': { level: 5, activation: 'action' },
+  'rebuke-of-the-talisman': { level: 2, activation: 'reaction', roll: { dice: '{pb}', kind: 'damage', label: 'Psychic' } },
+  'relentless-hex': { level: 7, activation: 'bonus' },
+  'tomb-of-levistus': { level: 5, activation: 'reaction', uses: { count: 1, recharge: 'short' }, roll: { dice: '{level}0', kind: 'temp' } },
+  'bond-of-the-talisman': { level: 12, activation: 'action', uses: { count: 'pb', recharge: 'long' } },
+};
+
 /** "At will" invocations cost nothing; "once per Long Rest … with no spell slot" ones get one free cast. */
 const castOf = (text: string) => (/at will/i.test(text) ? { atWill: true } : /once per long rest, cast .* with no spell slot/i.test(text) ? { free: 1, noSlots: true } : undefined);
 const INVOCATIONS_2014: OptionDef[] = INVOCATION_ROWS.map(([name, text, extra]) => {
@@ -273,7 +291,10 @@ const INVOCATIONS_2014: OptionDef[] = INVOCATION_ROWS.map(([name, text, extra]) 
   // Xanathar's and Tasha's invocations follow their book's switch.
   const book = /\((TCE|XGE)\)\s*$/.exec(text)?.[1];
   const source = book === 'TCE' ? 'tce2014' : book === 'XGE' ? 'xge2014' : undefined;
-  return { id: slug(name), name, text, ...extra, ...(grants ? { grants } : {}), ...(source ? { source } : {}) };
+  const id = slug(name);
+  const use = INVOCATION_USE[id];
+  const features: FeatureDef[] | undefined = use ? [{ id: `${id}-use`, name, text, ...use }] : undefined;
+  return { id, name, text, ...extra, ...(grants ? { grants } : {}), ...(source ? { source } : {}), ...(features ? { features } : {}) };
 });
 
 const invocations = (level: number, count: number): FeatureDef => ({

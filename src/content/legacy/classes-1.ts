@@ -62,6 +62,7 @@ export const FIGHTING_STYLES_TCE: OptionDef[] = [
   },
   {
     id: 'interception',
+    roll: { dice: '1d10+{pb}', kind: 'other', label: 'Damage prevented' },
     name: 'Interception',
     text: 'While you wield a shield or a simple or martial weapon, when a creature you can see hits a target other than you within 5 feet of you, you can use your reaction to reduce the damage by 1d10 + your proficiency bonus (minimum 0).',
   },
@@ -258,7 +259,8 @@ const bard2014: ClassDef = {
       name: 'Bardic Inspiration',
       level: 1,
       activation: 'bonus',
-      uses: { count: 'mod:cha', recharge: 'long' },
+      uses: { count: 'mod:cha', recharge: 'long', shortFrom: 5 },
+      roll: { dice: '{at:1=1d6,5=1d8,10=1d10,15=1d12}', kind: 'other', label: 'Inspiration die' },
       text: 'As a bonus action, give one other creature within 60 feet that can hear you a Bardic Inspiration die (d6; d8 at 5, d10 at 10, d12 at 15). Within 10 minutes it can add the die to one ability check, attack roll or saving throw after seeing the d20 but before the outcome is known. A creature holds only one such die. Uses equal your CHA modifier (min 1) per long rest.',
     },
     {
@@ -273,6 +275,7 @@ const bard2014: ClassDef = {
       id: 'song-of-rest',
       name: 'Song of Rest',
       level: 2,
+      roll: { dice: '{at:2=1d6,9=1d8,13=1d10,17=1d12}', kind: 'heal', label: 'Extra healing' },
       text: 'During a short rest, you and friendly creatures who hear your performance and spend Hit Dice regain an extra 1d6 hit points (d8 at 9, d10 at 13, d12 at 17).',
     },
     { id: 'subclass', name: 'Bard College', level: 3, text: 'Choose a Bard subclass. The 2014 colleges give features at levels 3, 6 and 14.' },
@@ -406,6 +409,7 @@ const cleric2014: ClassDef = {
     },
     {
       id: 'turn-undead',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Turn Undead',
       level: 2,
       activation: 'action',
@@ -705,6 +709,7 @@ export const OPTIONALS_2014_1: OptionalFeatureDef[] = [
   {
     ...tce('cleric-2014'),
     id: 'cleric-2014-blessed-strikes',
+    roll: { dice: '1d8', kind: 'damage', label: 'Radiant', onHit: { oncePerTurn: true, name: 'Blessed Strikes' } },
     name: 'Blessed Strikes',
     level: 8,
     text: 'Takes the place of your domain\'s Divine Strike or Potent Spellcasting (drop that feature if you use this). When a creature takes damage from your cantrip or weapon attack, you can add 1d8 radiant damage to it, once per turn (usable again at the start of your next turn).',

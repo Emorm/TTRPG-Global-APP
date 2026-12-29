@@ -91,6 +91,7 @@ const aberrantMind: SubclassDef = {
     },
     {
       id: 'revelation-in-flesh',
+      cost: { feature: 'font-of-magic', amount: 1 },
       name: 'Revelation in Flesh',
       level: 14,
       activation: 'bonus',
@@ -131,6 +132,7 @@ const clockworkSoul: SubclassDef = {
     },
     {
       id: 'bastion-of-law',
+      cost: { feature: 'font-of-magic', amount: 1 }, roll: { dice: '1d8', kind: 'other', label: 'Ward die' },
       name: 'Bastion of Law',
       level: 6,
       activation: 'action',
@@ -205,6 +207,7 @@ const draconicBloodline: SubclassDef = {
     },
     {
       id: 'draconic-presence',
+      cost: { feature: 'font-of-magic', amount: 5 },
       name: 'Draconic Presence',
       level: 18,
       activation: 'action',
@@ -258,6 +261,7 @@ const divineSoul: SubclassDef = {
     },
     {
       id: 'favored-by-the-gods',
+      roll: { dice: '2d4', kind: 'other', label: 'Add to the roll' },
       name: 'Favored by the Gods',
       level: 1,
       uses: { count: 1, recharge: 'short' },
@@ -317,6 +321,7 @@ const lunarSorcery: SubclassDef = {
     },
     {
       id: 'waxing-and-waning',
+      cost: { feature: 'font-of-magic', amount: 1 },
       name: 'Waxing and Waning',
       level: 6,
       activation: 'bonus',
@@ -369,6 +374,7 @@ const shadowMagic: SubclassDef = {
     },
     {
       id: 'hound-of-ill-omen',
+      cost: { feature: 'font-of-magic', amount: 3 },
       name: 'Hound of Ill Omen',
       level: 6,
       activation: 'bonus',
@@ -383,6 +389,7 @@ const shadowMagic: SubclassDef = {
     },
     {
       id: 'umbral-form',
+      cost: { feature: 'font-of-magic', amount: 6 },
       name: 'Umbral Form',
       level: 18,
       activation: 'bonus',
@@ -465,6 +472,7 @@ const wildMagic: SubclassDef = {
     },
     {
       id: 'bend-luck',
+      cost: { feature: 'font-of-magic', amount: 2 }, roll: { dice: '1d4', kind: 'other', label: 'Add or subtract' },
       name: 'Bend Luck',
       level: 6,
       activation: 'reaction',
@@ -487,6 +495,7 @@ const wildMagic: SubclassDef = {
 
 const pyromancy: SubclassDef = {
   id: 'pyromancy',
+  setting: 'kaladesh',
   classId: 'sorcerer',
   name: 'Pyromancy',
   source: 'planeShift2014',
@@ -643,6 +652,7 @@ const fathomless: SubclassDef = {
     ]),
     {
       id: 'tentacle-of-the-deeps',
+      roll: { dice: '{at:1=1d8,10=2d8}', kind: 'damage', label: 'Cold' },
       name: 'Tentacle of the Deeps',
       level: 1,
       activation: 'bonus',
@@ -665,6 +675,7 @@ const fathomless: SubclassDef = {
     },
     {
       id: 'guardian-coil',
+      roll: { dice: '{at:6=1d8,10=2d8}', kind: 'other', label: 'Damage prevented' },
       name: 'Guardian Coil',
       level: 6,
       activation: 'reaction',
@@ -705,12 +716,14 @@ const fiend: SubclassDef = {
     ]),
     {
       id: 'dark-ones-blessing',
+      roll: { dice: '{mod:cha}+{level}', kind: 'temp' },
       name: "Dark One's Blessing",
       level: 1,
       text: 'When you reduce a hostile creature to 0 HP, gain Temporary HP equal to your CHA modifier + Warlock level (min 1).',
     },
     {
       id: 'dark-ones-own-luck',
+      roll: { dice: '1d10', kind: 'other', label: 'Add to the roll' },
       name: "Dark One's Own Luck",
       level: 6,
       uses: { count: 1, recharge: 'short' },
@@ -724,6 +737,7 @@ const fiend: SubclassDef = {
     },
     {
       id: 'hurl-through-hell',
+      roll: { dice: '10d10', kind: 'damage', label: 'Psychic' },
       name: 'Hurl Through Hell',
       level: 14,
       uses: { count: 1, recharge: 'long' },
@@ -932,6 +946,7 @@ const undead: SubclassDef = {
     ]),
     {
       id: 'form-of-dread',
+      roll: { dice: '1d10+{level}', kind: 'temp' },
       name: 'Form of Dread',
       level: 1,
       activation: 'bonus',
@@ -986,6 +1001,7 @@ const undying: SubclassDef = {
     },
     {
       id: 'defy-death',
+      roll: { dice: '1d8+{mod:con}', kind: 'heal' },
       name: 'Defy Death',
       level: 6,
       uses: { count: 1, recharge: 'long' },
@@ -999,6 +1015,7 @@ const undying: SubclassDef = {
     },
     {
       id: 'indestructible-life',
+      roll: { dice: '1d8+{level}', kind: 'heal' },
       name: 'Indestructible Life',
       level: 14,
       activation: 'bonus',
@@ -1198,6 +1215,7 @@ const divination: SubclassDef = {
     SAVANT('Divination'),
     {
       id: 'portent',
+      uses: { count: [0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3], recharge: 'long' }, roll: { dice: '1d20', kind: 'other', label: 'Portent die' },
       name: 'Portent',
       level: 2,
       text: 'When you finish a Long Rest, roll two d20s and note them (three from Wizard level 14). You can replace any attack roll, ability check or saving throw made by you or a creature you can see with one of these rolls, before the roll; each is used once and unused ones are lost at your next Long Rest. At most once per turn.',
@@ -1320,6 +1338,7 @@ const graviturgy: SubclassDef = {
     },
     {
       id: 'violent-attraction',
+      roll: { dice: '1d10', kind: 'damage' },
       name: 'Violent Attraction',
       level: 10,
       activation: 'reaction',
@@ -1583,6 +1602,7 @@ const alchemist: SubclassDef = {
     },
     {
       id: 'restorative-reagents',
+      roll: { dice: '2d6+{mod:int}', kind: 'temp' },
       name: 'Restorative Reagents',
       level: 9,
       uses: { count: 'mod:int', recharge: 'long' },
@@ -1646,6 +1666,7 @@ const armorer: SubclassDef = {
               features: [
                 {
                   id: 'defensive-field',
+                  roll: { dice: '{level}', kind: 'temp' },
                   name: 'Defensive Field',
                   level: 3,
                   activation: 'bonus',
@@ -1783,7 +1804,7 @@ const battleSmith: SubclassDef = {
     {
       id: 'arcane-jolt',
       name: 'Arcane Jolt',
-      roll: { dice: '2d6', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true } },
+      roll: { dice: '{at:9=2d6,15=4d6}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true } },
       level: 9,
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'When you hit with a magic weapon attack or your steel defender hits, you can deal an extra 2d6 Force to the target, or heal a creature or object you can see within 30 feet of the target for 2d6 HP. Once per turn.',

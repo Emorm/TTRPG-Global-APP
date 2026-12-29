@@ -249,7 +249,16 @@ export interface Grants {
  * a value from one of the class's table columns ('col:rages'), or a list of 20 values by class level
  * (a subclass pool that grows, e.g. Psionic Energy Dice). Always at least 1.
  */
-export type UsesCount = number | 'pb' | `mod:${Ability}` | `col:${string}` | number[];
+/** A count, PB, an ability modifier (plus a number: 'mod:cha+1'), a class table column, or a list by class level. */
+export type UsesCount = number | 'pb' | `mod:${Ability}` | `mod:${Ability}+${number}` | `col:${string}` | number[];
+
+export interface FeatureUses {
+  count: UsesCount;
+  recharge: Recharge;
+  pool?: Pool;
+  shortRest?: number;
+  shortFrom?: number;
+}
 
 export interface FeatureDef {
   /** Unique within its owner, e.g. 'rage'. */
@@ -260,8 +269,13 @@ export interface FeatureDef {
   /** What it does, in our own words (never copied from non-SRD books). */
   text: string;
   activation?: Activation;
-  /** `pool`: points spent a few at a time ('heal' for Lay on Hands); see Feature.uses. */
-  uses?: { count: UsesCount; recharge: Recharge; pool?: Pool };
+  /**
+   * `pool`: points spent a few at a time ('heal' for Lay on Hands); see Feature.uses.
+   * `shortRest`: uses regained on a Short Rest when the rest are regained on a Long Rest (2024 Channel
+   * Divinity: 1). `shortFrom`: the class level from which every use comes back on a Short Rest
+   * (Font of Inspiration: 5).
+   */
+  uses?: FeatureUses;
   /**
    * Using it spends another feature's uses: that feature's id (same class or subclass) and how many.
    * Usually read from the text ("expend a Wild Shape use"); set it when the text doesn't say it plainly.

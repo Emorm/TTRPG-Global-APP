@@ -53,6 +53,7 @@ export const oathbreaker: SubclassDef = {
       id: 'aura-of-hate',
       name: 'Aura of Hate',
       level: 7,
+      grants: { mods: [{ target: 'damage', value: 'mod:cha', weapon: 'melee', min: 0 }] },
       text: 'When you, or an allied Fiend or Undead inside your Aura of Protection, hit with a melee attack, it deals extra Necrotic damage equal to your CHA modifier.',
     },
     {
@@ -68,6 +69,7 @@ export const oathbreaker: SubclassDef = {
       level: 20,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '3d10+{mod:cha}', kind: 'damage', label: 'Necrotic (melee spell attack)' },
       text: 'For 10 minutes your Aura of Protection fills with magical Darkness that you and your allies can see through. A Frightened creature starting its turn in it takes 4d10 Psychic damage, and as a Bonus Action you can make a melee spell attack against a creature in it for 3d10 + CHA modifier Necrotic damage. Expend a level 5 spell slot (no action) to regain the use.',
     },
   ],
@@ -366,6 +368,8 @@ export const demonicSorcery: SubclassDef = {
       id: 'abyssal-rupture',
       name: 'Abyssal Rupture',
       level: 3,
+      activation: 'bonus',
+      roll: { dice: '1d8', kind: 'damage', label: 'Slashing (Demonic Lash)' },
       text: 'Using Innate Sorcery opens a 10-foot-radius Sphere on a point within 30 feet; you can shift it up to 30 feet at the start of each turn. When you activate Innate Sorcery, and as a Bonus Action while it lasts, pick one: Demonic Lash (melee spell attack on a target within 5 feet of the rupture for 1d8 Slashing, pulling a Large or smaller target 10 feet toward the center) or Terrifying Screams (creatures in it make a WIS save or take 1d4 Psychic damage).',
     },
     {
@@ -387,6 +391,7 @@ export const demonicSorcery: SubclassDef = {
       level: 18,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '8d6', kind: 'damage', label: 'Force' },
       text: 'Magic action: creatures in a 30-foot-radius Sphere make a CON save; on a failure non-Fiends take 8d6 Force damage and each is Incapacitated until the start of your next turn. Spend 7 Sorcery Points (no action) to regain the use.',
     },
   ],
@@ -397,6 +402,7 @@ export const faerzressSorcery: SubclassDef = {
   classId: 'sorcerer',
   name: 'Faerzress Sorcery',
   source: 'ua',
+  setting: 'forgottenRealms',
   summary: 'Your body hums with the Underdark radiation that blocks divination and warps teleportation. (UA: Underdark Options 2)',
   features: [
     {
@@ -476,6 +482,7 @@ export const hexbladePatron: SubclassDef = {
       level: 3,
       activation: 'bonus',
       uses: { count: 'mod:cha', recharge: 'long' },
+      roll: { dice: '1d8+{mod:cha}', kind: 'heal', label: 'When the cursed target drops to 0 HP' },
       text: 'Curse a creature you can see within 30 feet for 1 minute (or as part of casting a slot spell that curses, lasting the longer duration). When it drops to 0 HP you regain 1d8 + CHA modifier HP. While unarmored and without a Shield, you have +2 AC within 10 feet of it.',
     },
     {
@@ -501,6 +508,7 @@ export const hexbladePatron: SubclassDef = {
       id: 'masterful-hex',
       name: 'Masterful Hex',
       level: 14,
+      roll: { dice: '3d6', kind: 'damage', label: 'Necrotic, Psychic or Radiant' },
       text: 'Attacks against the cursed target crit on 19-20. Once per Long Rest (or by spending a Pact Magic slot), when you damage it the curse explodes: it and creatures of your choice within 30 feet take 3d6 Necrotic, Psychic or Radiant damage and lose 10 feet of Speed until the start of your next turn. You regain one use of the curse on a Short Rest or when you use Magical Cunning.',
     },
   ],
@@ -528,6 +536,7 @@ export const sorcererKingPatron: SubclassDef = {
       name: "Tyrant's Herald",
       level: 3,
       uses: { count: 'mod:cha', recharge: 'long' },
+      activation: 'bonus',
       text: 'You gain proficiency and Expertise in Intimidation. You can cast Command as a Bonus Action without a spell slot.',
       grants: { skills: ['intimidation'], expertise: ['intimidation'] },
     },
@@ -611,6 +620,7 @@ export const primordialPatron: SubclassDef = {
       level: 3,
       activation: 'action',
       uses: { count: 1, recharge: 'short' },
+      roll: { dice: '{at:3=1d6,6=2d6,14=3d6}', kind: 'damage', label: 'Your element' },
       text: 'Magic action: create a 5-foot-radius Sphere within 60 feet for 1 minute; move it 30 feet as a Bonus Action on later turns. Other creatures make a DEX save (once per turn) when it appears, moves onto them, or they enter or end their turn in it: 1d6 damage of your element, half on a success (2d6 at Warlock 6, 3d6 at 14). Expend a Pact Magic slot (no action) to regain the use.',
     },
     {
@@ -618,6 +628,7 @@ export const primordialPatron: SubclassDef = {
       name: 'Elemental Haven',
       level: 6,
       uses: { count: 'mod:cha', recharge: 'long' },
+      activation: 'bonus',
       text: 'While inside your node, add your CHA modifier (min +1) to your AC. As a Bonus Action, teleport into your node or the nearest free space within 5 feet of it.',
     },
     {
@@ -640,6 +651,7 @@ export const imaskarcanist: SubclassDef = {
   classId: 'wizard',
   name: 'Imaskarcanist',
   source: 'ua',
+  setting: 'forgottenRealms',
   summary: 'A student of lost Imaskari Irradiance who turns spells radiant, empowers allies and curses foes with light. (UA: Underdark Options 3)',
   features: [
     {
@@ -654,6 +666,7 @@ export const imaskarcanist: SubclassDef = {
       level: 3,
       activation: 'bonus',
       uses: { count: 'pb', recharge: 'long' },
+      roll: { dice: '3d6+{mod:int}', kind: 'temp' },
       text: 'A willing creature you can see within 30 feet gains 3d6 + INT modifier Temporary HP. While they last, it sheds Bright Light in a 10-foot radius and, once per turn, its STR-based hits deal extra Radiant damage equal to your INT modifier.',
     },
     {
@@ -662,6 +675,7 @@ export const imaskarcanist: SubclassDef = {
       level: 6,
       activation: 'reaction',
       uses: { count: 1, recharge: 'short' },
+      roll: { dice: '{at:6=3d6,8=4d6,10=5d6,12=6d6,14=7d6,16=8d6,18=9d6,20=10d6}', kind: 'damage', label: 'Radiant' },
       text: 'When a creature you can see within 60 feet drops to 0 HP, it bursts: creatures in a 10-foot Emanation from it make a CON save or take Radiant damage equal to a roll of d6s numbering half your Wizard level.',
     },
     {

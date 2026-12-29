@@ -146,6 +146,32 @@ function attackFits(attack: Attack, weapon: OnHit['weapon']): boolean {
  * Damage the character's features can add when this attack hits. Beast-form attacks get none (the
  * features that add damage need a weapon); unarmed and weapon rows follow each feature's rule.
  */
+/**
+ * Spells that add damage to your hits while you concentrate on them. Ids match the 2024 spell and its
+ * 2014 copy ('-2014'). A class feature that already adds the same damage (the 2024 Ranger's Favored
+ * Enemy) takes the place of the spell's own line.
+ */
+export const SPELL_HIT_EXTRAS: { spellId: string; name: string; dice: string; label?: string; weapon?: OnHit['weapon'] }[] = [
+  { spellId: 'hunters-mark', name: "Hunter's Mark", dice: '1d6', label: 'Force' },
+  { spellId: 'hex', name: 'Hex', dice: '1d6', label: 'Necrotic' },
+];
+
+function spellHitExtras(c: Character, attack: Attack, have: HitExtra[]): HitExtra[] {
+  const key = c.concentration?.spellId;
+  if (!key) return [];
+  // The sheet spell's content id, or the spell cast from an item ('item:<item>:<spell>').
+  const contentId = c.spells.find((x) => x.id === key)?.spellId ?? key.split(':').pop();
+  const id = contentId?.replace(/-2014$/, '');
+  return SPELL_HIT_EXTRAS.filter((x) => x.spellId === id && attackFits(attack, x.weapon) && !have.some((h) => h.name.startsWith(x.name))).map((x) => ({
+    featureId: `spell:${x.spellId}`,
+    name: x.name,
+    dice: x.dice,
+    label: x.label,
+    oncePerTurn: false,
+    spends: false,
+  }));
+}
+
 export function hitExtras(c: Character, attack: Attack): HitExtra[] {
   if (attack.id.startsWith(FORM_ATTACK_PREFIX)) return [];
   const out: HitExtra[] = [];
@@ -164,7 +190,7 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
       left: payer?.uses ? payer.uses.max - payer.uses.used : undefined,
     });
   }
-  return out;
+  return [...out, ...spellHitExtras(c, attack, out)];
 }
 
 export interface ExtraRoll {

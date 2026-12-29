@@ -9,6 +9,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   // ───────────────────────────── Level 2 ─────────────────────────────
   {
     id: 'arcane-vigor', name: 'Arcane Vigor', source: 'phb2024', level: 2, school: 'abjuration',
+    tags: ['healing'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -18,6 +19,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'battle-familiar', name: 'Battle Familiar', source: 'arcanaUnleashed', level: 2, school: 'conjuration',
+    tags: ['summon'],
     classes: ['druid', 'warlock', 'wizard'],
     castingTime: 'Action', range: '10 feet', components: { v: true, s: true, m: 'a diamond worth 25+ GP' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -27,6 +29,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'beast-sense', name: 'Beast Sense', source: 'phb2024', level: 2, school: 'divination',
+    tags: ['detection'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: false, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: true,
@@ -35,6 +38,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'cloud-of-daggers', name: 'Cloud of Daggers', source: 'phb2024', level: 2, school: 'conjuration',
+    tags: ['damage'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a sliver of glass' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -44,6 +48,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'conjure-tools', name: 'Conjure Tools', source: 'dndbDrops', level: 2, school: 'conjuration',
+    tags: ['utility'],
     classes: ['bard', 'ranger', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: '8 hours', concentration: false, ritual: false,
@@ -53,6 +58,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'consecration', name: 'Consecration', source: 'wow', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['paladin'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -61,6 +67,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'cordon-of-arrows', name: 'Cordon of Arrows', source: 'phb2024', level: 2, school: 'transmutation',
+    tags: ['damage', 'defense'],
     classes: ['ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'an ornamental braid' },
     duration: '8 hours', concentration: false, ritual: false,
@@ -70,6 +77,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'crown-of-madness', name: 'Crown of Madness', source: 'phb2024', level: 2, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -78,6 +86,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'curse-of-agony', name: 'Curse of Agony', source: 'wow', level: 2, school: 'necromancy',
+    tags: ['damage'],
     classes: ['warlock'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
@@ -86,6 +95,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'death-and-decay', name: 'Death and Decay', source: 'wow', level: 2, school: 'necromancy',
+    tags: ['damage'],
     classes: ['paladin'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -94,6 +104,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'death-armor', name: 'Death Armor', source: 'faerun', level: 2, school: 'necromancy',
+    tags: ['defense', 'damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'an onyx worth 50+ GP, consumed' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -102,6 +113,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'deryans-helpful-homunculi', name: "Deryan's Helpful Homunculi", source: 'faerun', level: 2, school: 'conjuration',
+    tags: ['summon', 'utility'],
     classes: ['cleric', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: "powdered gems worth 100+ GP (consumed) and Artisan's Tools you are proficient with" },
     duration: '8 hours', concentration: false, ritual: true,
@@ -110,6 +122,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'disruptive-tune', name: 'Disruptive Tune', source: 'arcanaUnleashed', level: 2, school: 'abjuration',
+    tags: ['debuff'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -118,6 +131,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'dream-breath', name: 'Dream Breath', source: 'wow', level: 2, school: 'abjuration',
+    tags: ['healing'],
     classes: ['sorcerer'],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -127,6 +141,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'dueling-ground', name: 'Dueling Ground', source: 'arcanaUnleashed', level: 2, school: 'abjuration',
+    tags: ['control'],
     classes: ['bard', 'cleric', 'druid', 'paladin', 'ranger', 'sorcerer', 'warlock', 'wizard'],
     castingTime: '10 minutes', range: 'Touch', components: { v: true, s: true, m: 'a silk flag worth 100+ GP' },
     duration: '1 hour', concentration: false, ritual: true,
@@ -136,6 +151,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'elminsters-elusion', name: "Elminster's Elusion", source: 'faerun', level: 2, school: 'abjuration',
+    tags: ['defense'],
     classes: ['wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -144,6 +160,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'eruption', name: 'Eruption', source: 'wow', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -153,6 +170,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'eye-beam', name: 'Eye Beam', source: 'wow', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -162,6 +180,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'feral-prowl', name: 'Feral Prowl', source: 'wow', level: 2, school: 'transmutation',
+    tags: ['shapechange'],
     classes: ['druid'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -170,6 +189,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'fiery-brand', name: 'Fiery Brand', source: 'wow', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -178,6 +198,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'frostscythe', name: 'Frostscythe', source: 'wow', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['paladin'],
     castingTime: 'Action', range: 'Self (20-foot cone)', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -187,6 +208,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'homunculus-servant', name: 'Homunculus Servant', source: 'eberron', level: 2, school: 'conjuration',
+    tags: ['summon'],
     classes: [],
     castingTime: '1 hour', range: '10 feet', components: { v: true, s: true, m: 'a gem worth 100+ GP' },
     duration: 'Instantaneous', concentration: false, ritual: true,
@@ -196,6 +218,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'pinky-swear', name: 'Pinky Swear', source: 'dndbDrops', level: 2, school: 'abjuration',
+    tags: ['social'],
     classes: ['bard', 'paladin', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: '24 hours', concentration: false, ritual: false,
@@ -204,6 +227,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'roar-of-ursoc', name: 'Roar of Ursoc', source: 'wow', level: 2, school: 'transmutation',
+    tags: ['shapechange'],
     classes: ['druid'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: '1 round', concentration: false, ritual: false,
@@ -212,6 +236,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'searing-orb', name: 'Searing Orb', source: 'dndbDrops', level: 2, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['cleric', 'paladin'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true, m: 'metallic flakes and a pinch of phosphorus' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -221,6 +246,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'sigil-of-flame', name: 'Sigil of Flame', source: 'wow', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -230,6 +256,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'stinking-spotlight', name: 'Stinking Spotlight', source: 'oceanAbyss', level: 2, school: 'illusion',
+    tags: ['debuff'],
     classes: [],
     castingTime: 'Action', range: '60 feet (20-foot-radius sphere)', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -238,6 +265,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'summon-beast', name: 'Summon Beast', source: 'phb2024', level: 2, school: 'conjuration',
+    tags: ['summon'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a feather, tuft of fur and fish tail in a gilded acorn worth 200+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -247,6 +275,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'tortoise-shell', name: 'Tortoise Shell', source: 'dndbDrops', level: 2, school: 'abjuration',
+    tags: ['defense'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -255,6 +284,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'toxique-toot', name: 'Toxique Toot', source: 'oceanAbyss', level: 2, school: 'conjuration',
+    tags: ['damage'],
     classes: [],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: true, m: 'a slice of cheese' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -263,6 +293,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'uncertain-footing', name: 'Uncertain Footing', source: 'arcanaUnleashed', level: 2, school: 'illusion',
+    tags: ['debuff', 'control'],
     classes: ['bard', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a distorted lens' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -271,6 +302,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'wither-and-bloom', name: 'Wither and Bloom', source: 'arcanaUnleashed', level: 2, school: 'necromancy',
+    tags: ['damage', 'healing'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a withered vine twisted into a loop' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -282,6 +314,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   // ───────────────────────────── Level 3 ─────────────────────────────
   {
     id: 'astral-flood', name: 'Astral Flood', source: 'dndbDrops', level: 3, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['bard', 'cleric', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (30-foot cone)', components: { v: true, s: true, m: 'water mixed with powdered silver' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -291,6 +324,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'aura-of-vitality', name: 'Aura of Vitality', source: 'phb2024', level: 3, school: 'abjuration',
+    tags: ['healing'],
     classes: ['cleric', 'druid', 'paladin'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -299,6 +333,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'blinding-smite', name: 'Blinding Smite', source: 'phb2024', level: 3, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -308,6 +343,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'blistering-scales', name: 'Blistering Scales', source: 'wow', level: 3, school: 'transmutation',
+    tags: ['defense', 'damage'],
     classes: ['sorcerer'],
     castingTime: 'Bonus Action', range: '30 feet', components: { v: true, s: true, m: 'a dragon scale' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -317,6 +353,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'bolster-from-death', name: 'Bolster from Death', source: 'dndbDrops', level: 3, school: 'necromancy',
+    tags: ['defense', 'buff'],
     classes: ['cleric', 'druid', 'sorcerer', 'warlock'],
     castingTime: 'Bonus Action', range: 'Touch', components: { v: true, s: true, m: '2 SP, consumed' },
     duration: '10 minutes', concentration: false, ritual: false,
@@ -326,6 +363,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'cacophonic-shield', name: 'Cacophonic Shield', source: 'faerun', level: 3, school: 'evocation',
+    tags: ['defense', 'damage'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -335,6 +373,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'catnap', name: 'Catnap', source: 'arcanaUnleashed', level: 3, school: 'enchantment',
+    tags: ['utility', 'healing'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: false, s: true, m: 'a pinch of sand' },
     duration: '10 minutes', concentration: false, ritual: false,
@@ -344,6 +383,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'chilling-fog', name: 'Chilling Fog', source: 'dndbDrops', level: 3, school: 'conjuration',
+    tags: ['control', 'defense'],
     classes: ['cleric', 'druid', 'ranger'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -353,6 +393,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'conjure-barrage', name: 'Conjure Barrage', source: 'phb2024', level: 3, school: 'conjuration',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: 'Self (60-foot cone)', components: { v: true, s: true, m: 'a Melee or Ranged weapon worth 1+ CP' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -362,6 +403,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'conjure-constructs', name: 'Conjure Constructs', source: 'faerun', level: 3, school: 'conjuration',
+    tags: ['damage', 'defense'],
     classes: ['wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a brass cog' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -371,6 +413,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'crusaders-mantle', name: "Crusader's Mantle", source: 'phb2024', level: 3, school: 'evocation',
+    tags: ['buff'],
     classes: ['paladin'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -379,6 +422,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'demon-spikes', name: 'Demon Spikes', source: 'wow', level: 3, school: 'transmutation',
+    tags: ['defense'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -387,6 +431,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'elemental-weapon', name: 'Elemental Weapon', source: 'phb2024', level: 3, school: 'transmutation',
+    tags: ['buff'],
     classes: ['druid', 'paladin', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -396,6 +441,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'emerald-blossom', name: 'Emerald Blossom', source: 'wow', level: 3, school: 'conjuration',
+    tags: ['healing'],
     classes: ['sorcerer'],
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -405,6 +451,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'feign-death', name: 'Feign Death', source: 'phb2024', level: 3, school: 'necromancy',
+    tags: ['utility'],
     classes: ['bard', 'cleric', 'druid', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a pinch of graveyard dirt' },
     duration: '1 hour', concentration: false, ritual: true,
@@ -413,6 +460,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'flurry', name: 'Flurry', source: 'wow', level: 3, school: 'evocation',
+    tags: ['damage'],
     classes: ['wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -422,6 +470,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'glitched-recollection', name: 'Glitched Recollection', source: 'oceanAbyss', level: 3, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: [],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -431,6 +480,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'guided-prayer', name: 'Guided Prayer', source: 'wow', level: 3, school: 'evocation',
+    tags: ['healing'],
     classes: ['paladin'],
     castingTime: 'Reaction', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -439,6 +489,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'hand-of-guldan', name: "Hand of Gul'dan", source: 'wow', level: 3, school: 'conjuration',
+    tags: ['damage'],
     classes: ['warlock'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -447,6 +498,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'hunger-of-hadar', name: 'Hunger of Hadar', source: 'phb2024', level: 3, school: 'conjuration',
+    tags: ['damage', 'control'],
     classes: ['warlock'],
     castingTime: 'Action', range: '150 feet', components: { v: true, s: true, m: 'a pickled tentacle' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -456,6 +508,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'inflict-doubt', name: 'Inflict Doubt', source: 'arcanaUnleashed', level: 3, school: 'enchantment',
+    tags: ['debuff'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -464,6 +517,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'laerals-silver-lance', name: "Laeral's Silver Lance", source: 'faerun', level: 3, school: 'evocation',
+    tags: ['damage'],
     classes: ['cleric', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (120-foot line)', components: { v: true, s: true, m: 'a silver pin worth 250+ GP' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -473,6 +527,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'leeching-strike', name: 'Leeching Strike', source: 'wow', level: 3, school: 'necromancy',
+    tags: ['damage', 'healing'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -482,6 +537,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'lightning-arrow', name: 'Lightning Arrow', source: 'phb2024', level: 3, school: 'transmutation',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -491,6 +547,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'metamorphosis', name: 'Metamorphosis', source: 'wow', level: 3, school: 'transmutation',
+    tags: ['shapechange'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true, m: 'one soul fragment, consumed' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -499,6 +556,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'prayer-of-mending', name: 'Prayer of Mending', source: 'wow', level: 3, school: 'abjuration',
+    tags: ['healing'],
     classes: ['cleric'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false, m: 'a pinch of powdered silver' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -508,6 +566,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'rain-of-fire', name: 'Rain of Fire', source: 'wow', level: 3, school: 'evocation',
+    tags: ['damage'],
     classes: ['warlock'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -517,6 +576,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'regrowth', name: 'Regrowth', source: 'wow', level: 3, school: 'abjuration',
+    tags: ['healing'],
     classes: ['druid'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -525,6 +585,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'remorseless-winter', name: 'Remorseless Winter', source: 'wow', level: 3, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['paladin'],
     castingTime: 'Action', range: 'Self (30-foot emanation)', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -534,6 +595,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'serpent-sting', name: 'Serpent Sting', source: 'wow', level: 3, school: 'necromancy',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -542,6 +604,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'soul-reap', name: 'Soul Reap', source: 'wow', level: 3, school: 'necromancy',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -551,6 +614,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'summon-fey', name: 'Summon Fey', source: 'phb2024', level: 3, school: 'conjuration',
+    tags: ['summon'],
     classes: ['druid', 'ranger', 'warlock', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gilded flower worth 300+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -560,6 +624,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'summon-undead', name: 'Summon Undead', source: 'phb2024', level: 3, school: 'necromancy',
+    tags: ['summon'],
     classes: ['warlock', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gilded skull worth 300+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -569,6 +634,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'sylunes-viper', name: "Sylune's Viper", source: 'faerun', level: 3, school: 'conjuration',
+    tags: ['defense', 'damage'],
     classes: ['druid', 'wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true, m: 'a snake fang' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -578,6 +644,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   },
   {
     id: 'unholy-cheese-storm', name: 'Unholy Cheese Storm', source: 'oceanAbyss', level: 3, school: 'conjuration',
+    tags: ['damage'],
     classes: [],
     castingTime: 'Action', range: '60 feet (20-foot-radius cylinder)', components: { v: true, s: true, m: 'a hunk of moldy cheese' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,

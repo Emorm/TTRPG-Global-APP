@@ -8,6 +8,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Cantrips ─────────────────────────────
   {
     id: 'telekinetic-fling', name: 'Telekinetic Fling', source: 'ua', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['psion'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -18,6 +19,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Level 1 ─────────────────────────────
   {
     id: 'life-siphon', name: 'Life Siphon', source: 'ua', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['psion'],
     castingTime: 'Action', range: '120 feet', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -28,6 +30,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Level 2 ─────────────────────────────
   {
     id: 'ectoplasmic-trail', name: 'Ectoplasmic Trail', source: 'ua', level: 2, school: 'necromancy',
+    tags: ['movement', 'damage'],
     classes: ['psion', 'warlock'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -37,6 +40,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'ego-whip', name: 'Ego Whip', source: 'ua', level: 2, school: 'enchantment',
+    tags: ['debuff'],
     classes: ['psion'],
     castingTime: 'Reaction', range: '120 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -45,6 +49,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'tashas-mind-whip', name: "Tasha's Mind Whip", source: 'ua', level: 2, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: ['psion', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -55,6 +60,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Level 3 ─────────────────────────────
   {
     id: 'bleeding-darkness', name: 'Bleeding Darkness', source: 'ua', level: 3, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['psion', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a vial of rare ink worth 50+ GP' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -64,6 +70,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'enemies-abound', name: 'Enemies Abound', source: 'ua', level: 3, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'psion', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -72,6 +79,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'intellect-fortress', name: 'Intellect Fortress', source: 'ua', level: 3, school: 'abjuration',
+    tags: ['defense'],
     classes: ['artificer', 'bard', 'psion', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -81,6 +89,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'summon-astral-entity', name: 'Summon Astral Entity', source: 'ua', level: 3, school: 'conjuration',
+    tags: ['summon'],
     classes: ['psion', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gem or crystal worth 300+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -90,6 +99,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'telekinetic-crush', name: 'Telekinetic Crush', source: 'ua', level: 3, school: 'transmutation',
+    tags: ['damage', 'control'],
     classes: ['psion', 'sorcerer', 'warlock'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -100,6 +110,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Level 4 ─────────────────────────────
   {
     id: 'life-inversion-field', name: 'Life Inversion Field', source: 'ua', level: 4, school: 'abjuration',
+    tags: ['healing', 'damage'],
     classes: ['cleric', 'psion', 'sorcerer'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -109,6 +120,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'raulothims-psychic-lance', name: "Raulothim's Psychic Lance", source: 'ua', level: 4, school: 'enchantment',
+    tags: ['damage', 'control'],
     classes: ['bard', 'psion', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -119,6 +131,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Level 6 ─────────────────────────────
   {
     id: 'mental-prison', name: 'Mental Prison', source: 'ua', level: 6, school: 'illusion',
+    tags: ['control', 'damage'],
     classes: ['bard', 'psion', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -127,6 +140,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'mind-blast', name: 'Mind Blast', source: 'ua', level: 6, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['psion'],
     castingTime: 'Action', range: 'Self (60-foot cone)', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -136,6 +150,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'psionic-blast', name: 'Psionic Blast', source: 'ua', level: 6, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['psion', 'wizard'],
     castingTime: 'Action', range: 'Self (60-foot cone)', components: { v: true, s: true, m: 'unspecified' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -145,6 +160,7 @@ export const UA_SPELLS: SpellDef[] = [
   },
   {
     id: 'thought-form', name: 'Thought Form', source: 'ua', level: 6, school: 'transmutation',
+    tags: ['buff', 'movement'],
     classes: ['psion'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false, m: 'brain matter in a vessel worth 500+ GP' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -154,6 +170,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Level 8 ─────────────────────────────
   {
     id: 'abi-dalzims-horrid-wilting', name: "Abi-Dalzim's Horrid Wilting", source: 'ua', level: 8, school: 'necromancy',
+    tags: ['damage'],
     classes: ['psion', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '150 feet', components: { v: true, s: true, m: 'a bit of sponge' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -163,6 +180,7 @@ export const UA_SPELLS: SpellDef[] = [
   // ───────────────────────────── Level 9 ─────────────────────────────
   {
     id: 'psychic-scream', name: 'Psychic Scream', source: 'ua', level: 9, school: 'enchantment',
+    tags: ['damage', 'control'],
     classes: ['bard', 'psion', 'sorcerer', 'warlock'],
     castingTime: 'Action', range: '90 feet', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,

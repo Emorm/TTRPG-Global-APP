@@ -79,7 +79,7 @@ export const druid: ClassDef = {
       name: 'Wild Shape',
       level: 2,
       activation: 'bonus',
-      uses: { count: 'col:wild-shape', recharge: 'short' },
+      uses: { count: 'col:wild-shape', recharge: 'long', shortRest: 1 },
       text: 'As a Bonus Action, take the form of a Beast you know for hours equal to half your Druid level; you gain Temporary Hit Points equal to your Druid level and keep your own personality and mental scores. You know 4 forms (CR 1/4, no Fly Speed) at level 2, 6 (CR 1/2) at level 4, and 8 (CR 1, Fly Speed allowed) at level 8. You can\'t cast spells while transformed. Uses: 2 (3 at level 6, 4 at level 17); regain one on a Short Rest and all on a Long Rest.',
     },
     {
@@ -87,6 +87,7 @@ export const druid: ClassDef = {
       name: 'Wild Companion',
       level: 2,
       activation: 'action',
+      cost: { feature: 'wild-shape' },
       text: 'As a Magic action, expend a spell slot or a Wild Shape use to cast Find Familiar without Material components. The familiar is Fey and vanishes when you finish a Long Rest.',
     },
     {
@@ -122,6 +123,7 @@ export const druid: ClassDef = {
             {
               id: 'primal-strike',
               name: 'Primal Strike',
+              roll: { dice: '{at:7=1d8,15=2d8}', kind: 'damage', label: 'Cold, Fire, Lightning or Thunder', onHit: { oncePerTurn: true } },
               text: 'Once on each of your turns when you hit with a weapon attack or a Beast form\'s attack, deal an extra 1d8 Cold, Fire, Lightning or Thunder damage (your choice). Becomes 2d8 at level 15.',
             },
           ],

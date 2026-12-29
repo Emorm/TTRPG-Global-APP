@@ -167,6 +167,34 @@ export const SRD_FEATS: FeatDef[] = [
     'boon-of-the-night-spirit',
     'Boon of the Night Spirit',
     'While in Dim Light or Darkness you can give yourself the Invisible condition as a Bonus Action; it ends right after you take an action, Bonus Action or Reaction. While in Dim Light or Darkness you have Resistance to all damage except Psychic and Radiant.',
+    ALL,
+    { activation: 'bonus' },
   ),
   boon('boon-of-truesight', 'Boon of Truesight', 'You have Truesight with a range of 60 feet.', ALL, { grants: { senses: ['Truesight 60 ft'] } }),
 ];
+
+/** Mechanic tags shown on each feat and used by filters (lower case; see Tagged in ../types). */
+const TAGS: Record<string, string[]> = {
+  'alert': ['buff'],
+  'magic-initiate-cleric': ['utility'],
+  'magic-initiate-druid': ['utility'],
+  'magic-initiate-wizard': ['utility'],
+  'savage-attacker': ['damage'],
+  'skilled': ['utility'],
+  'grappler': ['control'],
+  'archery': ['buff'],
+  'defense': ['defense'],
+  'great-weapon-fighting': ['damage'],
+  'two-weapon-fighting': ['damage'],
+  'boon-of-combat-prowess': ['buff'],
+  'boon-of-dimensional-travel': ['movement'],
+  'boon-of-fate': ['buff', 'debuff'],
+  'boon-of-irresistible-offense': ['damage'],
+  'boon-of-spell-recall': ['utility'],
+  'boon-of-the-night-spirit': ['defense'],
+  'boon-of-truesight': ['detection'],
+};
+
+for (const feat of SRD_FEATS) {
+  if (TAGS[feat.id]) feat.tags = TAGS[feat.id];
+}

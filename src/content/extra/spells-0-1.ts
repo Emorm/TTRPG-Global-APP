@@ -8,6 +8,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   // ───────────────────────────── Cantrips ─────────────────────────────
   {
     id: 'arcane-pulse', name: 'Arcane Pulse', source: 'wow', level: 0, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['wizard'],
     castingTime: 'Action', range: 'Self (10-foot Emanation)', components: { v: true, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -16,6 +17,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'blade-ward', name: 'Blade Ward', source: 'phb2024', level: 0, school: 'abjuration',
+    tags: ['defense'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -24,6 +26,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'friends', name: 'Friends', source: 'phb2024', level: 0, school: 'enchantment',
+    tags: ['social'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '10 feet', components: { v: false, s: true, m: 'some makeup' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -32,6 +35,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'gaseous-mockery', name: 'Gaseous Mockery', source: 'oceanAbyss', level: 0, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: ['bard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -41,6 +45,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'mind-sliver', name: 'Mind Sliver', source: 'phb2024', level: 0, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: '1 round', concentration: false, ritual: false,
@@ -50,6 +55,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'thorn-whip', name: 'Thorn Whip', source: 'phb2024', level: 0, school: 'transmutation',
+    tags: ['damage', 'control'],
     classes: ['druid'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a thorny plant stem' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -59,6 +65,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'thunderclap', name: 'Thunderclap', source: 'phb2024', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['bard', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (5-foot Emanation)', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -68,6 +75,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'toll-the-dead', name: 'Toll the Dead', source: 'phb2024', level: 0, school: 'necromancy',
+    tags: ['damage'],
     classes: ['cleric', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -77,6 +85,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'word-of-radiance', name: 'Word of Radiance', source: 'phb2024', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['cleric'],
     castingTime: 'Action', range: 'Self (5-foot Emanation)', components: { v: true, s: false, m: 'a sunburst token' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -86,6 +95,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'wrath', name: 'Wrath', source: 'wow', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['druid'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -97,6 +107,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   // ───────────────────────────── Level 1 ─────────────────────────────
   {
     id: 'armor-of-agathys', name: 'Armor of Agathys', source: 'phb2024', level: 1, school: 'abjuration',
+    tags: ['defense', 'damage'],
     classes: ['warlock'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true, m: 'a shard of blue glass' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -106,6 +117,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'arms-of-hadar', name: 'Arms of Hadar', source: 'phb2024', level: 1, school: 'conjuration',
+    tags: ['damage', 'debuff'],
     classes: ['warlock'],
     castingTime: 'Action', range: 'Self (10-foot Emanation)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -115,6 +127,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'azure-strike', name: 'Azure Strike', source: 'wow', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -124,6 +137,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'buzzing-bee', name: 'Buzzing Bee', source: 'dndbDrops', level: 1, school: 'conjuration',
+    tags: ['debuff'],
     classes: ['druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a dab of honey' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -132,6 +146,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'chains-of-ice', name: 'Chains of Ice', source: 'wow', level: 1, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['paladin'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -141,6 +156,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'compelled-duel', name: 'Compelled Duel', source: 'phb2024', level: 1, school: 'enchantment',
+    tags: ['control'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -149,6 +165,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'consume-soul', name: 'Consume Soul', source: 'wow', level: 1, school: 'necromancy',
+    tags: ['damage', 'defense'],
     classes: ['ranger'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -158,6 +175,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'death-grip', name: 'Death Grip', source: 'wow', level: 1, school: 'abjuration',
+    tags: ['control'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -166,6 +184,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'ebon-might', name: 'Ebon Might', source: 'wow', level: 1, school: 'transmutation',
+    tags: ['buff'],
     classes: ['sorcerer'],
     castingTime: 'Action', range: 'Self (10-foot Emanation)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -174,6 +193,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'entropic-embrace', name: 'Entropic Embrace', source: 'wow', level: 1, school: 'necromancy',
+    tags: ['buff', 'healing'],
     classes: ['warlock'],
     castingTime: 'Reaction', range: 'Self', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -183,6 +203,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'feign-interest', name: 'Feign Interest', source: 'dndbDrops', level: 1, school: 'illusion',
+    tags: ['social'],
     classes: ['wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: '1 hour', concentration: false, ritual: false,
@@ -191,6 +212,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'fel-rush', name: 'Fel Rush', source: 'wow', level: 1, school: 'transmutation',
+    tags: ['movement', 'damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -200,6 +222,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'freezing-trap', name: 'Freezing Trap', source: 'wow', level: 1, school: 'evocation',
+    tags: ['control'],
     classes: ['ranger'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -208,6 +231,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'frost-nova', name: 'Frost Nova', source: 'wow', level: 1, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['wizard'],
     castingTime: 'Action', range: 'Self (15-foot Emanation)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -217,6 +241,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'hail-of-thorns', name: 'Hail of Thorns', source: 'phb2024', level: 1, school: 'conjuration',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -226,6 +251,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'infernal-strike', name: 'Infernal Strike', source: 'wow', level: 1, school: 'evocation',
+    tags: ['movement', 'damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: 'Self (10-foot Emanation)', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -235,6 +261,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'insidious-rhythm', name: 'Insidious Rhythm', source: 'dndbDrops', level: 1, school: 'enchantment',
+    tags: ['debuff'],
     classes: ['bard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -244,6 +271,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'living-flame', name: 'Living Flame', source: 'wow', level: 1, school: 'evocation',
+    tags: ['healing', 'damage'],
     classes: ['sorcerer'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -253,6 +281,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'moonfire', name: 'Moonfire', source: 'wow', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['druid'],
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: false },
     duration: '1 round', concentration: false, ritual: false,
@@ -262,6 +291,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'quick-clothier', name: 'Quick Clothier', source: 'dndbDrops', level: 1, school: 'transmutation',
+    tags: ['utility'],
     classes: ['bard', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a set of clothing' },
     duration: '24 hours', concentration: false, ritual: false,
@@ -270,6 +300,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'rune-strike', name: 'Rune Strike', source: 'wow', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -279,6 +310,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'scourge-strike', name: 'Scourge Strike', source: 'wow', level: 1, school: 'necromancy',
+    tags: ['damage', 'debuff'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -288,6 +320,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'shadow-word-pain', name: 'Shadow Word: Pain', source: 'wow', level: 1, school: 'necromancy',
+    tags: ['damage'],
     classes: ['cleric'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -297,6 +330,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'spellfire-flare', name: 'Spellfire Flare', source: 'faerun', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -306,6 +340,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'throw-glaive', name: 'Throw Glaive', source: 'wow', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -315,6 +350,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'thunderous-smite', name: 'Thunderous Smite', source: 'phb2024', level: 1, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -324,6 +360,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'vampiric-blood', name: 'Vampiric Blood', source: 'wow', level: 1, school: 'necromancy',
+    tags: ['buff', 'healing'],
     classes: ['paladin'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -333,6 +370,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'wardaway', name: 'Wardaway', source: 'faerun', level: 1, school: 'abjuration',
+    tags: ['damage', 'defense'],
     classes: ['bard', 'cleric', 'paladin', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a miniature clay hand' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -342,6 +380,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'witch-bolt', name: 'Witch Bolt', source: 'phb2024', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a twig struck by lightning' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -351,6 +390,7 @@ export const EXTRA_SPELLS_0_1: SpellDef[] = [
   },
   {
     id: 'wrathful-smite', name: 'Wrathful Smite', source: 'phb2024', level: 1, school: 'necromancy',
+    tags: ['damage', 'control'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,

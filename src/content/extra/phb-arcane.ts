@@ -37,7 +37,7 @@ export const dance: SubclassDef = {
       name: 'Dazzling Footwork',
       level: 3,
       text: 'While you wear no armor and carry no Shield: you have Advantage on Charisma (Performance) checks that involve dancing; your base AC is 10 + DEX modifier + CHA modifier; when you spend Bardic Inspiration as part of an action, Bonus Action or Reaction, you can also make one Unarmed Strike; and your Unarmed Strikes can use DEX and deal Bludgeoning damage equal to a roll of your Bardic Inspiration die + DEX modifier (without spending it).',
-      grants: { unarmoredAc: { abilities: ['cha'], noShield: true } },
+      grants: { unarmoredAc: { abilities: ['cha'], noShield: true }, unarmed: { die: 'col:bardic-die', dex: true } },
     },
     {
       id: 'inspiring-movement',
@@ -206,6 +206,7 @@ export const glory: SubclassDef = {
       id: 'inspiring-smite',
       name: 'Inspiring Smite',
       level: 3,
+      roll: { dice: '2d8+{level}', kind: 'temp', label: 'Shared out' },
       text: 'Right after you cast Divine Smite, you can spend a Channel Divinity use to share out 2d8 + your Paladin level Temporary Hit Points among creatures of your choice within 30 feet, you included.',
     },
     {
@@ -343,6 +344,7 @@ export const aberrant: SubclassDef = {
       level: 18,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '3d10', kind: 'damage', label: 'Force' },
       text: 'As a Magic action, teleport up to 120 feet to an unoccupied space you can see. Each creature within 30 feet of where you left makes a STR save against your spell save DC, taking 3d10 Force damage and being pulled toward that space on a failure, or half damage only on a success. Once per Long Rest, or restore it by spending 5 Sorcery Points.',
     },
   ],
@@ -420,6 +422,7 @@ export const wildMagic: SubclassDef = {
       name: 'Bend Luck',
       level: 6,
       activation: 'reaction',
+      roll: { dice: '1d4', kind: 'other', label: 'Add or subtract' },
       text: 'Right after another creature you can see rolls the d20 for a D20 Test, take a Reaction and spend 1 Sorcery Point to roll 1d4 and add it to or subtract it from the roll.',
     },
     {

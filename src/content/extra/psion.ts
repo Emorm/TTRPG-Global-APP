@@ -69,16 +69,44 @@ const DISCIPLINES: OptionDef[] = [
     id: 'psionic-backlash',
     name: 'Psionic Backlash',
     text: 'Reaction when a creature you can see hits you with an attack: expend and roll a Psionic Energy Die and reduce the damage by twice the roll + your INT modifier (min 2). The attacker then makes a WIS save or takes Psychic damage equal to the amount reduced.',
+    features: [
+      {
+        id: 'psionic-backlash-use',
+        name: 'Psionic Backlash',
+        level: 2,
+        activation: 'reaction',
+        cost: { feature: 'psionic-power' },
+        text: 'Reaction when hit by a creature you can see: spend a Psionic Energy Die to reduce the damage and possibly reflect it as Psychic damage.',
+      },
+    ],
   },
   {
     id: 'psionic-guards',
     name: 'Psionic Guards',
     text: 'At the start of your turn, expend a Psionic Energy Die: until your next turn starts you are immune to Charmed and Frightened (ending them if present) and have Advantage on INT saves. You can still use another discipline this turn.',
+    features: [
+      {
+        id: 'psionic-guards-use',
+        name: 'Psionic Guards',
+        level: 2,
+        cost: { feature: 'psionic-power' },
+        text: 'At the start of your turn, spend a Psionic Energy Die to guard your mind until your next turn.',
+      },
+    ],
   },
   {
     id: 'sharpened-mind',
     name: 'Sharpened Mind',
     text: 'At the start of your turn, expend and roll a Psionic Energy Die and note the result. For 1 minute (or until Incapacitated) your weapon attacks, Psion spells and Psion features ignore Psychic Resistance, and once per turn you can swap one Psychic damage die for the noted number. You can still use another discipline this turn.',
+    features: [
+      {
+        id: 'sharpened-mind-use',
+        name: 'Sharpened Mind',
+        level: 2,
+        cost: { feature: 'psionic-power' },
+        text: 'At the start of your turn, spend and roll a Psionic Energy Die to sharpen your mind for 1 minute.',
+      },
+    ],
   },
 ];
 
@@ -120,7 +148,8 @@ export const psion: ClassDef = {
       id: 'psionic-power',
       name: 'Psionic Power',
       level: 1,
-      uses: { count: 'col:energy-dice', recharge: 'long' },
+      uses: { count: 'col:energy-dice', recharge: 'long', pool: 'dice', shortRest: 1 },
+      roll: { dice: '1{col:energy-die}', kind: 'other', label: 'Psionic Energy Die' },
       text: 'You have Psionic Energy Dice (number and size in the table) that fuel your psionic features; their save DC is your Psion spell save DC. You regain one spent die on a Short Rest and all of them on a Long Rest.',
     },
     {
@@ -236,6 +265,8 @@ export const metamorph: SubclassDef = {
       name: 'Mutable Form',
       level: 3,
       activation: 'bonus',
+      cost: { feature: 'psionic-power' },
+      roll: { dice: '1{col:energy-die}+{mod:int}', kind: 'temp' },
       text: 'As a Bonus Action, expend and roll a Psionic Energy Die to stretch your body for 1 minute: gain Temporary Hit Points equal to the roll + INT modifier (min 1), +5 feet reach, +5 feet Speed, and your Touch spells with a casting time of an action can reach 10 feet.',
     },
     {
@@ -266,6 +297,7 @@ export const metamorph: SubclassDef = {
       id: 'life-bending-weapons',
       name: 'Life-Bending Weapons',
       level: 14,
+      roll: { dice: '1{col:energy-die}', kind: 'damage', label: 'Necrotic', onHit: { name: 'Life-Bending Weapons (Organic Weapon)' } },
       text: 'When you hit with your Organic Weapon, roll a Psionic Energy Die (not spent) for extra Necrotic damage. Or, once per turn cycle, expend the die instead: the target takes the roll as Necrotic damage and creatures you choose in a 30-foot Emanation heal the roll + your INT modifier.',
     },
   ],
@@ -304,12 +336,15 @@ export const psykinetic: SubclassDef = {
       id: 'destructive-trance',
       name: 'Destructive Trance',
       level: 6,
+      cost: { feature: 'psionic-power' },
       text: 'At the start of your turn, expend a Psionic Energy Die: for 10 minutes you have a 20-foot Fly Speed and can hover, and when you cast a Psion spell with a spell slot, roll a Psionic Energy Die (not spent) and add it to one damage roll.',
     },
     {
       id: 'rebounding-field',
       name: 'Rebounding Field',
       level: 6,
+      cost: { feature: 'psionic-power' },
+      roll: { dice: '1{col:energy-die}+{mod:int}', kind: 'damage', label: 'Force' },
       text: 'When your Shield makes the triggering attack miss, you can expend a Psionic Energy Die: the attacker makes a DEX save, taking Force damage equal to a Psionic Energy Die roll + INT modifier (half on a success). You gain Temporary Hit Points equal to the damage dealt.',
     },
     {
@@ -355,12 +390,14 @@ export const telepath: SubclassDef = {
       name: 'Telepathic Distraction',
       level: 3,
       activation: 'reaction',
+      roll: { dice: '1{col:energy-die}', kind: 'other', label: 'Subtracted from the attack roll' },
       text: 'Reaction when a creature you can see within your telepathy range hits with an attack: roll a Psionic Energy Die and subtract it from the roll. The die is spent only if the attack then misses.',
     },
     {
       id: 'bulwark-mind',
       name: 'Bulwark Mind',
       level: 6,
+      cost: { feature: 'psionic-power' },
       text: 'At the start of your turn, expend a Psionic Energy Die: for 10 minutes you have Psychic Resistance and add a Psionic Energy Die roll (not spent) to your INT, WIS and CHA saves, unless you are Incapacitated.',
     },
     {
@@ -375,6 +412,7 @@ export const telepath: SubclassDef = {
       name: 'Telepathic Bolstering',
       level: 10,
       activation: 'reaction',
+      roll: { dice: '1{col:energy-die}', kind: 'other', label: 'Added to the d20' },
       text: 'Reaction when you or a creature you can see within your telepathy range fails an ability check or misses an attack: roll a Psionic Energy Die and add it to the d20. The die is spent only if that turns it into a success or hit.',
     },
     {

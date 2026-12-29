@@ -225,6 +225,29 @@ export const artificer: ClassDef = {
       text: 'Your replicated items gain more uses, each targeting an item you made within 5 feet. Charge (Bonus Action): expend a spell slot to give a charged item charges equal to the slot level. Drain (Bonus Action, once per Long Rest): destroy the item to gain a level 1 slot (Common) or level 2 slot (Uncommon or Rare) that vanishes on a Long Rest. Transmute (Magic action, once per Long Rest): turn the item into another item from a plan you know.',
     },
     {
+      id: 'charge-magic-item',
+      name: 'Magic Item Tinker: Charge',
+      level: 6,
+      activation: 'bonus',
+      text: 'Bonus Action: touch an item you made with Replicate Magic Item and expend a level 1+ spell slot; it regains charges equal to the slot level.',
+    },
+    {
+      id: 'drain-magic-item',
+      name: 'Magic Item Tinker: Drain',
+      level: 6,
+      activation: 'bonus',
+      uses: { count: 1, recharge: 'long' },
+      text: 'Bonus Action: make an item you made with Replicate Magic Item vanish and gain a spell slot (level 1 for a Common item, level 2 for Uncommon or Rare) that is lost when you finish a Long Rest.',
+    },
+    {
+      id: 'transmute-magic-item',
+      name: 'Magic Item Tinker: Transmute',
+      level: 6,
+      activation: 'action',
+      uses: { count: 1, recharge: 'long' },
+      text: 'Magic action: turn an item you made with Replicate Magic Item into another item from a plan you know.',
+    },
+    {
       id: 'flash-of-genius',
       name: 'Flash of Genius',
       level: 7,
@@ -307,7 +330,9 @@ export const alchemist: SubclassDef = {
       id: 'experimental-elixir',
       name: 'Experimental Elixir',
       level: 3,
+      activation: 'bonus',
       uses: { count: [0, 0, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5], recharge: 'long' },
+      roll: { dice: '{at:3=2d8,9=3d8,15=4d8}+{mod:int}', kind: 'heal', label: 'Healing elixir' },
       text: "When you finish a Long Rest holding Alchemist's Supplies, make elixirs (2; 3 at level 5, 4 at 9, 5 at 15) and roll a d6 for each; unused ones vanish at your next Long Rest. Drinking or handing one to a creature within 5 feet is a Bonus Action. You can make another as a Magic action by expending a spell slot, choosing its effect. 1 Healing: regain 2d8 + INT modifier HP. 2 Swiftness: +10 ft Speed for 1 hour. 3 Resilience: +1 AC for 10 minutes. 4 Boldness: +1d4 to attack rolls and saves for 1 minute. 5 Flight: Fly Speed 10 ft for 10 minutes. 6: pick any of these. At level 9 / 15 they improve: Healing 3d8 / 4d8; Swiftness +15 / +20 ft; Resilience 1 hour / 8 hours; Boldness 10 minutes / 1 hour; Flight 20 / 30 ft.",
     },
     {
@@ -404,6 +429,7 @@ export const armorer: SubclassDef = {
                   name: 'Defensive Field',
                   level: 3,
                   activation: 'bonus',
+                  roll: { dice: '{level}', kind: 'temp' },
                   text: 'While Bloodied, gain Temporary HP equal to your Artificer level; you lose them if you doff the armor.',
                 },
                 {
@@ -483,6 +509,14 @@ export const artillerist: SubclassDef = {
       text: "As a Magic action with Smith's or Woodcarver's Tools, create a Small or Tiny cannon within 5 feet (once per Long Rest, or by expending a spell slot; one at a time). It has AC 18, HP 5 × your Artificer level (Mending restores 2d6), immunity to Poison and Psychic, and lasts 1 hour or until it hits 0 HP. As a Bonus Action within 60 feet, move it up to 15 feet and activate it: Flamethrower (15-foot Cone, DEX save, 2d8 Fire, half on success, ignites loose flammables), Force Ballista (ranged spell attack, 120 feet, 2d8 Force and push 5 feet), or Protector (it and chosen creatures within 10 feet gain 1d8 + INT modifier Temporary HP).",
     },
     {
+      id: 'activate-cannon',
+      name: 'Eldritch Cannon: Activate',
+      level: 3,
+      activation: 'bonus',
+      roll: { dice: '{at:3=2d8,9=3d8}', kind: 'damage', label: 'Fire (Flamethrower) or Force (Force Ballista)' },
+      text: 'Bonus Action while within 60 feet: move your cannon up to 15 feet and activate it as a Flamethrower, Force Ballista or Protector (Protector: 1d8 + INT modifier Temporary HP, +1d8 from level 9).',
+    },
+    {
       id: 'arcane-firearm',
       name: 'Arcane Firearm',
       level: 5,
@@ -493,6 +527,7 @@ export const artillerist: SubclassDef = {
       name: 'Explosive Cannon',
       level: 9,
       activation: 'reaction',
+      roll: { dice: '3d10', kind: 'damage', label: 'Force' },
       text: "Your cannon's damage rolls and Protector Temporary HP increase by 1d8. When your cannon takes damage while you are within 60 feet, you can take a Reaction to detonate it: each creature within 20 feet of it makes a DEX save against your spell save DC, taking 3d10 Force damage on a failure or half on a success.",
     },
     {
@@ -539,6 +574,14 @@ export const battleSmith: SubclassDef = {
       text: "You build a Medium Construct companion that obeys you and acts on your turn; it takes the Dodge action unless you use a Bonus Action to command another action (it acts freely if you are Incapacitated). AC 12 + INT modifier, HP 5 + 5 × Artificer level, Speed 40 ft, Darkvision 60 ft, immune to Poison, Charmed, Exhaustion and Poisoned; adds your PB to its checks and saves. Actions: Force-Empowered Rend (melee spell attack, 1d8 + 2 + INT modifier Force) and Repair (3/day, it or a Construct or object within 5 ft regains 2d8 + INT modifier HP). Reaction: Deflect Attack imposes Disadvantage on an attack against another creature within 5 ft. Revive it within an hour of death with a Magic action and a spell slot; rebuild it on a Long Rest with Smith's Tools.",
     },
     {
+      id: 'command-steel-defender',
+      name: 'Steel Defender: Command',
+      level: 3,
+      activation: 'bonus',
+      roll: { dice: '1d8+2+{mod:int}', kind: 'damage', label: 'Force (Force-Empowered Rend)' },
+      text: 'Bonus Action: command your Steel Defender to take an action, such as Force-Empowered Rend or Repair (otherwise it takes the Dodge action).',
+    },
+    {
       id: 'extra-attack',
       name: 'Extra Attack',
       level: 5,
@@ -547,7 +590,7 @@ export const battleSmith: SubclassDef = {
     {
       id: 'arcane-jolt',
       name: 'Arcane Jolt',
-      roll: { dice: '2d6', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true } },
+      roll: { dice: '{at:9=2d6,15=4d6}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true } },
       level: 9,
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'Once per turn, when you hit with a magic weapon or your Steel Defender hits, deal an extra 2d6 Force damage to the target, or let one creature or object you can see within 30 feet of it regain 2d6 HP. Uses equal your INT modifier (minimum 1) per Long Rest.',
@@ -670,6 +713,7 @@ export const reanimator: SubclassDef = {
       id: 'jolt-to-life',
       name: 'Jolt to Life',
       level: 3,
+      roll: { dice: '{at:3=2d4,11=3d4,17=4d4}', kind: 'damage', label: 'Lightning' },
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'When you cast Spare the Dying, the target also regains HP equal to your Artificer level, and creatures you choose in a 10-foot Emanation from it make a DEX save against your spell save DC, taking 2d4 Lightning damage (3d4 at level 11, 4d4 at 17) on a failure or half on a success. Uses equal your INT modifier per Long Rest.',
     },
@@ -680,6 +724,14 @@ export const reanimator: SubclassDef = {
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
       text: "As a Magic action with Tinker's or Artisan's Tools, raise a Medium Undead companion within 5 feet (once per Long Rest, or by expending a spell slot; one at a time) that lasts until your next Long Rest. It acts on your turn, taking Dodge unless you command it with a Bonus Action. AC 10 + INT modifier, HP 5 + 5 × Artificer level, Speed 30 ft, Blindsight 60 ft; Resistance to Necrotic and Poison, immune to Lightning (it heals from it), Charmed, Exhaustion and Poisoned. Dreadful Swipe: melee spell attack, 1d4 + INT modifier Necrotic, and the target can't make Opportunity Attacks until its next turn. Death Burst: when it dies, creatures in a 10-foot Emanation make a DEX save, taking 2d4 Necrotic (half on success).",
+    },
+    {
+      id: 'command-companion',
+      name: 'Reanimated Companion: Command',
+      level: 3,
+      activation: 'bonus',
+      roll: { dice: '1d4+{mod:int}', kind: 'damage', label: 'Necrotic (Dreadful Swipe; d6 with Ferocity)' },
+      text: 'Bonus Action: command your Reanimated Companion to take an action, such as Dreadful Swipe (otherwise it takes the Dodge action).',
     },
     {
       id: 'strange-modifications',

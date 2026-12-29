@@ -10,6 +10,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   // ───────────────────────────── Cantrips ─────────────────────────────
   {
     id: 'acid-splash-2014', name: 'Acid Splash (2014)', source: 'phb2014', level: 0, school: 'conjuration',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -19,6 +20,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'blade-ward-2014', name: 'Blade Ward (2014)', source: 'phb2014', level: 0, school: 'abjuration',
+    tags: ['defense'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -27,6 +29,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'booming-blade', name: 'Booming Blade', source: 'tce2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (5-foot radius)', components: { v: false, s: true, m: 'a melee weapon worth at least 1 sp' },
     duration: '1 round', concentration: false, ritual: false,
@@ -36,6 +39,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'chill-touch-2014', name: 'Chill Touch (2014)', source: 'phb2014', level: 0, school: 'necromancy',
+    tags: ['damage', 'debuff'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -45,6 +49,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'control-flames', name: 'Control Flames', source: 'xge2014', level: 0, school: 'transmutation',
+    tags: ['utility'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true },
     duration: 'Instantaneous or 1 hour', concentration: false, ritual: false,
@@ -52,6 +57,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'create-bonfire', name: 'Create Bonfire', source: 'xge2014', level: 0, school: 'conjuration',
+    tags: ['damage'],
     classes: ['artificer', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -61,6 +67,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'dancing-lights-2014', name: 'Dancing Lights (2014)', source: 'phb2014', level: 0, school: 'evocation',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a bit of phosphorus or wychwood, or a glowworm' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -68,6 +75,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'druidcraft-2014', name: 'Druidcraft (2014)', source: 'phb2014', level: 0, school: 'transmutation',
+    tags: ['utility'],
     classes: ['druid'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -75,6 +83,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'eldritch-blast-2014', name: 'Eldritch Blast (2014)', source: 'phb2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['warlock'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -84,6 +93,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'encode-thoughts', name: 'Encode Thoughts', source: 'ggr2014', level: 0, school: 'enchantment',
+    tags: ['utility', 'social'],
     classes: [],
     castingTime: 'Action', range: 'Self', components: { v: false, s: true },
     duration: '8 hours', concentration: false, ritual: false,
@@ -91,6 +101,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'fire-bolt-2014', name: 'Fire Bolt (2014)', source: 'phb2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -100,6 +111,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'friends-2014', name: 'Friends (2014)', source: 'phb2014', level: 0, school: 'enchantment',
+    tags: ['social'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: false, s: true, m: 'a small amount of makeup applied to the face as this spell is cast' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -108,6 +120,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'frostbite', name: 'Frostbite', source: 'xge2014', level: 0, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['artificer', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -117,6 +130,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'green-flame-blade', name: 'Green-Flame Blade', source: 'tce2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (5-foot radius)', components: { v: false, s: true, m: 'a melee weapon worth at least 1 sp' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -126,6 +140,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'guidance-2014', name: 'Guidance (2014)', source: 'phb2014', level: 0, school: 'divination',
+    tags: ['buff'],
     classes: ['artificer', 'cleric', 'druid'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -134,6 +149,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'gust', name: 'Gust', source: 'xge2014', level: 0, school: 'transmutation',
+    tags: ['control'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -142,6 +158,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'infestation', name: 'Infestation', source: 'xge2014', level: 0, school: 'conjuration',
+    tags: ['damage', 'control'],
     classes: ['druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a living flea' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -151,6 +168,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'light-2014', name: 'Light (2014)', source: 'phb2014', level: 0, school: 'evocation',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'cleric', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: false, m: 'a firefly or phosphorescent moss' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -159,6 +177,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'lightning-lure', name: 'Lightning Lure', source: 'tce2014', level: 0, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (15-foot radius)', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -168,6 +187,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mage-hand-2014', name: 'Mage Hand (2014)', source: 'phb2014', level: 0, school: 'conjuration',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
@@ -175,6 +195,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'magic-stone', name: 'Magic Stone', source: 'xge2014', level: 0, school: 'transmutation',
+    tags: ['damage'],
     classes: ['artificer', 'druid', 'warlock'],
     castingTime: 'Bonus Action', range: 'Touch', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
@@ -183,6 +204,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mending-2014', name: 'Mending (2014)', source: 'phb2014', level: 0, school: 'transmutation',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'cleric', 'druid', 'sorcerer', 'wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: true, s: true, m: 'two lodestones' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -190,6 +212,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'message-2014', name: 'Message (2014)', source: 'phb2014', level: 0, school: 'transmutation',
+    tags: ['social', 'utility'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a short piece of copper wire' },
     duration: '1 round', concentration: false, ritual: false,
@@ -197,6 +220,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mind-sliver-2014', name: 'Mind Sliver (2014)', source: 'tce2014', level: 0, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: '1 round', concentration: false, ritual: false,
@@ -206,6 +230,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'minor-illusion-2014', name: 'Minor Illusion (2014)', source: 'phb2014', level: 0, school: 'illusion',
+    tags: ['utility'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: false, s: true, m: 'a bit of fleece' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -213,6 +238,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mold-earth', name: 'Mold Earth', source: 'xge2014', level: 0, school: 'transmutation',
+    tags: ['utility'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: false, s: true },
     duration: 'Instantaneous or 1 hour', concentration: false, ritual: false,
@@ -220,6 +246,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'poison-spray-2014', name: 'Poison Spray (2014)', source: 'phb2014', level: 0, school: 'conjuration',
+    tags: ['damage'],
     classes: ['artificer', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '10 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -229,6 +256,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'prestidigitation-2014', name: 'Prestidigitation (2014)', source: 'phb2014', level: 0, school: 'transmutation',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '10 feet', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: false, ritual: false,
@@ -236,6 +264,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'primal-savagery', name: 'Primal Savagery', source: 'xge2014', level: 0, school: 'transmutation',
+    tags: ['damage'],
     classes: ['druid'],
     castingTime: 'Action', range: 'Self', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -245,6 +274,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'produce-flame-2014', name: 'Produce Flame (2014)', source: 'phb2014', level: 0, school: 'conjuration',
+    tags: ['damage', 'utility'],
     classes: ['druid'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: '10 minutes', concentration: false, ritual: false,
@@ -254,6 +284,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'ray-of-frost-2014', name: 'Ray of Frost (2014)', source: 'phb2014', level: 0, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -263,6 +294,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'resistance-2014', name: 'Resistance (2014)', source: 'phb2014', level: 0, school: 'abjuration',
+    tags: ['buff', 'defense'],
     classes: ['artificer', 'cleric', 'druid'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a miniature cloak' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -271,6 +303,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'sacred-flame-2014', name: 'Sacred Flame (2014)', source: 'phb2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['cleric'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -280,6 +313,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'sapping-sting', name: 'Sapping Sting', source: 'egw2014', level: 0, school: 'necromancy',
+    tags: ['damage', 'control'],
     classes: ['wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -289,6 +323,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'shape-water', name: 'Shape Water', source: 'xge2014', level: 0, school: 'transmutation',
+    tags: ['utility'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: false, s: true },
     duration: 'Instantaneous or 1 hour', concentration: false, ritual: false,
@@ -296,6 +331,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'shillelagh-2014', name: 'Shillelagh (2014)', source: 'phb2014', level: 0, school: 'transmutation',
+    tags: ['buff'],
     classes: ['druid'],
     castingTime: 'Bonus Action', range: 'Touch', components: { v: true, s: true, m: 'mistletoe, a shamrock leaf, and a club or quarterstaff' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -304,6 +340,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'shocking-grasp-2014', name: 'Shocking Grasp (2014)', source: 'phb2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -313,6 +350,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'spare-the-dying-2014', name: 'Spare the Dying (2014)', source: 'phb2014', level: 0, school: 'necromancy',
+    tags: ['healing'],
     classes: ['artificer', 'cleric'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -321,6 +359,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'sword-burst', name: 'Sword Burst', source: 'tce2014', level: 0, school: 'conjuration',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (5-foot radius)', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -330,6 +369,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'thaumaturgy-2014', name: 'Thaumaturgy (2014)', source: 'phb2014', level: 0, school: 'transmutation',
+    tags: ['utility', 'social'],
     classes: ['cleric'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: false, ritual: false,
@@ -337,6 +377,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'thorn-whip-2014', name: 'Thorn Whip (2014)', source: 'phb2014', level: 0, school: 'transmutation',
+    tags: ['damage', 'control'],
     classes: ['artificer', 'druid'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'the stem of a plant with thorns' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -346,6 +387,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'thunderclap-2014', name: 'Thunderclap (2014)', source: 'xge2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['artificer', 'bard', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (5-foot radius)', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -355,6 +397,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'toll-the-dead-2014', name: 'Toll the Dead (2014)', source: 'xge2014', level: 0, school: 'necromancy',
+    tags: ['damage'],
     classes: ['cleric', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -364,6 +407,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'true-strike-2014', name: 'True Strike (2014)', source: 'phb2014', level: 0, school: 'divination',
+    tags: ['buff'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: false, s: true },
     duration: 'Up to 1 round', concentration: true, ritual: false,
@@ -372,6 +416,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'vicious-mockery-2014', name: 'Vicious Mockery (2014)', source: 'phb2014', level: 0, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: ['bard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -381,6 +426,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'word-of-radiance-2014', name: 'Word of Radiance (2014)', source: 'xge2014', level: 0, school: 'evocation',
+    tags: ['damage'],
     classes: ['cleric'],
     castingTime: 'Action', range: '5 feet', components: { v: true, s: false, m: 'a holy symbol' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -391,6 +437,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   // ───────────────────────────── Level 1 ─────────────────────────────
   {
     id: 'absorb-elements', name: 'Absorb Elements', source: 'xge2014', level: 1, school: 'abjuration',
+    tags: ['defense', 'damage'],
     classes: ['artificer', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Reaction', range: 'Self', components: { v: false, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -400,6 +447,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'alarm-2014', name: 'Alarm (2014)', source: 'phb2014', level: 1, school: 'abjuration',
+    tags: ['detection', 'utility'],
     classes: ['artificer', 'ranger', 'wizard'],
     castingTime: '1 minute', range: '30 feet', components: { v: true, s: true, m: 'a tiny bell and a piece of fine silver wire' },
     duration: '8 hours', concentration: false, ritual: true,
@@ -407,6 +455,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'animal-friendship-2014', name: 'Animal Friendship (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['control', 'social'],
     classes: ['bard', 'druid', 'ranger'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a morsel of food' },
     duration: '24 hours', concentration: false, ritual: false,
@@ -416,6 +465,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'armor-of-agathys-2014', name: 'Armor of Agathys (2014)', source: 'phb2014', level: 1, school: 'abjuration',
+    tags: ['defense', 'damage'],
     classes: ['warlock'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a cup of water' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -425,6 +475,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'arms-of-hadar-2014', name: 'Arms of Hadar (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['damage'],
     classes: ['warlock'],
     castingTime: 'Action', range: 'Self (10-foot radius)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -434,6 +485,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'bane-2014', name: 'Bane (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['debuff'],
     classes: ['bard', 'cleric'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a drop of blood' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -443,6 +495,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'beast-bond', name: 'Beast Bond', source: 'xge2014', level: 1, school: 'divination',
+    tags: ['utility'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a bit of fur wrapped in cloth' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -450,6 +503,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'bless-2014', name: 'Bless (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['buff'],
     classes: ['cleric', 'paladin'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a sprinkling of holy water' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -459,6 +513,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'burning-hands-2014', name: 'Burning Hands (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -468,6 +523,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'catapult', name: 'Catapult', source: 'xge2014', level: 1, school: 'transmutation',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -477,6 +533,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'cause-fear', name: 'Cause Fear', source: 'xge2014', level: 1, school: 'necromancy',
+    tags: ['control'],
     classes: ['warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -486,6 +543,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'ceremony', name: 'Ceremony', source: 'xge2014', level: 1, school: 'abjuration',
+    tags: ['utility'],
     classes: ['cleric', 'paladin'],
     castingTime: '1 hour', range: 'Touch', components: { v: true, s: true, m: '25 gp worth of powdered silver, which the spell consumes' },
     duration: 'Instantaneous (see below)', concentration: false, ritual: true,
@@ -493,6 +551,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'chaos-bolt', name: 'Chaos Bolt', source: 'xge2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -502,6 +561,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'charm-person-2014', name: 'Charm Person (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['control', 'social'],
     classes: ['bard', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: '1 hour', concentration: false, ritual: false,
@@ -511,6 +571,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'chromatic-orb-2014', name: 'Chromatic Orb (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a diamond worth at least 50 gp' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -520,6 +581,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'color-spray-2014', name: 'Color Spray (2014)', source: 'phb2014', level: 1, school: 'illusion',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: true, m: 'a pinch of powder or sand that is colored red, yellow, and blue' },
     duration: '1 round', concentration: false, ritual: false,
@@ -529,6 +591,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'command-2014', name: 'Command (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'cleric', 'paladin'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: '1 round', concentration: false, ritual: false,
@@ -538,6 +601,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'compelled-duel-2014', name: 'Compelled Duel (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['control', 'debuff'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -546,6 +610,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'comprehend-languages-2014', name: 'Comprehend Languages (2014)', source: 'phb2014', level: 1, school: 'divination',
+    tags: ['utility', 'social'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a pinch of soot and salt' },
     duration: '1 hour', concentration: false, ritual: true,
@@ -553,6 +618,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'create-or-destroy-water-2014', name: 'Create or Destroy Water (2014)', source: 'phb2014', level: 1, school: 'transmutation',
+    tags: ['utility'],
     classes: ['cleric', 'druid'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a drop of water if creating water or a few grains of sand if destroying it' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -561,6 +627,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'cure-wounds-2014', name: 'Cure Wounds (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['healing'],
     classes: ['artificer', 'bard', 'cleric', 'druid', 'paladin', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -570,6 +637,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'detect-evil-and-good-2014', name: 'Detect Evil and Good (2014)', source: 'phb2014', level: 1, school: 'divination',
+    tags: ['detection'],
     classes: ['cleric', 'paladin'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -577,6 +645,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'detect-magic-2014', name: 'Detect Magic (2014)', source: 'phb2014', level: 1, school: 'divination',
+    tags: ['detection'],
     classes: ['artificer', 'bard', 'cleric', 'druid', 'paladin', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: true,
@@ -584,6 +653,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'detect-poison-and-disease-2014', name: 'Detect Poison and Disease (2014)', source: 'phb2014', level: 1, school: 'divination',
+    tags: ['detection'],
     classes: ['cleric', 'druid', 'paladin', 'ranger'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a yew leaf' },
     duration: 'Up to 10 minutes', concentration: true, ritual: true,
@@ -591,6 +661,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'disguise-self-2014', name: 'Disguise Self (2014)', source: 'phb2014', level: 1, school: 'illusion',
+    tags: ['shapechange', 'social'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: '1 hour', concentration: false, ritual: false,
@@ -598,6 +669,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'dissonant-whispers-2014', name: 'Dissonant Whispers (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['damage', 'control'],
     classes: ['bard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -607,6 +679,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'distort-value', name: 'Distort Value', source: 'aiAcq2014', level: 1, school: 'illusion',
+    tags: ['social', 'utility'], setting: 'forgottenRealms',
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: true, s: false },
     duration: '8 hours', concentration: false, ritual: false,
@@ -615,6 +688,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'divine-favor-2014', name: 'Divine Favor (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['buff', 'damage'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -623,6 +697,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'earth-tremor', name: 'Earth Tremor', source: 'xge2014', level: 1, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['bard', 'druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (10-foot radius)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -632,6 +707,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'ensnaring-strike-2014', name: 'Ensnaring Strike (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['control', 'damage'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -641,6 +717,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'entangle-2014', name: 'Entangle (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['control'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -649,6 +726,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'expeditious-retreat-2014', name: 'Expeditious Retreat (2014)', source: 'phb2014', level: 1, school: 'transmutation',
+    tags: ['movement'],
     classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -657,6 +735,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'faerie-fire-2014', name: 'Faerie Fire (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['debuff'],
     classes: ['artificer', 'bard', 'druid'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -665,6 +744,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'false-life-2014', name: 'False Life (2014)', source: 'phb2014', level: 1, school: 'necromancy',
+    tags: ['defense'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a small amount of alcohol or distilled spirits' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -674,6 +754,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'feather-fall-2014', name: 'Feather Fall (2014)', source: 'phb2014', level: 1, school: 'transmutation',
+    tags: ['movement', 'defense'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Reaction', range: '60 feet', components: { v: true, s: false, m: 'a small feather or piece of down' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -682,6 +763,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'find-familiar-2014', name: 'Find Familiar (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['summon'],
     classes: ['wizard'],
     castingTime: '1 hour', range: '10 feet', components: { v: true, s: true, m: '10 gp worth of charcoal, incense, and herbs that must be consumed by fire in a brass brazier' },
     duration: 'Instantaneous', concentration: false, ritual: true,
@@ -689,6 +771,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'fog-cloud-2014', name: 'Fog Cloud (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['control', 'utility'],
     classes: ['druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -698,6 +781,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'frost-fingers', name: 'Frost Fingers', source: 'adv2014', level: 1, school: 'evocation',
+    tags: ['damage'], setting: 'forgottenRealms',
     classes: ['wizard'],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -707,6 +791,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'gift-of-alacrity', name: 'Gift of Alacrity', source: 'egw2014', level: 1, school: 'divination',
+    tags: ['buff'],
     classes: ['wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: true, s: true },
     duration: '8 hours', concentration: false, ritual: false,
@@ -715,6 +800,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'goodberry-2014', name: 'Goodberry (2014)', source: 'phb2014', level: 1, school: 'transmutation',
+    tags: ['healing'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a sprig of mistletoe' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -723,6 +809,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'grease-2014', name: 'Grease (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['control'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a bit of pork rind or butter' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -731,6 +818,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'guiding-bolt-2014', name: 'Guiding Bolt (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['cleric'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -740,15 +828,17 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'hail-of-thorns-2014', name: 'Hail of Thorns (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '1d10 Piercing',
     text: 'The next time you hit with a ranged weapon attack before the spell ends, thorns burst from the target: it and every creature within 5 feet of it make a DEX save, taking 1d10 Piercing damage on a failure or half on a success.',
-    upcast: '+1d10 damage per slot level above 1.',
+    upcast: '+1d10 damage per slot level above 1 (up to 6d10).',
   },
   {
     id: 'healing-word-2014', name: 'Healing Word (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['healing'],
     classes: ['bard', 'cleric', 'druid'],
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -758,6 +848,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'hellish-rebuke-2014', name: 'Hellish Rebuke (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['warlock'],
     castingTime: 'Reaction', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -767,6 +858,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'heroism-2014', name: 'Heroism (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['buff', 'defense'],
     classes: ['bard', 'paladin'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -776,6 +868,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'hex-2014', name: 'Hex (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: ['warlock'],
     castingTime: 'Bonus Action', range: '90 feet', components: { v: true, s: true, m: 'the petrified eye of a newt' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -785,6 +878,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'hunters-mark-2014', name: "Hunter's Mark (2014)", source: 'phb2014', level: 1, school: 'divination',
+    tags: ['damage', 'detection'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: '90 feet', components: { v: true, s: false },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -794,6 +888,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'ice-knife-2014', name: 'Ice Knife (2014)', source: 'xge2014', level: 1, school: 'conjuration',
+    tags: ['damage'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true, m: 'a drop of water or piece of ice' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -803,6 +898,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'identify-2014', name: 'Identify (2014)', source: 'phb2014', level: 1, school: 'divination',
+    tags: ['detection'],
     classes: ['artificer', 'bard', 'wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: true, s: true, m: 'a pearl worth at least 100 gp and an owl feather' },
     duration: 'Instantaneous', concentration: false, ritual: true,
@@ -810,6 +906,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'illusory-script-2014', name: 'Illusory Script (2014)', source: 'phb2014', level: 1, school: 'illusion',
+    tags: ['utility'],
     classes: ['bard', 'warlock', 'wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: false, s: true, m: 'a lead-based ink worth at least 10 gp, which the spell consumes' },
     duration: '10 days', concentration: false, ritual: true,
@@ -817,6 +914,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'inflict-wounds-2014', name: 'Inflict Wounds (2014)', source: 'phb2014', level: 1, school: 'necromancy',
+    tags: ['damage'],
     classes: ['cleric'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -826,6 +924,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'jims-magic-missile', name: "Jim's Magic Missile", source: 'aiAcq2014', level: 1, school: 'evocation',
+    tags: ['damage'], setting: 'forgottenRealms',
     classes: ['wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: '1 gold coin, which is consumed as tax for using the spell' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -835,6 +934,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'jump-2014', name: 'Jump (2014)', source: 'phb2014', level: 1, school: 'transmutation',
+    tags: ['movement'],
     classes: ['artificer', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a grasshopper’s hind leg' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -843,6 +943,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'longstrider-2014', name: 'Longstrider (2014)', source: 'phb2014', level: 1, school: 'transmutation',
+    tags: ['movement'],
     classes: ['artificer', 'bard', 'druid', 'ranger', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a pinch of dirt' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -852,6 +953,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mage-armor-2014', name: 'Mage Armor (2014)', source: 'phb2014', level: 1, school: 'abjuration',
+    tags: ['defense'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a piece of cured leather' },
     duration: '8 hours', concentration: false, ritual: false,
@@ -860,6 +962,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'magic-missile-2014', name: 'Magic Missile (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -869,6 +972,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'magnify-gravity', name: 'Magnify Gravity', source: 'egw2014', level: 1, school: 'transmutation',
+    tags: ['damage', 'control'],
     classes: ['wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -878,6 +982,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'protection-from-evil-and-good-2014', name: 'Protection from Evil and Good (2014)', source: 'phb2014', level: 1, school: 'abjuration',
+    tags: ['defense'],
     classes: ['cleric', 'druid', 'paladin', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'holy water or powdered silver and iron, which the spell consumes' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -885,6 +990,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'purify-food-and-drink-2014', name: 'Purify Food and Drink (2014)', source: 'phb2014', level: 1, school: 'transmutation',
+    tags: ['utility'],
     classes: ['artificer', 'cleric', 'druid', 'paladin'],
     castingTime: 'Action', range: '10 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: true,
@@ -892,6 +998,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'ray-of-sickness-2014', name: 'Ray of Sickness (2014)', source: 'phb2014', level: 1, school: 'necromancy',
+    tags: ['damage', 'debuff'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -901,6 +1008,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'sanctuary-2014', name: 'Sanctuary (2014)', source: 'phb2014', level: 1, school: 'abjuration',
+    tags: ['defense'],
     classes: ['artificer', 'cleric'],
     castingTime: 'Bonus Action', range: '30 feet', components: { v: true, s: true, m: 'a small silver mirror' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -909,6 +1017,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'searing-smite-2014', name: 'Searing Smite (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['paladin', 'ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -918,6 +1027,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'shield-2014', name: 'Shield (2014)', source: 'phb2014', level: 1, school: 'abjuration',
+    tags: ['defense'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Reaction', range: 'Self', components: { v: true, s: true },
     duration: '1 round', concentration: false, ritual: false,
@@ -926,6 +1036,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'shield-of-faith-2014', name: 'Shield of Faith (2014)', source: 'phb2014', level: 1, school: 'abjuration',
+    tags: ['defense'],
     classes: ['cleric', 'paladin'],
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: true, m: 'a small parchment with a bit of holy text written on it' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -934,6 +1045,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'silent-image-2014', name: 'Silent Image (2014)', source: 'phb2014', level: 1, school: 'illusion',
+    tags: ['utility'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a bit of fleece' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -941,6 +1053,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'silvery-barbs', name: 'Silvery Barbs', source: 'scc2014', level: 1, school: 'enchantment',
+    tags: ['debuff', 'buff'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Reaction', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -949,6 +1062,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'sleep-2014', name: 'Sleep (2014)', source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a pinch of fine sand, rose petals, or a cricket' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -958,6 +1072,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'snare', name: 'Snare', source: 'xge2014', level: 1, school: 'abjuration',
+    tags: ['control'],
     classes: ['artificer', 'druid', 'ranger', 'wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: false, s: true, m: '25 feet of rope, which the spell consumes' },
     duration: '8 hours', concentration: false, ritual: false,
@@ -966,6 +1081,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'speak-with-animals-2014', name: 'Speak with Animals (2014)', source: 'phb2014', level: 1, school: 'divination',
+    tags: ['social'],
     classes: ['bard', 'druid', 'ranger'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: '10 minutes', concentration: false, ritual: true,
@@ -973,6 +1089,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'tashas-caustic-brew', name: "Tasha's Caustic Brew", source: 'tce2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (30-foot line)', components: { v: true, s: true, m: 'a bit of rotten food' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -982,6 +1099,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'hideous-laughter-2014', name: "Tasha's Hideous Laughter (2014)", source: 'phb2014', level: 1, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'tiny tarts and a feather that is waved in the air' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -990,6 +1108,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'floating-disk-2014', name: "Tenser's Floating Disk (2014)", source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['utility'],
     classes: ['wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a drop of mercury' },
     duration: '1 hour', concentration: false, ritual: true,
@@ -997,6 +1116,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'thunderous-smite-2014', name: 'Thunderous Smite (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1005,6 +1125,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'thunderwave-2014', name: 'Thunderwave (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['bard', 'druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (15-foot cube)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1014,6 +1135,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'unseen-servant-2014', name: 'Unseen Servant (2014)', source: 'phb2014', level: 1, school: 'conjuration',
+    tags: ['summon', 'utility'],
     classes: ['bard', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a piece of string and a bit of wood' },
     duration: '1 hour', concentration: false, ritual: true,
@@ -1021,6 +1143,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'witch-bolt-2014', name: 'Witch Bolt (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a twig from a tree that has been struck by lightning' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1030,6 +1153,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'wrathful-smite-2014', name: 'Wrathful Smite (2014)', source: 'phb2014', level: 1, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1038,6 +1162,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'zephyr-strike', name: 'Zephyr Strike', source: 'xge2014', level: 1, school: 'transmutation',
+    tags: ['movement', 'damage'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1047,6 +1172,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   // ───────────────────────────── Level 2 ─────────────────────────────
   {
     id: 'aganazzars-scorcher', name: "Aganazzar's Scorcher", source: 'xge2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a red dragon’s scale' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1056,6 +1182,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'aid-2014', name: 'Aid (2014)', source: 'phb2014', level: 2, school: 'abjuration',
+    tags: ['healing', 'buff'],
     classes: ['artificer', 'bard', 'cleric', 'paladin', 'ranger'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a tiny strip of white cloth' },
     duration: '8 hours', concentration: false, ritual: false,
@@ -1065,6 +1192,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'air-bubble', name: 'Air Bubble', source: 'sais2014', level: 2, school: 'conjuration',
+    tags: ['utility'],
     classes: ['artificer', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true },
     duration: '24 hours', concentration: false, ritual: false,
@@ -1074,6 +1202,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'alter-self-2014', name: 'Alter Self (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['shapechange'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1081,6 +1210,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'animal-messenger-2014', name: 'Animal Messenger (2014)', source: 'phb2014', level: 2, school: 'enchantment',
+    tags: ['utility', 'social'],
     classes: ['bard', 'druid', 'ranger'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a morsel of food' },
     duration: '24 hours', concentration: false, ritual: true,
@@ -1089,6 +1219,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'arcane-lock-2014', name: 'Arcane Lock (2014)', source: 'phb2014', level: 2, school: 'abjuration',
+    tags: ['utility'],
     classes: ['artificer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'gold dust worth at least 25 gp, which the spell consumes' },
     duration: 'Until dispelled', concentration: false, ritual: false,
@@ -1096,6 +1227,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'augury-2014', name: 'Augury (2014)', source: 'phb2014', level: 2, school: 'divination',
+    tags: ['detection'],
     classes: ['cleric', 'druid', 'wizard'],
     castingTime: '1 minute', range: 'Self', components: { v: true, s: true, m: 'specially marked sticks, bones, or similar tokens worth at least 25 gp' },
     duration: 'Instantaneous', concentration: false, ritual: true,
@@ -1103,6 +1235,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'barkskin-2014', name: 'Barkskin (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['defense'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a handful of oak bark' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1111,6 +1244,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'beast-sense-2014', name: 'Beast Sense (2014)', source: 'phb2014', level: 2, school: 'divination',
+    tags: ['detection'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: false, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: true,
@@ -1118,6 +1252,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'blindness-deafness-2014', name: 'Blindness/Deafness (2014)', source: 'phb2014', level: 2, school: 'necromancy',
+    tags: ['debuff'],
     classes: ['bard', 'cleric', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
@@ -1127,6 +1262,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'blur-2014', name: 'Blur (2014)', source: 'phb2014', level: 2, school: 'illusion',
+    tags: ['defense'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1135,6 +1271,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'borrowed-knowledge', name: 'Borrowed Knowledge', source: 'scc2014', level: 2, school: 'divination',
+    tags: ['buff'],
     classes: ['bard', 'cleric', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a book worth at least 25 gp' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1143,6 +1280,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'branding-smite', name: 'Branding Smite', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1152,6 +1290,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'calm-emotions-2014', name: 'Calm Emotions (2014)', source: 'phb2014', level: 2, school: 'enchantment',
+    tags: ['control', 'social'],
     classes: ['bard', 'cleric'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1160,6 +1299,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'cloud-of-daggers-2014', name: 'Cloud of Daggers (2014)', source: 'phb2014', level: 2, school: 'conjuration',
+    tags: ['damage'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a sliver of glass' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1169,6 +1309,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'continual-flame-2014', name: 'Continual Flame (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['utility'],
     classes: ['artificer', 'cleric', 'druid', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'ruby dust worth 50 gp, which the spell consumes' },
     duration: 'Until dispelled', concentration: false, ritual: false,
@@ -1176,6 +1317,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'cordon-of-arrows-2014', name: 'Cordon of Arrows (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: '5 feet', components: { v: true, s: true, m: 'four or more arrows or bolts' },
     duration: '8 hours', concentration: false, ritual: false,
@@ -1185,6 +1327,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'crown-of-madness-2014', name: 'Crown of Madness (2014)', source: 'phb2014', level: 2, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1193,6 +1336,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'darkness-2014', name: 'Darkness (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['control', 'utility'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false, m: 'bat fur and a drop of pitch or piece of coal' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -1201,6 +1345,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'darkvision-2014', name: 'Darkvision (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['buff'],
     classes: ['artificer', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'either a pinch of dried carrot or an agate' },
     duration: '8 hours', concentration: false, ritual: false,
@@ -1209,6 +1354,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'detect-thoughts-2014', name: 'Detect Thoughts (2014)', source: 'phb2014', level: 2, school: 'divination',
+    tags: ['detection', 'social'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a copper piece' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1217,6 +1363,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'dragons-breath-2014', name: "Dragon's Breath (2014)", source: 'xge2014', level: 2, school: 'transmutation',
+    tags: ['damage', 'buff'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Bonus Action', range: 'Touch', components: { v: true, s: true, m: 'a hot pepper' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1226,6 +1373,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'dust-devil', name: 'Dust Devil', source: 'xge2014', level: 2, school: 'conjuration',
+    tags: ['damage', 'control'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a pinch of dust' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1235,6 +1383,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'earthbind', name: 'Earthbind', source: 'xge2014', level: 2, school: 'transmutation',
+    tags: ['control'],
     classes: ['druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '300 feet', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1243,6 +1392,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'enhance-ability-2014', name: 'Enhance Ability (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['buff'],
     classes: ['artificer', 'bard', 'cleric', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'fur or a feather from a beast' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1251,6 +1401,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'enlarge-reduce-2014', name: 'Enlarge/Reduce (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['buff', 'debuff'],
     classes: ['artificer', 'bard', 'druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a pinch of powdered iron' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1259,6 +1410,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'enthrall-2014', name: 'Enthrall (2014)', source: 'phb2014', level: 2, school: 'enchantment',
+    tags: ['social', 'debuff'],
     classes: ['bard', 'warlock'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
@@ -1267,6 +1419,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'find-steed-2014', name: 'Find Steed (2014)', source: 'phb2014', level: 2, school: 'conjuration',
+    tags: ['summon', 'movement'],
     classes: ['paladin'],
     castingTime: '10 minutes', range: '30 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1274,6 +1427,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'find-traps-2014', name: 'Find Traps (2014)', source: 'phb2014', level: 2, school: 'divination',
+    tags: ['detection'],
     classes: ['cleric', 'druid', 'ranger'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1281,6 +1435,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'flame-blade-2014', name: 'Flame Blade (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['druid', 'sorcerer'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true, m: 'a leaf of sumac' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -1290,6 +1445,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'flaming-sphere-2014', name: 'Flaming Sphere (2014)', source: 'phb2014', level: 2, school: 'conjuration',
+    tags: ['damage'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a bit of tallow, a pinch of brimstone, and a dusting of powdered iron' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1299,6 +1455,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'flock-of-familiars', name: 'Flock of Familiars', source: 'adv2014', level: 2, school: 'conjuration',
+    tags: ['summon'],
     classes: ['warlock', 'wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1307,6 +1464,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'fortunes-favor', name: "Fortune's Favor", source: 'egw2014', level: 2, school: 'divination',
+    tags: ['buff'],
     classes: ['wizard'],
     castingTime: '1 minute', range: '60 feet', components: { v: true, s: true, m: 'a white pearl worth at least 100 gp, which the spell consumes' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1316,6 +1474,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'gentle-repose-2014', name: 'Gentle Repose (2014)', source: 'phb2014', level: 2, school: 'necromancy',
+    tags: ['utility'],
     classes: ['cleric', 'paladin', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a pinch of salt and one copper piece placed on each of the corpse’s eyes, which must remain there for the duration' },
     duration: '10 days', concentration: false, ritual: true,
@@ -1323,6 +1482,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'gift-of-gab', name: 'Gift of Gab', source: 'aiAcq2014', level: 2, school: 'enchantment',
+    tags: ['social'], setting: 'forgottenRealms',
     classes: ['bard', 'wizard'],
     castingTime: 'Reaction', range: 'Self', components: { v: true, s: true, m: '2 gold coins, which is consumed as tax for using the spell' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1330,6 +1490,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'gust-of-wind-2014', name: 'Gust of Wind (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['control'],
     classes: ['druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (60-foot line)', components: { v: true, s: true, m: 'a legume seed' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1338,6 +1499,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'healing-spirit', name: 'Healing Spirit', source: 'xge2014', level: 2, school: 'conjuration',
+    tags: ['healing'],
     classes: ['druid', 'ranger'],
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1347,6 +1509,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'heat-metal-2014', name: 'Heat Metal (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['damage', 'debuff'],
     classes: ['artificer', 'bard', 'druid'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a piece of iron and a flame' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1356,6 +1519,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'hold-person-2014', name: 'Hold Person (2014)', source: 'phb2014', level: 2, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'cleric', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a small, straight piece of iron' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1365,6 +1529,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'immovable-object', name: 'Immovable Object', source: 'egw2014', level: 2, school: 'transmutation',
+    tags: ['utility'],
     classes: ['wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'gold dust worth at least 25 gp, which the spell consumes' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1374,6 +1539,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'invisibility-2014', name: 'Invisibility (2014)', source: 'phb2014', level: 2, school: 'illusion',
+    tags: ['buff'],
     classes: ['artificer', 'bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'an eyelash encased in gum arabic' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1383,6 +1549,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'jims-glowing-coin', name: "Jim's Glowing Coin", source: 'aiAcq2014', level: 2, school: 'enchantment',
+    tags: ['debuff'], setting: 'forgottenRealms',
     classes: ['wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true, m: 'a coin, 2 gold coins, which is consumed as tax for using the spell' },
     duration: '1 minute', concentration: false, ritual: false,
@@ -1391,6 +1558,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'kinetic-jaunt', name: 'Kinetic Jaunt', source: 'scc2014', level: 2, school: 'transmutation',
+    tags: ['movement'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: false, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1399,6 +1567,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'knock-2014', name: 'Knock (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['utility'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1406,6 +1575,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'lesser-restoration-2014', name: 'Lesser Restoration (2014)', source: 'phb2014', level: 2, school: 'abjuration',
+    tags: ['healing'],
     classes: ['artificer', 'bard', 'cleric', 'druid', 'paladin', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1413,6 +1583,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'levitate-2014', name: 'Levitate (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['movement', 'control'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'either a small leather loop or a piece of golden wire bent into a cup shape with a long shank on one end' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -1421,6 +1592,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'locate-animals-or-plants-2014', name: 'Locate Animals or Plants (2014)', source: 'phb2014', level: 2, school: 'divination',
+    tags: ['detection'],
     classes: ['bard', 'druid', 'ranger'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a bit of fur from a bloodhound' },
     duration: 'Instantaneous', concentration: false, ritual: true,
@@ -1428,6 +1600,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'locate-object-2014', name: 'Locate Object (2014)', source: 'phb2014', level: 2, school: 'divination',
+    tags: ['detection'],
     classes: ['bard', 'cleric', 'druid', 'paladin', 'ranger', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a forked twig' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -1435,6 +1608,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'magic-mouth-2014', name: 'Magic Mouth (2014)', source: 'phb2014', level: 2, school: 'illusion',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'wizard'],
     castingTime: '1 minute', range: '30 feet', components: { v: true, s: true, m: 'a small bit of honeycomb and jade dust worth at least 10 gp, which the spell consumes' },
     duration: 'Until dispelled', concentration: false, ritual: true,
@@ -1442,6 +1616,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'magic-weapon-2014', name: 'Magic Weapon (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['buff'],
     classes: ['artificer', 'paladin', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Bonus Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1451,6 +1626,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'maximillians-earthen-grasp', name: "Maximillian's Earthen Grasp", source: 'xge2014', level: 2, school: 'transmutation',
+    tags: ['damage', 'control'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a miniature hand sculpted from clay' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1459,6 +1635,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'acid-arrow-2014', name: "Melf's Acid Arrow (2014)", source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'powdered rhubarb leaf and an adder’s stomach' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1468,6 +1645,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mind-spike-2014', name: 'Mind Spike (2014)', source: 'xge2014', level: 2, school: 'divination',
+    tags: ['damage', 'detection'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1477,6 +1655,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mirror-image-2014', name: 'Mirror Image (2014)', source: 'phb2014', level: 2, school: 'illusion',
+    tags: ['defense'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
@@ -1485,6 +1664,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'misty-step-2014', name: 'Misty Step (2014)', source: 'phb2014', level: 2, school: 'conjuration',
+    tags: ['movement'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1493,6 +1673,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'moonbeam-2014', name: 'Moonbeam (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['druid'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'several seeds of any moonseed plant and a piece of opalescent feldspar' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1502,6 +1683,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'nathairs-mischief', name: "Nathair's Mischief", source: 'ftd2014', level: 2, school: 'illusion',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: false, s: true, m: 'a piece of crust from an apple pie' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1510,6 +1692,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'arcanists-magic-aura-2014', name: "Nystul's Magic Aura (2014)", source: 'phb2014', level: 2, school: 'illusion',
+    tags: ['utility'],
     classes: ['wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a small square of silk' },
     duration: '24 hours', concentration: false, ritual: false,
@@ -1517,6 +1700,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'pass-without-trace-2014', name: 'Pass without Trace (2014)', source: 'phb2014', level: 2, school: 'abjuration',
+    tags: ['buff'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'ashes from a burned leaf of mistletoe and a sprig of spruce' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1525,6 +1709,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'phantasmal-force-2014', name: 'Phantasmal Force (2014)', source: 'phb2014', level: 2, school: 'illusion',
+    tags: ['damage'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a bit of fleece' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1533,6 +1718,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'prayer-of-healing-2014', name: 'Prayer of Healing (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['healing'],
     classes: ['cleric', 'paladin'],
     castingTime: '10 minutes', range: '30 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1542,6 +1728,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'protection-from-poison-2014', name: 'Protection from Poison (2014)', source: 'phb2014', level: 2, school: 'abjuration',
+    tags: ['healing', 'defense'],
     classes: ['artificer', 'cleric', 'druid', 'paladin', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1549,6 +1736,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'pyrotechnics', name: 'Pyrotechnics', source: 'xge2014', level: 2, school: 'transmutation',
+    tags: ['debuff', 'utility'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1557,6 +1745,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'ray-of-enfeeblement-2014', name: 'Ray of Enfeeblement (2014)', source: 'phb2014', level: 2, school: 'necromancy',
+    tags: ['debuff'],
     classes: ['warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1565,6 +1754,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'rimes-binding-ice', name: "Rime's Binding Ice", source: 'ftd2014', level: 2, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (30-foot cone)', components: { v: false, s: true, m: 'a vial of meltwater' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1574,6 +1764,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'rope-trick-2014', name: 'Rope Trick (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['utility'],
     classes: ['artificer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'powdered corn extract and a twisted loop of parchment' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1581,6 +1772,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'scorching-ray-2014', name: 'Scorching Ray (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1590,6 +1782,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'see-invisibility-2014', name: 'See Invisibility (2014)', source: 'phb2014', level: 2, school: 'divination',
+    tags: ['detection'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a pinch of talc and a small sprinkling of powdered silver' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1597,6 +1790,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'shadow-blade', name: 'Shadow Blade', source: 'xge2014', level: 2, school: 'illusion',
+    tags: ['damage'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1606,6 +1800,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'shatter-2014', name: 'Shatter (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a chip of mica' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1615,6 +1810,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'silence-2014', name: 'Silence (2014)', source: 'phb2014', level: 2, school: 'illusion',
+    tags: ['control'],
     classes: ['bard', 'cleric', 'ranger'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: true,
@@ -1623,6 +1819,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'skywrite', name: 'Skywrite', source: 'xge2014', level: 2, school: 'transmutation',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'druid', 'wizard'],
     castingTime: 'Action', range: 'Sight', components: { v: true, s: true },
     duration: 'Up to 1 day', concentration: true, ritual: true,
@@ -1630,6 +1827,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'snillocs-snowball-swarm', name: "Snilloc's Snowball Swarm", source: 'xge2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a piece of ice or a small white rock chip' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1639,6 +1837,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'spider-climb-2014', name: 'Spider Climb (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['movement'],
     classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a drop of bitumen and a spider' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1647,6 +1846,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'spike-growth-2014', name: 'Spike Growth (2014)', source: 'phb2014', level: 2, school: 'transmutation',
+    tags: ['damage', 'control'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: '150 feet', components: { v: true, s: true, m: 'seven sharp thorns or seven small twigs, each sharpened to a point' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -1655,6 +1855,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'spiritual-weapon-2014', name: 'Spiritual Weapon (2014)', source: 'phb2014', level: 2, school: 'evocation',
+    tags: ['damage'],
     classes: ['cleric'],
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
@@ -1664,6 +1865,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'spray-of-cards', name: 'Spray of Cards', source: 'bomt2014', level: 2, school: 'conjuration',
+    tags: ['damage', 'debuff'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: true, m: 'a deck of cards' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1673,6 +1875,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'suggestion-2014', name: 'Suggestion (2014)', source: 'phb2014', level: 2, school: 'enchantment',
+    tags: ['control', 'social'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false, m: 'a snake’s tongue and either a bit of honeycomb or a drop of sweet oil' },
     duration: 'Up to 8 hours', concentration: true, ritual: false,
@@ -1681,6 +1884,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'summon-beast-2014', name: 'Summon Beast (2014)', source: 'tce2014', level: 2, school: 'conjuration',
+    tags: ['summon'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a feather, tuft of fur, and fish tail inside a gilded acorn worth at least 200 gp' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1690,6 +1894,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'tashas-mind-whip-2014', name: "Tasha's Mind Whip (2014)", source: 'tce2014', level: 2, school: 'enchantment',
+    tags: ['damage', 'debuff'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: false },
     duration: '1 round', concentration: false, ritual: false,
@@ -1699,6 +1904,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'vortex-warp', name: 'Vortex Warp', source: 'scc2014', level: 2, school: 'conjuration',
+    tags: ['control', 'movement'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1708,6 +1914,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'warding-bond-2014', name: 'Warding Bond (2014)', source: 'phb2014', level: 2, school: 'abjuration',
+    tags: ['defense'],
     classes: ['cleric', 'paladin'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a pair of platinum rings worth at least 50 gp each, which you and target must wear for the duration' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1716,13 +1923,15 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'warding-wind', name: 'Warding Wind', source: 'xge2014', level: 2, school: 'evocation',
+    tags: ['defense', 'control'],
     classes: ['bard', 'druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
     text: 'A 20 mph wind swirls in a 10-foot radius around you while the spell lasts: it deafens creatures in it, puts out small unprotected flames, makes the area Difficult Terrain for others, imposes Disadvantage on ranged weapon attacks passing through and keeps out gas and fog.',
   },
   {
-    id: 'warp-sense', name: 'Warp Sense', source: 'adv2014', level: 2, school: 'divination',
+    id: 'warp-sense', name: 'Warp Sense', source: 'psk2014', level: 2, school: 'divination',
+    tags: ['detection'], setting: 'planescape',
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a razorvine leaf' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1730,6 +1939,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'web-2014', name: 'Web (2014)', source: 'phb2014', level: 2, school: 'conjuration',
+    tags: ['control'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a bit of spiderweb' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1738,6 +1948,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'wither-and-bloom-2014', name: 'Wither and Bloom (2014)', source: 'scc2014', level: 2, school: 'necromancy',
+    tags: ['damage', 'healing'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a withered vine twisted into a loop' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1747,6 +1958,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'wristpocket', name: 'Wristpocket', source: 'egw2014', level: 2, school: 'conjuration',
+    tags: ['utility'],
     classes: ['wizard'],
     castingTime: 'Action', range: 'Self', components: { v: false, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: true,
@@ -1754,6 +1966,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'zone-of-truth-2014', name: 'Zone of Truth (2014)', source: 'phb2014', level: 2, school: 'enchantment',
+    tags: ['social'],
     classes: ['bard', 'cleric', 'paladin'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: '10 minutes', concentration: false, ritual: false,
@@ -1763,6 +1976,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   // ───────────────────────────── Level 3 ─────────────────────────────
   {
     id: 'animate-dead-2014', name: 'Animate Dead (2014)', source: 'phb2014', level: 3, school: 'necromancy',
+    tags: ['summon'],
     classes: ['cleric', 'wizard'],
     castingTime: '1 minute', range: '10 feet', components: { v: true, s: true, m: 'a drop of blood, a piece of flesh, and a pinch of bone dust' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1772,6 +1986,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'antagonize', name: 'Antagonize', source: 'bomt2014', level: 3, school: 'enchantment',
+    tags: ['damage', 'control'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a playing card depicting a rogue' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1781,8 +1996,9 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'ashardalons-stride', name: "Ashardalon's Stride", source: 'ftd2014', level: 3, school: 'transmutation',
+    tags: ['movement', 'damage'],
     classes: ['artificer', 'ranger', 'sorcerer', 'wizard'],
-    castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
+    castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     effect: '+20 ft Speed, 1d6 Fire',
     text: 'Dragon flames jet from your feet: +20 feet of Speed and your movement provokes no Opportunity Attacks. A creature or unattended object you move within 5 feet of takes 1d6 Fire damage, once per turn.',
@@ -1790,14 +2006,16 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'aura-of-vitality-2014', name: 'Aura of Vitality (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['healing'],
     classes: ['cleric', 'druid', 'paladin'],
     castingTime: 'Action', range: 'Self (30-foot radius)', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     effect: 'Heal 2d6',
-    text: 'A 30-foot healing aura surrounds you. When you cast it and as a Bonus Action on each later turn, one creature in the aura (you included) regains 2d6 Hit Points.',
+    text: 'A 30-foot healing aura moves with you. While it lasts, as a Bonus Action on each of your turns, one creature in the aura (you included) regains 2d6 Hit Points.',
   },
   {
     id: 'beacon-of-hope-2014', name: 'Beacon of Hope (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['buff', 'healing'],
     classes: ['cleric'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1806,6 +2024,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'bestow-curse-2014', name: 'Bestow Curse (2014)', source: 'phb2014', level: 3, school: 'necromancy',
+    tags: ['debuff'],
     classes: ['bard', 'cleric', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1815,6 +2034,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'blinding-smite-2014', name: 'Blinding Smite (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['damage', 'debuff'],
     classes: ['paladin'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1823,6 +2043,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'blink-2014', name: 'Blink (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['defense'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
@@ -1831,15 +2052,17 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'call-lightning-2014', name: 'Call Lightning (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['damage'],
     classes: ['druid'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '3d10 Lightning',
-    text: 'A storm cloud gathers 100 feet above you. When you cast it and as an action on later turns, call a bolt to a point under the cloud: each creature within 5 feet makes a DEX save, taking 3d10 Lightning damage on a failure or half on a success. In stormy weather the damage rises by 1d10.',
+    text: 'A storm cloud (a cylinder 10 feet tall with a 60-foot radius) forms at a point in range above you. When you cast it and as an action on later turns, call a bolt to a point under the cloud: each creature within 5 feet makes a DEX save, taking 3d10 Lightning damage on a failure or half on a success. In stormy weather the damage rises by 1d10.',
     upcast: '+1d10 damage per slot level above 3.',
   },
   {
     id: 'catnap-2014', name: 'Catnap (2014)', source: 'xge2014', level: 3, school: 'enchantment',
+    tags: ['healing', 'utility'],
     classes: ['artificer', 'bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: false, s: true, m: 'a pinch of sand' },
     duration: '10 minutes', concentration: false, ritual: false,
@@ -1849,6 +2072,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'clairvoyance-2014', name: 'Clairvoyance (2014)', source: 'phb2014', level: 3, school: 'divination',
+    tags: ['detection'],
     classes: ['bard', 'cleric', 'sorcerer', 'wizard'],
     castingTime: '10 minutes', range: '1 mile', components: { v: true, s: true, m: 'a focus worth at least 100 gp, either a jeweled horn for hearing or a glass eye for seeing' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -1856,6 +2080,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'conjure-animals-2014', name: 'Conjure Animals (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['summon'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1865,6 +2090,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'conjure-barrage-2014', name: 'Conjure Barrage (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Action', range: 'Self (60-foot cone)', components: { v: true, s: true, m: 'one piece of ammunition or a thrown weapon' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1873,6 +2099,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'counterspell-2014', name: 'Counterspell (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['defense'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Reaction', range: '60 feet', components: { v: false, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1882,6 +2109,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'create-food-and-water-2014', name: 'Create Food and Water (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['utility'],
     classes: ['artificer', 'cleric', 'paladin'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1889,6 +2117,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'crusaders-mantle-2014', name: "Crusader's Mantle (2014)", source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['buff', 'damage'],
     classes: ['paladin'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1897,6 +2126,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'daylight-2014', name: 'Daylight (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['utility'],
     classes: ['cleric', 'druid', 'paladin', 'ranger', 'sorcerer'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: '1 hour', concentration: false, ritual: false,
@@ -1904,6 +2134,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'dispel-magic-2014', name: 'Dispel Magic (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['utility'],
     classes: ['artificer', 'bard', 'cleric', 'druid', 'paladin', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1913,6 +2144,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'elemental-weapon-2014', name: 'Elemental Weapon (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['buff'],
     classes: ['artificer', 'druid', 'paladin', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1922,6 +2154,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'enemies-abound-2014', name: 'Enemies Abound (2014)', source: 'xge2014', level: 3, school: 'enchantment',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1930,6 +2163,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'erupting-earth', name: 'Erupting Earth', source: 'xge2014', level: 3, school: 'transmutation',
+    tags: ['damage'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a piece of obsidian' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1939,6 +2173,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'fast-friends', name: 'Fast Friends', source: 'aiAcq2014', level: 3, school: 'enchantment',
+    tags: ['social', 'control'], setting: 'forgottenRealms',
     classes: ['bard', 'cleric', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1948,6 +2183,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'fear-2014', name: 'Fear (2014)', source: 'phb2014', level: 3, school: 'illusion',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self (30-foot cone)', components: { v: true, s: true, m: 'a white feather or the heart of a hen' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -1956,6 +2192,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'feign-death-2014', name: 'Feign Death (2014)', source: 'phb2014', level: 3, school: 'necromancy',
+    tags: ['utility'],
     classes: ['bard', 'cleric', 'druid', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a pinch of graveyard dirt' },
     duration: '1 hour', concentration: false, ritual: true,
@@ -1963,6 +2200,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'fireball-2014', name: 'Fireball (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '150 feet', components: { v: true, s: true, m: 'a tiny ball of bat guano and sulfur' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -1972,6 +2210,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'flame-arrows', name: 'Flame Arrows', source: 'xge2014', level: 3, school: 'transmutation',
+    tags: ['damage', 'buff'],
     classes: ['artificer', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -1981,6 +2220,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'fly-2014', name: 'Fly (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['movement'],
     classes: ['artificer', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a wing feather from any bird' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -1990,6 +2230,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'galders-tower', name: "Galder's Tower", source: 'adv2014', level: 3, school: 'conjuration',
+    tags: ['utility'],
     classes: ['wizard'],
     castingTime: '10 minutes', range: '30 feet', components: { v: true, s: true, m: 'a fragment of stone, wood, or other building material' },
     duration: '24 hours', concentration: false, ritual: false,
@@ -1998,6 +2239,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'gaseous-form-2014', name: 'Gaseous Form (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['shapechange', 'movement'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a bit of gauze and a wisp of smoke' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -2005,6 +2247,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'glyph-of-warding-2014', name: 'Glyph of Warding (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['damage', 'utility'],
     classes: ['artificer', 'bard', 'cleric', 'wizard'],
     castingTime: '1 hour', range: 'Touch', components: { v: true, s: true, m: 'incense and powdered diamond worth at least 200 gp, which the spell consumes' },
     duration: 'Until dispelled or triggered', concentration: false, ritual: false,
@@ -2014,6 +2257,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'haste-2014', name: 'Haste (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['buff'],
     classes: ['artificer', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a shaving of licorice root' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2022,15 +2266,16 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'hunger-of-hadar-2014', name: 'Hunger of Hadar (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['damage', 'control'],
     classes: ['warlock'],
     castingTime: 'Action', range: '150 feet', components: { v: true, s: true, m: 'a pickled octopus tentacle' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '2d6 Cold + 2d6 Acid',
     text: 'A 20-foot-radius sphere of freezing darkness opens; it is Difficult Terrain and blinds those inside. A creature starting its turn there takes 2d6 Cold damage; one ending its turn there makes a DEX save or takes 2d6 Acid damage.',
-    upcast: '+1d6 Cold or Acid damage per slot level above 3.',
   },
   {
     id: 'hypnotic-pattern-2014', name: 'Hypnotic Pattern (2014)', source: 'phb2014', level: 3, school: 'illusion',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: false, s: true, m: 'a glowing stick of incense or a crystal vial filled with phosphorescent material' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2039,6 +2284,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'incite-greed', name: 'Incite Greed', source: 'aiAcq2014', level: 3, school: 'enchantment',
+    tags: ['control'], setting: 'forgottenRealms',
     classes: ['cleric', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a gem worth at least 50 gp' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2047,6 +2293,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'intellect-fortress-2014', name: 'Intellect Fortress (2014)', source: 'tce2014', level: 3, school: 'abjuration',
+    tags: ['defense'],
     classes: ['artificer', 'bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: false },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -2056,6 +2303,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'tiny-hut-2014', name: "Leomund's Tiny Hut (2014)", source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['defense', 'utility'],
     classes: ['bard', 'wizard'],
     castingTime: '1 minute', range: 'Self (10-foot-radius hemisphere)', components: { v: true, s: true, m: 'a small crystal bead' },
     duration: '8 hours', concentration: false, ritual: true,
@@ -2063,6 +2311,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'life-transference', name: 'Life Transference', source: 'xge2014', level: 3, school: 'necromancy',
+    tags: ['healing'],
     classes: ['cleric', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2072,6 +2321,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'lightning-arrow-2014', name: 'Lightning Arrow (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['damage'],
     classes: ['ranger'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2081,6 +2331,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'lightning-bolt-2014', name: 'Lightning Bolt (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self (100-foot line)', components: { v: true, s: true, m: 'a bit of fur and a rod of amber, crystal, or glass' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2090,6 +2341,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'magic-circle-2014', name: 'Magic Circle (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['defense'],
     classes: ['cleric', 'paladin', 'warlock', 'wizard'],
     castingTime: '1 minute', range: '10 feet', components: { v: true, s: true, m: 'holy water or powdered silver and iron worth at least 100 gp, which the spell consumes' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -2099,6 +2351,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'major-image-2014', name: 'Major Image (2014)', source: 'phb2014', level: 3, school: 'illusion',
+    tags: ['utility'],
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a bit of fleece' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -2107,6 +2360,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'mass-healing-word-2014', name: 'Mass Healing Word (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['healing'],
     classes: ['bard', 'cleric'],
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2116,6 +2370,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'meld-into-stone-2014', name: 'Meld into Stone (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['defense', 'utility'],
     classes: ['cleric', 'druid', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: '8 hours', concentration: false, ritual: true,
@@ -2123,6 +2378,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'melfs-minute-meteors', name: "Melf's Minute Meteors", source: 'xge2014', level: 3, school: 'evocation',
+    tags: ['damage'],
     classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'niter, sulfur, and pine tar formed into a bead' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -2132,6 +2388,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'motivational-speech', name: 'Motivational Speech', source: 'aiAcq2014', level: 3, school: 'enchantment',
+    tags: ['buff', 'defense'], setting: 'forgottenRealms',
     classes: ['bard', 'cleric'],
     castingTime: '1 minute', range: '60 feet', components: { v: true, s: false },
     duration: '1 hour', concentration: false, ritual: false,
@@ -2141,6 +2398,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'nondetection-2014', name: 'Nondetection (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['defense'],
     classes: ['bard', 'ranger', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'a pinch of diamond dust worth 25 gp sprinkled over the target, which the spell consumes' },
     duration: '8 hours', concentration: false, ritual: false,
@@ -2148,6 +2406,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'phantom-steed-2014', name: 'Phantom Steed (2014)', source: 'phb2014', level: 3, school: 'illusion',
+    tags: ['movement', 'summon'],
     classes: ['wizard'],
     castingTime: '1 minute', range: '30 feet', components: { v: true, s: true },
     duration: '1 hour', concentration: false, ritual: true,
@@ -2155,6 +2414,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'plant-growth-2014', name: 'Plant Growth (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['control', 'utility'],
     classes: ['bard', 'druid', 'ranger'],
     castingTime: 'Action or 8 hours', range: '150 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2162,6 +2422,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'protection-from-energy-2014', name: 'Protection from Energy (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['defense'],
     classes: ['artificer', 'cleric', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -2170,6 +2431,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'pulse-wave', name: 'Pulse Wave', source: 'egw2014', level: 3, school: 'evocation',
+    tags: ['damage', 'control'],
     classes: ['wizard'],
     castingTime: 'Action', range: 'Self (30-foot cone)', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2179,6 +2441,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'remove-curse-2014', name: 'Remove Curse (2014)', source: 'phb2014', level: 3, school: 'abjuration',
+    tags: ['healing'],
     classes: ['cleric', 'paladin', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2186,6 +2449,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'revivify-2014', name: 'Revivify (2014)', source: 'phb2014', level: 3, school: 'necromancy',
+    tags: ['healing'],
     classes: ['artificer', 'cleric', 'druid', 'paladin', 'ranger'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'diamonds worth 300 gp, which the spell consumes' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2194,6 +2458,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'sending-2014', name: 'Sending (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['social'],
     classes: ['bard', 'cleric', 'wizard'],
     castingTime: 'Action', range: 'Unlimited', components: { v: true, s: true, m: 'a short piece of fine copper wire' },
     duration: '1 round', concentration: false, ritual: false,
@@ -2201,6 +2466,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'sleet-storm-2014', name: 'Sleet Storm (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['control'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '150 feet', components: { v: true, s: true, m: 'a pinch of dust and a few drops of water' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2209,6 +2475,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'slow-2014', name: 'Slow (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['debuff', 'control'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a drop of molasses' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2217,6 +2484,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'speak-with-dead-2014', name: 'Speak with Dead (2014)', source: 'phb2014', level: 3, school: 'necromancy',
+    tags: ['detection', 'social'],
     classes: ['bard', 'cleric', 'wizard'],
     castingTime: 'Action', range: '10 feet', components: { v: true, s: true, m: 'burning incense' },
     duration: '10 minutes', concentration: false, ritual: false,
@@ -2224,6 +2492,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'speak-with-plants-2014', name: 'Speak with Plants (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['social'],
     classes: ['bard', 'druid', 'ranger'],
     castingTime: 'Action', range: 'Self (30-foot radius)', components: { v: true, s: true },
     duration: '10 minutes', concentration: false, ritual: false,
@@ -2231,6 +2500,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'spirit-guardians-2014', name: 'Spirit Guardians (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['damage'],
     classes: ['cleric'],
     castingTime: 'Action', range: 'Self (15-foot radius)', components: { v: true, s: true, m: 'a holy symbol' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -2240,6 +2510,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'spirit-shroud', name: 'Spirit Shroud', source: 'tce2014', level: 3, school: 'necromancy',
+    tags: ['damage', 'buff'],
     classes: ['cleric', 'paladin', 'warlock', 'wizard'],
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2249,6 +2520,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'stinking-cloud-2014', name: 'Stinking Cloud (2014)', source: 'phb2014', level: 3, school: 'conjuration',
+    tags: ['control'],
     classes: ['bard', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a rotten egg or several skunk cabbage leaves' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2257,6 +2529,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'summon-fey-2014', name: 'Summon Fey (2014)', source: 'tce2014', level: 3, school: 'conjuration',
+    tags: ['summon'],
     classes: ['druid', 'ranger', 'warlock', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gilded flower worth at least 300 gp' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -2266,6 +2539,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'summon-lesser-demons', name: 'Summon Lesser Demons', source: 'xge2014', level: 3, school: 'conjuration',
+    tags: ['summon'],
     classes: ['warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a vial of blood from a humanoid killed within the past 24 hours' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -2275,6 +2549,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'summon-shadowspawn', name: 'Summon Shadowspawn', source: 'tce2014', level: 3, school: 'conjuration',
+    tags: ['summon'],
     classes: ['warlock', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'tears inside a crystal vial worth at least 300 gp' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -2284,6 +2559,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'summon-undead-2014', name: 'Summon Undead (2014)', source: 'tce2014', level: 3, school: 'necromancy',
+    tags: ['summon'],
     classes: ['warlock', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gilded skull worth at least 300 gp' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
@@ -2293,6 +2569,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'thunder-step', name: 'Thunder Step', source: 'xge2014', level: 3, school: 'conjuration',
+    tags: ['movement', 'damage'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2302,6 +2579,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'tidal-wave', name: 'Tidal Wave', source: 'xge2014', level: 3, school: 'conjuration',
+    tags: ['damage', 'control'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a drop of water' },
     duration: 'Instantaneous', concentration: false, ritual: false,
@@ -2310,6 +2588,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'tiny-servant', name: 'Tiny Servant', source: 'xge2014', level: 3, school: 'transmutation',
+    tags: ['summon', 'utility'],
     classes: ['artificer', 'wizard'],
     castingTime: '1 minute', range: 'Touch', components: { v: true, s: true },
     duration: '8 hours', concentration: false, ritual: false,
@@ -2318,6 +2597,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'tongues-2014', name: 'Tongues (2014)', source: 'phb2014', level: 3, school: 'divination',
+    tags: ['social'],
     classes: ['bard', 'cleric', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: false, m: 'a small clay model of a ziggurat' },
     duration: '1 hour', concentration: false, ritual: false,
@@ -2325,6 +2605,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'vampiric-touch-2014', name: 'Vampiric Touch (2014)', source: 'phb2014', level: 3, school: 'necromancy',
+    tags: ['damage', 'healing'],
     classes: ['sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
@@ -2334,6 +2615,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'wall-of-sand', name: 'Wall of Sand', source: 'xge2014', level: 3, school: 'evocation',
+    tags: ['control'],
     classes: ['wizard'],
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a handful of sand' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -2342,6 +2624,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'wall-of-water', name: 'Wall of Water', source: 'xge2014', level: 3, school: 'evocation',
+    tags: ['control', 'defense'],
     classes: ['druid', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a drop of water' },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
@@ -2349,6 +2632,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'water-breathing-2014', name: 'Water Breathing (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['utility'],
     classes: ['artificer', 'druid', 'ranger', 'sorcerer', 'wizard'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a short reed or piece of straw' },
     duration: '24 hours', concentration: false, ritual: true,
@@ -2356,6 +2640,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'water-walk-2014', name: 'Water Walk (2014)', source: 'phb2014', level: 3, school: 'transmutation',
+    tags: ['movement'],
     classes: ['artificer', 'cleric', 'druid', 'ranger', 'sorcerer'],
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true, m: 'a piece of cork' },
     duration: '1 hour', concentration: false, ritual: true,
@@ -2363,6 +2648,7 @@ export const SPELLS_2014_A: SpellDef[] = [
   },
   {
     id: 'wind-wall-2014', name: 'Wind Wall (2014)', source: 'phb2014', level: 3, school: 'evocation',
+    tags: ['defense', 'damage'],
     classes: ['druid', 'ranger'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a tiny fan and a feather of exotic origin' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,

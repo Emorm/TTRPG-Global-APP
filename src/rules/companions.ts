@@ -15,6 +15,7 @@
 import type { BeastDef, StatBlockEntry } from '../content/types';
 import { abilityModifier, spellAttackBonus, spellSaveDC } from './abilities';
 import { summonForSpell, summonStats } from './summons';
+import { callingForSpell } from './callings';
 import type { Character, Companion, CompanionKind } from './types';
 
 export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'beast', 'summon', 'other'] as const satisfies readonly CompanionKind[];
@@ -216,7 +217,7 @@ export function suggestedCompanions(c: Character): CompanionKind[] {
   const sub = (c.build?.classes ?? []).map((x) => x.subclassId ?? '');
   if (spells.has('find-familiar') || spells.has('find familiar')) out.add('familiar');
   if (spells.has('find-steed') || spells.has('find steed')) out.add('steed');
-  if ((c.spells ?? []).some((s) => summonForSpell(s.spellId))) out.add('summon');
+  if ((c.spells ?? []).some((s) => summonForSpell(s.spellId) || callingForSpell(s.spellId))) out.add('summon');
   if (sub.some((s) => /beast-?master|^beast$/.test(s)) || (c.classes ?? []).some((x) => /beast master/i.test(x.subclass ?? ''))) out.add('primal');
   return [...out];
 }

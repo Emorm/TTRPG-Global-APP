@@ -7,6 +7,7 @@ import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, 
 import { ARTIFICER_SPELL_LIST, ARTIFICER_SUBCLASSES, artificer } from './artificer';
 import { EXTRA_BACKGROUNDS } from './backgrounds';
 import { MM2024_BEASTS } from './beasts-mm2024';
+import { SUMMON_MONSTERS } from './monsters-summons';
 import { CLERIC_SUBCLASSES } from './cleric';
 import { DRUID_SUBCLASSES } from './druid';
 import { FEATS_1 } from './feats-1';
@@ -105,7 +106,7 @@ const fromAstarion = <T extends { id: string; source: string }>(x: T): T => (AST
 const FEATS: FeatDef[] = [...[...FEATS_1, ...FEATS_2, ...FEATS_3].map(fromAstarion), ...LEGACY_FEATS];
 const BACKGROUNDS: BackgroundDef[] = [...EXTRA_BACKGROUNDS.map(fromAstarion), ...LEGACY_BACKGROUNDS];
 const SPELLS: SpellDef[] = [...EXTRA_SPELLS_0_1, ...EXTRA_SPELLS_2_3, ...EXTRA_SPELLS_4_9, ...UA_SPELLS, ...LEGACY_SPELLS];
-const BEASTS: BeastDef[] = [...MM2024_BEASTS, ...LEGACY_BEASTS];
+const BEASTS: BeastDef[] = [...MM2024_BEASTS, ...SUMMON_MONSTERS, ...LEGACY_BEASTS];
 const OPTIONALS: OptionalFeatureDef[] = [...RANGER_SUBCLASS_OPTIONALS, ...LEGACY_OPTIONALS];
 const ITEMS: ItemDef[] = [...[...ITEMS_GEAR, ...ITEMS_MAGIC_AB, ...ITEMS_MAGIC_CG, ...ITEMS_MAGIC_HM, ...ITEMS_MAGIC_NR, ...ITEMS_MAGIC_SZ].map(fromAstarion), ...LEGACY_ITEMS];
 

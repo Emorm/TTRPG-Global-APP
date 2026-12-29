@@ -40,6 +40,7 @@ export const pathOfTheAncestralGuardian: SubclassDef = {
       id: 'spiritual-protectors',
       name: 'Spiritual Protectors',
       level: 3,
+      roll: { dice: '1d6', kind: 'damage', label: 'Acid, Cold, Fire, Force, Lightning or Thunder', onHit: { name: 'Spiritual Protectors: Strike (while raging)' } },
       text: "While raging, a creature you hit with a weapon or Unarmed Strike suffers one effect of your choice. Distract: until the start of your next turn it has Disadvantage on attacks against anyone but you (or another Barbarian with this feature). Protect: until the end of its next turn, the next creature other than you it hits with an attack has Resistance to that attack's damage. Strike: it takes an extra 1d6 Acid, Cold, Fire, Force, Lightning or Thunder damage (your choice).",
     },
     {
@@ -47,6 +48,7 @@ export const pathOfTheAncestralGuardian: SubclassDef = {
       name: 'Spirit Shield',
       level: 6,
       activation: 'reaction',
+      roll: { dice: '{col:rage-damage}d6', kind: 'other', label: 'Damage prevented' },
       text: 'While raging, when a creature you can see within 30 feet of you takes damage, reduce that damage by a number of d6s equal to your Rage Damage bonus.',
     },
     {
@@ -113,6 +115,7 @@ export const pathOfLament: SubclassDef = {
       level: 3,
       activation: 'bonus',
       uses: { count: 'mod:con', recharge: 'long' },
+      roll: { dice: '{col:rage-damage}d12', kind: 'damage', label: 'Psychic' },
       text: 'When you start a Rage, or as a Bonus Action while raging, each creature you choose in a 30-foot Emanation makes a CON save (DC 8 + CON mod + PB). Fail: Psychic damage of a number of d12s equal to your Rage Damage bonus and Deafened for 1 minute. Success: half damage. You can spend a use of Rage (no action) to regain all uses.',
     },
     {
@@ -218,6 +221,7 @@ export const pathOfUnlight: SubclassDef = {
       level: 14,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '1d12', kind: 'damage', label: 'Radiant' },
       text: 'Your raging light grows to a 30-foot radius. As a Bonus Action, each creature you choose within 30 feet makes a CON save (DC 8 + STR mod + PB): fail, 1d12 Radiant damage and Blinded until the end of your next turn; success, half damage. Spend a use of Rage (no action) to regain this.',
     },
   ],
@@ -305,6 +309,7 @@ export const pestilenceDomain: SubclassDef = {
       level: 6,
       activation: 'reaction',
       uses: { count: 'mod:wis', recharge: 'long' },
+      roll: { dice: '3d6', kind: 'damage', label: 'Necrotic or Poison (Toxic Infection)' },
       text: 'When an enemy within 60 feet drops to 0 Hit Points, plague bursts in a 10-foot Emanation from it (20 feet if it had any Exhaustion). Chosen creatures make a CON save against your spell save DC; on a fail pick one: Putrid Shock (Incapacitated with Speed 0 until the end of its next turn) or Toxic Infection (3d6 Necrotic or Poison damage).',
     },
     {
@@ -342,6 +347,8 @@ export const circleOfTheTitan: SubclassDef = {
       id: 'titan-form',
       name: 'Titan Form',
       level: 3,
+      activation: 'bonus',
+      roll: { dice: '{at:3=1d8,6=2d8,12=3d8}+{mod:wis}', kind: 'damage', label: 'Rend' },
       text: "When you Wild Shape you can take a Large Titan Form for up to 10 minutes: AC 13 + WIS mod, Temporary HP 4 × Druid level, STR and DEX equal your WIS, Darkvision 60 ft, double damage to objects, Speed 40 ft. Rend: melee spell attack, reach 10 ft, 1d8 + WIS mod (2d8 at Druid 6, 3d8 at 12); two Rends with Multiattack from Druid 5. Behemoth (Slashing, Climb 40 ft): Incandescent Breath, spend a level 1+ slot for a 60-ft Line, DEX save, 2d10 Radiant per slot level, half on success. Leviathan (Bludgeoning, Swim 40 ft, amphibious). Insectoid (Piercing): Energizing Pollen, spend a level 1+ slot to move half Speed without provoking and heal creatures you pass within 5 ft for 2d6 per slot level (once per turn each).",
     },
     {
@@ -383,6 +390,7 @@ export const circleOfPreservation: SubclassDef = {
       name: 'Preserved Land',
       level: 3,
       activation: 'bonus',
+      roll: { dice: '1d4+{level}', kind: 'temp', label: 'Bolster' },
       text: 'Spend a Wild Shape use to fill a 15-foot Cube on the ground within 120 feet with life for 1 minute (ends if you are Incapacitated, more than 120 feet away, or die). A creature ending its turn inside gains one: Bolster (1d4 + Druid level Temporary HP) or Purify (end one Frightened or Poisoned effect). You can move the Cube 30 feet as a Bonus Action on later turns.',
     },
     {
@@ -396,6 +404,7 @@ export const circleOfPreservation: SubclassDef = {
       id: 'improved-preservation',
       name: 'Improved Preservation',
       level: 6,
+      roll: { dice: '2d10', kind: 'damage', label: 'Radiant' },
       text: 'You and allies in your Preserved Land add your WIS mod (minimum +1) to CON saves. An enemy the Cube moves into, or that enters or ends its turn in it, makes a WIS save against your spell save DC (once per turn): fail, 2d10 Radiant damage and half Speed until the end of its next turn; success, half damage.',
     },
     {
@@ -439,6 +448,7 @@ export const circleOfSpores: SubclassDef = {
       name: 'Symbiotic Entity',
       level: 3,
       activation: 'bonus',
+      roll: { dice: '1d6', kind: 'damage', label: 'Necrotic', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Symbiotic Entity (while active)' } },
       text: 'Spend a Wild Shape use to awaken your spores for 10 minutes and gain 4 × Druid level Temporary HP. While awake: as a Reaction when a creature enters or starts its turn in your halo, it makes a CON save against your spell save DC or takes 2d4 Necrotic damage (2d6 at Druid 6, 2d8 at 10, 2d10 at 14); and once per turn your melee hits with a spell, weapon or Unarmed Strike deal an extra 1d6 Necrotic.',
     },
     {
@@ -513,6 +523,7 @@ export const cavalier: SubclassDef = {
       level: 7,
       activation: 'reaction',
       uses: { count: 'mod:con', recharge: 'long' },
+      roll: { dice: '1d8', kind: 'other', label: 'Added to AC' },
       text: "When you or a creature you can see within 5 feet is hit by an attack while you wield a Melee weapon or Shield, add 1d8 to the target's AC against it; if it still hits, the target has Resistance to its damage.",
     },
     {
@@ -611,6 +622,7 @@ export const hellKnight: SubclassDef = {
       name: 'Infernal Wound',
       level: 3,
       uses: { count: 'mod:con', recharge: 'short' },
+      roll: { dice: '1d6', kind: 'damage', label: 'Cold, Fire or Necrotic', onHit: { spends: true, name: 'Infernal Wound' } },
       text: 'Your Infernal Wound Die is a d6. When you hit with a Hell-Forged Weapon, deal one extra roll of it (hellfire type) and wound the target: it takes another roll at the start of each of its turns for 1 minute, until it regains Hit Points, or until it or a creature within 5 feet uses an action to stanch it.',
     },
     {
@@ -652,6 +664,7 @@ export const purpleDragonKnight: SubclassDef = {
   classId: 'fighter',
   name: 'Purple Dragon Knight',
   source: 'ua',
+  setting: 'forgottenRealms',
   summary: 'A chivalrous knight psionically bonded to an amethyst dragon that grows into a mount. (UA: Forgotten Realms Subclasses)',
   features: [
     {
@@ -880,6 +893,7 @@ export const warriorOfIntoxication: SubclassDef = {
       id: 'tipsy-sway',
       name: 'Tipsy Sway',
       level: 6,
+      activation: 'reaction',
       text: 'Standing up from Prone costs only 5 feet of movement. When a creature misses you with a melee attack, spend 1 Focus Point as a Reaction to make it hit another creature of your choice within 5 feet of you.',
     },
     {
@@ -914,6 +928,7 @@ export const warriorOfVenom: SubclassDef = {
       id: 'envenom-weapon',
       name: 'Envenom Weapon',
       level: 3,
+      roll: { dice: '{at:3=2d6,5=2d8,11=2d10,17=2d12}', kind: 'damage', label: 'Poison (Venom)', onHit: { oncePerTurn: true, name: 'Envenom Weapon: Venom (coated weapon)' } },
       text: "At the start of your turn, spend 1 Focus Point to coat a Monk weapon you hold for 1 minute or until it deals damage. The creature it damages suffers your chosen toxin: Slowing Toxin (until your next turn, half Speed, no Reactions, and only an action or a Bonus Action) or Venom (two Martial Arts dice of Poison damage).",
     },
     {
@@ -947,6 +962,7 @@ export const warriorOfVenom: SubclassDef = {
       id: 'hallucinogenic-breath',
       name: 'Hallucinogenic Breath',
       level: 17,
+      roll: { dice: '3d12', kind: 'damage', label: 'Poison' },
       text: 'When you take the Attack action, spend 2 Focus Points to replace one attack with vapors at a creature within 30 feet: CON save, three Martial Arts dice of Poison damage and Frightened for 1 minute or until it takes damage (it Dashes away from you each turn); half damage on a success.',
     },
   ],

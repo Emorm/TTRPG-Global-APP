@@ -35,7 +35,9 @@ export const archfeyPatron: SubclassDef = {
       id: 'steps-of-the-fey',
       name: 'Steps of the Fey',
       level: 3,
+      activation: 'bonus',
       uses: { count: 'mod:cha', recharge: 'long' },
+      roll: { dice: '1d10', kind: 'temp', label: 'Refreshing Step' },
       text: 'Cast Misty Step without a spell slot. Whenever you cast Misty Step, add one effect: Refreshing Step (you or a creature you can see within 10 feet gains 1d10 Temporary HP) or Taunting Step (creatures within 5 feet of where you left make a WIS save or have Disadvantage on attacks against anyone but you until the start of your next turn).',
     },
     {
@@ -43,6 +45,7 @@ export const archfeyPatron: SubclassDef = {
       name: 'Misty Escape',
       level: 6,
       activation: 'reaction',
+      roll: { dice: '2d10', kind: 'damage', label: 'Psychic (Dreadful Step)' },
       text: 'You can cast Misty Step as a Reaction when you take damage. New Steps of the Fey options: Disappearing Step (you are Invisible until the start of your next turn or until you attack, deal damage or cast a spell) or Dreadful Step (creatures within 5 feet of where you left or arrive make a WIS save or take 2d10 Psychic damage).',
     },
     {
@@ -109,6 +112,7 @@ export const celestialPatron: SubclassDef = {
       name: 'Searing Vengeance',
       level: 14,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d8+{mod:cha}', kind: 'damage', label: 'Radiant' },
       text: 'When you or an ally within 60 feet is about to make a Death Saving Throw, that creature regains HP equal to half its HP maximum and can stand up from Prone. Creatures of your choice within 30 feet of it take 2d8 + your CHA modifier Radiant damage and are Blinded until the end of the turn.',
     },
   ],
@@ -198,6 +202,7 @@ export const undeadPatron: SubclassDef = {
       level: 3,
       activation: 'bonus',
       uses: { count: 'mod:cha', recharge: 'long' },
+      roll: { dice: '1d10+{level}', kind: 'temp' },
       text: 'Transform for 1 minute (ends if you are Incapacitated or choose to end it). You gain 1d10 + your Warlock level Temporary HP, are immune to Frightened (ending it if present), and once per turn a creature you hit with an attack roll makes a WIS save or is Frightened until the end of your next turn.',
     },
     {
@@ -211,6 +216,7 @@ export const undeadPatron: SubclassDef = {
       name: 'Necrotic Husk',
       level: 10,
       uses: { count: 1, recharge: 'short' },
+      roll: { dice: '2d10+{mod:cha}', kind: 'damage', label: 'Necrotic' },
       text: 'You have Resistance to Necrotic damage (immunity in Form of Dread). When you drop to 0 HP without dying outright, creatures you choose in a 30-foot Emanation make a CON save, taking 2d10 + your CHA modifier Necrotic damage on a failure or half on a success; you return to HP equal to twice your Warlock level and gain 1 Exhaustion level.',
       grants: { resistances: ['necrotic'] },
     },

@@ -47,6 +47,7 @@ const ancients: SubclassDef = {
     ]),
     {
       id: 'natures-wrath',
+      cost: { feature: 'channel-divinity' },
       name: "Nature's Wrath",
       level: 3,
       activation: 'action',
@@ -54,6 +55,7 @@ const ancients: SubclassDef = {
     },
     {
       id: 'turn-the-faithless',
+      cost: { feature: 'channel-divinity' },
       name: 'Turn the Faithless',
       level: 3,
       activation: 'action',
@@ -99,6 +101,7 @@ const crown: SubclassDef = {
     ]),
     {
       id: 'champion-challenge',
+      cost: { feature: 'channel-divinity' },
       name: 'Champion Challenge',
       level: 3,
       activation: 'bonus',
@@ -106,6 +109,7 @@ const crown: SubclassDef = {
     },
     {
       id: 'turn-the-tide',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '1d6+{mod:cha}', kind: 'heal' },
       name: 'Turn the Tide',
       level: 3,
       activation: 'bonus',
@@ -151,6 +155,7 @@ const devotion: SubclassDef = {
     ]),
     {
       id: 'sacred-weapon',
+      cost: { feature: 'channel-divinity' },
       name: 'Sacred Weapon',
       level: 3,
       activation: 'action',
@@ -158,6 +163,7 @@ const devotion: SubclassDef = {
     },
     {
       id: 'turn-the-unholy',
+      cost: { feature: 'channel-divinity' },
       name: 'Turn the Unholy',
       level: 3,
       activation: 'action',
@@ -203,6 +209,7 @@ const glory: SubclassDef = {
     ]),
     {
       id: 'peerless-athlete',
+      cost: { feature: 'channel-divinity' },
       name: 'Peerless Athlete',
       level: 3,
       activation: 'bonus',
@@ -210,6 +217,7 @@ const glory: SubclassDef = {
     },
     {
       id: 'inspiring-smite',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '2d8+{level}', kind: 'temp', label: 'Shared among creatures' },
       name: 'Inspiring Smite',
       level: 3,
       activation: 'bonus',
@@ -257,6 +265,7 @@ const redemption: SubclassDef = {
     ]),
     {
       id: 'emissary-of-peace',
+      cost: { feature: 'channel-divinity' },
       name: 'Emissary of Peace',
       level: 3,
       activation: 'bonus',
@@ -264,6 +273,7 @@ const redemption: SubclassDef = {
     },
     {
       id: 'rebuke-the-violent',
+      cost: { feature: 'channel-divinity' },
       name: 'Rebuke the Violent',
       level: 3,
       activation: 'reaction',
@@ -278,6 +288,7 @@ const redemption: SubclassDef = {
     },
     {
       id: 'protective-spirit',
+      roll: { dice: '1d6+{at:3=1,4=2,6=3,8=4,10=5,12=6,14=7,16=8,18=9,20=10}', kind: 'heal' },
       name: 'Protective Spirit',
       level: 15,
       text: "If you end your turn in combat below half your HP and aren't Incapacitated, you regain 1d6 + half your Paladin level HP.",
@@ -307,6 +318,7 @@ const vengeance: SubclassDef = {
     ]),
     {
       id: 'abjure-enemy',
+      cost: { feature: 'channel-divinity' },
       name: 'Abjure Enemy',
       level: 3,
       activation: 'action',
@@ -314,6 +326,7 @@ const vengeance: SubclassDef = {
     },
     {
       id: 'vow-of-enmity',
+      cost: { feature: 'channel-divinity' },
       name: 'Vow of Enmity',
       level: 3,
       activation: 'bonus',
@@ -359,6 +372,7 @@ const watchers: SubclassDef = {
     ]),
     {
       id: 'watchers-will',
+      cost: { feature: 'channel-divinity' },
       name: "Watcher's Will",
       level: 3,
       activation: 'action',
@@ -366,6 +380,7 @@ const watchers: SubclassDef = {
     },
     {
       id: 'abjure-the-extraplanar',
+      cost: { feature: 'channel-divinity' },
       name: 'Abjure the Extraplanar',
       level: 3,
       activation: 'action',
@@ -380,6 +395,7 @@ const watchers: SubclassDef = {
     },
     {
       id: 'vigilant-rebuke',
+      roll: { dice: '2d8+{mod:cha}', kind: 'damage', label: 'Force' },
       name: 'Vigilant Rebuke',
       level: 15,
       activation: 'reaction',
@@ -412,6 +428,7 @@ const oathbreaker: SubclassDef = {
     ]),
     {
       id: 'control-undead',
+      cost: { feature: 'channel-divinity' },
       name: 'Control Undead',
       level: 3,
       activation: 'action',
@@ -419,6 +436,7 @@ const oathbreaker: SubclassDef = {
     },
     {
       id: 'dreadful-aspect',
+      cost: { feature: 'channel-divinity' },
       name: 'Dreadful Aspect',
       level: 3,
       activation: 'action',
@@ -535,6 +553,7 @@ const drakewarden: SubclassDef = {
     },
     {
       id: 'drakes-breath',
+      roll: { dice: '{at:11=8d6,15=10d6}', kind: 'damage' },
       name: "Drake's Breath",
       level: 11,
       activation: 'action',
@@ -682,6 +701,7 @@ const horizonWalker: SubclassDef = {
     },
     {
       id: 'planar-warrior',
+      roll: { dice: '{at:3=1d8,11=2d8}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, name: 'Planar Warrior (marked target)' } },
       name: 'Planar Warrior',
       level: 3,
       activation: 'bonus',
@@ -729,8 +749,8 @@ const hunter: SubclassDef = {
           kind: 'option',
           count: 1,
           options: [
-            { id: 'colossus-slayer', name: 'Colossus Slayer', text: 'Once per turn, a weapon hit deals an extra 1d8 damage to a creature that is below its HP maximum.' },
-            { id: 'giant-killer', name: 'Giant Killer', text: 'When a Large or bigger creature you can see within 5 feet hits or misses you with an attack, you can use your Reaction to attack it right after.' },
+            { id: 'colossus-slayer', roll: { dice: '1d8', kind: 'damage', onHit: { oncePerTurn: true } }, name: 'Colossus Slayer', text: 'Once per turn, a weapon hit deals an extra 1d8 damage to a creature that is below its HP maximum.' },
+            { id: 'giant-killer', name: 'Giant Killer', text: 'When a Large or bigger creature you can see within 5 feet hits or misses you with an attack, you can use your Reaction to attack it right after.', features: [{ id: 'giant-killer-use', name: "Giant Killer", level: 3, activation: 'reaction', text: "Reaction attack against a Large or bigger creature within 5 feet that just attacked you." }] },
             { id: 'horde-breaker', name: 'Horde Breaker', text: 'Once on each of your turns when you make a weapon attack, you can attack another creature within 5 feet of the first target and in range with the same weapon.' },
           ],
         },
@@ -765,8 +785,8 @@ const hunter: SubclassDef = {
           kind: 'option',
           count: 1,
           options: [
-            { id: 'volley', name: 'Volley', text: 'As an action, make a ranged attack (separate roll, ammunition for each) against any number of creatures within 10 feet of a point you can see in range.' },
-            { id: 'whirlwind-attack', name: 'Whirlwind Attack', text: 'As an action, make a melee attack (separate roll each) against any number of creatures within 5 feet of you.' },
+            { id: 'volley', name: 'Volley', text: 'As an action, make a ranged attack (separate roll, ammunition for each) against any number of creatures within 10 feet of a point you can see in range.', features: [{ id: 'volley-use', name: "Volley", level: 11, activation: 'action', text: "Action: one ranged attack against each creature you choose within 10 feet of a point in range." }] },
+            { id: 'whirlwind-attack', name: 'Whirlwind Attack', text: 'As an action, make a melee attack (separate roll each) against any number of creatures within 5 feet of you.', features: [{ id: 'whirlwind-attack-use', name: "Whirlwind Attack", level: 11, activation: 'action', text: "Action: one melee attack against each creature you choose within 5 feet of you." }] },
           ],
         },
       ],
@@ -783,8 +803,8 @@ const hunter: SubclassDef = {
           count: 1,
           options: [
             { id: 'evasion', name: 'Evasion', text: 'When a DEX save would halve damage, you take none on a success and half on a failure.' },
-            { id: 'stand-against-the-tide', name: 'Stand Against the Tide', text: 'When a hostile creature misses you with a melee attack, use your Reaction to make it repeat the attack against another creature of your choice (not itself).' },
-            { id: 'uncanny-dodge', name: 'Uncanny Dodge', text: "When an attacker you can see hits you, use your Reaction to halve the attack's damage." },
+            { id: 'stand-against-the-tide', name: 'Stand Against the Tide', text: 'When a hostile creature misses you with a melee attack, use your Reaction to make it repeat the attack against another creature of your choice (not itself).', features: [{ id: 'stand-against-the-tide-use', name: "Stand Against the Tide", level: 15, activation: 'reaction', text: "Reaction when a hostile creature misses you with a melee attack: it repeats the attack against another creature you choose." }] },
+            { id: 'uncanny-dodge', name: 'Uncanny Dodge', text: "When an attacker you can see hits you, use your Reaction to halve the attack's damage.", features: [{ id: 'uncanny-dodge-use', name: "Uncanny Dodge", level: 15, activation: 'reaction', text: "Reaction when an attacker you can see hits you: halve the attack's damage." }] },
           ],
         },
       ],
@@ -816,6 +836,7 @@ const monsterSlayer: SubclassDef = {
     },
     {
       id: 'slayers-prey',
+      roll: { dice: '1d6', kind: 'damage', onHit: { oncePerTurn: true, name: "Slayer's Prey (marked target)" } },
       name: "Slayer's Prey",
       level: 3,
       activation: 'bonus',
@@ -823,6 +844,7 @@ const monsterSlayer: SubclassDef = {
     },
     {
       id: 'supernatural-defense',
+      roll: { dice: '1d6', kind: 'other', label: 'Add to the save' },
       name: 'Supernatural Defense',
       level: 7,
       text: "Add 1d6 to saves your Slayer's Prey target forces you to make, and to checks to escape its grapple.",
@@ -1036,6 +1058,7 @@ const inquisitive: SubclassDef = {
     },
     {
       id: 'eye-for-weakness',
+      roll: { dice: '3d6', kind: 'damage', onHit: { oncePerTurn: true, name: 'Eye for Weakness (with Sneak Attack)' } },
       name: 'Eye for Weakness',
       level: 17,
       text: 'Your Sneak Attack deals an extra 3d6 damage to a creature your Insightful Fighting currently applies to.',
@@ -1105,6 +1128,7 @@ const phantom: SubclassDef = {
     },
     {
       id: 'wails-from-the-grave',
+      roll: { dice: '{at:3=1d6,5=2d6,9=3d6,13=4d6,17=5d6}', kind: 'damage', label: 'Necrotic' },
       name: 'Wails from the Grave',
       level: 3,
       uses: { count: 'pb', recharge: 'long' },
@@ -1197,6 +1221,7 @@ const soulknife: SubclassDef = {
     },
     {
       id: 'psychic-blades',
+      roll: { dice: '1d6', kind: 'damage', label: 'Psychic' },
       name: 'Psychic Blades',
       level: 3,
       activation: 'bonus',

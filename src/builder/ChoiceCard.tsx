@@ -10,6 +10,7 @@ import { Button, Chip, Field, Panel, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { choiceTitle, valueDetail, valueLabel } from './labels';
+import { TagLine } from './TagLine';
 
 /** Name of a content source (pack id), for messages. */
 export function sourceName(lib: Library, id: string): string {
@@ -139,6 +140,7 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
                 {selected ? '✓ ' : ''}
                 {label(v)}
               </T>
+              <TagLine entry={def.kind === 'feat' ? lib.feats[v] : spellKind ? lib.spells[v] : undefined} lib={lib} />
               {detail?.facts ? (
                 <T kind="muted" style={{ fontSize: 13 }}>
                   {detail.facts}

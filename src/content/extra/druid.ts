@@ -52,6 +52,7 @@ export const circleOfTheMoon: SubclassDef = {
       id: 'lunar-form',
       name: 'Lunar Form',
       level: 14,
+      roll: { dice: '2d10', kind: 'damage', label: 'Radiant', onHit: { oncePerTurn: true, name: 'Lunar Form (in Wild Shape)' } },
       text: 'Once per turn, a hit with an attack in Wild Shape deals an extra 2d10 Radiant damage. When you use Moonlight Step, you can also bring one willing creature within 10 feet of you to a space within 10 feet of where you arrive.',
     },
   ],
@@ -79,6 +80,7 @@ export const circleOfTheSea: SubclassDef = {
       name: 'Wrath of the Sea',
       level: 3,
       activation: 'bonus',
+      roll: { dice: '{mod:wis}d6', kind: 'damage', label: 'Cold' },
       text: 'Expend a Wild Shape use to wrap yourself in a 5-foot Emanation of sea spray for 10 minutes (ends if you are Incapacitated or dismiss it). When it appears, and as a Bonus Action on later turns, one creature you can see in it makes a CON save or takes Cold damage equal to a number of d6s equal to your WIS modifier (min 1), and a Large or smaller target is pushed up to 15 feet away.',
     },
     {
@@ -123,6 +125,7 @@ export const circleOfTheStars: SubclassDef = {
       name: 'Starry Form',
       level: 3,
       activation: 'bonus',
+      roll: { dice: '{at:3=1d8,10=2d8}+{mod:wis}', kind: 'damage', label: 'Radiant (Archer); Chalice heals the same' },
       text: 'Expend a Wild Shape use to become starlit for 10 minutes instead of a beast, keeping your statistics and shedding Bright Light 10 ft and Dim Light 10 ft more. Pick a constellation: Archer (on activation and as a Bonus Action, ranged spell attack within 60 ft for 1d8 + WIS Radiant), Chalice (when a slotted spell heals, you or a creature within 30 ft regains 1d8 + WIS HP) or Dragon (treat d20 rolls of 9 or lower as 10 on INT/WIS checks and CON saves to keep Concentration).',
     },
     {
@@ -131,6 +134,7 @@ export const circleOfTheStars: SubclassDef = {
       level: 6,
       activation: 'reaction',
       uses: { count: 'mod:wis', recharge: 'long' },
+      roll: { dice: '1d6', kind: 'other', label: 'Weal adds, Woe subtracts' },
       text: 'After each Long Rest, roll a die. On even (Weal), when a creature you can see within 30 feet makes a D20 Test, use your Reaction to add 1d6 to it; on odd (Woe), subtract 1d6 instead.',
     },
     {
@@ -183,6 +187,7 @@ export const circleOfTheVermin: SubclassDef = {
       level: 10,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '1d8', kind: 'damage', label: 'Necrotic' },
       text: "Surround yourself with a 5-foot Emanation of spirits for 10 minutes; you can Dash and Disengage when you create it and as a Bonus Action while it lasts. When you hit with an attack roll or your swarm's bite deals damage, the target makes a CON save or takes 1d8 Necrotic damage and is pushed 10 feet. Expend a Wild Shape use to regain this.",
     },
     {

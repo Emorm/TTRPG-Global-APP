@@ -74,6 +74,7 @@ const aPalHeroism: SubclassDef = {
     ]),
     {
       id: 'legendary-strike',
+      cost: { feature: 'channel-divinity' },
       name: 'Legendary Strike',
       level: 3,
       activation: 'bonus',
@@ -81,6 +82,7 @@ const aPalHeroism: SubclassDef = {
     },
     {
       id: 'peerless-athlete',
+      cost: { feature: 'channel-divinity' },
       name: 'Peerless Athlete',
       level: 3,
       activation: 'bonus',
@@ -139,6 +141,7 @@ const aPalRedemption: SubclassDef = {
     },
     {
       id: 'emissary-of-peace',
+      cost: { feature: 'channel-divinity' },
       name: 'Emissary of Peace',
       level: 3,
       activation: 'bonus',
@@ -146,6 +149,7 @@ const aPalRedemption: SubclassDef = {
     },
     {
       id: 'rebuke-the-violent',
+      cost: { feature: 'channel-divinity' },
       name: 'Rebuke the Violent',
       level: 3,
       activation: 'reaction',
@@ -160,6 +164,7 @@ const aPalRedemption: SubclassDef = {
     },
     {
       id: 'protective-spirit',
+      roll: { dice: '1d6+{at:3=1,4=2,6=3,8=4,10=5,12=6,14=7,16=8,18=9,20=10}', kind: 'heal' },
       name: 'Protective Spirit',
       level: 15,
       text: "If you end your turn in combat below half your HP and aren't Incapacitated, you regain 1d6 + half your Paladin level HP.",
@@ -189,6 +194,7 @@ const aPalTreachery: SubclassDef = {
     ]),
     {
       id: 'conjure-duplicate',
+      cost: { feature: 'channel-divinity' },
       name: 'Conjure Duplicate',
       level: 3,
       activation: 'action',
@@ -196,6 +202,7 @@ const aPalTreachery: SubclassDef = {
     },
     {
       id: 'poison-strike',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '2d10+{level}', kind: 'damage', label: 'Poison' },
       name: 'Poison Strike',
       level: 3,
       activation: 'bonus',
@@ -244,6 +251,7 @@ const aPalWatchers: SubclassDef = {
     ]),
     {
       id: 'abjure-the-extraplanar',
+      cost: { feature: 'channel-divinity' },
       name: 'Abjure the Extraplanar',
       level: 3,
       activation: 'action',
@@ -251,6 +259,7 @@ const aPalWatchers: SubclassDef = {
     },
     {
       id: 'watchers-will',
+      cost: { feature: 'channel-divinity' },
       name: "Watcher's Will",
       level: 3,
       activation: 'action',
@@ -264,6 +273,7 @@ const aPalWatchers: SubclassDef = {
     },
     {
       id: 'vigilant-rebuke',
+      roll: { dice: '2d8+{mod:cha}', kind: 'damage', label: 'Force' },
       name: 'Vigilant Rebuke',
       level: 15,
       activation: 'reaction',
@@ -408,6 +418,7 @@ const aRanFeyWanderer: SubclassDef = {
     },
     {
       id: 'dreadful-strikes',
+      roll: { dice: '1d6', kind: 'damage', label: 'Psychic', onHit: { name: 'Dreadful Strikes (once per creature per turn)' } },
       name: 'Dreadful Strikes',
       level: 3,
       activation: 'bonus',
@@ -473,6 +484,7 @@ const aRanMonsterSlayer: SubclassDef = {
     },
     {
       id: 'supernatural-defense',
+      roll: { dice: '1d6', kind: 'other', label: 'Add to the save' },
       name: 'Supernatural Defense',
       level: 7,
       text: "Add 1d6 to any save your Slayer's Eye target forces you to make.",
@@ -517,6 +529,7 @@ const aRanPrimevalGuardian: SubclassDef = {
     },
     {
       id: 'piercing-thorns',
+      roll: { dice: '1d6', kind: 'damage', label: 'Piercing', onHit: { oncePerTurn: true } },
       name: 'Piercing Thorns',
       level: 3,
       text: 'Once on each of your turns, deal an extra 1d6 Piercing damage to one creature you hit with a weapon attack.',
@@ -608,6 +621,7 @@ const aRogPhantom: SubclassDef = {
     },
     {
       id: 'wails-from-the-grave',
+      roll: { dice: '{at:3=1d6,5=2d6,9=3d6,13=4d6,17=5d6}', kind: 'damage', label: 'Psychic' },
       name: 'Wails from the Grave',
       level: 3,
       uses: { count: 'pb', recharge: 'long' },
@@ -932,6 +946,7 @@ const PART_A: SubclassDef[] = [
 
 const bSorLunarMagic: SubclassDef = {
   id: 'lunar-magic-ua2014',
+  setting: 'dragonlance',
   classId: 'sorcerer',
   name: 'Lunar Magic (UA 2014)',
   source: 'ua2014',
@@ -1502,6 +1517,7 @@ function bMageSpells(college: string, cls: BMageClass, first: [string, string][]
 function bMageOfLorehold(cls: BMageClass): SubclassDef {
   return {
     id: `mage-of-lorehold-${cls.id}-ua2014`,
+    setting: 'strixhaven',
     classId: cls.id,
     name: `Mage of Lorehold (${cls.name}, UA 2014)`,
     source: 'ua2014',
@@ -1531,6 +1547,7 @@ function bMageOfLorehold(cls: BMageClass): SubclassDef {
 function bMageOfPrismari(cls: BMageClass): SubclassDef {
   return {
     id: `mage-of-prismari-${cls.id}-ua2014`,
+    setting: 'strixhaven',
     classId: cls.id,
     name: `Mage of Prismari (${cls.name}, UA 2014)`,
     source: 'ua2014',
@@ -1563,6 +1580,7 @@ function bMageOfPrismari(cls: BMageClass): SubclassDef {
 function bMageOfQuandrix(cls: BMageClass): SubclassDef {
   return {
     id: `mage-of-quandrix-${cls.id}-ua2014`,
+    setting: 'strixhaven',
     classId: cls.id,
     name: `Mage of Quandrix (${cls.name}, UA 2014)`,
     source: 'ua2014',
@@ -1592,6 +1610,7 @@ function bMageOfQuandrix(cls: BMageClass): SubclassDef {
 function bMageOfSilverquill(cls: BMageClass): SubclassDef {
   return {
     id: `mage-of-silverquill-${cls.id}-ua2014`,
+    setting: 'strixhaven',
     classId: cls.id,
     name: `Mage of Silverquill (${cls.name}, UA 2014)`,
     source: 'ua2014',
@@ -1627,6 +1646,7 @@ function bMageOfSilverquill(cls: BMageClass): SubclassDef {
 function bMageOfWitherbloom(cls: BMageClass): SubclassDef {
   return {
     id: `mage-of-witherbloom-${cls.id}-ua2014`,
+    setting: 'strixhaven',
     classId: cls.id,
     name: `Mage of Witherbloom (${cls.name}, UA 2014)`,
     source: 'ua2014',
@@ -1927,6 +1947,7 @@ const cWarLurker: SubclassDef = {
     ]),
     {
       id: 'grasp-of-the-deep',
+      roll: { dice: '{at:1=1d8,10=2d8}', kind: 'damage', label: 'Cold or Lightning' },
       name: 'Grasp of the Deep',
       level: 1,
       activation: 'bonus',
@@ -2087,6 +2108,7 @@ const cWarSeeker: SubclassDef = {
     ]),
     {
       id: 'shielding-aurora',
+      roll: { dice: '{level}+{mod:cha}', kind: 'damage', label: 'Radiant' },
       name: 'Shielding Aurora',
       level: 1,
       activation: 'bonus',
@@ -2139,6 +2161,7 @@ const cWarUndead: SubclassDef = {
     ]),
     {
       id: 'form-of-dread',
+      roll: { dice: '1d10+{level}', kind: 'temp' },
       name: 'Form of Dread',
       level: 1,
       activation: 'bonus',
@@ -2153,6 +2176,7 @@ const cWarUndead: SubclassDef = {
     },
     {
       id: 'mortal-husk',
+      roll: { dice: '2d10+{level}', kind: 'damage', label: 'Necrotic' },
       name: 'Mortal Husk',
       level: 10,
       text: 'You have Resistance to Necrotic damage (Immunity in Form of Dread). When you drop to 0 HP you can explode: creatures within 30 feet take 2d10 + Warlock level Necrotic damage, and you revive in place with 1 HP and 1 Exhaustion level. Then not again until you finish 1d4 Long Rests.',

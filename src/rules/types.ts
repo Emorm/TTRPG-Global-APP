@@ -107,7 +107,8 @@ export interface Feature {
    * Uses or points. `pool`: a pool of points spent a few at a time (Lay on Hands); 'heal' pools can
    * heal the character straight from the sheet.
    */
-  uses?: { max: number; used: number; recharge: Recharge; pool?: Pool };
+  /** `shortRest`: uses regained on a Short Rest when the rest come back on a Long Rest. */
+  uses?: { max: number; used: number; recharge: Recharge; pool?: Pool; shortRest?: number };
   /** Using it spends another feature's uses (Land's Aid spends a Wild Shape use). See resources.ts. */
   cost?: FeatureCost;
   /** Level it was gained at. */

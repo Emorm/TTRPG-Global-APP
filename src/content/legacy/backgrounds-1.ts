@@ -473,6 +473,7 @@ export const BACKGROUNDS_2014_1: BackgroundDef[] = [
     id: 'haunted-one-2014',
     name: 'Haunted One (2014)',
     source: 'adv2014',
+    setting: 'ravenloft',
     summary: 'One dark moment defines your life, and you fear the darkness it left in you. (2014, adapted)',
     abilities: ['con', 'wis', 'cha'],
     feat: 'survivor',

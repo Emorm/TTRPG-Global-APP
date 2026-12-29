@@ -33,7 +33,7 @@ export const barbarian: ClassDef = {
       name: 'Rage',
       level: 1,
       activation: 'bonus',
-      uses: { count: 'col:rages', recharge: 'long' },
+      uses: { count: 'col:rages', recharge: 'long', shortRest: 1 },
       text: 'As a Bonus Action while not in Heavy armor, enter a Rage: Resistance to Bludgeoning, Piercing and Slashing damage; add your Rage Damage bonus to Strength-based weapon and Unarmed Strike damage; Advantage on Strength checks and saves; you can\'t cast spells or keep Concentration. It lasts until the end of your next turn and is extended each turn you attack an enemy, force an enemy to save, or spend a Bonus Action to extend it, up to 10 minutes; it ends early if you don Heavy armor or are Incapacitated. Regain one use on a Short Rest, all on a Long Rest.',
     },
     {
@@ -118,7 +118,7 @@ export const barbarian: ClassDef = {
     {
       id: 'brutal-strike',
       name: 'Brutal Strike',
-      roll: { dice: '1d10', kind: 'damage', onHit: { weapon: 'melee' } },
+      roll: { dice: '{at:9=1d10,17=2d10}', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Brutal Strike' } },
       level: 9,
       text: 'When you use Reckless Attack, you can give up Advantage on one Strength-based attack roll on your turn. If it hits, the target takes an extra 1d10 damage of the weapon\'s or Unarmed Strike\'s type and you apply one effect: Forceful Blow (push the target 15 ft straight away; you may move up to half your Speed toward it without provoking Opportunity Attacks) or Hamstring Blow (its Speed drops by 15 ft until the start of your next turn).',
     },
@@ -206,6 +206,7 @@ export const berserker: SubclassDef = {
       id: 'frenzy',
       name: 'Frenzy',
       level: 3,
+      roll: { dice: '{col:rage-damage}d6', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Frenzy (raging, reckless)' } },
       text: 'If you use Reckless Attack while raging, the first target you hit on your turn with a Strength-based attack takes extra damage: roll a number of d6s equal to your Rage Damage bonus, of the same damage type.',
     },
     {

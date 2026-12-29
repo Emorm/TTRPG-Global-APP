@@ -34,7 +34,7 @@ const resistanceChoice = (types: DamageType[]): ChoiceDef => ({
 });
 
 /** Arcana Unleashed school "Adept" feats: five spells unlocked by slot level plus a school perk. */
-function adept(id: string, name: string, spells: [string, string, string, string, string], names: string, perk: string): FeatDef {
+function adept(id: string, name: string, spells: [string, string, string, string, string], names: string, perk: string, extra: Partial<FeatDef> = {}): FeatDef {
   return {
     id,
     name,
@@ -44,12 +44,12 @@ function adept(id: string, name: string, spells: [string, string, string, string
     text: `Increase INT, WIS or CHA by 1 (max 20). Once you have spell slots of the matching level, you always have these spells prepared: ${names} (level 1 to 5; the level 1 spell is granted here, track the others as your slots grow). ${perk}`,
     grants: { spells: [{ id: spells[0] }] },
     choices: [plusOne(MENTAL)],
+    ...extra,
   };
 }
 
 /** Level 1 spells by school, among the spells the app knows (for Fey/Shadow/Vampire Touched). */
 
-const DEX_WIS = 'Dexterity 13+ and Wisdom 13+';
 
 export const FEATS_2: FeatDef[] = [
   // ---- Player's Handbook 2024 ----
@@ -121,6 +121,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'dual-wielder',
+    activation: 'bonus',
     name: 'Dual Wielder',
     source: 'phb2024',
     category: 'general',
@@ -162,7 +163,8 @@ export const FEATS_2: FeatDef[] = [
   {
     id: 'great-weapon-master',
     name: 'Great Weapon Master',
-    grants: { mods: [{ target: 'damage', value: 'pb', property: 'Heavy', weapon: 'melee' }] },
+    grants: { mods: [{ target: 'damage', value: 'pb', property: 'Heavy' }] },
+    activation: 'bonus',
     source: 'phb2024',
     category: 'general',
     prerequisite: { level: 4, anyAbility: { str: 13 } },
@@ -199,6 +201,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'keen-mind',
+    activation: 'bonus',
     name: 'Keen Mind',
     source: 'phb2024',
     category: 'general',
@@ -267,6 +270,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'observant',
+    activation: 'bonus',
     name: 'Observant',
     source: 'phb2024',
     category: 'general',
@@ -285,6 +289,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'poisoner',
+    activation: 'bonus',
     name: 'Poisoner',
     source: 'phb2024',
     category: 'general',
@@ -295,6 +300,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'polearm-master',
+    activation: 'bonus',
     name: 'Polearm Master',
     source: 'phb2024',
     category: 'general',
@@ -337,6 +343,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'sentinel',
+    activation: 'reaction',
     name: 'Sentinel',
     source: 'phb2024',
     category: 'general',
@@ -365,6 +372,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'shield-master',
+    activation: 'reaction',
     name: 'Shield Master',
     source: 'phb2024',
     category: 'general',
@@ -442,6 +450,7 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'war-caster',
+    activation: 'reaction',
     name: 'War Caster',
     grants: { mods: [{ target: 'concentration', value: 0, advantage: true }] },
     source: 'phb2024',
@@ -610,6 +619,7 @@ export const FEATS_2: FeatDef[] = [
     ['detect-evil-and-good', 'mind-spike', 'clairvoyance', 'divination', 'scrying'],
     'Detect Evil and Good, Mind Spike, Clairvoyance, Divination, Scrying',
     'Once per Long Rest, when a creature you can see within 60 feet makes a D20 Test, use your Reaction to give it Advantage or Disadvantage; casting a Divination spell with a slot restores the use.',
+    { activation: 'reaction', uses: { count: 1, recharge: 'long' } },
   ),
   adept(
     'enchantment-adept',
@@ -746,7 +756,7 @@ export const FEATS_2: FeatDef[] = [
     name: 'Elusive Brawler',
     source: 'wow',
     category: 'general',
-    prerequisite: { level: 4, other: DEX_WIS },
+    prerequisite: { level: 4, allAbilities: { dex: 13, wis: 13 } },
     activation: 'reaction',
     text: 'Increase DEX or WIS by 1 (max 20). When you take damage, you can use your Reaction to take the Dodge action.',
     choices: [plusOne(['dex', 'wis'])],
@@ -756,7 +766,7 @@ export const FEATS_2: FeatDef[] = [
     name: 'Enveloping Mist',
     source: 'wow',
     category: 'general',
-    prerequisite: { level: 4, other: DEX_WIS },
+    prerequisite: { level: 4, allAbilities: { dex: 13, wis: 13 } },
     activation: 'reaction',
     text: "Increase DEX or WIS by 1 (max 20). When you heal a creature with a spell or feature, note one of the healing dice as its Life Cocoon. If an attack hits it before its next turn starts, use your Reaction to cut that damage by the Cocoon value; if unused when its turn starts, it gains that much Temporary HP instead.",
     choices: [plusOne(['dex', 'wis'])],
@@ -775,7 +785,7 @@ export const FEATS_2: FeatDef[] = [
     name: 'Fists of Fury',
     source: 'wow',
     category: 'general',
-    prerequisite: { level: 4, other: DEX_WIS },
+    prerequisite: { level: 4, allAbilities: { dex: 13, wis: 13 } },
     text: 'Increase DEX or WIS by 1 (max 20). Treat 1s on damage dice of Unarmed Strikes and Light weapons as 2s. Your Unarmed Strikes deal +1 damage for each earlier melee hit you landed on that creature this turn.',
     choices: [plusOne(['dex', 'wis'])],
   },
@@ -800,10 +810,11 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'stagger-and-sway',
+    activation: 'bonus',
     name: 'Stagger and Sway',
     source: 'wow',
     category: 'general',
-    prerequisite: { level: 4, other: DEX_WIS },
+    prerequisite: { level: 4, allAbilities: { dex: 13, wis: 13 } },
     text: 'Increase DEX or WIS by 1 (max 20). When you take damage, reduce it by your DEX modifier (min 1) and add a d6 to your Delayed Reaction pool; at the end of your turn roll the pool, take that much Force damage and clear it. As a Bonus Action, remove dice from the pool equal to your WIS modifier.',
     choices: [plusOne(['dex', 'wis'])],
   },
@@ -851,6 +862,8 @@ export const FEATS_2: FeatDef[] = [
   },
   {
     id: 'light-bringer',
+    activation: 'bonus',
+    uses: { count: 1, recharge: 'short' },
     name: 'Light Bringer',
     source: 'dndbDrops',
     category: 'general',
@@ -929,3 +942,100 @@ export const FEATS_2: FeatDef[] = [
     choices: [plusOne(MENTAL), { id: 'spell', kind: 'spell', count: 1, schools: ['enchantment', 'illusion'], minSpellLevel: 1, maxSpellLevel: 1, alwaysPrepared: true, label: 'Level 1 Enchantment or Illusion spell' }],
   },
 ];
+
+/** Mechanic tags shown on each feat and used by filters (lower case; see Tagged in ../types). */
+const TAGS: Record<string, string[]> = {
+  'actor': ['social'],
+  'athlete': ['movement'],
+  'charger': ['damage', 'movement'],
+  'chef': ['healing'],
+  'crossbow-expert': ['damage'],
+  'crusher': ['control'],
+  'defensive-duelist': ['defense'],
+  'dual-wielder': ['damage'],
+  'durable': ['healing', 'defense'],
+  'elemental-adept': ['damage'],
+  'fey-touched': ['movement', 'utility'],
+  'great-weapon-master': ['damage'],
+  'heavily-armored': ['defense'],
+  'heavy-armor-master': ['defense'],
+  'inspiring-leader': ['buff', 'defense'],
+  'keen-mind': ['utility'],
+  'lightly-armored': ['defense'],
+  'mage-slayer': ['defense', 'debuff'],
+  'martial-weapon-training': ['utility'],
+  'medium-armor-master': ['defense'],
+  'moderately-armored': ['defense'],
+  'mounted-combatant': ['defense'],
+  'observant': ['detection'],
+  'piercer': ['damage'],
+  'poisoner': ['damage', 'debuff'],
+  'polearm-master': ['damage', 'control'],
+  'resilient': ['defense'],
+  'ritual-caster': ['utility'],
+  'sentinel': ['control'],
+  'shadow-touched': ['utility'],
+  'sharpshooter': ['damage'],
+  'shield-master': ['control', 'defense'],
+  'skill-expert': ['utility'],
+  'skulker': ['detection'],
+  'slasher': ['debuff', 'control'],
+  'speedy': ['movement'],
+  'spell-sniper': ['damage'],
+  'telekinetic': ['control'],
+  'telepathic': ['social', 'detection'],
+  'war-caster': ['defense'],
+  'weapon-master': ['damage'],
+  'cold-caster': ['damage', 'debuff'],
+  'dragonscarred': ['control', 'defense'],
+  'enclave-magic': ['social', 'detection'],
+  'fairy-trickster': ['debuff', 'movement'],
+  'genie-magic': ['utility'],
+  'harper-teamwork': ['debuff', 'buff'],
+  'lordly-resolve': ['buff', 'defense'],
+  'mythal-touched': ['defense'],
+  'orders-resilience': ['defense'],
+  'purple-dragon-commandant': ['buff'],
+  'spellfire-adept': ['damage'],
+  'street-justice': ['control'],
+  'zhentarim-tactics': ['damage'],
+  'abjuration-adept': ['defense'],
+  'conjuration-adept': ['buff'],
+  'divination-adept': ['detection', 'buff'],
+  'enchantment-adept': ['control', 'social'],
+  'evocation-adept': ['damage'],
+  'illusion-adept': ['utility'],
+  'necromancy-adept': ['healing', 'damage'],
+  'transmutation-adept': ['movement'],
+  'elemental-familiar': ['summon', 'damage'],
+  'magic-connoisseur': ['utility'],
+  'otherworldly-familiar': ['summon'],
+  'soothing-familiar': ['summon', 'healing'],
+  'spell-resistant': ['defense'],
+  'spell-subterfuge': ['movement', 'utility'],
+  'warlike-familiar': ['summon', 'defense'],
+  'clearcasting': ['damage'],
+  'elusive-brawler': ['defense'],
+  'enveloping-mist': ['healing', 'defense'],
+  'fingers-of-frost': ['damage'],
+  'fists-of-fury': ['damage'],
+  'hot-streak': ['damage'],
+  'inscription-adept': ['utility'],
+  'stagger-and-sway': ['defense'],
+  'bloodlust': ['healing'],
+  'bomber': ['damage'],
+  'cloying-mists': ['control'],
+  'delicious-pain': ['defense'],
+  'light-bringer': ['healing'],
+  'love-bites': ['control'],
+  'putrefy': ['debuff'],
+  'rebuke': ['control'],
+  'shifting-combatant': ['damage', 'control'],
+  'tactical-combatant': ['defense', 'buff'],
+  'treacherous-allure': ['social', 'control'],
+  'vampire-touched': ['utility', 'movement'],
+};
+
+for (const feat of FEATS_2) {
+  if (TAGS[feat.id]) feat.tags = TAGS[feat.id];
+}

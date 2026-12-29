@@ -22,3 +22,5 @@ export * from './itemUse';
 export * from './textMods';
 export * from './amalgam';
 export * from './resources';
+export * from './callings';
+export * from './tags';

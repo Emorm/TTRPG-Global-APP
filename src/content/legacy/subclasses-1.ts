@@ -59,6 +59,7 @@ const ancestralGuardian: SubclassDef = {
     },
     {
       id: 'spirit-shield',
+      roll: { dice: '{at:6=2d6,10=3d6,14=4d6}', kind: 'other', label: 'Damage prevented' },
       name: 'Spirit Shield',
       level: 6,
       activation: 'reaction',
@@ -90,6 +91,7 @@ const battlerager: SubclassDef = {
   features: [
     {
       id: 'battlerager-armor',
+      roll: { dice: '1d4', kind: 'damage', label: 'Piercing' },
       name: 'Battlerager Armor',
       level: 3,
       activation: 'bonus',
@@ -138,6 +140,7 @@ const beast: SubclassDef = {
     },
     {
       id: 'infectious-fury',
+      roll: { dice: '2d12', kind: 'damage', label: 'Psychic' },
       name: 'Infectious Fury',
       level: 10,
       uses: { count: 'pb', recharge: 'long' },
@@ -224,6 +227,7 @@ const giant: SubclassDef = {
     },
     {
       id: 'elemental-cleaver',
+      roll: { dice: '{at:6=1d6,14=2d6}', kind: 'damage', onHit: { name: 'Elemental Cleaver (while raging)' } },
       name: 'Elemental Cleaver',
       level: 6,
       text: 'When you rage, infuse a weapon you hold with Acid, Cold, Fire, Lightning or Thunder: during the rage it deals that type, +1d6 of it on a hit, and gains the Thrown property (20/60), flying back to your hand after a throw. A Bonus Action changes the type. Suppressed while someone else wields it.',
@@ -497,6 +501,7 @@ const zealot: SubclassDef = {
   features: [
     {
       id: 'divine-fury',
+      roll: { dice: '1d6+{at:3=1,4=2,6=3,8=4,10=5,12=6,14=7,16=8,18=9,20=10}', kind: 'damage', label: 'Necrotic or Radiant', onHit: { oncePerTurn: true, name: 'Divine Fury (while raging)' } },
       name: 'Divine Fury',
       level: 3,
       text: 'While raging, the first creature you hit with a weapon attack on each of your turns takes an extra 1d6 + half your Barbarian level damage, Necrotic or Radiant (chosen when you gain this feature).',
@@ -625,6 +630,7 @@ const glamour: SubclassDef = {
   features: [
     {
       id: 'mantle-of-inspiration',
+      roll: { dice: '{at:3=5,5=8,10=11,15=14}', kind: 'temp' },
       name: 'Mantle of Inspiration',
       level: 3,
       activation: 'bonus',
@@ -673,6 +679,7 @@ const lore: SubclassDef = {
     },
     {
       id: 'cutting-words',
+      roll: { dice: '{at:1=1d6,5=1d8,10=1d10,15=1d12}', kind: 'other', label: 'Subtract from the roll' },
       name: 'Cutting Words',
       level: 3,
       activation: 'reaction',
@@ -778,6 +785,7 @@ const swords: SubclassDef = {
     },
     {
       id: 'blade-flourish',
+      roll: { dice: '{at:1=1d6,5=1d8,10=1d10,15=1d12}', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Blade Flourish (Bardic Inspiration)' } },
       name: 'Blade Flourish',
       level: 3,
       text: 'When you take the Attack action, your walking Speed rises by 10 feet until the end of the turn. Once per turn when you hit with a melee weapon attack, you can expend a Bardic Inspiration use for one flourish, adding the die to the damage. Defensive: add the roll to your AC until the start of your next turn. Slashing: the die also deals that much damage of the weapon\'s type to any creature of your choice within 5 feet of you. Mobile: push the target 5 feet + the roll, then you can use your Reaction to move up to your Speed to a space within 5 feet of it.',
@@ -900,6 +908,7 @@ const arcana: SubclassDef = {
     ]),
     {
       id: 'arcane-abjuration',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Arcane Abjuration',
       level: 2,
       activation: 'action',
@@ -961,6 +970,7 @@ const death: SubclassDef = {
     ]),
     {
       id: 'touch-of-death',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '5+{level}+{level}', kind: 'damage', label: 'Necrotic', onHit: { weapon: 'melee', name: 'Touch of Death (Channel Divinity)' } },
       name: 'Channel Divinity: Touch of Death',
       level: 2,
       text: 'When you hit a creature with a melee attack, you can use Channel Divinity to deal extra Necrotic damage equal to 5 + twice your Cleric level.',
@@ -1011,6 +1021,7 @@ const forge: SubclassDef = {
     },
     {
       id: 'artisans-blessing',
+      cost: { feature: 'channel-divinity' },
       name: "Channel Divinity: Artisan's Blessing",
       level: 2,
       text: 'In an hour-long ritual, create a nonmagical item with some metal in it worth up to 100 gp (a weapon, armor, ten pieces of ammunition, a set of tools or another metal object), consuming metal of equal value.',
@@ -1064,6 +1075,7 @@ const grave: SubclassDef = {
     ]),
     {
       id: 'path-to-the-grave',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Path to the Grave',
       level: 2,
       activation: 'action',
@@ -1114,6 +1126,7 @@ const knowledge: SubclassDef = {
     ]),
     {
       id: 'knowledge-of-the-ages',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Knowledge of the Ages',
       level: 2,
       activation: 'action',
@@ -1121,6 +1134,7 @@ const knowledge: SubclassDef = {
     },
     {
       id: 'read-thoughts',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Read Thoughts',
       level: 6,
       activation: 'action',
@@ -1167,6 +1181,7 @@ const life: SubclassDef = {
     ]),
     {
       id: 'preserve-life',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '{level}+{level}+{level}+{level}+{level}', kind: 'other', label: 'HP to share out' },
       name: 'Channel Divinity: Preserve Life',
       level: 2,
       activation: 'action',
@@ -1221,6 +1236,7 @@ const light: SubclassDef = {
     ]),
     {
       id: 'radiance-of-the-dawn',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '2d10+{level}', kind: 'damage', label: 'Radiant' },
       name: 'Channel Divinity: Radiance of the Dawn',
       level: 2,
       activation: 'action',
@@ -1276,6 +1292,7 @@ const nature: SubclassDef = {
     ]),
     {
       id: 'charm-animals-and-plants',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Charm Animals and Plants',
       level: 2,
       activation: 'action',
@@ -1329,6 +1346,7 @@ const order: SubclassDef = {
     },
     {
       id: 'orders-demand',
+      cost: { feature: 'channel-divinity' },
       name: "Channel Divinity: Order's Demand",
       level: 2,
       activation: 'action',
@@ -1382,6 +1400,7 @@ const peace: SubclassDef = {
     ]),
     {
       id: 'balm-of-peace',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '2d6+{mod:wis}', kind: 'heal' },
       name: 'Channel Divinity: Balm of Peace',
       level: 2,
       activation: 'action',
@@ -1427,6 +1446,7 @@ const tempest: SubclassDef = {
     ]),
     {
       id: 'wrath-of-the-storm',
+      roll: { dice: '2d8', kind: 'damage', label: 'Lightning or Thunder' },
       name: 'Wrath of the Storm',
       level: 1,
       activation: 'reaction',
@@ -1435,6 +1455,7 @@ const tempest: SubclassDef = {
     },
     {
       id: 'destructive-wrath',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Destructive Wrath',
       level: 2,
       text: 'When you roll Lightning or Thunder damage, you can use Channel Divinity to deal the maximum instead of rolling.',
@@ -1479,6 +1500,7 @@ const trickery: SubclassDef = {
     ]),
     {
       id: 'invoke-duplicity',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Invoke Duplicity',
       level: 2,
       activation: 'action',
@@ -1486,6 +1508,7 @@ const trickery: SubclassDef = {
     },
     {
       id: 'cloak-of-shadows',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Cloak of Shadows',
       level: 6,
       activation: 'action',
@@ -1540,6 +1563,7 @@ const twilight: SubclassDef = {
     },
     {
       id: 'twilight-sanctuary',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '1d6+{level}', kind: 'temp' },
       name: 'Channel Divinity: Twilight Sanctuary',
       level: 2,
       activation: 'action',
@@ -1594,12 +1618,14 @@ const war: SubclassDef = {
     ]),
     {
       id: 'guided-strike',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Guided Strike',
       level: 2,
       text: 'When you make an attack roll, you can use Channel Divinity to add +10 to it, after seeing the roll but before knowing if it hits.',
     },
     {
       id: 'war-gods-blessing',
+      cost: { feature: 'channel-divinity' },
       name: "Channel Divinity: War God's Blessing",
       level: 6,
       activation: 'reaction',
@@ -1620,6 +1646,7 @@ const war: SubclassDef = {
 
 const ambition: SubclassDef = {
   id: 'ambition',
+  setting: 'amonkhet',
   classId: 'cleric',
   name: 'Ambition Domain',
   source: 'planeShift2014',
@@ -1642,6 +1669,7 @@ const ambition: SubclassDef = {
     },
     {
       id: 'invoke-duplicity',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Invoke Duplicity',
       level: 2,
       activation: 'action',
@@ -1649,6 +1677,7 @@ const ambition: SubclassDef = {
     },
     {
       id: 'cloak-of-shadows',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Cloak of Shadows',
       level: 6,
       activation: 'action',
@@ -1666,6 +1695,7 @@ const ambition: SubclassDef = {
 
 const solidarity: SubclassDef = {
   id: 'solidarity',
+  setting: 'amonkhet',
   classId: 'cleric',
   name: 'Solidarity Domain',
   source: 'planeShift2014',
@@ -1695,6 +1725,7 @@ const solidarity: SubclassDef = {
     },
     {
       id: 'preserve-life',
+      cost: { feature: 'channel-divinity' }, roll: { dice: '{level}+{level}+{level}+{level}+{level}', kind: 'other', label: 'HP to share out' },
       name: 'Channel Divinity: Preserve Life',
       level: 2,
       activation: 'action',
@@ -1702,6 +1733,7 @@ const solidarity: SubclassDef = {
     },
     {
       id: 'oketras-blessing',
+      cost: { feature: 'channel-divinity' },
       name: "Channel Divinity: Oketra's Blessing",
       level: 6,
       activation: 'reaction',
@@ -1720,6 +1752,7 @@ const solidarity: SubclassDef = {
 
 const strength: SubclassDef = {
   id: 'strength',
+  setting: 'amonkhet',
   classId: 'cleric',
   name: 'Strength Domain',
   source: 'planeShift2014',
@@ -1751,12 +1784,14 @@ const strength: SubclassDef = {
     ]),
     {
       id: 'feat-of-strength',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Feat of Strength',
       level: 2,
       text: 'When you make a Strength attack roll, ability check or saving throw, you can use Channel Divinity to add +10, after seeing the roll but before knowing the outcome.',
     },
     {
       id: 'rhonas-blessing',
+      cost: { feature: 'channel-divinity' },
       name: "Channel Divinity: Rhonas' Blessing",
       level: 6,
       activation: 'reaction',
@@ -1774,6 +1809,7 @@ const strength: SubclassDef = {
 
 const zeal: SubclassDef = {
   id: 'zeal',
+  setting: 'amonkhet',
   classId: 'cleric',
   name: 'Zeal Domain',
   source: 'planeShift2014',
@@ -1803,6 +1839,7 @@ const zeal: SubclassDef = {
     },
     {
       id: 'consuming-fervor',
+      cost: { feature: 'channel-divinity' },
       name: 'Channel Divinity: Consuming Fervor',
       level: 2,
       text: 'When you roll Fire or Thunder damage, you can use Channel Divinity to deal the maximum instead of rolling.',
