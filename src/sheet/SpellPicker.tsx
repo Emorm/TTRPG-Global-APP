@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n';
 import { newId, type Character, type Spell } from '@/rules';
 import { offSources, spellFields, type Library } from '@/rules/builder';
 import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { newerVersion, otherVersionOf } from '@/rules/versions';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -32,6 +33,7 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
   const [filter, setFilter] = useState<SpellFilter>({});
   const off = useMemo(() => offSources(ch.build, lib), [ch.build, lib]);
   const onSheet = new Set(ch.spells.map((s) => s.spellId).filter(Boolean));
+  const owned = ch.spells.map((s) => ({ id: s.spellId, name: s.name, from: s.from }));
 
   const all = useMemo(
     () => Object.values(lib.spells).filter((s) => !off.includes(s.source)).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)),
@@ -75,6 +77,15 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
         {matches.slice(0, limit).map((s) => {
           const expanded = open === s.id;
           const have = onSheet.has(s.id);
+          const other = have ? undefined : otherVersionOf(s, owned);
+          const newer = other ? undefined : newerVersion(s, lib.spells);
+          const warning = other
+            ? other.from
+              ? t('versions.haveFrom', { name: other.name, from: other.from })
+              : t('versions.have', { name: other.name })
+            : newer
+              ? t('versions.older', { name: newer.name })
+              : undefined;
           return (
             <View key={s.id} style={{ borderRadius: Radius.md, backgroundColor: expanded ? c.surfaceAlt : 'transparent' }}>
               <Pressable
@@ -83,7 +94,7 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
                 onPress={() => setOpen(expanded ? undefined : s.id)}
                 style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.sm, paddingVertical: Space.xs, borderRadius: Radius.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}>
                 <T style={{ fontWeight: '600' }}>
-                  {have ? '✓ ' : ''}
+                  {have ? '✓ ' : warning ? '⚠ ' : ''}
                   {loc(s, language)}
                 </T>
                 <T kind="muted" style={{ fontSize: 13 }}>{spellFacts(s, t, lib)}</T>
@@ -92,6 +103,7 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
                 <View style={{ gap: Space.sm, padding: Space.sm }}>
                   <T>{language === 'tr' && s.tr?.text ? s.tr.text : s.text}</T>
                   {have ? <T kind="muted">{t('spells.alreadyOnSheet')}</T> : null}
+                  {warning ? <T style={{ color: c.danger }}>⚠ {warning}</T> : null}
                   <Button
                     label={t('common.add')}
                     onPress={() => {

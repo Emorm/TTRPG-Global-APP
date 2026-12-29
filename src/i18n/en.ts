@@ -1094,6 +1094,11 @@ const en = {
     legal:
       'This app includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC-BY-4.0. It is not affiliated with Wizards of the Coast.',
   },
+  versions: {
+    have: 'You already have another version of this: {{name}}. Keep only one, the 2024 version if you can.',
+    haveFrom: 'You already have another version of this: {{name}} (from {{from}}). Keep only one, the 2024 version if you can.',
+    older: 'Older version. The 2024 rules have {{name}}; use it unless your DM says otherwise.',
+  },
   hints: {
     hideAll: 'Hide all hints (Settings brings them back)',
     actions: 'On your turn you can move up to your Speed, take one Action and, if something gives you one, one Bonus Action. You get one Reaction per round. Tap an attack bonus to roll the attack, and its damage to roll damage. Set a target to see hit or miss.',

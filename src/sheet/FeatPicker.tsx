@@ -7,6 +7,7 @@ import { FEAT_CATEGORIES, type FeatCategory, type FeatDef } from '@/content/type
 import { loc, locText } from '@/builder/labels';
 import { useI18n } from '@/i18n';
 import { offSources } from '@/rules/builder';
+import { newerVersion, otherVersionOf } from '@/rules/versions';
 import type { Character } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
@@ -51,6 +52,9 @@ export function FeatPicker({ ch, lib, onDone }: { ch: Character; lib: Library; o
         <T kind="muted">{t('features.found', { count: matches.length })}</T>
         {matches.slice(0, limit).map((f) => {
           const expanded = open === f.id;
+          const other = otherVersionOf(f, ch.features.map((x) => ({ name: x.name, from: x.source })));
+          const newer = other ? undefined : newerVersion(f, lib.feats);
+          const warning = other ? t('versions.have', { name: other.name }) : newer ? t('versions.older', { name: newer.name }) : undefined;
           return (
             <View key={f.id} style={{ borderRadius: Radius.md, backgroundColor: expanded ? c.surfaceAlt : 'transparent' }}>
               <Pressable
@@ -58,12 +62,16 @@ export function FeatPicker({ ch, lib, onDone }: { ch: Character; lib: Library; o
                 accessibilityState={{ expanded }}
                 onPress={() => setOpen(expanded ? undefined : f.id)}
                 style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.sm, paddingVertical: Space.xs, borderRadius: Radius.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}>
-                <T style={{ fontWeight: '600' }}>{loc(f, language)}</T>
+                <T style={{ fontWeight: '600' }}>
+                  {warning ? '⚠ ' : ''}
+                  {loc(f, language)}
+                </T>
                 <T kind="muted">{`${t(`content.fields.categories.${f.category}`)} · ${source(f.source)}`}</T>
               </Pressable>
               {expanded ? (
                 <View style={{ gap: Space.sm, padding: Space.sm }}>
                   <T>{locText(f, language)}</T>
+                  {warning ? <T style={{ color: c.danger }}>⚠ {warning}</T> : null}
                   <Button label={t('common.add')} onPress={() => onDone(f)} />
                 </View>
               ) : null}

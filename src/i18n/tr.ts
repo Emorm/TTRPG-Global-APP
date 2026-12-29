@@ -1100,6 +1100,11 @@ const tr: Strings = {
     legal:
       'Bu uygulama, Wizards of the Coast LLC’nin System Reference Document 5.2.1 (“SRD 5.2.1”) belgesinden CC-BY-4.0 lisansıyla alınan içerik barındırır. Wizards of the Coast ile bağlantılı değildir.',
   },
+  versions: {
+    have: 'Bunun başka bir sürümü zaten sende var: {{name}}. Yalnızca birini tut, mümkünse 2024 sürümünü.',
+    haveFrom: 'Bunun başka bir sürümü zaten sende var: {{name}} ({{from}} kaynağından). Yalnızca birini tut, mümkünse 2024 sürümünü.',
+    older: 'Eski sürüm. 2024 kurallarında {{name}} var; DM’in başka demedikçe onu kullan.',
+  },
   hints: {
     hideAll: 'Tüm ipuçlarını gizle (Ayarlar’dan geri açılır)',
     actions: 'Sıranda Hızın [Speed] kadar hareket edebilir, bir Eylem [Action] ve bir şey veriyorsa bir Bonus Eylem [Bonus Action] yapabilirsin. Her turda bir Tepkin [Reaction] olur. Saldırı bonusuna dokununca saldırı, hasara dokununca hasar atılır. Hedef seçersen isabet ya da ıska görünür.',

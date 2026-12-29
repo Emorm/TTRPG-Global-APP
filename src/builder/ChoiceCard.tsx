@@ -20,6 +20,8 @@ export function sourceName(lib: Library, id: string): string {
 export function noteText(note: ChoiceNote, lib: Library, t: ReturnType<typeof useI18n>['t']): string {
   if (note.kind === 'alreadyHave') return t('builder.notes.alreadyHave', { from: note.from });
   if (note.kind === 'notTrained') return t('builder.notes.notTrained');
+  if (note.kind === 'otherVersion') return note.from ? t('versions.haveFrom', { name: note.name, from: note.from }) : t('versions.have', { name: note.name });
+  if (note.kind === 'olderVersion') return t('versions.older', { name: note.name });
   return t('builder.notes.sourceOff', { source: sourceName(lib, note.source) });
 }
 

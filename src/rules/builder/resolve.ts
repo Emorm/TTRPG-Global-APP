@@ -20,6 +20,7 @@ import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, offSources, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
+import { newerVersion, otherVersionOf } from '../versions';
 import type { Library } from './library';
 import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
 
@@ -70,7 +71,11 @@ export type ChoiceNote =
   /** Weapon Mastery for a weapon you aren't proficient with. */
   | { kind: 'notTrained' }
   /** Its source is switched off for this character. */
-  | { kind: 'sourceOff'; source: string };
+  | { kind: 'sourceOff'; source: string }
+  /** You already have another version of it (Bless from Life Domain vs Bless (2014)). */
+  | { kind: 'otherVersion'; name: string; from?: string }
+  /** A 2014 or playtest version when a current (2024) one exists. */
+  | { kind: 'olderVersion'; name: string };
 
 /** Things that are allowed but probably a mistake. They don't block saving. */
 export type BuildWarning =
@@ -874,6 +879,25 @@ export function resolve(build: Build, lib: Library): Resolution {
       for (const v of available) {
         const other = spells.find((s) => s.id === v && s.choiceKey !== c.key);
         if (other && !notes[v]) notes[v] = { kind: 'alreadyHave', from: other.source };
+      }
+    }
+    if (c.def.kind === 'spell' || c.def.kind === 'cantrip' || c.def.kind === 'feat') {
+      // Another version of something you have, or an old version when a 2024 one exists.
+      const table: Record<string, { id: string; name: string; source: string }> = c.def.kind === 'feat' ? lib.feats : lib.spells;
+      const owned =
+        c.def.kind === 'feat'
+          ? feats.filter((f) => !f.key.startsWith(`${c.key}=`)).map((f) => ({ id: f.feat.id, name: f.feat.name, from: undefined as string | undefined }))
+          : spells.filter((s) => s.choiceKey !== c.key).map((s) => ({ id: s.id, name: lib.spells[s.id]?.name ?? s.id, from: s.source as string | undefined }));
+      for (const v of available) {
+        const d = table[v];
+        if (!d || notes[v]) continue;
+        const other = otherVersionOf(d, owned);
+        if (other) {
+          notes[v] = { kind: 'otherVersion', name: other.name, from: other.from };
+          continue;
+        }
+        const newer = newerVersion(d, table);
+        if (newer) notes[v] = { kind: 'olderVersion', name: newer.name };
       }
     }
     if (c.def.kind === 'option') {

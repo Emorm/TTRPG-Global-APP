@@ -789,3 +789,14 @@ describe('2014 content', () => {
     expect(r.feats.map((f) => f.key)).toContain('bg/feat=strike-of-the-giants');
   });
 });
+
+describe('other versions of spells and feats', () => {
+  it('warns about Bless (2014) when Life Domain gives Bless, and about older versions', () => {
+    const b: Build = { ...fighterBuild(), classes: [{ classId: 'cleric', level: 3, subclassId: 'life' }], choices: {} };
+    const res = resolve(b, lib);
+    const prepared = res.choices.find((c) => c.def.kind === 'spell' && c.available.includes('bless-2014'))!;
+    expect(prepared.notes['bless-2014']).toMatchObject({ kind: 'otherVersion', name: 'Bless' });
+    expect(prepared.notes['shield-of-faith-2014']).toEqual({ kind: 'olderVersion', name: 'Shield of Faith' });
+    expect(prepared.notes['shield-of-faith']).toBeUndefined();
+  });
+});
