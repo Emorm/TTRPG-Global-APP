@@ -28,13 +28,13 @@ export function describeEvent(t: T, e: VitalsEvent): string {
 }
 
 /** Roll a D20 Test and describe it, e.g. "Stealth: 17" + "d20 14, (6) +3" + why it had Disadvantage. */
-export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined) => void): string[] {
+export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined, total: number) => void): string[] {
   const r = rollD20(info.modifier, info.mode, Math.random, info.dice);
   const natural = naturalD20(r);
-  onRoll?.(natural);
   // Reliable Talent and the like: a low d20 counts as the minimum.
   const raised = info.minD20 && natural !== undefined && natural < info.minD20 ? info.minD20 - natural : 0;
   if (raised) r.total += raised;
+  onRoll?.(natural, r.total);
   const d20 = r.terms[0];
   const dice = d20.rolls.map((v, i) => (d20.kept.includes(i) ? String(v) : `(${v})`)).join(', ');
   const extra = (info.dice ?? []).map((d) => ` +${d}`).join('');

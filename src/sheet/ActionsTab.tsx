@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ACTIVATIONS, attackTest, damageRoll, newId, roll, suggestedCompanions, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnNotes } from '@/rules';
-import { Button, Card, CommitField, Field, Row, T } from '@/ui/kit';
+import { ACTIVATIONS, attackOutcome, attackTest, currentSpeed, damageRoll, newId, roll, suggestedCompanions, turnPlan, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnItem, type TurnNotes } from '@/rules';
+import { Button, Card, CommitField, Field, Row, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rollTest, type SheetContext } from './context';
@@ -34,6 +34,8 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
           onPress={() => router.push(`/character/${ch.id}/companions`)}
         />
       ) : null}
+      <TurnCard ctx={ctx} />
+      <TargetCard ctx={ctx} />
       <Card title={t('attacks.title')}>
         {ch.attacks.length === 0 && !adding ? <T kind="muted">{t('attacks.none')}</T> : null}
         {ch.attacks.map((a) => (
@@ -75,12 +77,59 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
         ))}
       </Card>
 
-      <Card title={t('turn.title')}>
-        {TURN_KEYS.map((k) => (
-          <CommitField key={k} label={`${t(`turn.${k}`)} · ${t(`turn.${k}Hint`)}`} value={ch.turnNotes[k]} multiline onCommit={(text) => save({ ...ch, turnNotes: { ...ch.turnNotes, [k]: text } })} />
-        ))}
-      </Card>
     </>
+  );
+}
+
+/**
+ * My turn at a glance: what you can do with your Action, Bonus Action and Reaction (attacks,
+ * features with that activation and ready spells) and how far you can move, each with your notes.
+ */
+function TurnCard({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, save } = ctx;
+  const c = useColors();
+  const plan = turnPlan(ch, currentSpeed(ch));
+  const items = (k: keyof TurnNotes): TurnItem[] => (k === 'move' ? [] : plan[k]);
+  const label = (x: TurnItem) => (x.kind === 'basic' ? t(`turn.basic.${x.name as 'opportunityAttack'}`) : x.name);
+  return (
+    <Card title={t('turn.title')}>
+      {TURN_KEYS.map((k) => (
+        <View key={k} style={{ gap: Space.xs }}>
+          <T kind="label">{`${t(`turn.${k}`)} · ${t(`turn.${k}Hint`)}`}</T>
+          {k === 'move' ? <T style={{ fontWeight: '700' }}>{t('sheet.speedValue', { speed: plan.speed })}</T> : null}
+          {items(k).length ? (
+            <Row style={{ gap: Space.xs }}>
+              {items(k).map((x, i) => (
+                <View key={`${x.kind}-${x.id ?? x.name}-${i}`} style={{ borderRadius: Radius.md, borderWidth: 1, borderColor: x.kind === 'spell' ? c.accent : c.border, paddingHorizontal: Space.sm, paddingVertical: 4 }}>
+                  <T style={{ fontSize: 13 }}>
+                    {x.kind === 'spell' ? '✦ ' : ''}
+                    {label(x)}
+                    {x.detail ? <T kind="muted" style={{ fontSize: 12 }}>{` ${x.kind === 'spell' ? t('turn.spellLevel', { level: x.detail }) : x.detail}`}</T> : null}
+                  </T>
+                </View>
+              ))}
+            </Row>
+          ) : null}
+          <CommitField label={t('turn.notes')} value={ch.turnNotes[k]} multiline onCommit={(text) => save({ ...ch, turnNotes: { ...ch.turnNotes, [k]: text } })} />
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+/** What you are attacking: a name and its AC, so attack rolls say hit or miss. */
+function TargetCard({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, save } = ctx;
+  const target = ch.target;
+  if (!target) {
+    return <Button kind="secondary" label={`🎯 ${t('attacks.target.set')}`} onPress={() => save({ ...ch, target: { name: '', ac: 12 } })} />;
+  }
+  return (
+    <Card title={`🎯 ${t('attacks.target.title')}`}>
+      <CommitField label={t('attacks.target.name')} value={target.name} onCommit={(name) => save({ ...ch, target: { ...target, name } })} />
+      <Stepper label={t('attacks.target.ac')} value={target.ac ?? 10} min={1} max={40} onChange={(ac) => save({ ...ch, target: { ...target, ac } })} />
+      <Button kind="secondary" label={t('attacks.target.clear')} onPress={() => save({ ...ch, target: undefined })} />
+    </Card>
   );
 }
 
@@ -109,8 +158,16 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
   const rollHit = (mode?: D20Mode) => {
     if (!test) return;
     let natural: number | undefined;
-    const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? { ...test, mode, reasons: [] } : test, (n) => (natural = n));
-    if (natural === 20) lines.push(t('attacks.crit'));
+    let total = 0;
+    const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? { ...test, mode, reasons: [] } : test, (n, sum) => {
+      natural = n;
+      total = sum;
+    });
+    const target = ch.target;
+    if (target?.ac) {
+      const out = attackOutcome(total, natural, target.ac);
+      lines.push(t(`attacks.target.${out}`, { name: target.name || t('attacks.target.it'), ac: target.ac }));
+    } else if (natural === 20) lines.push(t('attacks.crit'));
     else if (natural === 1) lines.push(t('attacks.natOne'));
     report(lines);
   };

@@ -139,3 +139,59 @@ export function featureRollExpression(c: Character, roll: NonNullable<Feature['r
     .replace(/\+-/g, '-')
     .replace(/\s+/g, '');
 }
+
+// ---- My turn at a glance ----
+
+export interface TurnItem {
+  kind: 'attack' | 'feature' | 'spell' | 'basic';
+  name: string;
+  /** Short detail: to-hit and damage, uses left, spell level. */
+  detail?: string;
+  id?: string;
+}
+
+export interface TurnPlan {
+  action: TurnItem[];
+  bonus: TurnItem[];
+  reaction: TurnItem[];
+  /** Walking Speed now (Exhaustion and effects included). */
+  speed: number;
+}
+
+const castAs = (s: Spell): 'action' | 'bonus' | 'reaction' | undefined => {
+  const ct = (s.castingTime ?? '').toLowerCase();
+  if (ct.startsWith('bonus')) return 'bonus';
+  if (ct.startsWith('reaction')) return 'reaction';
+  if (ct.startsWith('action') || ct === '1 action') return 'action';
+  return undefined;
+};
+
+/** Spells you can cast right now: cantrips, prepared ones, and those with free or at-will casts. */
+export function readySpell(s: Spell): boolean {
+  return s.level === 0 || s.prepared || !!s.alwaysPrepared || s.cast?.mode === 'atWill' || s.cast?.mode === 'free';
+}
+
+/** Everything you can do on your turn, sorted by Action, Bonus Action and Reaction. */
+export function turnPlan(c: Character, speed: number): TurnPlan {
+  const plan: TurnPlan = { action: [], bonus: [], reaction: [], speed };
+  for (const a of c.attacks) plan.action.push({ kind: 'attack', name: a.name, detail: [a.bonus, a.damage].filter(Boolean).join(' · '), id: a.id });
+  for (const f of c.features) {
+    if (!f.activation || f.activation === 'always') continue;
+    const detail = f.uses ? `${f.uses.max - f.uses.used}/${f.uses.max}` : undefined;
+    plan[f.activation].push({ kind: 'feature', name: f.name, detail, id: f.id });
+  }
+  for (const s of c.spells) {
+    const when = castAs(s);
+    if (!when || !readySpell(s)) continue;
+    plan[when].push({ kind: 'spell', name: s.name, detail: s.level === 0 ? undefined : String(s.level), id: s.id });
+  }
+  plan.reaction.push({ kind: 'basic', name: 'opportunityAttack' });
+  return plan;
+}
+
+/** Whether an attack roll hits a target's AC: a natural 20 always hits (Critical Hit), a natural 1 always misses. */
+export function attackOutcome(total: number, natural: number | undefined, ac: number): 'crit' | 'hit' | 'miss' {
+  if (natural === 20) return 'crit';
+  if (natural === 1) return 'miss';
+  return total >= ac ? 'hit' : 'miss';
+}

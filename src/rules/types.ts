@@ -461,6 +461,8 @@ export interface Character {
   mods?: SourcedModifier[];
   /** Spells and features switched on right now (Mage Armor, Bless, Rage…). */
   effects?: ActiveEffect[];
+  /** What you are attacking right now (Actions tab): rolls say hit or miss against its AC. */
+  target?: { name: string; ac?: number };
   /** Unarmed Strike die and Martial Arts (from features; see Grants.unarmed). */
   unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean };
   /** Base walking speed in feet, before Exhaustion. */

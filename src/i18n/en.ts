@@ -566,6 +566,17 @@ const en = {
     disadvantage: 'Disadvantage',
     critDamage: 'Critical damage',
     weaponRow: 'Made from an equipped weapon: change the weapon in Inventory.',
+    target: {
+      set: 'Set a target (its AC)',
+      title: 'Target',
+      name: 'Name',
+      ac: 'Armor Class',
+      clear: 'Clear target',
+      it: 'the target',
+      hit: 'Hits {{name}} (AC {{ac}}).',
+      miss: 'Misses {{name}} (AC {{ac}}).',
+      crit: 'Natural 20: a Critical Hit on {{name}}! Roll Critical damage.',
+    },
   },
   turn: {
     title: 'My turn at a glance',
@@ -578,6 +589,9 @@ const en = {
     reactionHint: 'once per round, even on others’ turns',
     move: 'Move',
     moveHint: 'up to your Speed, split as you like',
+    notes: 'My notes',
+    spellLevel: 'lvl {{level}}',
+    basic: { opportunityAttack: 'Opportunity Attack' },
   },
   profile: {
     title: 'Character Profile',

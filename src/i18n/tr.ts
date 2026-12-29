@@ -572,6 +572,17 @@ const tr: Strings = {
     disadvantage: 'Dezavantaj [Disadvantage]',
     critDamage: 'Kritik hasar',
     weaponRow: 'Kuşanılmış bir silahtan geliyor: silahı Envanter’de değiştir.',
+    target: {
+      set: 'Hedef belirle (ZS’si)',
+      title: 'Hedef',
+      name: 'Ad',
+      ac: 'Zırh Sınıfı [AC]',
+      clear: 'Hedefi temizle',
+      it: 'hedef',
+      hit: '{{name}} vuruldu (ZS {{ac}}).',
+      miss: '{{name}} ıskalandı (ZS {{ac}}).',
+      crit: 'Doğal 20: {{name}} için Kritik Vuruş [Critical Hit]! Kritik hasar at.',
+    },
   },
   turn: {
     title: 'Bir bakışta turum',
@@ -584,6 +595,9 @@ const tr: Strings = {
     reactionHint: 'raunt başına bir kez, başkalarının turunda da',
     move: 'Hareket',
     moveHint: 'Hızın kadar, istediğin gibi bölerek',
+    notes: 'Notlarım',
+    spellLevel: '{{level}}. sv',
+    basic: { opportunityAttack: 'Fırsat Saldırısı [Opportunity Attack]' },
   },
   profile: {
     title: 'Karakter Profili',

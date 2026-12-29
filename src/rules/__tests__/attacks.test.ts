@@ -67,3 +67,26 @@ describe('feature dice', () => {
     expect(featureRollExpression(fighter, fighter.features.find((f) => f.name === 'Second Wind')!.roll!)).toBe('1d10+3');
   });
 });
+
+describe('my turn at a glance', () => {
+  it('sorts attacks, features and ready spells by Action, Bonus Action and Reaction', async () => {
+    const { turnPlan, attackOutcome } = await import('../attacks');
+    const c: Character = {
+      ...newCharacter({ name: 'T' }),
+      attacks: [{ id: 'a', name: 'Longsword', bonus: '+5', damage: '1d8+3 Slashing', range: '5 ft', notes: '' }],
+      features: [{ id: 'f', name: 'Second Wind', source: 'Fighter 1', description: '', activation: 'bonus', uses: { max: 2, used: 1, recharge: 'short' } }],
+      spells: [
+        { id: 's1', name: 'Shield', level: 1, prepared: true, notes: '', castingTime: 'Reaction, when you are hit' },
+        { id: 's2', name: 'Misty Step', level: 2, prepared: false, notes: '', castingTime: 'Bonus Action' },
+        { id: 's3', name: 'Fire Bolt', level: 0, prepared: false, notes: '', castingTime: 'Action' },
+      ],
+    };
+    const plan = turnPlan(c, 30);
+    expect(plan.action.map((x) => x.name)).toEqual(['Longsword', 'Fire Bolt']);
+    expect(plan.bonus.map((x) => [x.name, x.detail])).toEqual([['Second Wind', '1/2']]);
+    expect(plan.reaction.map((x) => x.name)).toEqual(['Shield', 'opportunityAttack']);
+    expect(attackOutcome(15, 12, 15)).toBe('hit');
+    expect(attackOutcome(25, 1, 15)).toBe('miss');
+    expect(attackOutcome(5, 20, 15)).toBe('crit');
+  });
+});
