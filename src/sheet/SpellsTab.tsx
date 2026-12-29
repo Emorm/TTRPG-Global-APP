@@ -12,6 +12,8 @@ import {
   breaksConcentration,
   castLevel,
   castSpell,
+  spellEffect,
+  startEffect,
   castWays,
   formatModifier,
   newId,
@@ -367,6 +369,8 @@ function SpellDetails({
   const numbers = spellNumbers(ch, spell, level, way?.kind === 'slot' || way?.kind === 'pact');
   const usable = !!way && (!('left' in way) || way.left > 0);
   const conflict = breaksConcentration(ch, spell);
+  const effect = spellEffect(ch, spell);
+  const [withEffect, setWithEffect] = useState(true);
   const comp = spell.components;
   const facts = [
     spell.castingTime,
@@ -387,8 +391,13 @@ function SpellDetails({
       if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
     }
     for (const e of res.events) if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
+    let next = res.character;
+    if (effect && withEffect) {
+      next = startEffect(next, effect);
+      lines.push(t('effects.started', { name: spell.name }));
+    }
     setConfirm(false);
-    onCast(lines, res.character);
+    onCast(lines, next);
   };
 
   return (
@@ -426,6 +435,7 @@ function SpellDetails({
               </Row>
             </>
           ) : null}
+          {effect ? <SwitchRow label={t('effects.onMe')} value={withEffect} onChange={setWithEffect} /> : null}
           {confirm && conflict ? (
             <View style={[styles.warn, { borderColor: c.danger }]}>
               <T style={{ color: c.danger, fontWeight: '700' }}>{t('spells.breaksConcentration', { name: conflict })}</T>

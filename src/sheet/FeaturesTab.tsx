@@ -13,6 +13,7 @@ import { useI18n } from '@/i18n';
 import { applyBuild, resolve, setChoice } from '@/rules/builder';
 
 import type { SheetContext } from './context';
+import { EffectToggle } from './EffectToggle';
 import { FeatPicker } from './FeatPicker';
 
 export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
@@ -137,6 +138,7 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
         <T style={{ fontWeight: '700' }}>{feature.name}</T>
         {meta ? <T kind="muted">{meta}</T> : null}
       </Pressable>
+      <EffectToggle ctx={ctx} feature={feature} />
       {uses ? (
         <Row style={{ justifyContent: 'space-between', paddingHorizontal: Space.xs }}>
           <T kind="muted">{t('features.recharges', { rest: uses.recharge === 'short' ? t('features.rechargeShort') : t('features.rechargeLong') })}</T>

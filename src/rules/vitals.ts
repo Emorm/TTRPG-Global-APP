@@ -5,6 +5,7 @@
 import { abilityModifier } from './abilities';
 import { concentrationDC, rechargeSpellUses } from './casting';
 import { restCompanions } from './companions';
+import { endEffectsOnRest } from './effects';
 import type { LongRestPlace, RuleSet } from './modules';
 import type { Character, DamageType, Defenses, Feature, Recharge } from './types';
 
@@ -216,7 +217,7 @@ export function setFeatureUsed(c: Character, featureId: string, used: number): C
 export function shortRest(c: Character): VitalsResult {
   if (isDead(c)) return { character: c, events: [] };
   return {
-    character: touch({ ...c, pactSlotsUsed: 0, features: rechargeFeatures(c.features, 'short'), spells: rechargeSpellUses(c.spells, 'short') }),
+    character: touch(endEffectsOnRest({ ...c, pactSlotsUsed: 0, features: rechargeFeatures(c.features, 'short'), spells: rechargeSpellUses(c.spells, 'short') }, 'short')),
     events: [{ type: 'shortRestResources' }],
   };
 }
@@ -252,7 +253,7 @@ export function longRest(
 
   const events: VitalsEvent[] = [];
   let next: Character = {
-    ...c,
+    ...endEffectsOnRest(c, 'long'),
     hitDice: { ...c.hitDice, spent: 0 },
     slotsUsed: [],
     pactSlotsUsed: 0,

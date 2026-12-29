@@ -355,14 +355,15 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const baseName = (r.base ?? r.def)?.name ?? r.item.name;
     const finesse = w.properties.includes('Finesse');
     const thrown = w.properties.some((p) => p.startsWith('Thrown'));
-    let mod = w.ranged && !thrown ? dex : finesse ? Math.max(str, dex) : str;
+    let ability: Ability = w.ranged && !thrown ? 'dex' : finesse && dex > str ? 'dex' : 'str';
     // Pact of the Blade and the like: another ability if it is better.
-    for (const e of c.effects ?? []) if (e.attackAbility) mod = Math.max(mod, abilityModifier(abilities[e.attackAbility]));
+    for (const e of c.effects ?? []) if (e.attackAbility && abilityModifier(abilities[e.attackAbility]) > abilityModifier(abilities[ability])) ability = e.attackAbility;
+    const mod = abilityModifier(abilities[ability]);
     const held = items.filter((x) => x.weapon && x.item.equipped);
     const twoHanded = w.properties.includes('Two-Handed');
     const ctx: ModContext = { weapon: { ranged: w.ranged, thrown, name: baseName, oneHanded: !twoHanded && held.length === 1 } };
-    const atk = sumMods(c, 'attack', { ctx });
-    const dmgMods = sumMods(c, 'damage', { ctx });
+    const atk = sumMods(c, 'attack', { ctx, ability });
+    const dmgMods = sumMods(c, 'damage', { ctx, ability });
     const proficient = c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
     if (!proficient) warnings.push({ type: 'weaponUntrained', item: r.item.name });
     const magic = r.active ? (r.effects?.bonus ?? 0) : 0;

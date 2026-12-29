@@ -7,6 +7,7 @@ import { Button, Card, CommitField, Field, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { EffectToggle } from './EffectToggle';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
@@ -59,10 +60,13 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
           <View key={a} style={{ gap: Space.xs }}>
             <T kind="label">{t(`activations.${a}`)}</T>
             {features.map((f) => (
-              <T key={f.id}>
-                {f.name}
-                {f.uses ? ` (${f.uses.max - f.uses.used}/${f.uses.max})` : ''}
-              </T>
+              <Row key={f.id} style={{ flexWrap: 'nowrap', justifyContent: 'space-between' }}>
+                <T style={{ flex: 1 }}>
+                  {f.name}
+                  {f.uses ? ` (${f.uses.max - f.uses.used}/${f.uses.max})` : ''}
+                </T>
+                <EffectToggle ctx={ctx} feature={f} compact />
+              </Row>
             ))}
           </View>
         ))}

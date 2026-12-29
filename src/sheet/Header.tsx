@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n';
 import {
   concentrationSaveBonus,
   endConcentration,
+  endEffect,
   exhaustionD20Penalty,
   formatModifier,
   resolveConcentrationSave,
@@ -74,7 +75,8 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         <Vital
           wide
           label={t('sheet.hitPoints')}
-          value={`${ch.hp.current}/${ch.hp.max}${ch.hp.temp > 0 ? ` +${ch.hp.temp}` : ''}`}
+          value={`${ch.hp.current}/${ch.hp.max}`}
+          badge={ch.hp.temp > 0 ? t('sheet.tempBadge', { temp: ch.hp.temp }) : undefined}
           color={atZero ? c.danger : undefined}
           hint={t('layout.hpHint')}
           onPress={() => setPanel('hp')}
@@ -96,6 +98,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
       </View>
 
       {ch.concentration ? <ConcentrationBanner ctx={ctx} /> : null}
+      {ch.effects?.length ? <EffectsBanner ctx={ctx} /> : null}
       {ch.wildShape?.active ? (
         <View style={[styles.conc, { borderColor: c.success, backgroundColor: c.surface }]}>
           <Text numberOfLines={1} style={{ color: c.success, fontWeight: '800', flex: 1 }}>
@@ -190,7 +193,36 @@ function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
   );
 }
 
-/** One number in the header: big value over a small label. */
+/**
+ * Spells and features switched on (Mage Armor, Bless, Rage…): one line each with what it reminds you
+ * of and an End button. Their numbers are already in AC, attacks and saves.
+ */
+function EffectsBanner({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, save } = ctx;
+  const c = useColors();
+  return (
+    <View accessibilityLabel={t('effects.title')} style={[styles.effects, { borderColor: c.success, backgroundColor: c.surface }]}>
+      {(ch.effects ?? []).map((e) => (
+        <Row key={e.id} style={{ flexWrap: 'nowrap', gap: Space.xs }}>
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ color: c.success, fontWeight: '800' }}>
+              ✦ {e.name}
+              {e.concentration ? ` · ${t('effects.concentration')}` : ''}
+            </Text>
+            {e.notes?.length ? (
+              <Text numberOfLines={2} style={{ color: c.muted, fontSize: 12 }}>
+                {e.notes.map((n) => t(`effects.notes.${n}`)).join(' · ')}
+              </Text>
+            ) : null}
+          </View>
+          <Button kind="secondary" label={t('effects.end')} accessibilityLabel={t('effects.endNamed', { name: e.name })} style={styles.concButton} onPress={() => save(endEffect(ch, e.id))} />
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+/** One number in the header: big value over a small label (and a highlighted extra, like Temp HP). */
 function Vital({
   label,
   value,
@@ -199,9 +231,11 @@ function Vital({
   color,
   wide,
   selected,
+  badge,
 }: {
   label: string;
   value: string;
+  badge?: string;
   onPress?: () => void;
   hint?: string;
   color?: string;
@@ -213,7 +247,7 @@ function Vital({
     <Pressable
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityLabel={`${label} ${value}`}
+      accessibilityLabel={`${label} ${value}${badge ? `, ${badge}` : ''}`}
       accessibilityHint={hint}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
@@ -224,6 +258,11 @@ function Vital({
       <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.vitalValue, { color: color ?? c.text }]}>
         {value}
       </Text>
+      {badge ? (
+        <Text numberOfLines={1} style={[styles.vitalBadge, { color: c.onAccent, backgroundColor: c.accent }]}>
+          {badge}
+        </Text>
+      ) : null}
       <Text numberOfLines={2} style={[styles.vitalLabel, { color: c.muted }]}>
         {label}
       </Text>
@@ -300,6 +339,8 @@ const styles = StyleSheet.create({
   vitals: { flexDirection: 'row', gap: Space.xs },
   conc: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: Space.xs, paddingLeft: Space.sm, paddingRight: Space.xs },
   concButton: { minHeight: 40, paddingHorizontal: Space.sm },
+  effects: { gap: Space.xs, borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: Space.xs, paddingLeft: Space.sm, paddingRight: Space.xs },
+  vitalBadge: { fontSize: 11, fontWeight: '800', borderRadius: Radius.sm, paddingHorizontal: 4, overflow: 'hidden' },
   vital: { minHeight: 60, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, paddingHorizontal: 2, paddingVertical: Space.xs, alignItems: 'center', justifyContent: 'center' },
   vitalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   vitalLabel: { fontSize: 10, fontWeight: '700', textAlign: 'center', lineHeight: 12 },

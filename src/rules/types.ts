@@ -1,3 +1,4 @@
+import type { EffectLasts, EffectNote } from './effects';
 /**
  * Core data model shared by the rules engine, database and UI.
  * Pure TypeScript: no React Native imports here, so the engine can be unit tested in Node.
@@ -180,8 +181,10 @@ export interface ActiveEffect {
   resistances?: DamageType[];
   /** Weapon attacks may use this ability instead of STR or DEX (Pact of the Blade: CHA). */
   attackAbility?: Ability;
-  /** Short reminders shown with the effect ("Advantage on STR checks"). */
-  notes?: string[];
+  /** Short reminders shown with the effect (keys of `effects.notes`). */
+  notes?: EffectNote[];
+  /** When it ends by itself: 'short' (any rest, the default), 'long' (a Long Rest) or 'untilEnded'. */
+  lasts?: EffectLasts;
 }
 
 export interface SpellBonus {
