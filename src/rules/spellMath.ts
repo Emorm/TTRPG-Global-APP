@@ -242,7 +242,23 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
   return out;
 }
 
+/** One beam/ray's roll: its total and each die that was rolled (empty when maximised or diceless). */
+export interface NumbersRoll {
+  total: number;
+  dice: number[];
+}
+
+/** Roll the numbers with each die shown: one entry per beam/ray (maximised dice need no roll). */
+export function rollNumbersDetailed(n: SpellNumbers, rng: Rng = Math.random): NumbersRoll[] {
+  return Array.from({ length: n.times }, () => {
+    if (n.maxDice || !n.dice.count) return { total: n.max, dice: [] };
+    const r = roll(`${n.dice.count}d${n.dice.sides}`, rng);
+    const dice = r.terms.flatMap((x) => x.kept.map((i) => x.rolls[i]));
+    return { total: r.total + n.flat, dice };
+  });
+}
+
 /** Roll the numbers: one total per beam/ray (maximised dice need no roll). */
 export function rollNumbers(n: SpellNumbers, rng: Rng = Math.random): number[] {
-  return Array.from({ length: n.times }, () => (n.maxDice || !n.dice.count ? n.max : roll(`${n.dice.count}d${n.dice.sides}`, rng).total + n.flat));
+  return rollNumbersDetailed(n, rng).map((r) => r.total);
 }

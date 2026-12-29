@@ -1,4 +1,5 @@
 import { featureRollExpression, heal, roll, setFeatureUsed, setTempHp, type Feature } from '@/rules';
+import { confirmThen } from '@/ui/alert';
 import { Button } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
@@ -16,7 +17,7 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
   const uses = feature.uses;
   const spends = !!uses;
   const noUses = spends && uses!.used >= uses!.max;
-  const onPress = () => {
+  const doRoll = () => {
     let result;
     try {
       result = roll(expr);
@@ -30,6 +31,9 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
     if (r.kind === 'temp') return apply(setTempHp(spent, result.total), lines);
     report(lines);
   };
+  // Spending a use asks first, so a stray tap while scrolling costs nothing.
+  const onPress = () =>
+    spends ? confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: uses!.max - uses!.used - 1 }), t('turn.use'), t('common.cancel'), doRoll, false) : doRoll();
   return (
     <Button
       kind="secondary"

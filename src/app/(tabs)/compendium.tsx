@@ -230,7 +230,7 @@ function entries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
     case 'items':
       return Object.values(lib.items)
         .sort(byName)
-        .map((x) => ({ id: x.id, name: x.name, source: x.source, sub: itemSubtitle(t, x), render: () => <T>{x.text}</T> }));
+        .map((x) => ({ id: x.id, name: loc(x, language), source: x.source, sub: itemSubtitle(t, x), render: () => <T>{x.text}</T> }));
     case 'beasts':
       return Object.values(lib.beasts)
         .sort((a, b) => a.cr - b.cr || byName(a, b))

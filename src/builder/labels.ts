@@ -2,14 +2,20 @@
 import { bookName } from '@/content/sources';
 import type { ChoiceDef, SpellDef, SpellSchool } from '@/content/types';
 import { materialOf } from '@/rules/spellInfo';
+import { withVersionTag } from '@/rules/versions';
 import type { Language, TKey } from '@/i18n';
 import type { Library } from '@/rules/builder';
 import type { DamageType, Skill } from '@/rules/types';
 
 type T = (key: TKey, params?: Record<string, string | number>) => string;
 
-export function loc(x: { name: string; tr?: { name?: string } }, language: Language): string {
-  return (language === 'tr' && x.tr?.name) || x.name;
+/**
+ * The name in the current language. Content from a 2014 book or a playtest gets its version
+ * tag ("Oath of Conquest (2014)", "Life Siphon (UA)") unless the name already carries one,
+ * so older versions are never mistaken for 2024 rules.
+ */
+export function loc(x: { name: string; tr?: { name?: string }; source?: string }, language: Language): string {
+  return withVersionTag((language === 'tr' && x.tr?.name) || x.name, x.source);
 }
 
 export function locText(x: { text: string; tr?: { text?: string } }, language: Language): string {

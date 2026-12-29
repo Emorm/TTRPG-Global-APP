@@ -12,7 +12,7 @@ import type { Library } from './builder/library';
 import { newId } from './factory';
 import { MAX_ATTUNED } from './inventory';
 import { sumMods, type ModContext, type ModSum } from './modifiers';
-import { ABILITIES, type Ability, type AbilityScores, type Attack, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
+import { ABILITIES, type Ability, type AbilityScores, type Attack, type AcPart, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
 import { textMods } from './textMods';
 
 /** Prefix of attack rows made from weapons; they are rebuilt on every applyItems. */
@@ -131,6 +131,8 @@ export interface ItemSummary {
   ac?: number;
   /** AC from item bonuses alone (Ring of Protection, +1 armor…), for typed-in AC. */
   acBonus: number;
+  /** How the computed AC was worked out (empty when AC is typed in). */
+  acParts: AcPart[];
   shield: boolean;
   /** Speed change in feet (heavy armor without the Strength: −10). */
   speed: number;
@@ -264,27 +266,52 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   const magicArmorBonus = (body ? (eff(body)?.bonus ?? 0) : 0) + (shield && shieldCounts ? (eff(shield)?.bonus ?? 0) : 0);
 
   let ac: number | undefined;
+  const acParts: AcPart[] = [];
   if (c.acRules) {
+    const total = (parts: AcPart[]) => parts.reduce((n, p) => n + p.value, 0);
     if (body) {
       const a = body.armor!;
       // Medium Armor Master lets more DEX count in medium armor.
       const cap = a.dexCap !== undefined && a.category === 'medium' && c.acRules.mediumDexCap ? Math.max(a.dexCap, c.acRules.mediumDexCap) : a.dexCap;
-      ac = armorAc(body) + (cap === undefined ? dex : Math.min(dex, cap));
-      if (c.acRules.defense) ac += 1;
+      acParts.push({ kind: 'armor', value: armorAc(body), name: body.item.name });
+      if (cap !== 0) acParts.push({ kind: 'dex', value: cap === undefined ? dex : Math.min(dex, cap), cap });
+      if (c.acRules.defense) acParts.push({ kind: 'defense', value: 1 });
     } else {
-      ac = 10 + dex;
-      for (const r of active) if (r.effects?.baseAc) ac = Math.max(ac, r.effects.baseAc + dex);
-      for (const e of effects) if (e.baseAc) ac = Math.max(ac, e.baseAc + dex);
-      if (c.acRules.unarmored?.includes('barbarian')) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.con));
-      if (c.acRules.unarmored?.includes('monk') && !shield) ac = Math.max(ac, 10 + dex + abilityModifier(abilities.wis));
+      // Without armor: the best of 10 + DEX and every other way to work AC out (Mage Armor, Unarmored Defense…).
+      const options: AcPart[][] = [[{ kind: 'base', value: 10 }, { kind: 'dex', value: dex }]];
+      for (const r of active) if (r.effects?.baseAc) options.push([{ kind: 'itemBase', value: r.effects.baseAc, name: r.item.name }, { kind: 'dex', value: dex }]);
+      for (const e of effects) if (e.baseAc) options.push([{ kind: 'effectBase', value: e.baseAc, name: e.name }, { kind: 'dex', value: dex }]);
+      const unarmored = (name: string, a: Ability): AcPart[] => [{ kind: 'unarmored', value: 10, name }, { kind: 'dex', value: dex }, { kind: 'ability', value: abilityModifier(abilities[a]), ability: a }];
+      if (c.acRules.unarmored?.includes('barbarian')) options.push(unarmored('Barbarian', 'con'));
+      if (c.acRules.unarmored?.includes('monk') && !shield) options.push(unarmored('Monk', 'wis'));
       for (const f of c.acRules.formulas ?? []) {
         if (f.noShield && shield) continue;
-        ac = Math.max(ac, (f.base ?? 10) + (f.noDex ? 0 : dex) + f.abilities.reduce((n, a) => n + abilityModifier(abilities[a]), 0) + (f.pb ? proficiencyBonus(c.level) : 0));
+        options.push([
+          { kind: 'unarmored', value: f.base ?? 10 },
+          ...(f.noDex ? [] : [{ kind: 'dex' as const, value: dex }]),
+          ...f.abilities.map((a): AcPart => ({ kind: 'ability', value: abilityModifier(abilities[a]), ability: a })),
+          ...(f.pb ? [{ kind: 'pb' as const, value: proficiencyBonus(c.level) }] : []),
+        ]);
+      }
+      acParts.push(...options.reduce((best, o) => (total(o) > total(best) ? o : best)));
+    }
+    if (shield && shieldCounts) acParts.push({ kind: 'shield', value: armorAc(shield), name: shield.item.name });
+    for (const r of active) {
+      const e = r.effects;
+      if (!e?.ac) continue;
+      if ((e.acWhen === 'noArmor' || e.acWhen === 'noArmorNoShield') && body) continue;
+      if ((e.acWhen === 'noShield' || e.acWhen === 'noArmorNoShield') && shield) continue;
+      acParts.push({ kind: 'item', value: e.ac, name: r.item.name });
+    }
+    for (const p of sumMods(withMods, 'ac').parts) if (typeof p.value === 'number' && p.value) acParts.push({ kind: 'mod', value: p.value, name: p.label });
+    if (c.acRules.bonus) acParts.push({ kind: 'features', value: c.acRules.bonus });
+    ac = total(acParts);
+    for (const e of effects) {
+      if (e.acMin && e.acMin > ac) {
+        acParts.push({ kind: 'minimum', value: e.acMin - ac, name: e.name });
+        ac = e.acMin;
       }
     }
-    if (shield && shieldCounts) ac += armorAc(shield);
-    ac += flatAc + modAc + (c.acRules.bonus ?? 0);
-    for (const e of effects) if (e.acMin) ac = Math.max(ac, e.acMin);
   }
 
   // ---- Slots and attunement ----
@@ -331,6 +358,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     abilities,
     ac,
     acBonus: flatAc + modAc + magicArmorBonus,
+    acParts,
     shield: !!shield && shieldCounts,
     speed: speed + sum('speed') + sumMods(withMods, 'speed').flat,
     saves: sum('saves'),
@@ -512,6 +540,7 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
     mods: s.mods.length ? s.mods : undefined,
     armor: s.armor,
     shield: s.shield || undefined,
+    acParts: fixedAc !== undefined ? [{ kind: 'fixed', value: fixedAc }] : s.acParts.length ? s.acParts : undefined,
   };
   return {
     ...c,

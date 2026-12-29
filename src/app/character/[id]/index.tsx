@@ -65,7 +65,7 @@ export default function CharacterSheet() {
       ) : null}
       {section === 'abilities' ? <AbilitiesSection ctx={ctx} /> : null}
       {section === 'skills' ? <SkillsTab ctx={ctx} /> : null}
-      {section === 'actions' ? <ActionsTab ctx={ctx} /> : null}
+      {section === 'actions' ? <ActionsTab ctx={ctx} toast={toast} /> : null}
       {section === 'spells' ? <SpellsTab ctx={ctx} /> : null}
       {section === 'inventory' ? <InventoryTab ctx={ctx} /> : null}
       {section === 'features' ? <FeaturesTab ctx={ctx} /> : null}

@@ -3,7 +3,7 @@ import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, setChoice, type Build } from '../builder';
 import { castSpell, castWays, concentrationDC, endConcentration, rechargeSpellUses, spellCasting } from '../casting';
 import { newCharacter, toggleCondition } from '../factory';
-import { cantripTier, parseEffect, spellNumbers } from '../spellMath';
+import { cantripTier, parseEffect, rollNumbersDetailed, spellNumbers } from '../spellMath';
 import type { Character, Spell } from '../types';
 import { shortRest, takeDamage } from '../vitals';
 import { polymorphProblems, revertShape, setFormHp, toggleKnownForm, transform, wildShapeLimits, wildShapeProblems, wildShapeUsesLeft } from '../wildShape';
@@ -67,6 +67,17 @@ describe('Life Domain healing', () => {
     expect(heal.average).toBe(16 + wis + 3);
     expect(heal.parts.map((p) => p.label)).toEqual(expect.arrayContaining(['Disciple of Life', 'Supreme Healing']));
     expect(heal.selfHeal).toEqual({ amount: 3, label: 'Blessed Healer' });
+  });
+
+  it('rolls each die and keeps the bonuses (Disciple of Life) in the total', () => {
+    const low = make(build('cleric', 3, 'life'));
+    const [heal] = spellNumbers(low, spell(low, 'cure-wounds'), 1);
+    let i = 0;
+    const seq = [0.5, 0.0]; // a 5 and a 1 on d8
+    const [r] = rollNumbersDetailed(heal, () => seq[i++ % 2]);
+    expect(r.dice).toEqual([5, 1]);
+    expect(r.total).toBe(6 + heal.flat);
+    expect(heal.parts.some((p) => p.label === 'Disciple of Life' && p.value === 3)).toBe(true);
   });
 
   it('upcasts: +2d8 per slot level and a bigger Disciple of Life bonus', () => {

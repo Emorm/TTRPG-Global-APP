@@ -1,4 +1,5 @@
 import { endEffect, featureEffect, isActive, setFeatureUsed, startEffect, type Feature } from '@/rules';
+import { confirmThen } from '@/ui/alert';
 import { Button, Row, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
@@ -16,10 +17,12 @@ export function EffectToggle({ ctx, feature, compact }: { ctx: SheetContext; fea
   const uses = feature.uses;
   const on = isActive(ch, effect.id);
   const noUses = !!uses && uses.used >= uses.max;
+  // Ending an effect, or starting one that spends a use, asks first (a stray tap while scrolling costs nothing).
   const toggle = () => {
-    if (on) return save(endEffect(ch, effect.id));
-    const spent = uses ? setFeatureUsed(ch, feature.id, uses.used + 1) : ch;
-    save(startEffect(spent, effect));
+    if (on) return confirmThen(t('effects.endTitle'), t('effects.endAsk', { name: feature.name }), t('effects.end'), t('common.cancel'), () => save(endEffect(ch, effect.id)), false);
+    const start = () => save(startEffect(uses ? setFeatureUsed(ch, feature.id, uses.used + 1) : ch, effect));
+    if (uses) return confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: uses.max - uses.used - 1 }), t('effects.turnOn'), t('common.cancel'), start, false);
+    start();
   };
   const button = (
     <Button

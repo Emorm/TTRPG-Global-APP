@@ -427,6 +427,18 @@ export interface ItemEffectsApplied {
   /** What is worn, for bonuses that need no armor, no shield or no heavy armor. */
   armor?: 'light' | 'medium' | 'heavy';
   shield?: boolean;
+  /** How Armor Class was worked out, part by part (tap AC on the sheet). */
+  acParts?: AcPart[];
+}
+
+/** One line of the Armor Class breakdown. `name` is an item, feature or spell; `ability` an ability used. */
+export interface AcPart {
+  kind: 'armor' | 'dex' | 'base' | 'itemBase' | 'effectBase' | 'unarmored' | 'ability' | 'pb' | 'defense' | 'shield' | 'item' | 'mod' | 'features' | 'minimum' | 'fixed';
+  value: number;
+  name?: string;
+  ability?: Ability;
+  /** DEX counted up to this (medium armor). */
+  cap?: number;
 }
 
 /** How AC is worked out when it is computed from armor (characters made in the builder). */

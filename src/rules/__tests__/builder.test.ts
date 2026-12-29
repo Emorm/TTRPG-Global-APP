@@ -272,6 +272,11 @@ describe('applyBuild', () => {
     expect(out.features.find((f) => f.name === 'Second Wind')!.uses).toEqual({ max: 2, used: 0, recharge: 'short' });
     // Chain Mail 16 + Defense fighting style 1.
     expect(out.armorClass).toBe(17);
+    // The breakdown names each part and adds up to the AC.
+    const parts = out.itemEffects?.acParts ?? [];
+    expect(parts.map((p) => p.kind)).toEqual(['armor', 'defense']);
+    expect(parts[0].name).toBe('Chain Mail');
+    expect(parts.reduce((n, p) => n + p.value, 0)).toBe(17);
     expect(out.attacks.some((a) => a.name === 'Greatsword')).toBe(true);
     expect(out.build?.equipment.applied).toBe(true);
     expect(out.inventory.some((i) => i.name === 'Dice Set')).toBe(true);
@@ -293,7 +298,11 @@ describe('applyBuild', () => {
 
   it('uses Unarmored Defense for a barbarian without armor', () => {
     const b: Build = { ...fighterBuild(), classes: [{ classId: 'barbarian', level: 1 }], choices: {}, base: { str: 15, dex: 14, con: 14, int: 8, wis: 10, cha: 8 }, bgBonus: { str: 2, con: 1 } };
-    expect(applyBuild(newCharacter({ name: 'Grog' }), b, lib).armorClass).toBe(10 + 2 + 2);
+    const grog = applyBuild(newCharacter({ name: 'Grog' }), b, lib);
+    expect(grog.armorClass).toBe(10 + 2 + 2);
+    const parts = grog.itemEffects?.acParts ?? [];
+    expect(parts.map((p) => p.kind)).toEqual(['unarmored', 'dex', 'ability']);
+    expect(parts.reduce((n, p) => n + p.value, 0)).toBe(14);
   });
 });
 

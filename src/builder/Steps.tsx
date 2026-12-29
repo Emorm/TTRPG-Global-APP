@@ -42,7 +42,7 @@ import {
   type Resolution,
 } from '@/rules/builder';
 import { ABILITIES, type Ability, type Skill } from '@/rules/types';
-import { Button, Card, Chip, Field, MenuRow, Panel, Row, Stepper, SwitchRow, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, MenuRow, Panel, RollInput, Row, Stepper, SwitchRow, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
 import { noteText, sourceName } from './ChoiceCard';
@@ -278,6 +278,7 @@ function HitPointsCard({ build, res, lib, update }: StepProps) {
         <Chip label={t('builder.hpFixed')} selected={build.hpMode === 'fixed'} onPress={() => update({ ...build, hpMode: 'fixed' })} />
         <Chip label={t('builder.hpRolled')} selected={build.hpMode === 'rolled'} onPress={() => update({ ...build, hpMode: 'rolled' })} />
       </Row>
+      {build.hpMode === 'rolled' ? <T kind="muted">{t('builder.ownRollHint')}</T> : null}
       {build.hpMode === 'rolled'
         ? build.classes.flatMap((cl, index) => {
             const cls = lib.classes[cl.classId];
@@ -290,9 +291,7 @@ function HitPointsCard({ build, res, lib, update }: StepProps) {
                   <Row key={`${cls.id}-${l}`} style={{ justifyContent: 'space-between' }}>
                     <T>{t('builder.hpLevel', { name: loc(cls, language), level: l })}</T>
                     <Row>
-                      <T kind="big" style={{ minWidth: 36, textAlign: 'center' }}>
-                        {value ?? '—'}
-                      </T>
+                      <RollInput label={t('builder.ownRollHp', { name: loc(cls, language), level: l })} value={value} min={1} max={cls.hitDie} onChange={(v) => update(setHpRoll(build, cls.id, l, v))} />
                       <Button kind="secondary" label={`${t('builder.roll')} d${cls.hitDie}`} onPress={() => update(setHpRoll(build, cls.id, l, roll(`1d${cls.hitDie}`).total))} />
                     </Row>
                   </Row>
@@ -463,6 +462,7 @@ export function AbilitiesStep({ build, res, update }: StepProps) {
           ))}
         </Row>
         {build.method === 'pointBuy' ? <T kind="big">{t('builder.pointsLeft', { points: POINT_BUY_BUDGET - spent })}</T> : null}
+        {build.method === 'manual' ? <T kind="muted">{t('builder.ownRollHint')}</T> : null}
         {build.method === 'manual' ? (
           <Button
             kind="secondary"
@@ -506,7 +506,10 @@ export function AbilitiesStep({ build, res, update }: StepProps) {
             {build.method === 'manual' ? (
               <Row style={{ justifyContent: 'space-between' }}>
                 <Stepper label={t('builder.base')} value={base} min={MANUAL_MIN} max={MANUAL_MAX} onChange={(v) => update({ ...build, base: { ...build.base, [a]: v } })} />
-                <Button kind="secondary" label={`${t('builder.roll')} 4d6`} onPress={() => update({ ...build, base: { ...build.base, [a]: rollAbilityScore() } })} />
+                <Row>
+                  <RollInput label={t('builder.ownRollScore', { ability: t(`abilityNames.${a}`) })} value={base} min={MANUAL_MIN} max={MANUAL_MAX} onChange={(v) => update({ ...build, base: { ...build.base, [a]: v } })} />
+                  <Button kind="secondary" label={`${t('builder.roll')} 4d6`} onPress={() => update({ ...build, base: { ...build.base, [a]: rollAbilityScore() } })} />
+                </Row>
               </Row>
             ) : null}
           </Card>

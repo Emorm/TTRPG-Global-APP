@@ -27,3 +27,14 @@ export function showAlert(title: string, message?: string, buttons?: AlertButton
   }
   cancel?.onPress?.();
 }
+
+/**
+ * Ask before doing something that changes the character (delete, remove, spend), so a tap made while
+ * scrolling does nothing by accident. `yes` is the button's label.
+ */
+export function confirmThen(title: string, message: string, yes: string, cancel: string, onYes: () => void, destructive = true): void {
+  showAlert(title, message, [
+    { text: cancel, style: 'cancel' },
+    { text: yes, style: destructive ? 'destructive' : 'default', onPress: onYes },
+  ]);
+}

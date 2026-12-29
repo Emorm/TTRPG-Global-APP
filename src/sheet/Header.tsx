@@ -27,9 +27,11 @@ import {
   poolExpression,
   roll,
   rollD20,
+  type AcPart,
   type DicePool,
   type RollResult,
 } from '@/rules';
+import { confirmThen } from '@/ui/alert';
 import { titleCase } from '@/ui/format';
 import { Button, MenuRow, Panel, Row, SegmentedTabs, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -39,7 +41,7 @@ import { HitPoints } from './Overview';
 import { SECTIONS, sectionLabel, type Section } from './sections';
 import { Conditions, Rests } from './Status';
 
-type PanelKey = 'hp' | 'conditions' | 'rest' | 'dice' | 'more' | 'sections';
+type PanelKey = 'hp' | 'conditions' | 'rest' | 'dice' | 'more' | 'sections' | 'ac' | 'init';
 
 export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetContext; section: Section; onSection: (s: Section) => void; toast: ReactNode }) {
   const { ch, t, save, report } = ctx;
@@ -76,17 +78,8 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
       </Row>
 
       <View style={styles.vitals}>
-        <Vital label={t('sheet.armorClass')} value={String(ch.armorClass)} />
-        <Vital
-          label={t('sheet.initiative')}
-          value={formatModifier(initiativeBonus(ch))}
-          onPress={() => {
-            // Initiative is a DEX check: Exhaustion applies; Invisible gives Advantage (2024).
-            const adv = ch.conditions.includes('invisible') || !!initiativeMods(ch).advantage;
-            const r = rollD20(initiativeBonus(ch) + exhaustionD20Penalty(ch.exhaustion), adv ? 'advantage' : 'normal', Math.random, initiativeMods(ch).dice);
-            report([t('sheet.rollResult', { label: t('sheet.initiative'), total: r.total })]);
-          }}
-        />
+        <Vital label={t('sheet.armorClass')} value={String(ch.armorClass)} hint={t('explain.tapToSee')} onPress={() => setPanel('ac')} />
+        <Vital label={t('sheet.initiative')} value={formatModifier(initiativeBonus(ch))} hint={t('explain.tapToSee')} onPress={() => setPanel('init')} />
         <Vital
           wide
           label={t('sheet.hitPoints')}
@@ -101,7 +94,11 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
           value={ch.heroicInspiration ? '★' : '☆'}
           color={ch.heroicInspiration ? c.accent : c.muted}
           selected={ch.heroicInspiration}
-          onPress={() => save({ ...ch, heroicInspiration: !ch.heroicInspiration })}
+          onPress={() =>
+            ch.heroicInspiration
+              ? confirmThen(t('sheet.inspiration'), t('explain.spendInspiration'), t('explain.spend'), t('common.cancel'), () => save({ ...ch, heroicInspiration: false }), false)
+              : save({ ...ch, heroicInspiration: true })
+          }
         />
         <Vital
           label={t('sheet.conditions')}
@@ -132,6 +129,12 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         </View>
       </Row>
 
+      <Panel visible={panel === 'ac'} title={`${t('sheet.armorClass')} ${ch.armorClass}`} onClose={close}>
+        <AcBreakdown ctx={ctx} />
+      </Panel>
+      <Panel visible={panel === 'init'} title={`${t('sheet.initiative')} ${formatModifier(initiativeBonus(ch))}`} onClose={close} overlay={toast}>
+        <InitiativeBreakdown ctx={ctx} />
+      </Panel>
       <Panel visible={panel === 'hp'} title={t('sheet.hitPoints')} onClose={close} overlay={toast}>
         <HitPoints ctx={ctx} />
       </Panel>
@@ -248,6 +251,77 @@ function EffectsBanner({ ctx }: { ctx: SheetContext }) {
         </Row>
       ))}
     </View>
+  );
+}
+
+/** Each line that adds up to the Armor Class, as worked out from armor, items, features and spells. */
+function AcBreakdown({ ctx }: { ctx: SheetContext }) {
+  const { ch, t } = ctx;
+  const parts = ch.itemEffects?.acParts;
+  const name = (p: AcPart) => {
+    switch (p.kind) {
+      case 'dex':
+        return p.cap !== undefined ? t('explain.ac.dexCapped', { cap: p.cap }) : t('explain.ac.dex');
+      case 'ability':
+        return t('explain.ac.ability', { ability: t(`abilityNames.${p.ability ?? 'dex'}`) });
+      case 'unarmored':
+        return p.name ? t('explain.ac.unarmoredNamed', { name: p.name }) : t('explain.ac.unarmored');
+      default:
+        return t(`explain.ac.${p.kind}`, { name: p.name ?? '' });
+    }
+  };
+  if (!parts?.length) {
+    return (
+      <>
+        <T>{t('explain.ac.typed', { ac: ch.armorClass })}</T>
+        {ch.itemEffects?.ac ? <T kind="muted">{t('explain.ac.typedItems', { bonus: formatModifier(ch.itemEffects.ac) })}</T> : null}
+      </>
+    );
+  }
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Row key={i} style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <T style={{ flex: 1 }}>{name(p)}</T>
+          <T style={{ fontWeight: '700' }}>{i === 0 || p.kind === 'fixed' ? String(p.value) : formatModifier(p.value)}</T>
+        </Row>
+      ))}
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T style={{ fontWeight: '800' }}>{t('explain.total')}</T>
+        <T kind="big">{ch.armorClass}</T>
+      </Row>
+      <T kind="muted">{t('explain.ac.hint')}</T>
+    </>
+  );
+}
+
+/** What Initiative adds up to and why it has Advantage, with the roll. */
+function InitiativeBreakdown({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, report } = ctx;
+  const mods = initiativeMods(ch);
+  const invisible = ch.conditions.includes('invisible');
+  const adv = invisible || !!mods.advantage;
+  const exhaustion = exhaustionD20Penalty(ch.exhaustion);
+  const lines: [string, string][] = [[t('explain.ac.dex'), formatModifier(Math.floor((ch.abilities.dex - 10) / 2))]];
+  if (ch.itemEffects?.initiative) lines.push([t('explain.items'), formatModifier(ch.itemEffects.initiative)]);
+  for (const p of mods.parts) lines.push([p.label, typeof p.value === 'number' ? formatModifier(p.value) : `+${p.value}`]);
+  if (exhaustion) lines.push([t('sheet.exhaustion'), formatModifier(exhaustion)]);
+  const rollIt = () => {
+    const r = rollD20(initiativeBonus(ch) + exhaustion, adv ? 'advantage' : 'normal', Math.random, mods.dice);
+    report([t('sheet.rollResult', { label: t('sheet.initiative'), total: r.total })]);
+  };
+  return (
+    <>
+      {lines.map(([label, value], i) => (
+        <Row key={i} style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <T style={{ flex: 1 }}>{label}</T>
+          <T style={{ fontWeight: '700' }}>{value}</T>
+        </Row>
+      ))}
+      {adv ? <T>{t('explain.advantageFrom', { from: [...(invisible ? [t('conditions.invisible.name')] : []), ...(mods.advantageFrom ?? [])].join(', ') })}</T> : null}
+      <T kind="muted">{t('explain.initiativeHint')}</T>
+      <Button label={`🎲 ${t('explain.rollInitiative')}`} onPress={rollIt} />
+    </>
   );
 }
 

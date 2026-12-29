@@ -23,7 +23,8 @@ import {
   ORIGINS,
   pactSlots,
   pactSlotsAvailable,
-  rollNumbers,
+  rollNumbersDetailed,
+  type NumbersRoll,
   setTempHp,
   setPactSlotsUsed,
   setSlotsUsed,
@@ -51,6 +52,7 @@ import { applyBuild, BUILD_PREFIX, editBuiltSpell, editedSpell, isBuilt, removed
 
 import { Hint } from '@/ui/Hint';
 
+import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
 
@@ -113,14 +115,28 @@ function numbersText(t: TFn, n: SpellNumbers): string {
   return n.maxDice ? main : `${main} · ${t('spells.average', { avg: n.average })}`;
 }
 
+function partLabel(t: TFn, label: string): string {
+  return label === 'dice' ? t('spells.partDice') : label === 'base' ? t('spells.partBase') : label === 'ability' ? t('spells.partAbility') : label;
+}
+
 function partsText(t: TFn, n: SpellNumbers): string {
   return n.parts
     .map((p) => {
-      const label = p.label === 'dice' ? t('spells.partDice') : p.label === 'base' ? t('spells.partBase') : p.label === 'ability' ? t('spells.partAbility') : p.label;
       const value = p.value === 'max' ? t('spells.partMax') : typeof p.value === 'number' && p.label !== 'base' ? formatModifier(p.value) : String(p.value);
-      return `${label} ${value}`;
+      return `${partLabel(t, p.label)} ${value}`;
     })
     .join(' · ');
+}
+
+/** How one rolled total was made: each die, then every bonus by name (Disciple of Life +3…). */
+function howText(t: TFn, n: SpellNumbers, r: NumbersRoll): string {
+  const bits: string[] = [];
+  if (n.dice.count) bits.push(n.maxDice ? `${t('spells.partDice')} ${n.dice.count * n.dice.sides} (${t('spells.partMax')})` : `🎲 ${r.dice.join(' + ')}`);
+  for (const p of n.parts) {
+    if (p.label === 'dice' || p.value === 'max' || typeof p.value !== 'number') continue;
+    bits.push(`${partLabel(t, p.label)} ${p.label === 'base' ? String(p.value) : formatModifier(p.value)}`);
+  }
+  return `${bits.join(' · ')} = ${r.total}`;
 }
 
 export function SpellsTab({ ctx }: { ctx: SheetContext }) {
@@ -381,10 +397,17 @@ function SpellRow({ ctx, spell, setPrepared }: { ctx: SheetContext; spell: Spell
           onPrepared={(prepared) => setPrepared(spell, prepared) || updateSpell({ prepared })}
           onDelete={
             canEdit
-              ? () => {
-                  save(removeSpell(ch, spell.id, lib));
-                  report([t(built ? 'history.removedBuilt' : 'history.deleted', { name: spell.name })]);
-                }
+              ? () =>
+                  confirmThen(
+                    t(built ? 'explain.removeTitle' : 'explain.deleteTitle'),
+                    t(built ? 'explain.removeAsk' : 'explain.deleteAsk', { name: spell.name }),
+                    built ? t('history.remove') : t('common.delete'),
+                    t('common.cancel'),
+                    () => {
+                      save(removeSpell(ch, spell.id, lib));
+                      report([t(built ? 'history.removedBuilt' : 'history.deleted', { name: spell.name })]);
+                    },
+                  )
               : undefined
           }
           onEdit={canEdit ? () => setEditing(true) : undefined}
@@ -459,15 +482,21 @@ function SpellDetails({
     const lines = [t('spells.castDone', { name: spell.name, how: paidLabel(t, way) })];
     let tempGained = 0;
     for (const n of numbers) {
-      const rolled = rollNumbers(n);
+      const detail = rollNumbersDetailed(n);
+      const rolled = detail.map((r) => r.total);
       const rolls = rolled.join(', ');
+      const how = () => {
+        if (n.parts.length > 1 || (n.dice.count && !n.maxDice)) for (const r of detail) lines.push(t('spells.rolledHow', { how: howText(t, n, r) }));
+      };
       if (n.kind === 'temp') {
         // Self spells (False Life, Armor of Agathys) give the Temporary Hit Points to the caster.
         if (/^self/i.test(spell.range ?? '')) tempGained = Math.max(tempGained, rolled[0]);
         lines.push(t('spells.rolledTemp', { rolls }));
+        how();
         continue;
       }
       lines.push(t(n.kind === 'heal' ? 'spells.rolledHeal' : 'spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));
+      how();
       if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
     }
     for (const e of res.events) if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));

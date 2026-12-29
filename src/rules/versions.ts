@@ -17,6 +17,18 @@ export function isOlderSource(source: string): boolean {
   return /2014$/.test(source) || source === 'ua';
 }
 
+/** '2014' for 2014-era books, 'UA' for playtest material, nothing for 2024 rules and homebrew. */
+export function versionTag(source: string): '2014' | 'UA' | undefined {
+  if (source === 'ua') return 'UA';
+  return /2014$/.test(source) ? '2014' : undefined;
+}
+
+/** "Oath of Conquest" from a 2014 book → "Oath of Conquest (2014)"; names already tagged stay as they are. */
+export function withVersionTag(name: string, source: string | undefined): string {
+  const tag = source ? versionTag(source) : undefined;
+  return tag && !/\((?:[^)]*\b)?(?:2014|UA)\b[^)]*\)\s*$/i.test(name) ? `${name} (${tag})` : name;
+}
+
 interface Versioned {
   id: string;
   name: string;

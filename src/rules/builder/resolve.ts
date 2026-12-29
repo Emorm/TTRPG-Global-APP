@@ -20,7 +20,7 @@ import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Modifier, type Skill, type SourcedModifier, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
 import { characterLevel, offSources, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
-import { newerVersion, otherVersionOf } from '../versions';
+import { newerVersion, otherVersionOf, withVersionTag } from '../versions';
 import { textMods } from '../textMods';
 import type { Library } from './library';
 import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
@@ -598,7 +598,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     const found = cl.subclassId ? lib.subclasses[cl.subclassId] : undefined;
     // A subclass of another class (or one removed from the library) counts as not chosen.
     const sub = found && subclassFits(cls, found) ? found : undefined;
-    const rc: ResolvedClass = { def: cls, level: cl.level, subclassId: sub?.id, subclassName: sub?.name, spellcasting: cls.spellcasting ?? (sub && cl.level >= (sub.spellcasting?.fromLevel ?? 1) ? sub.spellcasting : undefined) };
+    const rc: ResolvedClass = { def: cls, level: cl.level, subclassId: sub?.id, subclassName: sub ? withVersionTag(sub.name, sub.source) : undefined, spellcasting: cls.spellcasting ?? (sub && cl.level >= (sub.spellcasting?.fromLevel ?? 1) ? sub.spellcasting : undefined) };
     classes.push(rc);
     const prefix = `c:${cls.id}`;
     let sc = rc.spellcasting;

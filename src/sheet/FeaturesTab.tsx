@@ -14,6 +14,7 @@ import { applyBuild, editBuiltFeature, editedFeature, isBuilt, removedItems, rem
 
 import { Hint } from '@/ui/Hint';
 
+import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
@@ -120,7 +121,7 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
               <View key={id} style={{ gap: Space.sm }}>
                 <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
                   <T style={{ fontWeight: '700', flexShrink: 1 }}>{feat ? loc(feat, language) : id}</T>
-                  <Button kind="secondary" label={t('common.delete')} onPress={() => removeFeat(id)} />
+                  <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: feat ? loc(feat, language) : id }), t('common.delete'), t('common.cancel'), () => removeFeat(id))} />
                 </Row>
                 {choices.map((choice) => (
                   <ChoiceCard key={choice.key} choice={choice} lib={lib} onChange={(key, picks) => save(applyBuild(ch, setChoice(build, key, picks), lib))} />
@@ -223,10 +224,18 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
               <Button
                 kind="secondary"
                 label={built ? t('history.remove') : t('common.delete')}
-                onPress={() => {
-                  save(removeFeature(ch, feature.id, lib));
-                  report([t(built ? 'history.removedBuilt' : 'history.deleted', { name: feature.name })]);
-                }}
+                onPress={() =>
+                  confirmThen(
+                    t(built ? 'explain.removeTitle' : 'explain.deleteTitle'),
+                    t(built ? 'explain.removeAsk' : 'explain.deleteAsk', { name: feature.name }),
+                    built ? t('history.remove') : t('common.delete'),
+                    t('common.cancel'),
+                    () => {
+                      save(removeFeature(ch, feature.id, lib));
+                      report([t(built ? 'history.removedBuilt' : 'history.deleted', { name: feature.name })]);
+                    },
+                  )
+                }
               />
             </Row>
           ) : (

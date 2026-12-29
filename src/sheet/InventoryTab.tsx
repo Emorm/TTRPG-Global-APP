@@ -37,6 +37,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 
 import { Hint } from '@/ui/Hint';
 
+import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
 
@@ -288,7 +289,7 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
               }}
             />
           ) : null}
-          <Button kind="secondary" label={t('common.delete')} onPress={() => save(removeItem(ch, item.id))} />
+          <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: item.name }), t('common.delete'), t('common.cancel'), () => save(removeItem(ch, item.id)))} />
         </View>
       ) : null}
     </View>

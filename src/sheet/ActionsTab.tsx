@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ACTIVATIONS, attackOutcome, attackTest, currentSpeed, damageRoll, newId, rollAttackDamage, suggestedCompanions, turnPlan, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnItem, type TurnNotes } from '@/rules';
-import { Button, Card, CommitField, Field, Row, Stepper, T } from '@/ui/kit';
+import { ACTIVATIONS, setFeatureUsed, attackOutcome, attackTest, currentSpeed, damageRoll, newId, rollAttackDamage, suggestedCompanions, turnPlan, WEAPON_ATTACK_PREFIX, wildShapeLimits, type Attack, type D20Mode, type TurnItem, type TurnNotes } from '@/rules';
+import { Button, Card, CommitField, Field, Panel, Row, Stepper, T } from '@/ui/kit';
 import { Hint } from '@/ui/Hint';
 import { Radius, Space, useColors } from '@/ui/theme';
 
+import { confirmThen } from '@/ui/alert';
 import { rollTest, type SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
@@ -14,7 +15,7 @@ import { FeatureRollButton } from './FeatureRollButton';
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
 /** Like the Actions tab of an online sheet: attacks first, then features grouped by how they are used. */
-export function ActionsTab({ ctx }: { ctx: SheetContext }) {
+export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNode }) {
   const { ch, t, save } = ctx;
   const [adding, setAdding] = useState(false);
   const grouped = ACTIVATIONS.filter((a) => a !== 'always')
@@ -36,7 +37,7 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
           onPress={() => router.push(`/character/${ch.id}/companions`)}
         />
       ) : null}
-      <TurnCard ctx={ctx} />
+      <TurnCard ctx={ctx} toast={toast} />
       <TargetCard ctx={ctx} />
       <Card title={t('attacks.title')}>
         {ch.attacks.length === 0 && !adding ? <T kind="muted">{t('attacks.none')}</T> : null}
@@ -87,9 +88,10 @@ export function ActionsTab({ ctx }: { ctx: SheetContext }) {
  * My turn at a glance: what you can do with your Action, Bonus Action and Reaction (attacks,
  * features with that activation and ready spells) and how far you can move, each with your notes.
  */
-function TurnCard({ ctx }: { ctx: SheetContext }) {
+function TurnCard({ ctx, toast }: { ctx: SheetContext; toast?: ReactNode }) {
   const { ch, t, save } = ctx;
   const c = useColors();
+  const [open, setOpen] = useState<TurnItem | null>(null);
   const plan = turnPlan(ch, currentSpeed(ch));
   const items = (k: keyof TurnNotes): TurnItem[] => (k === 'move' ? [] : plan[k]);
   const label = (x: TurnItem) => (x.kind === 'basic' ? t(`turn.basic.${x.name as 'opportunityAttack'}`) : x.name);
@@ -102,20 +104,77 @@ function TurnCard({ ctx }: { ctx: SheetContext }) {
           {items(k).length ? (
             <Row style={{ gap: Space.xs }}>
               {items(k).map((x, i) => (
-                <View key={`${x.kind}-${x.id ?? x.name}-${i}`} style={{ borderRadius: Radius.md, borderWidth: 1, borderColor: x.kind === 'spell' ? c.accent : c.border, paddingHorizontal: Space.sm, paddingVertical: 4 }}>
+                <Pressable
+                  key={`${x.kind}-${x.id ?? x.name}-${i}`}
+                  accessibilityRole="button"
+                  accessibilityHint={t('turn.tapHint')}
+                  onPress={() => setOpen(x)}
+                  style={{ borderRadius: Radius.md, borderWidth: 1, borderColor: x.kind === 'spell' ? c.accent : c.border, paddingHorizontal: Space.sm, paddingVertical: 6, minHeight: 36, justifyContent: 'center' }}>
                   <T style={{ fontSize: 13 }}>
                     {x.kind === 'spell' ? '✦ ' : ''}
                     {label(x)}
                     {x.detail ? <T kind="muted" style={{ fontSize: 12 }}>{` ${x.kind === 'spell' ? t('turn.spellLevel', { level: x.detail }) : x.detail}`}</T> : null}
                   </T>
-                </View>
+                </Pressable>
               ))}
             </Row>
           ) : null}
           <CommitField label={t('turn.notes')} value={ch.turnNotes[k]} multiline onCommit={(text) => save({ ...ch, turnNotes: { ...ch.turnNotes, [k]: text } })} />
         </View>
       ))}
+      <T kind="muted">{t('turn.tapHint')}</T>
+      <Panel visible={!!open} title={open ? label(open) : ''} onClose={() => setOpen(null)} overlay={toast}>
+        {open ? <TurnItemDetail ctx={ctx} item={open} /> : null}
+      </Panel>
     </Card>
+  );
+}
+
+/** What one "My turn" option does, and a way to use it right there (spending a use asks first). */
+function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
+  const { ch, t, save, report } = ctx;
+  if (item.kind === 'basic') return <T>{t('turn.basicHelp.opportunityAttack')}</T>;
+  if (item.kind === 'attack') {
+    const attack = ch.attacks.find((a) => a.id === item.id);
+    if (!attack) return null;
+    return (
+      <>
+        <T kind="muted">{t('turn.attackHelp')}</T>
+        <AttackRow ctx={ctx} attack={attack} />
+      </>
+    );
+  }
+  if (item.kind === 'spell') {
+    const spell = ch.spells.find((s) => s.id === item.id);
+    if (!spell) return null;
+    return (
+      <>
+        <T kind="muted">{[spell.castingTime, spell.range, spell.duration].filter(Boolean).join(' · ')}</T>
+        {spell.effect ? <T>{spell.effect}</T> : null}
+        {spell.notes ? <T>{spell.notes}</T> : null}
+        <T kind="muted">{t('turn.spellHelp')}</T>
+      </>
+    );
+  }
+  const feature = ch.features.find((f) => f.id === item.id);
+  if (!feature) return null;
+  const uses = feature.uses;
+  const left = uses ? uses.max - uses.used : 0;
+  const useOne = () =>
+    confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: left - 1 }), t('turn.use'), t('common.cancel'), () => {
+      save(setFeatureUsed(ch, feature.id, uses!.used + 1));
+      report([t('turn.used', { name: feature.name, left: left - 1 })]);
+    });
+  return (
+    <>
+      {feature.description ? <T>{feature.description}</T> : null}
+      {uses ? <T style={{ fontWeight: '700' }}>{t('turn.usesLeft', { left, max: uses.max })}</T> : null}
+      <Row>
+        <FeatureRollButton ctx={ctx} feature={feature} />
+        <EffectToggle ctx={ctx} feature={feature} />
+        {uses && !feature.roll ? <Button label={t('turn.use')} disabled={left <= 0} onPress={useOne} /> : null}
+      </Row>
+    </>
   );
 }
 
@@ -216,7 +275,7 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
           ) : (
             <Row>
               <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />
-              <Button kind="secondary" label={t('common.delete')} onPress={() => save({ ...ch, attacks: ch.attacks.filter((a) => a.id !== attack.id) })} />
+              <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: attack.name }), t('common.delete'), t('common.cancel'), () => save({ ...ch, attacks: ch.attacks.filter((a) => a.id !== attack.id) }))} />
             </Row>
           )}
         </View>
@@ -248,10 +307,12 @@ function AttackForm({ ctx, initial, onDone }: { ctx: SheetContext; initial?: Att
           <Button
             kind="secondary"
             label={t('common.delete')}
-            onPress={() => {
-              save({ ...ch, attacks: ch.attacks.filter((a) => a.id !== initial.id) });
-              onDone();
-            }}
+            onPress={() =>
+              confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: initial.name }), t('common.delete'), t('common.cancel'), () => {
+                save({ ...ch, attacks: ch.attacks.filter((a) => a.id !== initial.id) });
+                onDone();
+              })
+            }
           />
         ) : null}
       </Row>

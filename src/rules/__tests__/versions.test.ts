@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isOlderSource, newerVersion, otherVersionOf, versionBase } from '../versions';
+import { isOlderSource, newerVersion, otherVersionOf, versionBase, withVersionTag } from '../versions';
 
 describe('versions', () => {
   it('strips version tags', () => {
@@ -21,5 +21,17 @@ describe('versions', () => {
     expect(otherVersionOf(all['bless-2014'], [{ id: 'bless', name: 'Bless' }])?.name).toBe('Bless');
     expect(otherVersionOf(all.bless, [{ id: 'bless', name: 'Bless' }])).toBeUndefined();
     expect(otherVersionOf(all.bless, [{ name: 'Bless' }])).toBeUndefined();
+  });
+});
+
+describe('version tags', () => {
+  it('tags 2014 and playtest names once', () => {
+    expect(withVersionTag('Oath of Conquest', 'xge2014')).toBe('Oath of Conquest (2014)');
+    expect(withVersionTag('Life Siphon', 'ua')).toBe('Life Siphon (UA)');
+    expect(withVersionTag('Bless (2014)', 'phb2014')).toBe('Bless (2014)');
+    expect(withVersionTag('Ranger (Revised, UA 2014)', 'ua2014')).toBe('Ranger (Revised, UA 2014)');
+    expect(withVersionTag("Quaal's Feather Token (Anchor, 2014)", 'dmg2014')).toBe("Quaal's Feather Token (Anchor, 2014)");
+    expect(withVersionTag('Bless', 'srd')).toBe('Bless');
+    expect(withVersionTag('Naga', 'oceanAbyss')).toBe('Naga');
   });
 });

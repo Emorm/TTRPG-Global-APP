@@ -1,5 +1,5 @@
 /** Small, consistent building blocks for every screen. */
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -288,6 +288,43 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   );
 }
 
+/**
+ * A small box to type a die result you rolled yourself (real dice at the table).
+ * Saves when typing ends, and only a whole number from `min` to `max`; anything else snaps back.
+ */
+export function RollInput({ value, onChange, min, max, label }: { value: number | undefined; onChange: (v: number) => void; min: number; max: number; label: string }) {
+  const c = useColors();
+  const [nonce, setNonce] = useState(0);
+  const text = useRef<string | undefined>(undefined);
+  const commit = () => {
+    const raw = text.current;
+    text.current = undefined;
+    if (raw === undefined) return;
+    const n = Number(raw.replace(/[^0-9]/g, ''));
+    if (raw.trim() !== '' && Number.isInteger(n) && n >= min && n <= max) {
+      if (n !== value) onChange(n);
+    } else setNonce((x) => x + 1);
+  };
+  return (
+    <TextInput
+      key={`${value ?? ''}-${nonce}`}
+      accessibilityLabel={label}
+      keyboardType="number-pad"
+      maxLength={2}
+      defaultValue={value === undefined ? '' : String(value)}
+      placeholder={`${min}–${max}`}
+      placeholderTextColor={c.muted}
+      selectTextOnFocus
+      onChangeText={(t) => {
+        text.current = t;
+      }}
+      onBlur={commit}
+      onSubmitEditing={commit}
+      style={[styles.input, styles.rollInput, { color: c.text, borderColor: c.border, backgroundColor: c.surfaceAlt }]}
+    />
+  );
+}
+
 /** A value with − / + buttons, e.g. Supplies. */
 export function Stepper({ value, onChange, min = 0, max, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label: string }) {
   return (
@@ -332,6 +369,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: 36, paddingHorizontal: Space.md, borderRadius: Radius.pill, borderWidth: 1.5, justifyContent: 'center' },
   input: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Space.md, fontSize: 16 },
   stepBtn: { minWidth: 44, paddingHorizontal: 0 },
+  rollInput: { width: 64, paddingHorizontal: Space.xs, textAlign: 'center' },
   fixedHeader: { paddingHorizontal: Space.lg, paddingTop: Space.sm, gap: Space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   panel: { maxHeight: '88%', borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 52, paddingHorizontal: Space.lg, paddingVertical: Space.sm, borderRadius: Radius.md, borderWidth: StyleSheet.hairlineWidth },

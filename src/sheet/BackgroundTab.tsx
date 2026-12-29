@@ -4,6 +4,7 @@ import { newId, type Faction, type ProfileField, type Standing } from '@/rules';
 import { Button, Card, Chip, CommitField, Row } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
+import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 
 const APPEARANCE: ProfileField[] = ['age', 'height', 'weight', 'eyes', 'hair', 'skin', 'pronouns', 'alignment', 'faith', 'homeland', 'occupation', 'marks', 'clothing', 'voice'];
@@ -50,7 +51,7 @@ export function BackgroundTab({ ctx }: { ctx: SheetContext }) {
               ))}
             </Row>
             <CommitField label={t('profile.factionNotes')} value={f.notes} onCommit={(notes) => updateFaction(f.id, { notes })} />
-            <Button kind="secondary" label={t('common.delete')} onPress={() => setFactions(factions.filter((x) => x.id !== f.id))} />
+            <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: f.name }), t('common.delete'), t('common.cancel'), () => setFactions(factions.filter((x) => x.id !== f.id)))} />
           </View>
         ))}
         <Button kind="secondary" label={`+ ${t('profile.addFaction')}`} onPress={() => setFactions([...factions, { id: newId(), name: '', rank: '', standing: 'neutral', notes: '' }])} />
