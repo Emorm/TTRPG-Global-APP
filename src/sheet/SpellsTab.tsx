@@ -24,6 +24,7 @@ import {
   pactSlots,
   pactSlotsAvailable,
   rollNumbers,
+  setTempHp,
   setPactSlotsUsed,
   setSlotsUsed,
   setSpellUsesUsed,
@@ -108,7 +109,7 @@ function paidLabel(t: TFn, w: CastWay): string {
 function numbersText(t: TFn, n: SpellNumbers): string {
   const formula = n.times > 1 ? `${n.times} × ${n.formula}` : n.formula;
   const main =
-    n.kind === 'heal' ? t('spells.heals', { formula }) : n.type ? t('spells.dealsTyped', { formula, type: t(`damageTypes.${n.type}`) }) : t('spells.deals', { formula });
+    n.kind === 'heal' ? t('spells.heals', { formula }) : n.kind === 'temp' ? t('spells.tempHp', { formula }) : n.type ? t('spells.dealsTyped', { formula, type: t(`damageTypes.${n.type}`) }) : t('spells.deals', { formula });
   return n.maxDice ? main : `${main} · ${t('spells.average', { avg: n.average })}`;
 }
 
@@ -398,13 +399,25 @@ function SpellDetails({
     const res = castSpell(ch, spell.id, way);
     if (!res) return;
     const lines = [t('spells.castDone', { name: spell.name, how: paidLabel(t, way) })];
+    let tempGained = 0;
     for (const n of numbers) {
-      const rolls = rollNumbers(n).join(', ');
+      const rolled = rollNumbers(n);
+      const rolls = rolled.join(', ');
+      if (n.kind === 'temp') {
+        // Self spells (False Life, Armor of Agathys) give the Temporary Hit Points to the caster.
+        if (/^self/i.test(spell.range ?? '')) tempGained = Math.max(tempGained, rolled[0]);
+        lines.push(t('spells.rolledTemp', { rolls }));
+        continue;
+      }
       lines.push(t(n.kind === 'heal' ? 'spells.rolledHeal' : 'spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));
       if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
     }
     for (const e of res.events) if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
     let next = res.character;
+    if (tempGained > next.hp.temp) {
+      next = setTempHp(next, tempGained).character;
+      lines.push(t('spells.tempGained', { amount: tempGained }));
+    }
     if (summon && withSummon) {
       const stats = summonStats(ch, summon.id, summonForm, level);
       next = addCompanion(
@@ -426,8 +439,8 @@ function SpellDetails({
     <View style={{ padding: Space.sm, gap: Space.sm }}>
       {facts.length ? <T kind="muted">{facts.join(' · ')}</T> : null}
       {numbers.map((n, i) => (
-        <View key={i} style={[styles.numbers, { borderColor: n.kind === 'heal' ? c.success : c.danger }]}>
-          <Text style={{ color: n.kind === 'heal' ? c.success : c.danger, fontWeight: '800', fontSize: 16 }}>{numbersText(t, n)}</Text>
+        <View key={i} style={[styles.numbers, { borderColor: n.kind === 'damage' ? c.danger : c.success }]}>
+          <Text style={{ color: n.kind === 'damage' ? c.danger : c.success, fontWeight: '800', fontSize: 16 }}>{numbersText(t, n)}</Text>
           <Text style={{ color: c.muted, fontSize: 13 }}>{partsText(t, n)}</Text>
           {n.selfHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount })}</Text> : null}
         </View>

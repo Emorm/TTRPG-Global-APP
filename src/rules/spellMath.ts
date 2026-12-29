@@ -21,7 +21,7 @@ export interface NumberPart {
 }
 
 export interface SpellNumbers {
-  kind: 'heal' | 'damage';
+  kind: 'heal' | 'damage' | 'temp';
   dice: { count: number; sides: number };
   /** Everything added to the dice. */
   flat: number;
@@ -55,7 +55,7 @@ function spellAbilityMod(c: Character, spell: Spell): number {
 }
 
 interface Base {
-  kind: 'heal' | 'damage';
+  kind: 'heal' | 'damage' | 'temp';
   count: number;
   sides: number;
   flat: number;
@@ -66,9 +66,15 @@ interface Base {
 }
 
 /** The first heal or damage roll in an effect text. */
-export function parseEffect(effect: string | undefined): { heal?: Base; damage?: Base } {
+export function parseEffect(effect: string | undefined): { heal?: Base; damage?: Base; temp?: Base } {
   if (!effect) return {};
-  const out: { heal?: Base; damage?: Base } = {};
+  const out: { heal?: Base; damage?: Base; temp?: Base } = {};
+  // Temporary Hit Points: "2d4+4 Temp HP", "5 Temp HP".
+  const temp = /(?:(\d+)d(\d+)\s*(?:\+\s*(\d+))?|(\d+))\s*Temp(?:orary)? (?:HP|Hit Points)/i.exec(effect);
+  if (temp) {
+    out.temp = temp[1] ? { kind: 'temp', count: +temp[1], sides: +temp[2], flat: temp[3] ? +temp[3] : 0, addsMod: false } : { kind: 'temp', count: 0, sides: 0, flat: +temp[4], addsMod: false };
+    effect = effect.replace(temp[0], '');
+  }
   const heal = /heal\s+(\d+)d(\d+)\s*(\+\s*(\d+|mod))?/i.exec(effect) ?? /heal\s+(\d+)(?![d\d])/i.exec(effect);
   if (heal) {
     if (heal[2] !== undefined && /d/i.test(heal[0])) {
@@ -137,13 +143,13 @@ function cantripDice(base: Base, upcast: string | undefined, charLevel: number):
 }
 
 /** Extra dice/flat per slot level above the spell's own: "+2d8 healing for each slot level above 1", "+10 per level". */
-function upcastStep(upcast: string | undefined, kind: 'heal' | 'damage'): { count: number; sides: number; flat: number } | undefined {
+function upcastStep(upcast: string | undefined, kind: 'heal' | 'damage' | 'temp'): { count: number; sides: number; flat: number } | undefined {
   if (!upcast || !/(each|per)\s+(spell\s+)?slot level/i.test(upcast)) return undefined;
-  const word = kind === 'heal' ? /(heal|hit points|hp)/i : /(damage|[A-Z][a-z]+ damage)/;
+  const word = kind !== 'damage' ? /(heal|hit points|hp)/i : /(damage|[A-Z][a-z]+ damage)/;
   const healText = /heal|hit points|\bhp\b|temporary/i;
   // "+2d8 healing for each slot level", "Damage rises by 1d8 for each slot level".
   const dice = /(?:\+|\bby)\s*(\d+)d(\d+)\s*([^,.;]*)/.exec(upcast);
-  if (dice && (kind === 'heal' ? healText.test(dice[3]) || (healText.test(upcast) && !/damage/i.test(upcast)) : !healText.test(dice[3]))) return { count: +dice[1], sides: +dice[2], flat: 0 };
+  if (dice && (kind !== 'damage' ? healText.test(dice[3]) || (healText.test(upcast) && !/damage/i.test(upcast)) : !healText.test(dice[3]))) return { count: +dice[1], sides: +dice[2], flat: 0 };
   const flat = /\+\s*(\d+)(?!d)\s*([^,.;]*)/.exec(upcast);
   if (flat && (word.test(flat[2]) || word.test(upcast))) return { count: 0, sides: 0, flat: +flat[1] };
   return undefined;
@@ -167,7 +173,7 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
   const parsed = parseEffect(spell.effect);
   const out: SpellNumbers[] = [];
   const mod = spellAbilityMod(c, spell);
-  for (const base of [parsed.heal, parsed.damage]) {
+  for (const base of [parsed.heal, parsed.temp, parsed.damage]) {
     if (!base) continue;
     let { count, sides } = base;
     let flat = base.flat;

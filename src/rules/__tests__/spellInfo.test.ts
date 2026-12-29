@@ -59,3 +59,11 @@ describe('app-wide books', () => {
 it('treats SRD spells as part of the 2024 Player\'s Handbook in the book filter', () => {
   expect(matchesSpellFilter(byId('fireball'), { book: 'phb2024' })).toBe(true);
 });
+
+it('False Life and Armor of Agathys give Temporary Hit Points that grow with the slot', async () => {
+  const { parseEffect } = await import('../spellMath');
+  expect(parseEffect('2d4+4 Temp HP').temp).toMatchObject({ kind: 'temp', count: 2, sides: 4, flat: 4 });
+  const agathys = parseEffect('5 Temp HP, 5 Cold');
+  expect(agathys.temp).toMatchObject({ flat: 5 });
+  expect(agathys.damage).toBeUndefined();
+});
