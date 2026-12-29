@@ -14,6 +14,7 @@ import {
   newBuild,
   pointBuySpent,
   resolve,
+  dropGrantedPicks,
   setBackgroundBonus,
   setChoice,
   setClassLevel,
@@ -140,6 +141,27 @@ describe('resolve', () => {
     expect(skills.available).not.toContain('athletics'); // from Soldier
     expect(skills.available).not.toContain('perception'); // from Human Skillful
     expect(choice(res, 'sp/versatile/feat')!.available).not.toContain('savage-attacker'); // background's feat
+  });
+
+  it('takes back a pick when a background chosen later gives it anyway', () => {
+    let b: Build = { ...newBuild(), speciesId: 'elf', size: 'medium', classes: [{ classId: 'ranger', level: 1 }] };
+    b = setChoice(b, 'sp/keen-senses/skill', ['survival']);
+    b = setChoice(b, 'c:ranger/skills', ['athletics', 'stealth', 'nature']);
+    b = { ...b, backgroundId: 'guide' };
+    const flagged = resolve(b, lib).problems.filter((p) => p.kind === 'duplicate');
+    expect(flagged).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: 'sp/keen-senses/skill', value: 'survival', grantedBy: 'Guide' }),
+      expect.objectContaining({ key: 'c:ranger/skills', value: 'stealth', grantedBy: 'Guide' }),
+    ]));
+    const out = dropGrantedPicks(b, lib);
+    expect(out.dropped.map((d) => d.value).sort()).toEqual(['stealth', 'survival']);
+    expect(out.build.choices['sp/keen-senses/skill'] ?? []).toEqual([]);
+    expect(out.build.choices['c:ranger/skills']).toEqual(['athletics', 'nature']);
+    const after = resolve(out.build, lib);
+    expect(after.problems.filter((p) => p.kind === 'duplicate')).toEqual([]);
+    expect(choice(after, 'sp/keen-senses/skill')!.available).not.toContain('survival');
+    // Nothing to take back leaves the build as it was.
+    expect(dropGrantedPicks(out.build, lib).build).toBe(out.build);
   });
 
   it('counts pending picks', () => {

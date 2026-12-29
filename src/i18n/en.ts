@@ -1038,6 +1038,10 @@ const en = {
     saveChanges: 'Save changes',
     stillOpen: '{{count}} choices are still open. You can save now and finish them later.',
     allDone: 'Everything is chosen.',
+    dropped: {
+      title: 'Pick again',
+      line: '{{value}} was taken back: {{source}} already gives it. Choose something else in its place.',
+    },
     problems: {
       class: 'Choose a class.',
       species: 'Choose a species.',
@@ -1048,6 +1052,7 @@ const en = {
       featPrerequisite: 'You no longer meet the prerequisite for {{name}}.',
       abilityCap: 'An increase to {{ability}} would go past {{max}}; pick another ability.',
       duplicate: '{{value}} is chosen more than once.',
+      duplicateGranted: '{{value}} is chosen, but {{source}} already gives it. Choose something else.',
       optionPrerequisite: '{{name}} no longer meets its prerequisite; pick another.',
       size: "That size isn't one your species can be; pick another.",
     },

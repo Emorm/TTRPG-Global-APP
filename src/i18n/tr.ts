@@ -1044,6 +1044,10 @@ const tr: Strings = {
     saveChanges: 'Değişiklikleri kaydet',
     stillOpen: '{{count}} seçim hâlâ açık. Şimdi kaydedip sonra tamamlayabilirsin.',
     allDone: 'Her şey seçildi.',
+    dropped: {
+      title: 'Yeniden seç',
+      line: '{{value}} geri alındı: {{source}} bunu zaten veriyor. Yerine başka bir şey seç.',
+    },
     problems: {
       class: 'Bir sınıf seç.',
       species: 'Bir tür seç.',
@@ -1054,6 +1058,7 @@ const tr: Strings = {
       featPrerequisite: '{{name}} için ön koşulu artık karşılamıyorsun.',
       abilityCap: '{{ability}} artışı {{max}} sınırını aşar; başka bir yetenek seç.',
       duplicate: '{{value}} birden fazla kez seçilmiş.',
+      duplicateGranted: '{{value}} seçilmiş, ama {{source}} bunu zaten veriyor. Başka bir şey seç.',
       optionPrerequisite: '{{name}} artık ön koşulunu karşılamıyor; başka birini seç.',
       size: 'Bu boyut türünün olabileceği boyutlardan biri değil; başka birini seç.',
     },

@@ -19,7 +19,7 @@ import type { ChoiceDef, ClassDef, FeatDef, FeatureDef, Grants, OptionDef, Spell
 import { abilityModifier, proficiencyBonus } from '../abilities';
 import { ABILITIES, DAMAGE_TYPES, SKILL_LIST, type Ability, type AbilityScores, type ArmorTraining, type Origin, type Recharge, type Skill, type SpellBonus } from '../types';
 import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_SCORE } from './abilityScores';
-import { characterLevel, optionalEnabled, type Build, type ClassLevels } from './build';
+import { characterLevel, optionalEnabled, setChoice, type Build, type ClassLevels } from './build';
 import type { Library } from './library';
 import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
 
@@ -107,7 +107,8 @@ export type BuildProblem =
   | { kind: 'abilityCap'; key: string; ability: Ability; max: number }
   | { kind: 'multiclass'; classId: string; requires: Ability[] }
   | { kind: 'featPrerequisite'; key: string; featId: string }
-  | { kind: 'duplicate'; key: string; value: string }
+  /** Picked twice; `grantedBy` names what already gives it outright (a background, species trait, feature). */
+  | { kind: 'duplicate'; key: string; value: string; grantedBy?: string }
   /** A picked option (or known cantrip) no longer meets its prerequisite. */
   | { kind: 'optionPrerequisite'; key: string; value: string; option?: OptionDef }
   /** The chosen size isn't one the species can be. */
@@ -503,7 +504,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   else {
     const ctx: Ctx = { origin: 'background', source: bg.name, gate: level };
     grantList.push({ skills: [...bg.skills], tools: typeof bg.tool === 'string' ? [bg.tool] : undefined });
-    grantFrom.push({ key: 'bg', source: bg.name, grants: { skills: [...bg.skills] } });
+    grantFrom.push({ key: 'bg', source: bg.name, grants: { skills: [...bg.skills], tools: typeof bg.tool === 'string' ? [bg.tool] : undefined } });
     if (typeof bg.tool !== 'string') walkChoice('bg/tool', bg.tool, bg, ctx, 1);
     for (const f of bg.features ?? []) {
       if (f.level > level) continue;
@@ -702,11 +703,13 @@ export function resolve(build: Build, lib: Library): Resolution {
     const others = rawChoices.filter((o) => o !== c);
     const elsewhere = (kinds: ChoiceDef['kind'][]) => new Set(others.filter((o) => kinds.includes(o.def.kind)).flatMap((o) => o.picks));
     let available = staticValues(c.def, lib);
+    // Values a fixed grant already gives (a background's skills, a species trait): picking them is wasted.
+    let granted = new Set<string>();
     switch (c.def.kind) {
       case 'skill': {
         const taken = elsewhere(['skill', 'skillOrTool']);
-        const granted = new Set(grantList.flatMap((g) => g.skills ?? []));
-        available = available.filter((v) => !taken.has(v) && !granted.has(v as Skill));
+        granted = new Set(grantList.flatMap((g) => g.skills ?? []));
+        available = available.filter((v) => !taken.has(v) && !granted.has(v));
         break;
       }
       case 'expertise': {
@@ -717,13 +720,13 @@ export function resolve(build: Build, lib: Library): Resolution {
       case 'tool':
       case 'skillOrTool': {
         const taken = elsewhere(['tool', 'skillOrTool', 'skill']);
-        const granted = new Set<string>(grantList.flatMap((g) => [...(g.tools ?? []), ...(g.skills ?? [])]));
+        granted = new Set<string>(grantList.flatMap((g) => [...(g.tools ?? []), ...(g.skills ?? [])]));
         available = available.filter((v) => !taken.has(v) && !granted.has(v));
         break;
       }
       case 'language': {
         const taken = elsewhere(['language']);
-        const granted = new Set(grantList.flatMap((g) => g.languages ?? []));
+        granted = new Set(grantList.flatMap((g) => g.languages ?? []));
         available = available.filter((v) => !taken.has(v) && !granted.has(v));
         break;
       }
@@ -796,7 +799,8 @@ export function resolve(build: Build, lib: Library): Resolution {
         continue;
       }
       if (!available.includes(p)) {
-        problems.push({ kind: 'duplicate', key: c.key, value: p });
+        const by = granted.has(p) ? (grantFrom.find((g) => [...(g.grants.skills ?? []), ...(g.grants.tools ?? []), ...(g.grants.languages ?? [])].includes(p))?.source ?? '') : undefined;
+        problems.push(by === undefined ? { kind: 'duplicate', key: c.key, value: p } : { kind: 'duplicate', key: c.key, value: p, grantedBy: by });
         available = [...available, p];
       }
     }
@@ -918,4 +922,29 @@ export function resolve(build: Build, lib: Library): Resolution {
   }
 
   return { level, classes, features, choices, feats, spells, spellBonuses, grants, abilities, maxHp, problems, warnings, pending };
+}
+
+/** A pick taken back because something chosen later gives it outright. */
+export interface DroppedPick {
+  key: string;
+  value: string;
+  grantedBy: string;
+  /** The choice it was picked for, to name the value. */
+  def?: ChoiceDef;
+}
+
+/**
+ * Take back picks that a fixed grant now gives anyway (Survival picked for Keen Senses, then the
+ * Guide background, which grants Survival): the choice opens again so another value can be picked.
+ */
+export function dropGrantedPicks(build: Build, lib: Library): { build: Build; dropped: DroppedPick[] } {
+  const dropped: DroppedPick[] = [];
+  const res = resolve(build, lib);
+  for (const p of res.problems) {
+    if (p.kind === 'duplicate' && p.grantedBy !== undefined) dropped.push({ key: p.key, value: p.value, grantedBy: p.grantedBy, def: res.choices.find((c) => c.key === p.key)?.def });
+  }
+  if (!dropped.length) return { build, dropped };
+  let next = build;
+  for (const d of dropped) next = setChoice(next, d.key, (next.choices[d.key] ?? []).filter((v) => v !== d.value));
+  return { build: next, dropped };
 }

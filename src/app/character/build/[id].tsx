@@ -9,13 +9,14 @@ import { View } from 'react-native';
 
 import { showAlert } from '@/ui/alert';
 import { AbilitiesStep, BackgroundStep, ClassStep, EquipmentStep, FinishStep, SpeciesStep } from '@/builder/Steps';
+import { valueLabel } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
 import { useCharacter } from '@/data/hooks';
 import { saveCharacter } from '@/db/db';
 import { useI18n } from '@/i18n';
 import { newCharacter, type Character } from '@/rules';
-import { applyStartingEquipment, BUILDER_STEPS, defaultBase, newBuild, pendingByStep, resolve, setChoice, setOptionalEnabled, type Build, type BuilderStep } from '@/rules/builder';
-import { Button, Screen, SegmentedTabs, T } from '@/ui/kit';
+import { applyStartingEquipment, BUILDER_STEPS, defaultBase, dropGrantedPicks, newBuild, pendingByStep, resolve, setChoice, setOptionalEnabled, type Build, type BuilderStep, type DroppedPick } from '@/rules/builder';
+import { Button, Card, Screen, SegmentedTabs, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 export default function BuilderScreen() {
@@ -45,10 +46,12 @@ function Builder({
   initialStep: BuilderStep;
   onUpdate?: (c: Character) => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const db = useSQLiteContext();
   const lib = useLibrary();
   const [build, setBuild] = useState(initialBuild);
+  // Picks taken back by the last change, because something chosen since gives them outright.
+  const [dropped, setDropped] = useState<DroppedPick[]>([]);
   const [step, setStep] = useState<BuilderStep>(initialStep);
   const res = useMemo(() => resolve(build, lib), [build, lib]);
   const pending = pendingByStep(build, res);
@@ -70,7 +73,12 @@ function Builder({
     setTimeout(go, 100);
   }
 
-  const props = { build, res, lib, update: setBuild, onChoice: (key: string, picks: string[]) => setBuild((b) => setChoice(b, key, picks)) };
+  function change(next: Build) {
+    const out = dropGrantedPicks(next, lib);
+    setDropped(out.dropped);
+    setBuild(out.build);
+  }
+  const props = { build, res, lib, update: change, onChoice: (key: string, picks: string[]) => change(setChoice(build, key, picks)) };
 
   async function save(name: string) {
     const base = character ?? newCharacter({ name });
@@ -99,6 +107,13 @@ function Builder({
   return (
     <Screen header={header} scrollKey={step}>
       <Stack.Screen options={{ title: character ? `${character.name} · ${t('builder.title')}` : t('builder.title') }} />
+      {dropped.length ? (
+        <Card title={t('builder.dropped.title')}>
+          {dropped.map((d) => (
+            <T key={`${d.key}/${d.value}`}>• {t('builder.dropped.line', { value: d.def ? valueLabel(d.def, d.value, lib, t, language) : d.value, source: d.grantedBy })}</T>
+          ))}
+        </Card>
+      ) : null}
       {step === 'class' ? <ClassStep {...props} /> : null}
       {step === 'background' ? <BackgroundStep {...props} /> : null}
       {step === 'species' ? <SpeciesStep {...props} /> : null}

@@ -45,7 +45,7 @@ import { Space, useColors } from '@/ui/theme';
 
 import { noteText, sourceName } from './ChoiceCard';
 import { FeatureList } from './FeatureList';
-import { loc, locSummary } from './labels';
+import { loc, locSummary, valueLabel } from './labels';
 
 export interface StepProps {
   build: Build;
@@ -521,7 +521,7 @@ export function EquipmentStep({ build, lib, update }: StepProps) {
 
 // ---------------------------------------------------------------- Finish
 
-export function problemText(p: BuildProblem, lib: Library, t: ReturnType<typeof useI18n>['t'], language: ReturnType<typeof useI18n>['language']): string {
+export function problemText(p: BuildProblem, lib: Library, t: ReturnType<typeof useI18n>['t'], language: ReturnType<typeof useI18n>['language'], res?: Resolution): string {
   switch (p.kind) {
     case 'missing':
       return p.what === 'subclass' ? t('builder.problems.subclass', { name: p.classId && lib.classes[p.classId] ? loc(lib.classes[p.classId], language) : '' }) : t(`builder.problems.${p.what}`);
@@ -533,8 +533,11 @@ export function problemText(p: BuildProblem, lib: Library, t: ReturnType<typeof 
       return t('builder.problems.multiclass', { name: lib.classes[p.classId] ? loc(lib.classes[p.classId], language) : p.classId, abilities: p.requires.map((a) => t(`abilities.${a}`)).join(' / ') });
     case 'featPrerequisite':
       return t('builder.problems.featPrerequisite', { name: lib.feats[p.featId] ? loc(lib.feats[p.featId], language) : p.featId });
-    case 'duplicate':
-      return t('builder.problems.duplicate', { value: lib.spells[p.value] ? loc(lib.spells[p.value], language) : lib.feats[p.value] ? loc(lib.feats[p.value], language) : p.value });
+    case 'duplicate': {
+      const def = res?.choices.find((ch) => ch.key === p.key)?.def;
+      const value = def ? valueLabel(def, p.value, lib, t, language) : lib.spells[p.value] ? loc(lib.spells[p.value], language) : lib.feats[p.value] ? loc(lib.feats[p.value], language) : p.value;
+      return p.grantedBy !== undefined ? t('builder.problems.duplicateGranted', { value, source: p.grantedBy }) : t('builder.problems.duplicate', { value });
+    }
     case 'abilityCap':
       return t('builder.problems.abilityCap', { ability: t(`abilities.${p.ability}`), max: p.max });
     case 'optionPrerequisite':
@@ -563,7 +566,7 @@ export function FinishStep({
         <T kind="big">{pending ? t('builder.summary', { level: res.level, hp: res.maxHp, pending }) : t('builder.summaryDone', { level: res.level, hp: res.maxHp })}</T>
         {res.problems.map((p, i) => (
           <T key={i} style={{ color: p.kind === 'multiclass' || p.kind === 'featPrerequisite' || p.kind === 'duplicate' ? c.danger : c.accent }}>
-            • {problemText(p, lib, t, language)}
+            • {problemText(p, lib, t, language, res)}
           </T>
         ))}
         <T kind="muted">{pending ? t('builder.stillOpen', { count: pending }) : t('builder.allDone')}</T>
