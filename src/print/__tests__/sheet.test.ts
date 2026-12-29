@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { newCharacter, newId, type Character } from '../../rules';
-import { buildSheetHtml, defaultPrintOptions, PRINT_SECTIONS, wildShapeUses, type PrintOptions } from '../sheet';
+import { buildSheetHtml, defaultPrintOptions, isExtraSpell, isKeyFeature, presetOptions, PRINT_SECTIONS, wildShapeUses, type PrintOptions } from '../sheet';
 
 function cleric(): Character {
   const ch = newCharacter({ name: 'Luna <Test>', className: 'cleric', species: 'Human', level: 6, abilities: { str: 19, dex: 14, con: 14, int: 8, wis: 20, cha: 10 } });
@@ -123,5 +123,61 @@ describe('printable sheet with builder characters', async () => {
     expect(html).toContain('Hoot');
     expect(html).toContain('Pony');
     expect(html.match(/<section class="page">/g)?.length).toBe(2);
+  });
+});
+
+describe('print presets', () => {
+  const extras = (): Character => {
+    const ch = cleric();
+    return {
+      ...ch,
+      features: [
+        ...ch.features,
+        { id: newId(), name: 'Darkvision', source: 'Human', description: 'You see in the dark.', origin: 'species', activation: 'always' },
+      ],
+      spells: [
+        ...ch.spells,
+        { id: newId(), name: 'Cure Wounds', level: 1, prepared: true, notes: '', origin: 'class' },
+        { id: newId(), name: 'Misty Step', level: 2, prepared: false, notes: '', origin: 'feat', from: 'Fey Touched', cast: { mode: 'free', free: { max: 1, used: 0, recharge: 'long' } } },
+      ],
+    };
+  };
+
+  it('spells only: extras first, class spells after, an empty-prepared list', () => {
+    const ch = extras();
+    const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spells');
+    expect(PRINT_SECTIONS.filter((s) => opts.sections[s])).toEqual(['spells']);
+    const html = buildSheetHtml(ch, opts);
+    const extra = html.indexOf('Cantrips and extra spells');
+    const cls = html.indexOf('Class spells');
+    expect(extra).toBeGreaterThan(0);
+    expect(cls).toBeGreaterThan(extra);
+    // Misty Step (feat) and Sacred Flame (cantrip) sit with the extras, Cure Wounds with the class spells.
+    expect(html.indexOf('Misty Step')).toBeLessThan(cls);
+    expect(html.indexOf('Sacred Flame')).toBeLessThan(cls);
+    expect(html.indexOf('Cure Wounds')).toBeGreaterThan(cls);
+    expect(html).toContain('Spell list');
+    expect(html).not.toContain('Channel Divinity');
+  });
+
+  it('spells + key features keeps used features and drops plain passives', () => {
+    const ch = extras();
+    const html = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spellsKey'));
+    expect(html).toContain('Channel Divinity');
+    expect(html).not.toContain('Darkvision</b>');
+  });
+
+  it('full sheet turns every page on', () => {
+    const ch = extras();
+    const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'full');
+    expect(PRINT_SECTIONS.every((s) => opts.sections[s])).toBe(true);
+    expect(opts.spellList).toBe(true);
+  });
+
+  it('tells extra spells and key features apart', () => {
+    expect(isExtraSpell({ id: 'a', name: 'Bless', level: 1, prepared: true, notes: '', origin: 'subclass' })).toBe(false);
+    expect(isExtraSpell({ id: 'b', name: 'Hex', level: 1, prepared: true, notes: '', origin: 'feat' })).toBe(true);
+    expect(isKeyFeature({ id: 'c', name: 'Keen Senses', source: '', description: 'Perception.' })).toBe(false);
+    expect(isKeyFeature({ id: 'd', name: 'Rage', source: '', description: 'x', uses: { max: 2, used: 0, recharge: 'long' } })).toBe(true);
   });
 });

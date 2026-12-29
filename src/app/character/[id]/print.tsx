@@ -10,7 +10,7 @@ import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
 import { LANGUAGES, type Language } from '@/i18n/translate';
 import { printHtmlOnWeb } from '@/print/webPrint';
-import { buildSheetHtml, defaultPrintOptions, PAPER_SIZE, PRINT_SECTIONS, type Paper, type PrintOptions, type PrintSection } from '@/print/sheet';
+import { buildSheetHtml, defaultPrintOptions, PAPER_SIZE, presetOptions, PRINT_PRESETS, PRINT_SECTIONS, type Paper, type PrintOptions, type PrintPreset, type PrintSection } from '@/print/sheet';
 import type { Character } from '@/rules';
 import { Button, Card, Chip, Row, Screen, SwitchRow, T } from '@/ui/kit';
 
@@ -39,8 +39,16 @@ function PrintForm({ ch }: { ch: Character }) {
   const { t, language } = useI18n();
   const [opts, setOpts] = useState<PrintOptions>(() => defaultPrintOptions(ch, language));
   const [busy, setBusy] = useState(false);
+  const [preset, setPreset] = useState<PrintPreset | undefined>(undefined);
   const lib = useLibrary();
-  const set = (patch: Partial<PrintOptions>) => setOpts({ ...opts, ...patch });
+  const set = (patch: Partial<PrintOptions>) => {
+    setOpts({ ...opts, ...patch });
+    setPreset(undefined);
+  };
+  const pick = (p: PrintPreset) => {
+    setOpts(presetOptions(ch, opts, p));
+    setPreset(p);
+  };
 
   const job = () => ({
     html: buildSheetHtml(ch, opts, lib.beasts),
@@ -82,6 +90,18 @@ function PrintForm({ ch }: { ch: Character }) {
         </Row>
       </Card>
 
+      {opts.mode === 'filled' && (
+        <Card title={t('print.presets')}>
+          <T kind="muted">{t('print.presetsHint')}</T>
+          <Row>
+            {PRINT_PRESETS.map((p) => (
+              <Chip key={p} label={t(`print.preset.${p}`)} selected={preset === p} onPress={() => pick(p)} />
+            ))}
+          </Row>
+          {preset && <T kind="muted">{t(`print.presetHint.${preset}`)}</T>}
+        </Card>
+      )}
+
       <Card title={t('print.sections')}>
         {PRINT_SECTIONS.map((s) => (
           <SwitchRow key={s} label={t(SECTION_LABEL[s])} value={opts.sections[s]} onChange={(on) => set({ sections: { ...opts.sections, [s]: on } })} />
@@ -89,6 +109,27 @@ function PrintForm({ ch }: { ch: Character }) {
         <SwitchRow label={t('print.reference')} value={opts.reference} onChange={(reference) => set({ reference })} />
         <T kind="muted">{t('print.referenceHint')}</T>
       </Card>
+
+      {opts.mode === 'filled' && (opts.sections.features || opts.sections.spells) && (
+        <Card title={t('print.layout')}>
+          {opts.sections.features && (
+            <>
+              <SwitchRow label={t('print.keyFeaturesOnly')} value={opts.keyFeaturesOnly} onChange={(keyFeaturesOnly) => set({ keyFeaturesOnly })} />
+              <T kind="muted">{t('print.keyFeaturesOnlyHint')}</T>
+            </>
+          )}
+          {opts.sections.spells && (
+            <>
+              <SwitchRow label={t('print.extrasFirst')} value={opts.extrasFirst} onChange={(extrasFirst) => set({ extrasFirst })} />
+              <T kind="muted">{t('print.extrasFirstHint')}</T>
+              <SwitchRow label={t('print.blankPrepared')} value={opts.blankPrepared} onChange={(blankPrepared) => set({ blankPrepared })} />
+              <T kind="muted">{t('print.blankPreparedHint')}</T>
+              <SwitchRow label={t('print.spellList')} value={opts.spellList} onChange={(spellList) => set({ spellList })} />
+              <T kind="muted">{t('print.spellListHint')}</T>
+            </>
+          )}
+        </Card>
+      )}
 
       <Card title={t('print.extraCards')}>
         <T kind="muted">{t('print.extraCardsHint')}</T>

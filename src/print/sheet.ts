@@ -54,6 +54,40 @@ export interface PrintOptions {
   /** Empty feature and spell cards added after the filled ones. */
   extraCards: number;
   notesPages: number;
+  /** Only features with uses, dice, an action to take or a long text (Land's Aid, Channel Divinity…). */
+  keyFeaturesOnly: boolean;
+  /** Cantrips and spells from feats, species, items and invocations first, then the class spells. */
+  extrasFirst: boolean;
+  /** Leave the Prepared boxes empty, to fill in at each long rest. */
+  blankPrepared: boolean;
+  /** A one-page table of every spell, with a box to tick when it is prepared. */
+  spellList: boolean;
+}
+
+export const PRINT_PRESETS = ['full', 'spells', 'spellsKey'] as const;
+export type PrintPreset = (typeof PRINT_PRESETS)[number];
+
+/** A feature worth a card when paper is short: it is used, rolled or long enough to forget. */
+export function isKeyFeature(f: Feature): boolean {
+  return !!f.uses || !!f.roll || (!!f.activation && f.activation !== 'always') || f.description.length >= 300;
+}
+
+/** A cantrip or a spell that does not come from the class list (feat, species, item, invocation…). */
+export function isExtraSpell(s: Spell): boolean {
+  if (s.level === 0) return true;
+  if (s.cast && (s.cast.mode === 'free' || s.cast.mode === 'atWill')) return true;
+  return !!s.origin && s.origin !== 'class' && s.origin !== 'subclass';
+}
+
+/** Options for a ready-made print job: the whole sheet, the spells, or the spells and key features. */
+export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPreset): PrintOptions {
+  const casts = ch.spells.length > 0 || spellSlots(ch).length > 0 || pactSlots(ch).count > 0;
+  if (preset === 'full') {
+    const sections = Object.fromEntries(PRINT_SECTIONS.map((k) => [k, true])) as PrintOptions['sections'];
+    return { ...base, sections, keyFeaturesOnly: false, extrasFirst: false, blankPrepared: false, spellList: casts, reference: true };
+  }
+  const sections = Object.fromEntries(PRINT_SECTIONS.map((k) => [k, k === 'spells' || (preset === 'spellsKey' && k === 'features')])) as PrintOptions['sections'];
+  return { ...base, sections, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, spellList: true, extraCards: Math.max(base.extraCards, 4) };
 }
 
 /** Page size in points (72 per inch), as expo-print wants it. */
@@ -105,6 +139,10 @@ export function defaultPrintOptions(ch: Character, language: Language): PrintOpt
     reference: true,
     extraCards: 2,
     notesPages: 1,
+    keyFeaturesOnly: false,
+    extrasFirst: false,
+    blankPrepared: false,
+    spellList: false,
   };
 }
 
@@ -242,7 +280,7 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
 
   // ---------- Pages 3–4: features ----------
   if (opts.sections.features) {
-    const list: (Feature | undefined)[] = c ? [...c.features] : [];
+    const list: (Feature | undefined)[] = c ? c.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)) : [];
     const blanks = c ? opts.extraCards : BLANK_CARDS + opts.extraCards;
     for (let i = 0; i < blanks; i++) list.push(undefined);
     const cards = list
@@ -276,9 +314,13 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
           .map((k) => `<div class="note"><b>${esc(t(`print.spellRules.${k}Title`))}</b><p>${esc(t(`print.spellRules.${k}`))}</p></div>`)
           .join('')}</div>`
       : '';
-    const list: (Spell | undefined)[] = c ? [...c.spells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)) : [];
+    const sorted = c ? [...c.spells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)) : [];
     const blanks = c ? opts.extraCards : BLANK_CARDS + opts.extraCards;
-    for (let i = 0; i < blanks; i++) list.push(undefined);
+    const withBlanks = (spells: Spell[], n: number): (Spell | undefined)[] => [...spells, ...Array.from({ length: n }, () => undefined)];
+    // Extras first: their own page(s) with room for more, then the class spells.
+    const split = opts.extrasFirst && !!c;
+    const list = split ? withBlanks(sorted.filter(isExtraSpell), blanks) : withBlanks(sorted, blanks);
+    const classList = split ? withBlanks(sorted.filter((s) => !isExtraSpell(s)), blanks) : [];
     /** How the spell is cast and what it comes from, e.g. "Pact slot · From Fiend Patron". */
     const castNote = (s: Spell) => {
       if (!c) return '';
@@ -305,21 +347,20 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
         })
         .join(' / ');
     };
-    const cards = list
-      .map((s) => {
+    const card = (s: Spell | undefined) => {
         const comp = s?.components;
         const how = s && c ? spellCasting(c, s) : undefined;
         const free = how?.mode === 'free' ? how.free : undefined;
         const note = s ? [castNote(s), s.notes].filter(Boolean).join('\n') : undefined;
         return `<div class="card"><div class="kv"><span>${esc(t('print.spell'))}</span><span><b>${esc(s?.name)}</b></span><span>${esc(t('print.lvl'))}</span><span class="short">${s ? (s.level === 0 ? '0' : s.level) : ''}</span></div>
-          <div class="row">${check(!!s?.prepared, t('print.prepared'))} ${check(!!s?.alwaysPrepared, t('print.always'))} ${check(!!s?.concentration, t('print.conc'))} ${check(!!s?.ritual, t('print.ritual'))}</div>
+          <div class="row">${check(!!s?.prepared && !opts.blankPrepared, t('print.prepared'))} ${check(!!s?.alwaysPrepared, t('print.always'))} ${check(!!s?.concentration, t('print.conc'))} ${check(!!s?.ritual, t('print.ritual'))}</div>
           <div class="row red">${esc(t('print.from'))}: ${ORIGINS.filter((o) => o !== 'background').map((o) => check(s?.origin === o, t(`origins.${o}`))).join(' ')}</div>
           <div class="g3s">${field(t('print.time'), s?.castingTime)}${field(t('print.range'), s?.range)}${field(t('print.duration'), s?.duration)}<div class="row">${check(!!comp?.v, 'V')} ${check(!!comp?.s, 'S')} ${check(!!comp?.m, 'M')}</div></div>
           <div class="kv"><span>${esc(t('print.atkSave'))}</span><span>${esc(s?.attackOrSave)}</span><span class="red">${esc(t('print.damageEffect'))}</span><span>${esc(effectText(s))}</span></div>
           ${lines(note, 3)}
           <div class="kv dashed"><span>${esc(t('print.upcast'))}</span><span>${esc(s?.upcast)}</span><span>${esc(t('print.freeCasts'))} ${free ? dots(free.max, free.used) : dots(3)} ${check(free?.recharge === 'short', t('print.sr'))} ${check(!!free && free.recharge !== 'short', t('print.lr'))}</span></div></div>`;
-      })
-      .join('');
+    };
+    const cards = list.map(card).join('');
     sections.push(`<section class="page">${header(t('print.spellsTitle'), t('print.spellsIntro'))}
       <div class="spelltop">
         ${box(t('print.castingAbility'), `<div class="big">${ability ? esc(t(`abilities.${ability}`)) : ''}</div><small>${esc(t('print.castingAbilityHint'))}</small>`, 'center')}
@@ -330,7 +371,22 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
         ${box(`${t('print.pactMagic')} ${t('print.pactMagicSub')}`, `<div class="row">${esc(t('print.slots'))} ${c ? dots(pact.count, c.pactSlotsUsed) : dots(4)}</div>${field(t('print.slotLevel'), c && pact.count ? pact.level : '')}<small>${esc(t('print.pactHint'))}</small>`)}
       </div>
       ${rules}
+      ${split ? `<h2 class="sub">${esc(t('print.extraSpellsTitle'))}</h2><small>${esc(t('print.extraSpellsHint'))}</small>` : ''}
       <div class="cards">${cards}</div>${footer(t('print.sectionSpells'))}</section>`);
+    if (split) {
+      sections.push(`<section class="page">${header(t('print.classSpellsTitle'), t('print.classSpellsIntro'))}<div class="cards">${classList.map(card).join('')}</div>${footer(t('print.sectionSpells'))}</section>`);
+    }
+    if (opts.spellList) {
+      const rowsWanted = Math.max(28, sorted.length + 4);
+      const rows = Array.from({ length: rowsWanted }, (_, i) => {
+        const s = sorted[i];
+        const tick = s?.alwaysPrepared ? check(true, '') : check(!!s?.prepared && !opts.blankPrepared && s.level > 0, '');
+        const flags = s ? [s.concentration ? t('print.conc') : '', s.ritual ? t('print.ritual') : ''].filter(Boolean).join(', ') : '';
+        const where = s ? (s.from ?? (s.origin ? t(`origins.${s.origin}`) : '')) : '';
+        return `<tr><td class="ck">${s && s.level === 0 ? '—' : tick}</td><td class="ck">${s ? (s.level === 0 ? '0' : s.level) : ''}</td><td><b>${esc(s?.name)}</b></td><td>${esc(s?.castingTime)}</td><td>${esc(s?.range)}</td><td>${esc(flags)}</td><td>${esc(where)}</td></tr>`;
+      }).join('');
+      sections.push(`<section class="page">${header(t('print.spellListTitle'), t('print.spellListIntro'))}<table class="grid slist"><thead><tr><th>${esc(t('print.prepared'))}</th><th>${esc(t('print.lvl'))}</th><th>${esc(t('print.spell'))}</th><th>${esc(t('print.time'))}</th><th>${esc(t('print.range'))}</th><th>${esc(t('print.conc'))} / ${esc(t('print.ritual'))}</th><th>${esc(t('print.from'))}</th></tr></thead><tbody>${rows}</tbody></table>${footer(t('print.sectionSpells'))}</section>`);
+    }
   }
 
   // ---------- Companions ----------
@@ -549,6 +605,8 @@ footer{text-align:center;font-size:6pt;color:#7b1e1e;margin-top:2mm}
 .mini b{display:block;background:#efe8dc;font-family:Georgia,serif}
 .mini .cell{border:0;min-height:6mm}
 table.grid{width:100%;border-collapse:collapse;table-layout:fixed}
+table.slist td,table.slist th{height:6.4mm}table.slist .ck{text-align:center}table.slist th:nth-child(-n+2){width:9%}table.slist th:nth-child(3){width:28%}
+h2.sub{font-size:11pt;margin:2mm 0 0}
 .grid th{font-size:5.8pt;text-align:left;text-transform:uppercase;border-bottom:1pt solid #222;padding:.5mm}
 .grid td{border:.5pt solid #bbb;height:6.2mm;padding:.5mm 1mm;font-size:7.6pt;overflow:hidden}
 .turn{display:grid;grid-template-columns:24mm 1fr;gap:2mm;border-bottom:.5pt dashed #bbb;padding:.6mm 0}
