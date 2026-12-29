@@ -292,6 +292,34 @@ export function restItemSpells(inventory: Item[]): Item[] {
   return inventory.map((i) => (i.spellsUsed ? { ...i, spellsUsed: undefined } : i));
 }
 
+/**
+ * Items whose charges come back by themselves (a Wand of Magic Missiles regains 1d6 + 1 at dawn).
+ * Dawn and dusk count as a Long Rest; 'shortRest' items also refill on a Short Rest. `regain` is
+ * 'all', a number or dice. Returns the inventory and what each item got back.
+ */
+export function regainItemCharges(lib: SpellLib, inventory: Item[], on: 'short' | 'long', rng: Rng = Math.random): { inventory: Item[]; regained: { name: string; amount: number }[] } {
+  const regained: { name: string; amount: number }[] = [];
+  const next = inventory.map((item) => {
+    const ch = findItemDef(lib, item)?.charges;
+    const used = item.chargesUsed ?? 0;
+    if (!ch || used <= 0) return item;
+    const when = ch.recharge ?? 'dawn';
+    if (on === 'short' && when !== 'shortRest') return item;
+    const regain = (ch.regain ?? 'all').trim();
+    let amount = used;
+    if (regain !== 'all') {
+      amount = 0;
+      for (const term of parseDice(regain.replace(/\s+/g, ''))) {
+        amount += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => rollDie(term.sides, rng)).reduce((x, y) => x + y, 0);
+      }
+    }
+    amount = Math.max(0, Math.min(used, amount));
+    if (amount) regained.push({ name: item.name, amount });
+    return { ...item, chargesUsed: used - amount };
+  });
+  return { inventory: next, regained };
+}
+
 // ---- Feature dice ----
 
 /** A feature's roll as a dice expression for this character: {pb} and {mod:x} filled in. */

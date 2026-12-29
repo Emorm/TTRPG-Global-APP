@@ -412,7 +412,8 @@ const tr: Strings = {
     kindConsumable: 'Sarf malzemesi',
     kindTreasure: 'Hazine',
   },
-  items: {
+  items: {
+    chargesRegained: '{{name}} {{amount}} yük geri kazandı.',
     catalogue: 'Eşya kataloğu',
     fromCatalogue: 'Katalogdan',
     custom: 'Özel eşya',

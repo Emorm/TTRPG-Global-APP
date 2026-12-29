@@ -406,7 +406,8 @@ const en = {
     kindConsumable: 'Consumable',
     kindTreasure: 'Treasure',
   },
-  items: {
+  items: {
+    chargesRegained: '{{name}} regains {{amount}} charges.',
     catalogue: 'Item catalogue',
     fromCatalogue: 'From catalogue',
     custom: 'Custom item',

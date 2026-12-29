@@ -18,12 +18,15 @@ import {
   MAX_EXHAUSTION,
   rollDie,
   shortRest,
+  regainItemCharges,
   spendHitDie,
+  type VitalsResult,
   toggleCondition,
   type Condition,
   type LongRestPlace,
 } from '@/rules';
 import type { HitDie } from '@/rules/types';
+import { useLibrary } from '@/builder/useLibrary';
 import { showAlert } from '@/ui/alert';
 import { Button, Card, Chip, Pips, Row, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -76,15 +79,22 @@ export function Conditions({ ctx }: { ctx: SheetContext }) {
   );
 }
 
+/** After a rest: magic items that refill on their own get their charges back. */
+function withItemCharges(lib: ReturnType<typeof useLibrary>, r: VitalsResult, on: 'short' | 'long', t: SheetContext['t']): [VitalsResult, string[]] {
+  const g = regainItemCharges(lib, r.character.inventory, on);
+  return [{ ...r, character: { ...r.character, inventory: g.inventory } }, g.regained.map((x) => t('items.chargesRegained', { name: x.name, amount: x.amount }))];
+}
+
 export function Rests({ ctx }: { ctx: SheetContext }) {
   const { ch, rules, t, apply, report } = ctx;
+  const lib = useLibrary();
   const [shortOpen, setShortOpen] = useState(false);
   const dead = isDead(ch);
 
   function doLongRest(place: LongRestPlace, campCheckSucceeded?: boolean) {
     const r = longRest(ch, rules, { place, campCheckSucceeded });
     if (!r.ok) report([t(`refusals.${r.reason}`)]);
-    else apply(r.result);
+    else apply(...withItemCharges(lib, r.result, 'long', t));
   }
 
   function askCampCheck() {
@@ -129,6 +139,7 @@ export function Rests({ ctx }: { ctx: SheetContext }) {
 function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible: boolean; onClose: () => void }) {
   const { ch, rules, t, apply } = ctx;
   const c = useColors();
+  const lib = useLibrary();
   const [log, setLog] = useState<string[]>([]);
 
   function close() {
@@ -181,7 +192,7 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
             <Button
               label={t('shortRestModal.finish')}
               onPress={() => {
-                apply(shortRest(ch));
+                apply(...withItemCharges(lib, shortRest(ch), 'short', t));
                 close();
               }}
             />

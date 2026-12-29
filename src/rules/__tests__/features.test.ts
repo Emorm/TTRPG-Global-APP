@@ -3,7 +3,7 @@ import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
 import { CONTENT_REVISION } from '../builder/apply';
 import { atLevel, countFormula } from '../builder/resolve';
-import { addTurnItem, hideTurnItem, hitExtras, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
+import { addTurnItem, hideTurnItem, hitExtras, regainItemCharges, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
 import { newCharacter } from '../factory';
 import { FORM_ATTACK_PREFIX, WEAPON_ATTACK_PREFIX } from '../items';
 import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
@@ -275,5 +275,16 @@ describe('2024 rules fixes', () => {
     const w = make(b);
     expect(w.spells.find((s) => s.spellId === 'shield')?.cast).toMatchObject({ mode: 'atWill' });
     expect(w.spells.find((s) => s.spellId === 'fireball')?.cast).toMatchObject({ mode: 'free', free: { max: 1, recharge: 'short' } });
+  });
+});
+
+describe('magic item charges', () => {
+  it('refill by their regain dice at dawn (a Long Rest), not on a Short Rest', () => {
+    const wand = Object.values(lib.items).find((x) => x.charges?.regain && x.charges.regain !== 'all' && (x.charges.recharge ?? 'dawn') === 'dawn')!;
+    const inv = [{ id: 'w', name: wand.name, itemId: wand.id, quantity: 1, equipped: true, chargesUsed: wand.charges!.max }] as Character['inventory'];
+    expect(regainItemCharges(lib, inv, 'short').regained).toEqual([]);
+    const r = regainItemCharges(lib, inv, 'long', () => 0.999);
+    expect(r.regained[0].amount).toBeGreaterThan(0);
+    expect(r.inventory[0].chargesUsed).toBeLessThan(wand.charges!.max);
   });
 });
