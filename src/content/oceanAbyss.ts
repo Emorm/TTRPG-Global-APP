@@ -9,6 +9,7 @@ export const OCEAN_ABYSS: ContentPack = {
   id: 'oceanAbyss',
   name: 'Ocean Abyss',
   version: 4,
+  setting: 'oceanAbyss',
   credit: 'Ocean Abyss homebrew species and table rules',
   classes: [],
   subclasses: [],

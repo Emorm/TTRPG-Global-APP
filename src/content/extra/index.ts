@@ -3,7 +3,7 @@
  * pack per source (Player's Handbook 2024, World of Warcraft homebrew, Arcana Unleashed…), so the
  * content screen can show and switch off each source on its own. All text is in our own words.
  */
-import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, OptionalFeatureDef, SpeciesDef, SpellDef, SubclassDef } from '../types';
+import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, OptionalFeatureDef, Setting, SpeciesDef, SpellDef, SubclassDef } from '../types';
 import { ARTIFICER_SPELL_LIST, ARTIFICER_SUBCLASSES, artificer } from './artificer';
 import { EXTRA_BACKGROUNDS } from './backgrounds';
 import { MM2024_BEASTS } from './beasts-mm2024';
@@ -109,6 +109,27 @@ const BEASTS: BeastDef[] = [...MM2024_BEASTS, ...LEGACY_BEASTS];
 const OPTIONALS: OptionalFeatureDef[] = [...RANGER_SUBCLASS_OPTIONALS, ...LEGACY_OPTIONALS];
 const ITEMS: ItemDef[] = [...[...ITEMS_GEAR, ...ITEMS_MAGIC_AB, ...ITEMS_MAGIC_CG, ...ITEMS_MAGIC_HM, ...ITEMS_MAGIC_NR, ...ITEMS_MAGIC_SZ].map(fromAstarion), ...LEGACY_ITEMS];
 
+/** Books tied to one world: everything in them gets that setting unless an entry says otherwise. */
+const PACK_SETTINGS: Record<string, Setting> = {
+  wow: 'warcraft',
+  eberron: 'eberron',
+  erlw2014: 'eberron',
+  faerun: 'forgottenRealms',
+  scag2014: 'forgottenRealms',
+  astarion: 'forgottenRealms',
+  ravenloft: 'ravenloft',
+  vrgr2014: 'ravenloft',
+  lamordia: 'ravenloft',
+  lorwyn: 'lorwyn',
+  egw2014: 'exandria',
+  mot2014: 'theros',
+  ggr2014: 'ravnica',
+  dsdq2014: 'dragonlance',
+  scc2014: 'strixhaven',
+  sais2014: 'spelljammer',
+  psk2014: 'planescape',
+};
+
 /** One pack per source id, in a fixed order. Pack ids are `extra-<source>` except where a pack exists already. */
 function packsBySource(): ContentPack[] {
   const packs = new Map<string, ContentPack>();
@@ -116,7 +137,7 @@ function packsBySource(): ContentPack[] {
     let p = packs.get(source);
     if (!p) {
       const meta = SOURCES[source] ?? { name: source, credit: '' };
-      p = { id: source, name: meta.name, version: 1, credit: meta.credit, classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], optionalFeatures: [], items: [], beasts: [] };
+      p = { id: source, name: meta.name, version: 1, credit: meta.credit, setting: PACK_SETTINGS[source], classes: [], subclasses: [], species: [], backgrounds: [], feats: [], spells: [], optionalFeatures: [], items: [], beasts: [] };
       packs.set(source, p);
     }
     return p;

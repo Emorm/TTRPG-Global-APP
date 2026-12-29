@@ -10,6 +10,46 @@ import type { Ability, Activation, ArmorTraining, Condition, DamageType, HitDie,
 /** Where content comes from. User packs use their own pack id. */
 export type SourceId = 'srd' | 'oceanAbyss' | (string & {});
 
+/**
+ * The world a piece of content belongs to, when it is tied to one (a Forgotten Realms background, an
+ * Eberron dragonmark, a Ravenloft dark gift). Generic rules content has none. A pack can set it for
+ * everything in it; an entry's own value wins. See settings.ts for names.
+ */
+export type Setting =
+  | 'forgottenRealms'
+  | 'eberron'
+  | 'ravenloft'
+  | 'greyhawk'
+  | 'dragonlance'
+  | 'exandria'
+  | 'spelljammer'
+  | 'planescape'
+  | 'theros'
+  | 'ravnica'
+  | 'strixhaven'
+  | 'eldraine'
+  | 'kaladesh'
+  | 'zendikar'
+  | 'innistrad'
+  | 'ixalan'
+  | 'amonkhet'
+  | 'dominaria'
+  | 'lorwyn'
+  | 'warcraft'
+  | 'oceanAbyss'
+  | (string & {});
+
+/** Where an entry comes from and what it is about, beyond its book: shown as tags and used by filters. */
+export interface Tagged {
+  /** The world it is tied to, if any. */
+  setting?: Setting;
+  /**
+   * Mechanic tags for filters, lower case: 'summon', 'healing', 'control', 'damage', 'buff',
+   * 'debuff', 'movement', 'utility', 'social', 'detection', 'defense', 'shapechange'.
+   */
+  tags?: string[];
+}
+
 /** Optional Turkish for a name and/or text. Anything missing falls back to English. */
 export interface Translation {
   name?: string;
@@ -288,7 +328,7 @@ export interface Spellcasting {
   fromLevel?: number;
 }
 
-export interface ClassDef {
+export interface ClassDef extends Tagged {
   id: string;
   name: string;
   source: SourceId;
@@ -334,7 +374,7 @@ export interface ClassDef {
   tr?: Translation & { summary?: string };
 }
 
-export interface SubclassDef {
+export interface SubclassDef extends Tagged {
   id: string;
   classId: string;
   name: string;
@@ -349,7 +389,7 @@ export interface SubclassDef {
 
 export type Size = 'tiny' | 'small' | 'medium' | 'large';
 
-export interface SpeciesDef {
+export interface SpeciesDef extends Tagged {
   id: string;
   name: string;
   source: SourceId;
@@ -363,7 +403,7 @@ export interface SpeciesDef {
   tr?: Translation & { summary?: string };
 }
 
-export interface BackgroundDef {
+export interface BackgroundDef extends Tagged {
   id: string;
   name: string;
   source: SourceId;
@@ -416,7 +456,7 @@ export interface FeatPrerequisite {
   other?: string;
 }
 
-export interface FeatDef {
+export interface FeatDef extends Tagged {
   id: string;
   name: string;
   source: SourceId;
@@ -434,7 +474,7 @@ export interface FeatDef {
 
 export type SpellSchool = 'abjuration' | 'conjuration' | 'divination' | 'enchantment' | 'evocation' | 'illusion' | 'necromancy' | 'transmutation';
 
-export interface SpellDef {
+export interface SpellDef extends Tagged {
   id: string;
   name: string;
   source: SourceId;
@@ -580,7 +620,7 @@ export type AttunementRule =
     };
 
 /** An item in the catalogue: mundane gear and magic items alike. */
-export interface ItemDef {
+export interface ItemDef extends Tagged {
   id: string;
   name: string;
   source: SourceId;
@@ -629,7 +669,7 @@ export interface StatBlockEntry {
  * A creature's stat block, for Wild Shape, Polymorph, familiars and companions. Numbers are game
  * mechanics; every text is in our own words.
  */
-export interface BeastDef {
+export interface BeastDef extends Tagged {
   id: string;
   name: string;
   source: SourceId;
@@ -679,6 +719,8 @@ export interface ContentPack {
   version: number;
   /** Shown in the source filter and credits. */
   credit?: string;
+  /** The world everything in the pack belongs to, unless an entry says otherwise. */
+  setting?: Setting;
   classes: ClassDef[];
   subclasses: SubclassDef[];
   species: SpeciesDef[];
