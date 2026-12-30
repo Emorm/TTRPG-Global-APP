@@ -7,7 +7,7 @@
  * Numbers follow the spells' rules; descriptions are our own short summaries.
  */
 import type { BeastDef, CreatureSize, StatBlockEntry } from '../content/types';
-import { spellAttackBonus, spellSaveDC } from './abilities';
+import { proficiencyBonus, spellAttackBonus, spellSaveDC } from './abilities';
 import type { Character } from './types';
 
 interface SummonAttack {
@@ -20,6 +20,10 @@ interface SummonAttack {
   type: string;
   /** Extra effect on a hit. */
   extra?: string;
+  /** Animate Objects: add the caster's spellcasting modifier too. */
+  addMod?: boolean;
+  /** Animate Objects: one more of this die per slot level above the base. */
+  diePerLevel?: string;
 }
 
 interface SummonForm {
@@ -54,6 +58,12 @@ export interface SummonDef {
   languages: string;
   traits?: StatBlockEntry[];
   forms: SummonForm[];
+  /**
+   * 'animate' (Animate Objects): fixed AC and Hit Points by size, one Slam whose dice grow with the
+   * slot, damage not raised by the slot level, no Multiattack.
+   */
+  scaling?: 'animate';
+  immunities?: string;
 }
 
 const melee = '1 Melee attack, reach 5 ft.';
@@ -243,7 +253,74 @@ export const SUMMONS: SummonDef[] = [
       bonusActions: [{ name: 'Breath Weapon', text: 'Instead of one Rend: a 30-foot Cone, DEX save, 2d6 damage of a type of its family (half on a success).' }],
     })),
   },
+  {
+    id: 'giant-insect',
+    spells: ['giant-insect'],
+    name: 'Giant Insect',
+    baseLevel: 4,
+    size: 'large',
+    type: 'Beast',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 17, dex: 13, con: 15, int: 4, wis: 14, cha: 3 },
+    senses: 'Darkvision 60 ft., Passive Perception 12',
+    languages: 'Understands the languages you know',
+    traits: [{ name: 'Spider Climb', text: 'Climbs difficult surfaces, ceilings included, without an ability check.' }],
+    forms: [
+      {
+        id: 'centipede',
+        name: 'Centipede',
+        hp: 30,
+        speed: { walk: 40, climb: 40 },
+        attacks: [{ name: 'Poison Jab', reach: '1 Melee attack, reach 10 ft.', dice: '1d6', flat: 3, type: 'Piercing', extra: 'Plus 1d4 Poison damage.' }],
+        bonusActions: [{ name: 'Venomous Spew', text: 'One creature it can see within 10 ft. makes a CON save against your spell save DC or is Poisoned until the start of the insect’s next turn.' }],
+      },
+      {
+        id: 'spider',
+        name: 'Spider',
+        hp: 30,
+        speed: { walk: 40, climb: 40 },
+        attacks: [
+          { name: 'Poison Jab', reach: '1 Melee attack, reach 10 ft.', dice: '1d6', flat: 3, type: 'Piercing', extra: 'Plus 1d4 Poison damage.' },
+          { name: 'Web Bolt', reach: '1 Ranged attack, 60 ft.', dice: '1d10', flat: 3, type: 'Bludgeoning', extra: 'The target’s Speed is 0 until the start of the insect’s next turn.' },
+        ],
+      },
+      { id: 'wasp', name: 'Wasp', hp: 30, speed: { walk: 40, climb: 40, fly: 40 }, attacks: [{ name: 'Poison Jab', reach: '1 Melee attack, reach 10 ft.', dice: '1d6', flat: 3, type: 'Piercing', extra: 'Plus 1d4 Poison damage.' }] },
+    ],
+  },
+  {
+    id: 'animated-object',
+    spells: ['animate-objects'],
+    name: 'Animated Object',
+    baseLevel: 5,
+    size: 'huge',
+    type: 'Construct',
+    acBase: 15,
+    hpPerLevel: 0,
+    scaling: 'animate',
+    abilities: { str: 16, dex: 10, con: 10, int: 3, wis: 3, cha: 1 },
+    senses: 'Blindsight 30 ft., Passive Perception 6',
+    languages: 'Understands the languages you know',
+    immunities: 'Poison, Psychic; Charmed, Exhaustion, Frightened, Paralyzed, Poisoned',
+    traits: [
+      { name: 'Objects', text: 'You animate objects whose sizes add up to your spellcasting modifier: Medium or smaller counts 1, Large 2, Huge 3. Command them all with one Bonus Action within 500 ft. At 0 HP it is an object again, and leftover damage goes to the object.' },
+    ],
+    forms: [
+      { id: 'medium', name: 'Medium or smaller', hp: 10, speed: { walk: 30 }, attacks: [{ name: 'Slam', reach: melee, dice: '1d4', flat: 3, type: 'Force', diePerLevel: '1d4' }] },
+      { id: 'large', name: 'Large', hp: 20, speed: { walk: 30 }, attacks: [{ name: 'Slam', reach: melee, dice: '2d6', flat: 3, type: 'Force', addMod: true, diePerLevel: '1d6' }] },
+      { id: 'huge', name: 'Huge', hp: 40, speed: { walk: 30 }, attacks: [{ name: 'Slam', reach: melee, dice: '2d12', flat: 3, type: 'Force', addMod: true, diePerLevel: '1d12' }] },
+    ],
+  },
 ];
+
+/** Dice plus extra dice of one size: '2d6' + 3 × '1d6' → '5d6'. */
+function addDice(dice: string, per: string | undefined, times: number): string {
+  if (!per || times <= 0) return dice;
+  const a = /^(\d+)d(\d+)$/.exec(dice);
+  const b = /^(\d+)d(\d+)$/.exec(per);
+  if (a && b && a[2] === b[2]) return `${Number(a[1]) + Number(b[1]) * times}d${a[2]}`;
+  return `${dice} + ${Number(b?.[1] ?? 1) * times}d${b?.[2] ?? per}`;
+}
 
 /** The summon a spell gives, by the character's spell id. */
 export function summonForSpell(spellId: string | undefined): SummonDef | undefined {
@@ -259,11 +336,14 @@ export function summonStats(c: Character, summonId: string, formId: string | und
   const atk = spellAttackBonus(c) ?? 0;
   const dc = spellSaveDC(c);
   const count = Math.max(1, Math.floor(lvl / 2));
+  const animate = s.scaling === 'animate';
+  // Spellcasting modifier = save DC − 8 − Proficiency Bonus.
+  const mod = dc ? dc - 8 - proficiencyBonus(c.level) : 0;
   const attacks: StatBlockEntry[] = form.attacks.map((a) => ({
     name: a.name,
     text: `${a.reach}${a.extra ? ` ${a.extra}` : ''}`,
     toHit: atk,
-    damage: `${a.dice} + ${a.flat + lvl} ${a.type}`,
+    damage: animate ? `${addDice(a.dice, a.diePerLevel, lvl - s.baseLevel)} + ${a.flat + (a.addMod ? mod : 0)} ${a.type}` : `${a.dice} + ${a.flat + lvl} ${a.type}`,
   }));
   const multi: StatBlockEntry = { name: 'Multiattack', text: `Makes ${count} attack${count > 1 ? 's' : ''} (${form.attacks.map((a) => a.name).join(' or ')}).` };
   return {
@@ -273,14 +353,14 @@ export function summonStats(c: Character, summonId: string, formId: string | und
     size: s.size,
     type: s.type,
     cr: 0,
-    ac: s.acBase + lvl + (form.ac ?? 0),
+    ac: animate ? s.acBase : s.acBase + lvl + (form.ac ?? 0),
     hp: form.hp + s.hpPerLevel * (lvl - s.baseLevel),
     speed: form.speed,
     abilities: s.abilities,
     senses: s.senses,
     languages: s.languages,
-    traits: [...(s.traits ?? []), ...(form.traits ?? []), ...(dc ? [{ name: 'Your Spell DC', text: `Its saves for others use your spell save DC ${dc}.` }] : [])],
-    actions: [multi, ...attacks],
+    traits: [...(s.immunities ? [{ name: 'Immunities', text: s.immunities }] : []), ...(s.traits ?? []), ...(form.traits ?? []), ...(dc ? [{ name: 'Your Spell DC', text: `Its saves for others use your spell save DC ${dc}.` }] : [])],
+    actions: animate ? attacks : [multi, ...attacks],
     bonusActions: form.bonusActions,
     reactions: form.reactions,
   };

@@ -23,6 +23,24 @@ describe('summoned creatures', () => {
     expect(suggestedCompanions(c)).toContain('summon');
   });
 
+  it('Giant Insect (2024): AC 11 + level, 30 HP + 10 per level above 4, Poison Jab + the level', () => {
+    expect(summonForSpell('giant-insect')?.id).toBe('giant-insect');
+    const five = summonStats(c, 'giant-insect', 'spider', 5)!;
+    expect([five.ac, five.hp, five.speed.climb]).toEqual([16, 40, 40]);
+    expect(five.actions.find((a) => a.name === 'Web Bolt')?.damage).toBe('1d10 + 8 Bludgeoning');
+    expect(five.actions[0].text).toContain('2 attacks');
+    expect(summonStats(c, 'giant-insect', 'wasp', 4)!.speed.fly).toBe(40);
+  });
+
+  it('Animate Objects (2024): fixed AC and HP by size, Slam dice grow with the slot', () => {
+    const caster = { ...c, level: 9, abilities: { ...c.abilities, int: 18 }, className: 'Wizard', classes: [{ classId: 'wizard', name: 'Wizard', level: 9, hitDie: 6 as const, caster: 'full' as const, spellAbility: 'int' as const }] };
+    const huge = summonStats(caster, 'animated-object', 'huge', 7)!;
+    expect([huge.ac, huge.hp]).toEqual([15, 40]);
+    expect(huge.actions).toHaveLength(1);
+    expect(huge.actions[0].damage).toBe('4d12 + 7 Force');
+    expect(summonStats(caster, 'animated-object', 'medium', 5)!.actions[0].damage).toBe('1d4 + 3 Force');
+  });
+
   it('leaves when Concentration on its spell ends', () => {
     const conc = { ...c, concentration: { spellId: 'sf', name: 'Summon Fiend' } };
     const withDemon = addCompanion(conc, { id: 'd', name: 'Demon', kind: 'summon', summonId: 'fiend', summonForm: 'demon', slotLevel: 6, concentrationSpellId: 'sf' }, lib.beasts);
