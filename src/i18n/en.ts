@@ -1411,6 +1411,16 @@ const en = {
     holding: '{{lb}} lb inside',
     weightless: 'what is inside weighs nothing',
   },
+  premades: {
+    open: 'Ready-made character',
+    title: 'Ready-made characters',
+    hint: 'Level 1, 2024 rules, every choice already made. Pick one, give it a name and play; you can still change anything in the builder.',
+    fighter: { title: 'Human Fighter', pitch: 'A soldier with a greatsword who stands in front and takes the hits. The simplest way to start.' },
+    rogue: { title: 'Halfling Rogue', pitch: 'A quick, sneaky thief with a shortbow and Sneak Attack. Great at skills and hiding.' },
+    cleric: { title: 'Dwarf Cleric', pitch: 'A tough healer in armor who blesses friends and smites foes with divine magic.' },
+    wizard: { title: 'Elf Wizard', pitch: 'A scholar with a spellbook: Magic Missile, Shield and Sleep. Fragile but powerful.' },
+    druid: { title: 'Gnome Druid', pitch: 'A guardian of nature who heals, tangles enemies in vines and later turns into beasts.' },
+  },
   pact: {
     current: 'Pact weapon: {{name}}',
     none: 'No pact weapon right now.',

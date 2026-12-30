@@ -15,16 +15,26 @@ import { useCharacter } from '@/data/hooks';
 import { saveCharacter } from '@/db/db';
 import { useI18n } from '@/i18n';
 import { newCharacter, type Character } from '@/rules';
-import { applyStartingEquipment, BUILDER_STEPS, defaultBase, dropGrantedPicks, newBuild, pendingByStep, resolve, setChoice, setOptionalEnabled, type Build, type BuilderStep, type DroppedPick } from '@/rules/builder';
+import { PREMADES } from '@/content/premades';
+import { applyStartingEquipment, premadeBuild, BUILDER_STEPS, defaultBase, dropGrantedPicks, newBuild, pendingByStep, resolve, setChoice, setOptionalEnabled, type Build, type BuilderStep, type DroppedPick } from '@/rules/builder';
 import { Hint } from '@/ui/Hint';
 import { Button, Card, Screen, SegmentedTabs, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 export default function BuilderScreen() {
-  const { id, step } = useLocalSearchParams<{ id: string; step?: BuilderStep }>();
+  const { id, step, premade } = useLocalSearchParams<{ id: string; step?: BuilderStep; premade?: string }>();
   const { t } = useI18n();
+  if (id === 'new' && premade) return <PremadeBuilder id={premade} />;
   if (id === 'new') return <Builder initialBuild={{ ...newBuild(), base: defaultBase() }} initialStep="class" />;
   return <ExistingBuilder id={id} step={step} title={t('builder.title')} />;
+}
+
+/** A ready-made character: every pick already made, opened on the last step to name it and save. */
+function PremadeBuilder({ id }: { id: string }) {
+  const lib = useLibrary();
+  const p = PREMADES.find((x) => x.id === id);
+  const initial = useMemo(() => (p ? premadeBuild(p, lib) : { ...newBuild(), base: defaultBase() }), [p, lib]);
+  return <Builder initialBuild={initial} initialStep={p ? 'finish' : 'class'} initialName={p?.name} />;
 }
 
 function ExistingBuilder({ id, step, title }: { id: string; step?: BuilderStep; title: string }) {
@@ -41,7 +51,9 @@ function Builder({
   initialBuild,
   initialStep,
   onUpdate,
+  initialName,
 }: {
+  initialName?: string;
   character?: Character;
   initialBuild: Build;
   initialStep: BuilderStep;
@@ -121,7 +133,7 @@ function Builder({
       {step === 'species' ? <SpeciesStep {...props} /> : null}
       {step === 'abilities' ? <AbilitiesStep {...props} /> : null}
       {step === 'equipment' ? <EquipmentStep {...props} /> : null}
-      {step === 'finish' ? <FinishStep {...props} initialName={character?.name ?? ''} pending={totalPending} onSave={save} isNew={!character} /> : null}
+      {step === 'finish' ? <FinishStep {...props} initialName={character?.name ?? initialName ?? ''} pending={totalPending} onSave={save} isNew={!character} /> : null}
       {index < BUILDER_STEPS.length - 1 ? <Button label={`${t('builder.next')} · ${t(`builder.steps.${BUILDER_STEPS[index + 1]}`)}`} onPress={() => setStep(BUILDER_STEPS[index + 1])} /> : null}
     </Screen>
   );

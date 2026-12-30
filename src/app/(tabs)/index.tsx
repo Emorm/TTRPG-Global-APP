@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { useSQLiteContext } from 'expo-sqlite';
 
+import { PREMADES } from '@/content/premades';
 import { useContent } from '@/data/content';
 import { useCharacters } from '@/data/hooks';
 import { saveCharacter } from '@/db/db';
 import { pickPackFile } from '@/editor/files';
 import { readBackup } from '@/rules';
 import { showAlert } from '@/ui/alert';
-import { useI18n } from '@/i18n';
+import { useI18n, type TKey } from '@/i18n';
 import { Button, Card, Pips, Row, Screen, T } from '@/ui/kit';
 import { titleCase } from '@/ui/format';
 import { useColors } from '@/ui/theme';
@@ -20,6 +22,7 @@ export default function CharactersScreen() {
   const { data: characters, loaded, reload } = useCharacters();
   const db = useSQLiteContext();
   const content = useContent();
+  const [premades, setPremades] = useState(false);
 
   async function importCharacter() {
     const text = await pickPackFile();
@@ -42,6 +45,22 @@ export default function CharactersScreen() {
   return (
     <Screen tabs title={t('tabs.characters')}>
       <Button label={`+ ${t('characters.newCharacter')}`} onPress={() => router.push('/character/build/new')} />
+      <Button kind="secondary" label={`🎭 ${t('premades.open')}`} onPress={() => setPremades(!premades)} />
+      {premades ? (
+        <Card title={t('premades.title')}>
+          <T kind="muted">{t('premades.hint')}</T>
+          {PREMADES.map((p) => (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/character/build/[id]', params: { id: 'new', premade: p.id } })}
+              style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1, paddingVertical: 6 })}>
+              <T style={{ fontWeight: '700', color: c.hlSpell }}>{t(`premades.${p.id}.title` as TKey)}</T>
+              <T kind="muted">{t(`premades.${p.id}.pitch` as TKey)}</T>
+            </Pressable>
+          ))}
+        </Card>
+      ) : null}
       <Button kind="secondary" label={t('share.import')} onPress={() => void importCharacter()} />
 
       {loaded && characters.length === 0 ? <T kind="muted">{t('characters.empty')}</T> : null}

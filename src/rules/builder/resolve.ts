@@ -844,7 +844,9 @@ export function resolve(build: Build, lib: Library): Resolution {
       // falls through
       case 'spell': {
         // A spell known from one source can't be learned again from another of the same class.
-        const taken = new Set(spells.filter((s) => s.choiceKey !== c.key && s.classId === c.classId).map((s) => s.id));
+        // (A Wizard's prepared spells come from the spellbook: preparing one doesn't make it a duplicate there.)
+        const preparedKey = c.key.endsWith('/spellbook') ? `${c.key.slice(0, -'/spellbook'.length)}/prepared` : undefined;
+        const taken = new Set(spells.filter((s) => s.choiceKey !== c.key && s.choiceKey !== preparedKey && s.classId === c.classId).map((s) => s.id));
         available = available.filter((v) => !taken.has(v));
         break;
       }

@@ -1417,6 +1417,16 @@ const tr: Strings = {
     holding: 'İçinde {{lb}} lb',
     weightless: 'içindekiler ağırlık yapmaz',
   },
+  premades: {
+    open: 'Hazır karakter',
+    title: 'Hazır karakterler',
+    hint: '1. seviye, 2024 kuralları, tüm seçimler yapılmış. Birini seç, ad ver ve oyna; oluşturucuda her şeyi yine değiştirebilirsin.',
+    fighter: { title: 'İnsan Savaşçı [Fighter]', pitch: 'Önde durup darbeleri karşılayan, büyük kılıçlı bir asker. Başlamanın en kolay yolu.' },
+    rogue: { title: 'Buçukluk Düzenbaz [Rogue]', pitch: 'Kısa yaylı, hızlı ve sinsi bir hırsız; Gizli Saldırı [Sneak Attack] yapar. Becerilerde ve saklanmada çok iyi.' },
+    cleric: { title: 'Cüce Rahip [Cleric]', pitch: 'Zırhlı, dayanıklı bir şifacı; dostlarını kutsar, düşmanlarını ilahi büyüyle vurur.' },
+    wizard: { title: 'Elf Büyücü [Wizard]', pitch: 'Büyü kitabı olan bir bilgin: Magic Missile, Shield ve Sleep. Kırılgan ama güçlü.' },
+    druid: { title: 'Gnom Druid [Druid]', pitch: 'Doğanın koruyucusu; iyileştirir, düşmanları sarmaşıklarla bağlar ve ileride hayvanlara dönüşür.' },
+  },
   pact: {
     current: 'Pakt silahı [pact weapon]: {{name}}',
     none: 'Şu an pakt silahı yok.',
