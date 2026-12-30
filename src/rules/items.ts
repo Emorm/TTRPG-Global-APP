@@ -152,6 +152,9 @@ export interface ItemSummary {
   /** "Item: note" lines for the sheet. */
   notes: string[];
   stealthDisadvantage: boolean;
+  /** Names of worn armor without training / with a Stealth penalty. */
+  untrainedArmor?: string;
+  stealthArmor?: string;
   exhaustionImmune: boolean;
   attacks: Attack[];
   warnings: ItemWarning[];
@@ -236,9 +239,13 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   const shield = shields.sort((a, b) => armorAc(b) - armorAc(a))[0];
   let speed = 0;
   let stealthDisadvantage = false;
+  let untrainedArmor: string | undefined;
   if (body) {
     const a = body.armor!;
-    if (!training.has(a.category as 'light' | 'medium' | 'heavy')) warnings.push({ type: 'armorUntrained', item: body.item.name, category: a.category });
+    if (!training.has(a.category as 'light' | 'medium' | 'heavy')) {
+      warnings.push({ type: 'armorUntrained', item: body.item.name, category: a.category });
+      untrainedArmor = body.item.name;
+    }
     if (a.strength && abilities.str < a.strength && !body.def?.effects?.noStrength) {
       warnings.push({ type: 'strength', item: body.item.name, need: a.strength });
       speed -= 10;
@@ -252,7 +259,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   // Bonuses from items, features and active effects that need to know what is worn (AC, Speed, weapons).
   const itemMods: SourcedModifier[] = active.flatMap((r) => [...(r.effects?.mods ?? []), ...textMods(r.def?.text).filter((m) => !r.effects?.mods?.some((x) => x.target === m.target && x.vs === m.vs))].map((m) => ({ ...m, label: m.label ?? r.item.name })));
   const armorKind = body ? (body.armor!.category as 'light' | 'medium' | 'heavy') : undefined;
-  const withMods: Character = { ...c, abilities, itemEffects: { ...EMPTY, mods: itemMods, armor: armorKind, shield: !!shield } };
+  const withMods: Character = { ...c, abilities, itemEffects: { ...EMPTY, mods: itemMods, armor: armorKind, shield: !!shield, untrainedArmor } };
   const effects = c.effects ?? [];
   if (shield && !shieldCounts) warnings.push({ type: 'shieldUntrained', item: shield.item.name });
 
@@ -376,6 +383,8 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     senses,
     notes,
     stealthDisadvantage,
+    untrainedArmor,
+    stealthArmor: stealthDisadvantage ? body?.item.name : undefined,
     exhaustionImmune: active.some((r) => r.effects?.exhaustionImmunity),
     attacks: weaponAttacksFor(withMods, items, abilities, warnings),
     warnings,
@@ -406,6 +415,10 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     // Pact of the Blade and the like: another ability if it is better.
     for (const e of c.effects ?? []) if (e.attackAbility && abilityModifier(abilities[e.attackAbility]) > abilityModifier(abilities[ability])) ability = e.attackAbility;
     const mod = abilityModifier(abilities[ability]);
+    // Disadvantage: a Heavy weapon needs STR 13 (melee) or DEX 13 (ranged); armor without training hurts STR and DEX attacks.
+    const heavyShort = w.properties.includes('Heavy') && (w.ranged ? abilities.dex : abilities.str) < 13;
+    const disadvantage = [heavyShort ? `Heavy (${w.ranged ? 'DEX' : 'STR'} 13)` : '', c.itemEffects?.untrainedArmor ?? ''].filter(Boolean);
+    const rowDisadvantage = disadvantage.length ? disadvantage : undefined;
     const held = items.filter((x) => x.weapon && x.item.equipped);
     const twoHanded = w.properties.includes('Two-Handed');
     const ctx: ModContext = { weapon: { ranged: w.ranged, thrown, name: baseName, oneHanded: !twoHanded && held.length === 1, properties: w.properties } };
@@ -426,12 +439,17 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
     // Great Weapon Fighting: a melee weapon held in two hands (Two-Handed, or Versatile with nothing else held).
     const rules = c.attackRules;
-    const twoHands = !w.ranged && (twoHanded || (w.properties.some((p) => p.startsWith('Versatile')) && held.length === 1 && !items.some((x) => x.item.equipped && x.armor?.category === 'shield')));
-    const rolls: DamageRollRules = {
-      ...(rules?.greatWeapon && twoHands ? (rules.greatWeapon === 'reroll' ? { rerollLow: true } : { minDie: 3 }) : {}),
-      ...(rules?.savage ? { twice: true } : {}),
+    // Versatile: a second row for both hands, when nothing else is held and no Shield is worn.
+    const versatileDie = /^Versatile \(([^)]+)\)/.exec(w.properties.find((p) => p.startsWith('Versatile')) ?? '')?.[1];
+    const freeHand = held.length === 1 && !items.some((x) => x.item.equipped && x.armor?.category === 'shield');
+    const rollsFor = (twoHands: boolean): DamageRollRules | undefined => {
+      const rolls: DamageRollRules = {
+        ...(rules?.greatWeapon && twoHands && !w.ranged ? (rules.greatWeapon === 'reroll' ? { rerollLow: true } : { minDie: 3 }) : {}),
+        ...(rules?.savage ? { twice: true } : {}),
+      };
+      return Object.keys(rolls).length ? rolls : undefined;
     };
-    const rowRolls = Object.keys(rolls).length ? rolls : undefined;
+    const rowRolls = rollsFor(twoHanded);
     // The extra attack with a second Light weapon (a Bonus Action): no ability modifier unless it is negative
     // or you have Two-Weapon Fighting.
     const lightHeld = held.filter((x) => x.weapon!.properties.includes('Light') && !x.weapon!.ranged);
@@ -447,6 +465,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         range,
         notes: `${nick ? 'Light: extra attack (Nick: part of the Attack action, once per turn)' : 'Light: extra attack (Bonus Action)'}${rules?.twoWeapon ? ', Two-Weapon Fighting' : ''}`,
         advantage: atk.advantage || undefined,
+        disadvantage: rowDisadvantage,
         rolls: rowRolls,
         mastery,
       });
@@ -459,9 +478,25 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range,
       notes,
       advantage: atk.advantage || undefined,
+      disadvantage: rowDisadvantage,
       rolls: rowRolls,
       mastery,
     });
+    if (versatileDie && freeHand) {
+      const vDice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(versatileDie) ? c.unarmed!.die! : versatileDie;
+      out.push({
+        id: `${WEAPON_ATTACK_PREFIX}${r.item.id}:two`,
+        name: `${r.item.name} (two-handed)`,
+        bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
+        damage: `${vDice}${dmg ? formatModifier(dmg) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
+        range,
+        notes: `Versatile, both hands${notes ? `; ${notes}` : ''}`,
+        advantage: atk.advantage || undefined,
+        disadvantage: rowDisadvantage,
+        rolls: rollsFor(true),
+        mastery,
+      });
+    }
   }
 
   // Unarmed Strike: always there. 1 + STR, or a die from Martial Arts, Tavern Brawler, Unarmed Fighting.
@@ -580,6 +615,8 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
     mods: s.mods.length ? s.mods : undefined,
     armor: s.armor,
     shield: s.shield || undefined,
+    untrainedArmor: s.untrainedArmor,
+    stealthArmor: s.stealthArmor,
     acParts: form ? [{ kind: 'form', value: form.ac, name: active!.name }] : fixedAc !== undefined ? [{ kind: 'fixed', value: fixedAc }] : s.acParts.length ? s.acParts : undefined,
   };
   const formAttacks: Attack[] = (form?.attacks ?? []).map((a, i) => ({

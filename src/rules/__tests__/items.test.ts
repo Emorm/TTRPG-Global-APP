@@ -4,9 +4,9 @@ import { SRD_ARMOR_ITEMS, SRD_WEAPON_ITEMS } from '../../content/srd/items';
 import type { ItemDef } from '../../content/types';
 import { spellSaveDC } from '../abilities';
 import { newCharacter } from '../factory';
-import { masteryAfterRoll } from '../attacks';
+import { attackTest, masteryAfterRoll } from '../attacks';
 import { applyItems, baseItemOptions, findItemDef, itemFromDef, stripItems, summarizeItems, unversioned } from '../items';
-import { initiativeBonus, saveBonus } from '../proficiency';
+import { initiativeBonus, saveBonus, savingThrow, skillCheck } from '../proficiency';
 import type { Character, Item } from '../types';
 
 const MAGIC: ItemDef[] = [
@@ -239,5 +239,39 @@ describe('Weapon Mastery (2024)', () => {
     const c = applyItems(hero({ inventory: [worn('scimitar'), worn('dagger', { id: 'd2' })], training: { armor: [], weapons: ['simple', 'martial'], otherWeapons: '', tools: '', languages: '', masteries: ['Scimitar'] } }), lib);
     const light = c.attacks.find((a) => a.id.endsWith(':light'))!;
     expect(light.notes).toContain('Nick');
+  });
+});
+
+describe('gear penalties on rolls (2024)', () => {
+  it('armor without training: Disadvantage on STR and DEX tests and attacks', () => {
+    const c = applyItems(hero({ inventory: [worn('chain-mail'), worn('longsword')], training: { armor: [], weapons: ['simple', 'martial'], otherWeapons: '', tools: '', languages: '' } }), lib);
+    expect(savingThrow(c, 'str').mode).toBe('disadvantage');
+    expect(savingThrow(c, 'str').disadvantageFrom).toEqual(['Chain Mail']);
+    expect(savingThrow(c, 'con').mode).toBe('normal');
+    const row = c.attacks.find((a) => a.name === 'Longsword')!;
+    expect(attackTest(c, row)?.mode).toBe('disadvantage');
+  });
+
+  it('a Stealth penalty from armor', () => {
+    const c = applyItems(hero({ inventory: [worn('chain-mail')] }), lib);
+    expect(skillCheck(c, 'stealth').mode).toBe('disadvantage');
+    expect(skillCheck(c, 'athletics').mode).toBe('normal');
+  });
+
+  it('a Heavy weapon needs STR 13 for melee', () => {
+    const weak = applyItems(hero({ abilities: { str: 10, dex: 14, con: 14, int: 10, wis: 12, cha: 8 }, inventory: [worn('greataxe')] }), lib);
+    const row = weak.attacks.find((a) => a.name === 'Greataxe')!;
+    expect(row.disadvantage).toEqual(['Heavy (STR 13)']);
+    expect(attackTest(weak, row)?.mode).toBe('disadvantage');
+    const strong = applyItems(hero({ inventory: [worn('greataxe')] }), lib);
+    expect(strong.attacks.find((a) => a.name === 'Greataxe')!.disadvantage).toBeUndefined();
+  });
+
+  it('a Versatile weapon held alone gets a two-handed row with the bigger die', () => {
+    const c = applyItems(hero({ inventory: [worn('longsword')] }), lib);
+    const two = c.attacks.find((a) => a.name === 'Longsword (two-handed)')!;
+    expect(two.damage).toMatch(/^1d10\+3/);
+    const withShield = applyItems(hero({ inventory: [worn('longsword'), worn('shield')] }), lib);
+    expect(withShield.attacks.some((a) => a.name.endsWith('(two-handed)'))).toBe(false);
   });
 });

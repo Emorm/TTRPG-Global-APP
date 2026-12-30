@@ -340,6 +340,8 @@ export interface Attack {
   notes: string;
   /** Rolled with Advantage (Reckless Attack); set on rows made from weapons. */
   advantage?: boolean;
+  /** Why attacks with it have Disadvantage (a Heavy weapon without the score, armor without training). */
+  disadvantage?: string[];
   /** How its damage dice roll: Great Weapon Fighting, Savage Attacker. Set on rows made from weapons. */
   rolls?: DamageRollRules;
   /** A Weapon Mastery the character can use with it (2024), with its save DC and Graze damage. */
@@ -485,6 +487,10 @@ export interface ItemEffectsApplied {
   /** What is worn, for bonuses that need no armor, no shield or no heavy armor. */
   armor?: 'light' | 'medium' | 'heavy';
   shield?: boolean;
+  /** Armor worn without training: Disadvantage on STR and DEX D20 Tests (the armor's name). */
+  untrainedArmor?: string;
+  /** Armor that gives Disadvantage on Stealth checks (its name). */
+  stealthArmor?: string;
   /** How Armor Class was worked out, part by part (tap AC on the sheet). */
   acParts?: AcPart[];
 }

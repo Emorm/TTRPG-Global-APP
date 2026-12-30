@@ -64,8 +64,7 @@ export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natur
   }
   for (const n of info.conditionNotes ?? []) lines.push(t(`conditionNotes.${n}`));
   if (info.mode === 'advantage' && info.advantageFrom?.length) lines.push(t('sheet.rollAdvantage', { reasons: info.advantageFrom.join(', ') }));
-  if (info.reasons.length) {
-    lines.push(t('sheet.rollDisadvantage', { reasons: info.reasons.map((x) => t(`conditions.${x}.name`)).join(', ') }));
-  }
+  const against = [...info.reasons.map((x) => t(`conditions.${x}.name`)), ...(info.disadvantageFrom ?? [])];
+  if (against.length) lines.push(t('sheet.rollDisadvantage', { reasons: against.join(', ') }));
   return lines;
 }

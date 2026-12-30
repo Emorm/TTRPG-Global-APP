@@ -35,6 +35,8 @@ export interface D20TestInfo {
   dice?: string[];
   /** Features, items and effects that give Advantage (for showing why). */
   advantageFrom?: string[];
+  /** Gear that gives Disadvantage (armor without training, a Stealth penalty, a Heavy weapon). */
+  disadvantageFrom?: string[];
   /** A lower d20 counts as this (Reliable Talent). */
   minD20?: number;
   /** Bonuses that only count against something, to mention with the roll. */
@@ -57,16 +59,30 @@ export function rollMode(
   kind: 'check' | 'save' | 'attack',
   ability?: Ability,
   mods?: ModSum,
-): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom' | 'reminders' | 'rerollOnes' | 'conditionNotes'> {
+  skill?: Skill,
+): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom' | 'disadvantageFrom' | 'reminders' | 'rerollOnes' | 'conditionNotes'> {
   const base = modeFrom(c, kind, ability);
   const notes = conditionNotes(c, kind);
+  const gear = gearDisadvantage(c, kind, ability, skill);
   const extra = {
     ...(mods?.reminders?.length ? { reminders: mods.reminders } : {}),
     ...(mods?.rerollOnes ? { rerollOnes: true } : {}),
     ...(notes.length ? { conditionNotes: notes } : {}),
+    ...(gear.length ? { disadvantageFrom: gear } : {}),
   };
-  if (!mods?.advantage) return { ...base, ...extra };
-  return { mode: base.mode === 'disadvantage' ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom, ...extra };
+  const dis = base.mode === 'disadvantage' || gear.length > 0;
+  if (!mods?.advantage) return { mode: dis ? 'disadvantage' : 'normal', reasons: base.reasons, ...extra };
+  return { mode: dis ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom, ...extra };
+}
+
+/** Armor without training: Disadvantage on STR and DEX D20 Tests. Armor with a Stealth penalty: on Stealth. */
+function gearDisadvantage(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability, skill?: Skill): string[] {
+  const out: string[] = [];
+  const untrained = c.itemEffects?.untrainedArmor;
+  if (untrained && kind !== 'attack' && (ability === 'str' || ability === 'dex')) out.push(untrained);
+  const stealth = c.itemEffects?.stealthArmor;
+  if (stealth && kind === 'check' && skill === 'stealth' && stealth !== untrained) out.push(stealth);
+  return out;
 }
 
 function modeFrom(c: Character, kind: 'check' | 'save' | 'attack', ability?: Ability): Pick<D20TestInfo, 'mode' | 'reasons'> {
@@ -124,7 +140,7 @@ export function abilityCheck(c: Character, ability: Ability): D20TestInfo {
 
 export function skillCheck(c: Character, skill: Skill): D20TestInfo {
   const mods = skillMods(c, skill);
-  return { modifier: skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, minD20: mods.minD20, ...rollMode(c, 'check', SKILLS[skill], mods) };
+  return { modifier: skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, minD20: mods.minD20, ...rollMode(c, 'check', SKILLS[skill], mods, skill) };
 }
 
 export function savingThrow(c: Character, ability: Ability): D20TestInfo {

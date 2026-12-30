@@ -25,14 +25,16 @@ export function parseAttackBonus(bonus: string): { modifier: number; dice: strin
 }
 
 /** The attack roll for a row: its bonus, Bless-style dice, Exhaustion, and conditions that set the mode. */
-export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advantage'>): D20TestInfo | undefined {
+export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advantage' | 'disadvantage'>): D20TestInfo | undefined {
   const b = parseAttackBonus(attack.bonus);
   if (!b) return undefined;
   const has = (x: Condition) => c.conditions.includes(x);
   const reasons = (['frightened', 'poisoned', 'restrained', 'prone', 'blinded'] as Condition[]).filter(has);
   // Invisible gives Advantage; with Disadvantage too they cancel out.
   const adv = has('invisible') || !!attack.advantage;
-  const mode: D20Mode = reasons.length && adv ? 'normal' : reasons.length ? 'disadvantage' : adv ? 'advantage' : 'normal';
+  const gear = attack.disadvantage ?? [];
+  const dis = reasons.length > 0 || gear.length > 0;
+  const mode: D20Mode = dis && adv ? 'normal' : dis ? 'disadvantage' : adv ? 'advantage' : 'normal';
   // Reminders (Precise Hunter: Advantage on the marked target) and Halfling Luck.
   const mods = sumMods(c, 'attack');
   return {
@@ -40,6 +42,7 @@ export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advanta
     dice: b.dice,
     mode,
     reasons,
+    ...(gear.length ? { disadvantageFrom: gear } : {}),
     ...(mods.reminders?.length ? { reminders: mods.reminders } : {}),
     ...(mods.rerollOnes ? { rerollOnes: true } : {}),
   };
