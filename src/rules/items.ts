@@ -533,14 +533,19 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const mastered = masteries.has(baseName.toLowerCase());
     // Loading (crossbows, firearms): one shot per action, Bonus Action or Reaction, so Extra Attack adds no shots.
     // Crossbow Expert ignores it for crossbows.
+    const crossbowExpert = c.features.some((f) => /^Crossbow Expert\b/i.test(f.name));
+    // A one-handed Ammunition weapon needs a free hand to load; both hands full of weapons leaves none.
+    const twoHandedAmmo = w.properties.includes('Two-Handed');
+    const needsFreeHand = w.properties.some((p) => p.startsWith('Ammunition')) && held.length >= 2 && !(crossbowExpert && /crossbow/i.test(baseName));
     const loadingLimits =
       w.properties.includes('Loading') &&
       c.features.some((f) => /\bExtra Attacks?\b/i.test(f.name)) &&
-      !(/crossbow/i.test(baseName) && c.features.some((f) => /^Crossbow Expert\b/i.test(f.name)));
+      !(/crossbow/i.test(baseName) && crossbowExpert);
     const notes = [
       ...w.properties,
       mastered ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : '',
       loadingLimits ? 'Loading: one shot per action, Bonus Action or Reaction, even with Extra Attack' : '',
+      needsFreeHand && !twoHandedAmmo ? 'Loading it needs a free hand (Crossbow Expert ignores this for crossbows)' : '',
     ]
       .filter(Boolean)
       .join(', ');
@@ -571,10 +576,11 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const rowRolls = rollsFor(twoHanded);
     // The extra attack with a second Light weapon (a Bonus Action): no ability modifier unless it is negative
     // or you have Two-Weapon Fighting.
-    const lightHeld = held.filter((x) => x.weapon!.properties.includes('Light') && !x.weapon!.ranged);
+    // 2024 Light works for ranged Light weapons too (a Hand Crossbow).
+    const lightHeld = held.filter((x) => x.weapon!.properties.includes('Light'));
     // Nick: with a mastered Nick weapon the extra attack is part of the Attack action (once per turn).
     const nick = lightHeld.slice(0, 2).some((x) => x.weapon!.mastery === 'nick' && masteries.has(((x.base ?? x.def)?.name ?? x.item.name).toLowerCase()));
-    if (w.properties.includes('Light') && !w.ranged && lightHeld.length >= 2 && lightHeld[1] === r) {
+    if (w.properties.includes('Light') && lightHeld.length >= 2 && lightHeld[1] === r) {
       const offFlat = (rules?.twoWeapon || mod < 0 ? mod : 0) + magic + dmgMods.flat;
       out.push({
         id: `${WEAPON_ATTACK_PREFIX}${r.item.id}:light`,
@@ -582,7 +588,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
         damage: `${damageText(dice, offFlat)}${extra(dmgMods)} ${type.join(' ')}`.trim(),
         range,
-        notes: `${nick ? 'Light: extra attack (Nick: part of the Attack action, once per turn)' : 'Light: extra attack (Bonus Action)'}${rules?.twoWeapon ? ', Two-Weapon Fighting' : ''}`,
+        notes: `${nick ? 'Light: extra attack (Nick: part of the Attack action, once per turn)' : 'Light: extra attack (Bonus Action)'}${rules?.twoWeapon ? ', Two-Weapon Fighting' : ''}${needsFreeHand ? ', loading it needs a free hand (Crossbow Expert ignores this)' : ''}`,
         advantage: atk.advantage || undefined,
         disadvantage: rowDisadvantage,
         rolls: rowRolls,

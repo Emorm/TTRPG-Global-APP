@@ -841,7 +841,7 @@ const en = {
     crit: 'Natural 20: a Critical Hit if it hits. Roll Critical damage.',
     natOne: 'Natural 1: a miss.',
     ammoLeft: '{{name}} left: {{left}}',
-    noAmmo: 'No ammunition for this weapon in your inventory.',
+    noAmmo: 'No ammunition left for this weapon, so it can’t fire. Add Arrows, Bolts, Bullets or Needles in Inventory; each shot uses one piece.',
     advantage: 'Advantage',
     disadvantage: 'Disadvantage',
     critDamage: 'Critical damage',

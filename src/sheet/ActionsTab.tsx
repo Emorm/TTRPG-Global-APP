@@ -24,6 +24,7 @@ import {
   rollAttackDamage,
   rollHitExtras,
   spendAmmo,
+  ammoFor,
   nextAmmoBonus,
   withFlatBonus,
   suggestedCompanions,
@@ -339,6 +340,9 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
 
   const rollHit = (mode?: D20Mode) => {
     if (!test) return;
+    // Ammunition: no shot without a piece to fire.
+    const loaded = ammoFor(ch, lib, attack.id);
+    if (loaded.needs && !loaded.ammo.length) return report([t('attacks.noAmmo')]);
     let natural: number | undefined;
     let total = 0;
     const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? { ...test, mode, reasons: [] } : test, (n, sum) => {

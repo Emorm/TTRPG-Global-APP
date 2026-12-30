@@ -124,4 +124,19 @@ describe('ammunition weapons (2024)', () => {
     expect(attack(fighter([xbow], [extra, expert]), xbow).notes).not.toMatch(note);
     expect(attack(fighter([musket], [extra, expert]), musket).notes).toMatch(note);
   });
+
+  it('a Hand Crossbow with another Light weapon gets the Light extra attack; loading needs a free hand unless Crossbow Expert', () => {
+    const dagger = plain('dagger');
+    const hx = plain('hand-crossbow');
+    const expert = { id: 'ce', name: 'Crossbow Expert', source: '', description: '' } as unknown as Feature;
+    const c = fighter([dagger, hx]);
+    const light = c.attacks.find((a) => a.id === `${WEAPON_ATTACK_PREFIX}${hx.id}:light`);
+    expect(light?.notes).toMatch(/Light: extra attack/);
+    expect(light?.notes).toMatch(/free hand/);
+    expect(attack(c, hx).notes).toMatch(/free hand/);
+    const withExpert = fighter([dagger, hx], [expert]);
+    expect(withExpert.attacks.find((a) => a.id === `${WEAPON_ATTACK_PREFIX}${hx.id}:light`)?.notes).not.toMatch(/free hand/);
+    // Alone in one hand it loads with the other.
+    expect(attack(fighter([hx]), hx).notes).not.toMatch(/free hand/);
+  });
 });

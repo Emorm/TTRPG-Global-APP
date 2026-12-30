@@ -847,7 +847,7 @@ const tr: Strings = {
     crit: 'Doğal 20: isabet ederse Kritik Vuruş [Critical Hit]. Kritik hasar at.',
     natOne: 'Doğal 1: ıska.',
     ammoLeft: 'Kalan {{name}}: {{left}}',
-    noAmmo: 'Envanterinde bu silah için cephane [ammunition] yok.',
+    noAmmo: 'Bu silah için cephane [ammunition] kalmadı, ateş edemez. Envanterden ok [Arrows], cıvata [Bolts], mermi [Bullets] ya da iğne [Needles] ekle; her atış bir tane harcar.',
     advantage: 'Avantaj [Advantage]',
     disadvantage: 'Dezavantaj [Disadvantage]',
     critDamage: 'Kritik hasar',
