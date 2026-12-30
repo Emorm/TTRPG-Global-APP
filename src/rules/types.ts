@@ -133,6 +133,8 @@ export interface FeatureCost {
   optional?: boolean;
   /** A spell slot of at least this level can pay instead (Wild Companion). */
   orSlot?: number;
+  /** The player picks how much to spend, from `amount` up to this (0 = as many as are left). */
+  upTo?: number;
 }
 
 /**

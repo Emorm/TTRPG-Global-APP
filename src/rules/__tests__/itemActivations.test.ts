@@ -42,6 +42,11 @@ describe('item activations written in the text', () => {
     expect(activationProblem(rested, lib, dagger.id, a)).toBeUndefined();
   });
 
+  it('"expend 1 charge" counts as well as "spend 1 charge"', () => {
+    const def = { ...lib.items['gem-of-seeing'], text: 'As a Magic action, expend 1 charge to see.' };
+    expect(itemActivations(def)[0].cost).toBe(1);
+  });
+
   it("a wand's own spells are not listed twice", () => {
     expect(itemActivations(lib.items['wand-of-magic-missiles'])).toEqual([]);
   });

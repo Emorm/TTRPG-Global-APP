@@ -51,7 +51,7 @@ export function itemActivations(def: ItemDef | undefined): ItemActivation[] {
     // Drinking, eating or applying a consumable is handled by its Use button.
     if (def.consumable) return;
     const rest = sentences.slice(i + 1, i + 3).join(' ');
-    const cost = /\b(?:ex)?spend(?:s|ing)? (\d+|one|two|three|four|five|six) (?:of its )?charges?/i.exec(sentence);
+    const cost = /\b(?:ex|s)pend(?:s|ing)? (\d+|one|two|three|four|five|six) (?:of its )?charges?/i.exec(sentence);
     const toggle = /\bagain to stop\b|until you (?:repeat|press another|drop|stow)|\blasts until\b/i.test(`${sentence} ${rest}`);
     const once = /(?:can't|cannot|can not) (?:be used|use (?:it|this property)|do so)(?: this way)? again until (?:the next dawn|you finish a Long Rest|the next Long Rest)|once per (?:day|dawn|Long Rest)|\bonce\b.*\buntil the next dawn/i.test(`${sentence} ${rest}`);
     const duration = /\bfor (1 minute|10 minutes|1 hour|8 hours|24 hours|1 day)\b/i.exec(sentence);

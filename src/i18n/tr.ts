@@ -882,6 +882,9 @@ const tr: Strings = {
     called: '{{name}} × {{count}} sana katıldı (Eylemler sekmesinde Yoldaşlar’a bak).',
   },
   featureUse: {
+    useSlotLevel: 'Kullan (büyü yuvası [spell slot], seviye {{level}}+)',
+    usedSlotLevel: '{{name}}: {{level}}. seviye büyü yuvası [spell slot] harcandı.',
+    amountOf: 'Harcanacak {{name}}',
     rollDice: '{{count}} zar at',
     rollHealSelf: '{{count}} zar at, kendini iyileştir',
     diceRolled: '{{name}}: {{total}} ({{dice}}). Kalan zar: {{left}}.',

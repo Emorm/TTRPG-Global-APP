@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { castOptions, featureCost, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { castOptions, costAmount, costMax, featureCost, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -29,14 +29,26 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   const plainUse = !feature.roll && !pool && (cost || (uses && !pips));
   // Naga features that need a bigger Gorging stage (Swallow only while Huge).
   const tooSmall = gorgingFeatureProblem(ch, feature);
+  // "Spend 1 to 5 Sorcery Points": the player picks how many.
+  const [pick, setPick] = useState(cost?.amount ?? 1);
+  const pay = cost ? costAmount(cost, pick) : 1;
   const use = () => {
-    const what = cost ? t('featureUse.spendsOther', { amount: cost.amount, name: cost.owner.name, left: costLeft - cost.amount }) : t('turn.useAsk', { name: feature.name, left: left - 1 });
+    const what = cost ? t('featureUse.spendsOther', { amount: pay, name: cost.owner.name, left: costLeft - pay }) : t('turn.useAsk', { name: feature.name, left: left - 1 });
     confirmThen(t('turn.useTitle'), what, t('turn.use'), t('common.cancel'), () => {
-      const next = spendFeature(ch, feature);
+      const next = spendFeature(ch, feature, pay);
       if (!next) return report([t('featureUse.noneLeft', { name: cost?.owner.name ?? feature.name })]);
       save(next);
-      report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - cost.amount }) : t('turn.used', { name: feature.name, left: left - 1 })]);
+      report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - pay }) : t('turn.used', { name: feature.name, left: left - 1 })]);
     }, false);
+  };
+
+  // Paid with a spell slot (Song of Defense: five times the slot level).
+  const slotMin = cost ? undefined : slotCost(feature);
+  const useWithSlot = () => {
+    const r = slotMin ? spendSlotFor(ch, slotMin) : undefined;
+    if (!r) return report([t('featureUse.noSlot', { name: feature.name })]);
+    save(r.character);
+    report([t('featureUse.usedSlotLevel', { name: feature.name, level: r.level })]);
   };
 
   // Patient Defense without Focus (a free Disengage), or Wild Companion paid with a spell slot.
@@ -100,12 +112,16 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
           ) : null}
         </View>
       ) : null}
+      {cost && cost.upTo !== undefined && costMax(cost) > cost.amount ? (
+        <Stepper label={t('featureUse.amountOf', { name: cost.owner.name })} value={pay} min={cost.amount} max={costMax(cost)} onChange={setPick} />
+      ) : null}
       <Row style={{ justifyContent: 'flex-end' }}>
         <EffectToggle ctx={ctx} feature={feature} />
         {dicePool ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
         {cost?.optional ? <Button kind="secondary" label={t('featureUse.useFree')} onPress={useFree} /> : null}
+        {slotMin ? <Button label={t('featureUse.useSlotLevel', { level: slotMin })} disabled={castOptions(ch, slotMin).length === 0} onPress={useWithSlot} /> : null}
         {cost?.orSlot ? <Button kind="secondary" label={t('featureUse.useSlot')} disabled={!slotOk} onPress={useSlot} /> : null}
-        {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={!!tooSmall || (cost ? costLeft < cost.amount : left <= 0)} onPress={use} /> : null}
+        {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={!!tooSmall || (cost ? costLeft < pay : left <= 0)} onPress={use} /> : null}
       </Row>
       {tooSmall ? <T style={{ fontWeight: '700' }}>{t(`gorging.needs.${tooSmall}`)}</T> : null}
       {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}

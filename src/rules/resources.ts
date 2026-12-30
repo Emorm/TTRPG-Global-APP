@@ -16,7 +16,8 @@ interface Resource {
   spend: RegExp;
 }
 
-const NUM = '(?:a|an|one|two|three|four|five|six|\\d+)';
+/** An amount: a number, or a range the player picks from ("1 to 5", "1+", "up to 3"). */
+const NUM = '(?:up to (?:\\d+|one|two|three|four|five|six)|\\d+ to \\d+|\\d+\\+|a|an|one|two|three|four|five|six|\\d+)';
 const SPEND = '(?:ex|s)pend(?:s|ing)?';
 
 /** Resources found in the 2024 and 2014 classes. Add one here and every feature naming it can spend it. */
@@ -43,11 +44,19 @@ const negated = (text: string, at: number) => /(?:instead of|without|rather than
 
 const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 
-function amountIn(match: string): number {
-  const m = new RegExp(`\\b(${NUM})\\b`, 'i').exec(match.replace(/^\w+\s/, ''));
-  if (!m) return 1;
-  const w = m[1].toLowerCase();
-  return WORDS[w] ?? (parseInt(w, 10) || 1);
+const numberOf = (w: string) => WORDS[w.toLowerCase()] ?? (parseInt(w, 10) || 1);
+
+/** The amount spent, and the most the player may choose to spend (0 = no limit but the pool). */
+function amountIn(match: string): { amount: number; upTo?: number } {
+  const text = match.replace(/^\w+\s/, '');
+  const range = /\b(\d+) to (\d+)\b/.exec(text);
+  if (range) return { amount: Number(range[1]), upTo: Number(range[2]) };
+  const plus = /\b(\d+)\+/.exec(text);
+  if (plus) return { amount: Number(plus[1]), upTo: 0 };
+  const upTo = /\bup to (\w+)/i.exec(text);
+  if (upTo) return { amount: 1, upTo: numberOf(upTo[1]) };
+  const m = new RegExp(`\\b(${NUM})\\b`, 'i').exec(text);
+  return { amount: m ? numberOf(m[1]) : 1 };
 }
 
 /**
@@ -65,13 +74,13 @@ export function featureCost(c: Pick<Character, 'features'>, feature: Feature): (
     const m = r.spend.exec(feature.description);
     if (!m || negated(feature.description, m.index)) continue;
     const owner = c.features.find((f) => f !== feature && f.uses && r.owner.test(f.name));
-    if (owner) return { featureId: owner.id, amount: amountIn(m[0]), owner };
+    if (owner) return { featureId: owner.id, ...amountIn(m[0]), owner };
   }
   const g = GENERIC.exec(feature.description);
   const named = (g?.[1] ?? g?.[2])?.toLowerCase().trim();
   if (g && named && !negated(feature.description, g.index)) {
     const owner = c.features.find((f) => f !== feature && f.uses && named.startsWith(f.name.toLowerCase()));
-    if (owner) return { featureId: owner.id, amount: amountIn(g[0]), owner };
+    if (owner) return { featureId: owner.id, ...amountIn(g[0]), owner };
   }
   return undefined;
 }
@@ -87,9 +96,9 @@ export function spendUses(c: Character, featureId: string, amount: number): Char
 }
 
 /** Use a feature that spends another's uses (Land's Aid → Wild Shape). Undefined when none are left. */
-export function spendFeature(c: Character, feature: Feature): Character | undefined {
+export function spendFeature(c: Character, feature: Feature, amount?: number): Character | undefined {
   const cost = featureCost(c, feature);
-  if (cost) return spendUses(c, cost.featureId, cost.amount);
+  if (cost) return spendUses(c, cost.featureId, costAmount(cost, amount));
   return feature.uses ? spendUses(c, feature.id, 1) : undefined;
 }
 
@@ -125,4 +134,35 @@ export function rollPoolDice(c: Character, feature: Feature, count: number, rng:
   if (!character) return undefined;
   const dice = Array.from({ length: count * die.count }, () => rollDie(die.sides, rng));
   return { character, total: dice.reduce((a, b) => a + b, 0), dice, expression: `${count * die.count}d${die.sides}` };
+}
+
+/** The most a variable cost may spend ("1 to 5 Sorcery Points"; "1+" is up to what is left). */
+export function costMax(cost: FeatureCost & { owner: Feature }): number {
+  if (cost.upTo === undefined) return cost.amount;
+  const left = usesLeft(cost.owner);
+  return cost.upTo ? Math.min(cost.upTo, left) : left;
+}
+
+/** The amount a variable cost spends for the player's pick (the fixed amount otherwise). */
+export function costAmount(cost: FeatureCost & { owner: Feature }, pick?: number): number {
+  if (cost.upTo === undefined || pick === undefined) return cost.amount;
+  return Math.max(cost.amount, Math.min(pick, costMax(cost)));
+}
+
+/**
+ * Features paid with a spell slot ("take a Reaction and spend a spell slot", "expend a level 1+ spell
+ * slot"): the lowest slot level allowed, or undefined. Not for spells, nor for "instead of a slot".
+ */
+export function slotCost(feature: Pick<Feature, 'description' | 'cost' | 'uses'>): number | undefined {
+  if (feature.cost || feature.uses) return undefined;
+  const m = /\b(?:ex|s)pend(?:s|ing)? (?:a|one) (?:level (\d)\+ )?spell slot\b/i.exec(feature.description);
+  if (!m || negated(feature.description, m.index)) return undefined;
+  return m[1] ? Number(m[1]) : 1;
+}
+
+/** Pay with the lowest free spell slot of at least `min` (Song of Defense); undefined when none is left. */
+export function spendSlotFor(c: Character, min: number): { character: Character; level: number } | undefined {
+  const option = castOptions(c, min)[0];
+  const character = option ? spendSlot(c, option) : undefined;
+  return option && character ? { character, level: option.level } : undefined;
 }

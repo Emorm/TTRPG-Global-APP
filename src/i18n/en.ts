@@ -876,6 +876,9 @@ const en = {
     called: '{{name}} × {{count}} joined you (see Companions on the Actions tab).',
   },
   featureUse: {
+    useSlotLevel: 'Use (spell slot, level {{level}}+)',
+    usedSlotLevel: '{{name}}: spent a level {{level}} spell slot.',
+    amountOf: '{{name}} to spend',
     rollDice: 'Roll {{count}} dice',
     rollHealSelf: 'Roll {{count}} dice, heal yourself',
     diceRolled: '{{name}}: {{total}} ({{dice}}). Dice left: {{left}}.',
