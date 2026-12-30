@@ -67,7 +67,7 @@ export const OCEAN_ABYSS: ContentPack = {
           id: 'jaws',
           name: 'Jaws',
           level: 1,
-          text: "While you are Gorging, your mouth is lined with a shark's rows of teeth. You can bite as an Unarmed Strike: on a hit it deals Piercing damage of 1d6 + your STR modifier while Hulking, 1d8 while Large, 1d10 while Towering and 1d12 while Huge. It shows on your Actions as Jaws.",
+          text: "While you are Gorging, your mouth is lined with a shark's rows of teeth. You can bite as an Unarmed Strike: on a hit it deals Piercing damage of 1d6 + your STR modifier while Hulking, 1d8 while Large, 1d10 while Towering and 1d12 while Huge. You can bite as part of the Attack action or as a Bonus Action. It shows on your Actions as Jaws.",
         },
         {
           id: 'rending-claws',

@@ -547,7 +547,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       bonus: `${formatModifier(str + pb + atk.flat)}${extra(atk)}`,
       damage: `${g.bite}${flat ? formatModifier(flat) : ''}${extra(dmgMods)} Piercing`,
       range: `${g.reach} ft`,
-      notes: '',
+      notes: 'Action (Attack) or Bonus Action',
       advantage: atk.advantage || undefined,
     });
   }

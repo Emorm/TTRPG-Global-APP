@@ -1462,6 +1462,13 @@ const tr: Strings = {
     },
   },
   gorging: {
+    needs: {
+      gorging: 'Yalnızca Tıkınma [Gorging] sırasında.',
+      hulking: 'Tıkınmanın Hulking aşaması gerekir.',
+      large: 'Tıkınmanın Large aşaması ya da daha büyüğü gerekir.',
+      towering: 'Tıkınmanın Towering aşaması ya da daha büyüğü gerekir.',
+      huge: 'Yalnızca Tıkınmayla Huge iken.',
+    },
     stage: 'Aşama: {{stage}} ({{n}} / {{max}})',
     none: 'Tok değil: Orta [Medium] bir naga.',
     names: { hulking: 'İri (Hulking)', large: 'Büyük (Large)', towering: 'Heybetli (Towering)', huge: 'Devasa (Huge)' },

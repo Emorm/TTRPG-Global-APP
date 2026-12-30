@@ -1456,6 +1456,13 @@ const en = {
     },
   },
   gorging: {
+    needs: {
+      gorging: 'Only while Gorging.',
+      hulking: 'Needs the Hulking stage of Gorging.',
+      large: 'Needs the Large stage of Gorging or bigger.',
+      towering: 'Needs the Towering stage of Gorging or bigger.',
+      huge: 'Only while Huge from Gorging.',
+    },
     stage: 'Stage: {{stage}} ({{n}} of {{max}})',
     none: 'Not gorged: a Medium naga.',
     names: { hulking: 'Hulking', large: 'Large', towering: 'Towering', huge: 'Huge' },

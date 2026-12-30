@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { castOptions, featureCost, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { castOptions, featureCost, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -27,6 +27,8 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
 
   // A feature that spends another's uses, or its own one at a time, without dice: a plain Use button.
   const plainUse = !feature.roll && !pool && (cost || (uses && !pips));
+  // Naga features that need a bigger Gorging stage (Swallow only while Huge).
+  const tooSmall = gorgingFeatureProblem(ch, feature);
   const use = () => {
     const what = cost ? t('featureUse.spendsOther', { amount: cost.amount, name: cost.owner.name, left: costLeft - cost.amount }) : t('turn.useAsk', { name: feature.name, left: left - 1 });
     confirmThen(t('turn.useTitle'), what, t('turn.use'), t('common.cancel'), () => {
@@ -103,8 +105,9 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
         {dicePool ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
         {cost?.optional ? <Button kind="secondary" label={t('featureUse.useFree')} onPress={useFree} /> : null}
         {cost?.orSlot ? <Button kind="secondary" label={t('featureUse.useSlot')} disabled={!slotOk} onPress={useSlot} /> : null}
-        {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={cost ? costLeft < cost.amount : left <= 0} onPress={use} /> : null}
+        {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={!!tooSmall || (cost ? costLeft < cost.amount : left <= 0)} onPress={use} /> : null}
       </Row>
+      {tooSmall ? <T style={{ fontWeight: '700' }}>{t(`gorging.needs.${tooSmall}`)}</T> : null}
       {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}
     </View>
   );

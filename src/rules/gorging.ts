@@ -69,6 +69,19 @@ export function gorgingBody(stage: number): Omit<ActiveEffect, 'id' | 'name' | '
   };
 }
 
+/**
+ * Naga features that need a Gorging stage: Jaws while Gorging, Rending Claws from Large, Swallow and
+ * Towering Reach only while Huge. Returns the stage key needed when the naga is too small, else undefined.
+ */
+export function gorgingFeatureProblem(c: Character, feature: Pick<Feature, 'name'>): GorgingStage['key'] | 'gorging' | undefined {
+  const name = feature.name.toLowerCase();
+  const g = gorgingInfo(c);
+  if (name === 'jaws') return g ? undefined : 'gorging';
+  if (name === 'rending claws') return g?.claws ? undefined : 'large';
+  if (name === 'swallow' || name === 'towering reach') return g?.swallow ? undefined : 'huge';
+  return undefined;
+}
+
 /** Grow or shrink to `stage` (0 ends Gorging). */
 export function setGorgingStage(c: Character, feature: Pick<Feature, 'id' | 'name'>, stage: number): Character {
   const rest = (c.effects ?? []).filter((e) => !isGorging(e));

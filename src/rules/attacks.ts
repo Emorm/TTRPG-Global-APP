@@ -406,7 +406,13 @@ const attackItem = (a: Attack): TurnItem => ({ kind: 'attack', name: a.name, det
 /** Where each row goes on its own, before the player's changes. */
 function naturalPlan(c: Character): Record<TurnSection, TurnItem[]> {
   const plan: Record<TurnSection, TurnItem[]> = { action: [], bonus: [], reaction: [] };
-  for (const a of c.attacks) plan.action.push(attackItem(a));
+  for (const a of c.attacks) {
+    // A Light weapon's extra attack is a Bonus Action (unless Nick makes it part of the Attack action);
+    // a row that says it may be a Bonus Action (Naga Jaws) shows under both.
+    const bonusOnly = a.id.endsWith(':light') && !/Nick/.test(a.notes ?? '');
+    if (!bonusOnly) plan.action.push(attackItem(a));
+    if (bonusOnly || /\bor Bonus Action\b/.test(a.notes ?? '')) plan.bonus.push(attackItem(a));
+  }
   for (const f of c.features) {
     if (!f.activation || f.activation === 'always') continue;
     plan[f.activation].push(featureItem(f));
