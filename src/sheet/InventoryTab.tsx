@@ -12,6 +12,7 @@ import {
   itemSpells,
   itemUse,
   readScroll,
+  recoverAmmo,
   scrollLevel,
   scrollNumbers,
   scrollSpellChoices,
@@ -283,6 +284,19 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
             </View>
           ) : null}
           {use ? <Button label={use.boost ? t('items.study') : t('items.use')} onPress={onUse} /> : null}
+          {item.ammoSpent ? (
+            <Button
+              kind="secondary"
+              label={t('items.recoverAmmo', { spent: item.ammoSpent, back: Math.floor(item.ammoSpent / 2) })}
+              onPress={() => {
+                const res = recoverAmmo(ch, item.id);
+                if (res) {
+                  save(res.character);
+                  report([t('items.ammoRecovered', { count: res.recovered, name: item.name })]);
+                }
+              }}
+            />
+          ) : null}
           <Row>
             <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />
             <T kind="big" style={{ minWidth: 40, textAlign: 'center' }}>

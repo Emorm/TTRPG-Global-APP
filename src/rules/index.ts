@@ -19,6 +19,7 @@ export * from './gorging';
 export * from './attacks';
 export * from './scrolls';
 export * from './slotRecovery';
+export * from './ammo';
 export * from './summons';
 export * from './itemUse';
 export * from './textMods';

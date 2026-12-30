@@ -70,6 +70,12 @@ export function baseItemOptions(lib: ItemLib, def: ItemDef): ItemDef[] {
 /** A new inventory item for a catalogue entry (and, for a magic weapon or armor, the mundane item it is). */
 export function itemFromDef(def: ItemDef, base?: ItemDef): Item {
   const consumable = def.consumable || def.category === 'potion' || def.category === 'scroll' || def.category === 'ammunition';
+  // A bundle of ammunition ("Arrows (20)") goes in as 20 single pieces, so firing can count them down.
+  const bundle = def.category === 'ammunition' && !base ? /^(.*?)\s*\((\d+)\)$/.exec(def.name) : null;
+  if (bundle) {
+    const count = Number(bundle[2]);
+    return { id: newId(), itemId: def.id, name: bundle[1], kind: 'consumable', quantity: count, weight: Math.round(((def.weight ?? 0) / count) * 1000) / 1000, equipped: false, requiresAttunement: false, attuned: false, notes: '' };
+  }
   return {
     id: newId(),
     itemId: def.id,

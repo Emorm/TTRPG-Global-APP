@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { TKey } from '@/i18n';
 import { BasicActions } from './BasicActions';
+import { useLibrary } from '@/builder/useLibrary';
 
 import {
   ACTIVATIONS,
@@ -19,6 +20,7 @@ import {
   resetTurnLayout,
   rollAttackDamage,
   rollHitExtras,
+  spendAmmo,
   suggestedCompanions,
   turnCandidates,
   turnKey,
@@ -268,6 +270,7 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const lib = useLibrary();
 
   if (editing) {
     return (
@@ -303,6 +306,13 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
       if (m) lines.push(t(`mastery.${m.key}` as TKey, { dc: m.dc ?? 0, graze: m.graze ?? 0 }));
     } else if (natural === 20) lines.push(t('attacks.crit'));
     else if (natural === 1) lines.push(t('attacks.natOne'));
+    // Ammunition: one piece per shot.
+    const ammo = spendAmmo(ch, lib, attack.id);
+    if (ammo?.missing) lines.push(t('attacks.noAmmo'));
+    else if (ammo?.item) {
+      lines.push(t('attacks.ammoLeft', { name: ammo.item.name, left: ammo.item.quantity }));
+      save(ammo.character);
+    }
     report(lines);
   };
   const rollDamage = (crit: boolean) => {
