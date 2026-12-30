@@ -204,7 +204,7 @@ export function Toast({
   );
 }
 
-type TextKind = 'body' | 'muted' | 'label' | 'big';
+export type TextKind = 'body' | 'muted' | 'label' | 'big';
 
 export function T({ children, kind = 'body', style, numberOfLines }: { children: ReactNode; kind?: TextKind; style?: StyleProp<TextStyle>; numberOfLines?: number }) {
   const c = useColors();

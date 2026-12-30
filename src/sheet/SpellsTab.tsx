@@ -47,6 +47,7 @@ import {
   type SpellNumbers,
 } from '@/rules';
 import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
+import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { ChoiceCard } from '@/builder/ChoiceCard';
@@ -401,7 +402,7 @@ export function SpellRow({ ctx, spell, setPrepared, startOpen = false }: { ctx: 
           <T style={{ color: spell.prepared || spell.alwaysPrepared ? c.accent : c.muted, width: 18 }}>{spell.prepared || spell.alwaysPrepared ? '●' : '○'}</T>
         ) : null}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ color: c.text, fontWeight: '700', fontSize: 16 }}>
+          <Text numberOfLines={1} style={{ color: c.hlSpell, fontWeight: '700', fontSize: 16 }}>
             {spell.name}
           </Text>
           <Text numberOfLines={1} style={{ color: resourceColor, fontSize: 12, fontWeight: '600' }}>
@@ -585,17 +586,27 @@ function SpellDetails({
 
   return (
     <View style={{ padding: Space.sm, gap: Space.sm }}>
-      {facts.length ? <T kind="muted">{facts.join(' · ')}</T> : null}
+      {facts.length ? (
+        <T kind="muted">
+          {/* Coloured like the All Spells doc: casting time teal, Concentration purple, attack or save red. */}
+          {facts.map((f, i) => (
+            <Text key={i} style={i === 0 ? { color: c.hlAction, fontWeight: '700' } : f === spell.attackOrSave ? { color: c.hlRoll, fontWeight: '700' } : /Concentration|Yoğunlaşma/.test(f ?? '') ? { color: c.hlConcentration, fontWeight: '700' } : undefined}>
+              {i ? ' · ' : ''}
+              {f}
+            </Text>
+          ))}
+        </T>
+      ) : null}
       {numbers.map((n, i) => (
-        <View key={i} style={[styles.numbers, { borderColor: n.kind === 'damage' ? c.danger : c.success }]}>
-          <Text style={{ color: n.kind === 'damage' ? c.danger : c.success, fontWeight: '800', fontSize: 16 }}>{numbersText(t, n)}</Text>
+        <View key={i} style={[styles.numbers, { borderColor: n.kind === 'damage' ? c.hlDamage : c.hlHealing }]}>
+          <Text style={{ color: n.kind === 'damage' ? c.hlDamage : c.hlHealing, fontWeight: '800', fontSize: 16 }}>{numbersText(t, n)}</Text>
           <Text style={{ color: c.muted, fontSize: 13 }}>{partsText(t, n)}</Text>
           {n.selfHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount })}</Text> : null}
         </View>
       ))}
-      {numbers.length === 0 && spell.effect ? <T>{spell.effect}</T> : null}
-      {spell.upcast ? <T kind="muted">{`${t('spells.upcast')}: ${rulesText(spell.upcast, ctx.language, t)}`}</T> : null}
-      {spell.notes ? <T kind="muted">{rulesText(spell.notes, ctx.language, t)}</T> : null}
+      {numbers.length === 0 && spell.effect ? <RulesText text={spell.effect} /> : null}
+      {spell.upcast ? <RulesText kind="muted" text={`${t('spells.upcast')}: ${rulesText(spell.upcast, ctx.language, t)}`} /> : null}
+      {spell.notes ? <RulesText kind="muted" text={rulesText(spell.notes, ctx.language, t)} /> : null}
 
       {howFree ? (
         <Row style={{ justifyContent: 'space-between' }}>

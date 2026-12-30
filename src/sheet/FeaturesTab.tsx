@@ -3,6 +3,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { ACTIVATIONS, magicItemsInUse, newId, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
+import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { ChoiceCard } from '@/builder/ChoiceCard';
@@ -208,7 +209,7 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
   return (
     <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent', padding: Space.xs, gap: Space.xs }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.xs }}>
-        <T style={{ fontWeight: '700' }}>{feature.name}</T>
+        <T style={{ fontWeight: '700', color: c.hlSpell }}>{feature.name}</T>
         {meta ? <T kind="muted">{meta}</T> : null}
       </Pressable>
       <View style={{ paddingHorizontal: Space.xs }}>
@@ -222,7 +223,7 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
       ) : null}
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs }}>
-          {feature.description ? <T>{rulesText(feature.description, ctx.language, t)}</T> : null}
+          {feature.description ? <RulesText text={rulesText(feature.description, ctx.language, t)} /> : null}
           {canEdit ? (
             <Row>
               <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />

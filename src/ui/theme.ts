@@ -15,6 +15,14 @@ export const Colors = {
     onDanger: '#FFFFFF',
     gold: '#8A5E12',
     success: '#2E7D4F',
+    // Rules text colour coding, after the table's Google Docs (All Spells, class docs).
+    hlRoll: '#C62F2F',
+    hlAction: '#14797E',
+    hlCondition: '#2266BB',
+    hlDamage: '#B95F08',
+    hlConcentration: '#8645BD',
+    hlHealing: '#25803F',
+    hlSpell: '#8A6508',
   },
   dark: {
     background: '#0B1620',
@@ -29,6 +37,13 @@ export const Colors = {
     onDanger: '#2A0705',
     gold: '#E3B04B',
     success: '#5CC48A',
+    hlRoll: '#F07070',
+    hlAction: '#3CC4CA',
+    hlCondition: '#6AA8F0',
+    hlDamage: '#F0973A',
+    hlConcentration: '#C08CF0',
+    hlHealing: '#5CC48A',
+    hlSpell: '#E0B341',
   },
 } as const;
 

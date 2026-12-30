@@ -48,6 +48,7 @@ import {
 } from '@/rules';
 import { offSources, type Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, NumberField, Row, Stepper, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
+import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { Hint } from '@/ui/Hint';
@@ -295,7 +296,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
       </Pressable>
       {open ? (
         <View style={{ padding: Space.sm, gap: Space.sm }}>
-          {def ? <T>{locText(def, ctx.language)}</T> : null}
+          {def ? <RulesText text={locText(def, ctx.language)} /> : null}
           {def?.weapon ? <T kind="muted">{[def.weapon.damage, ...def.weapon.properties].join(', ')}</T> : null}
           {item.notes ? <T kind="muted">{item.notes}</T> : null}
           {def?.effects?.chooseResistance ? (

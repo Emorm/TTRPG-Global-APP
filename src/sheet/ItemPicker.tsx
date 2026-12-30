@@ -9,6 +9,7 @@ import type { TKey } from '@/i18n';
 import { baseItemOptions, itemFromDef, type Item } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
+import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 type TFn = (key: TKey, params?: Record<string, string | number>) => string;
@@ -70,7 +71,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
     return (
       <Card title={t('items.addTitle', { name: base ? `${def.name} (${base.name})` : def.name })}>
         <T kind="muted">{`${itemSubtitle(t, def)} · ${bookName(lib.packs, def.source, 'item', !!def.rarity)}`}</T>
-        {def.text ? <T>{locText(def, language)}</T> : null}
+        {def.text ? <RulesText text={locText(def, language)} /> : null}
         {base?.weapon ? <T kind="muted">{[base.weapon.damage, ...base.weapon.properties].join(', ')}</T> : null}
         <Row>
           <Button label={t('items.addConfirm')} onPress={() => onDone(itemFromDef(def, base))} />

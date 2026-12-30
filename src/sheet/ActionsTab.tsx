@@ -41,6 +41,7 @@ import {
   type TurnSection,
 } from '@/rules';
 import { Button, Card, Chip, CommitField, Field, Panel, Row, Stepper, T } from '@/ui/kit';
+import { RulesText } from '@/ui/RulesText';
 import { Hint } from '@/ui/Hint';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -249,7 +250,7 @@ function ActionFeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Featur
       </Pressable>
       {open ? (
         <>
-          {feature.description ? <T>{rulesText(feature.description, ctx.language, ctx.t)}</T> : null}
+          {feature.description ? <RulesText text={rulesText(feature.description, ctx.language, ctx.t)} /> : null}
           <FeatureControls ctx={ctx} feature={feature} />
         </>
       ) : null}
@@ -282,7 +283,7 @@ function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
   const uses = feature.uses;
   return (
     <>
-      {feature.description ? <T>{rulesText(feature.description, ctx.language, t)}</T> : null}
+      {feature.description ? <RulesText text={rulesText(feature.description, ctx.language, t)} /> : null}
       {uses ? <T style={{ fontWeight: '700' }}>{t('turn.usesLeft', { left: uses.max - uses.used, max: uses.max })}</T> : null}
       <FeatureControls ctx={ctx} feature={feature} />
     </>
