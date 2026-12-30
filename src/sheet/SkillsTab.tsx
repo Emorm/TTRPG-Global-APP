@@ -10,6 +10,8 @@ import {
   skillCheck,
   SKILL_LIST,
   SKILLS,
+  craftCost,
+  craftItem,
   toolCheck,
   toolEntries,
   type ProficiencyLevel,
@@ -83,7 +85,15 @@ export function SkillsTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, report } = ctx;
   const lib = useLibrary();
   const sortedSkills = [...SKILL_LIST].sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`)));
-  const tools = toolEntries(ch, Object.values(lib.items).filter((d) => d.category === 'tool'));
+  const allItems = Object.values(lib.items).filter((d) => d.source === 'srd' || !d.source.endsWith('2014'));
+  const tools = toolEntries(ch, allItems.filter((d) => d.category === 'tool'));
+  const craftLine = (crafts: string[]) =>
+    crafts
+      .map((name) => {
+        const cost = craftItem(name, allItems)?.cost;
+        return cost ? t('tools.craftItem', { name, gp: craftCost(cost).gp, days: craftCost(cost).days }) : name;
+      })
+      .join(', ');
 
   return (
     <>
@@ -102,20 +112,23 @@ export function SkillsTab({ ctx }: { ctx: SheetContext }) {
     {tools.length ? (
       <Card title={t('tools.title')}>
         <T kind="muted">{t('tools.hint')}</T>
-        {tools.map((tool) =>
-          tool.ability ? (
-            <RollRow
-              key={tool.name}
-              label={tool.name}
-              sub={t(`abilities.${tool.ability}`)}
-              bonus={toolCheck(ch, tool.ability).modifier}
-              level={1}
-              onPress={() => report(rollTest(t, tool.name, toolCheck(ch, tool.ability!)))}
-            />
-          ) : (
-            <T key={tool.name}>{tool.name}</T>
-          ),
-        )}
+        {tools.map((tool) => (
+          <View key={tool.name}>
+            {tool.ability ? (
+              <RollRow
+                label={tool.name}
+                sub={t(`abilities.${tool.ability}`)}
+                bonus={toolCheck(ch, tool.ability).modifier}
+                level={1}
+                onPress={() => report(rollTest(t, tool.name, toolCheck(ch, tool.ability!)))}
+              />
+            ) : (
+              <T>{tool.name}</T>
+            )}
+            {tool.crafts ? <T kind="muted">{t('tools.crafts', { list: craftLine(tool.crafts) })}</T> : null}
+          </View>
+        ))}
+        {tools.some((x) => x.crafts) ? <T kind="muted">{t('tools.craftRule')}</T> : null}
       </Card>
     ) : null}
     </>

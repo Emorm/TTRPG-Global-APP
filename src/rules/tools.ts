@@ -18,6 +18,8 @@ export interface ToolEntry {
   name: string;
   /** The ability its checks use, when known. */
   ability?: Ability;
+  /** What it can make (from the tool's Craft list). */
+  crafts?: string[];
 }
 
 /** The tools the character is trained with ("Thieves' Tools, Lute"), each with the ability its checks use. */
@@ -31,8 +33,23 @@ export function toolEntries(c: Pick<Character, 'training'>, tools: ItemDef[]): T
       const def = tools.find((d) => n.includes(norm(d.name))) ?? tools.find((d) => norm(d.name).includes(n));
       const word = def ? /Ability: (\w+)/.exec(def.text)?.[1]?.toLowerCase() : undefined;
       const ability = (word && ABILITY_WORDS[word]) || GENERIC.find((g) => g.re.test(name))?.ability;
-      return { name, ability };
+      const crafts = def ? /Craft: ([^.]+)/.exec(def.text)?.[1].split(',').map((x) => x.trim()).filter(Boolean) : undefined;
+      return crafts?.length ? { name, ability, crafts } : { name, ability };
     });
+}
+
+/**
+ * Crafting a mundane item (2024): raw materials cost half its price, and the work takes a day
+ * (8 hours) per 10 GP of its price, rounded up. Several trained crafters split the days.
+ */
+export function craftCost(priceGp: number, crafters = 1): { gp: number; days: number } {
+  return { gp: Math.round((priceGp / 2) * 100) / 100, days: Math.max(1, Math.ceil(priceGp / 10 / Math.max(1, crafters))) };
+}
+
+/** The catalogue item a Craft list name means ("Arrows" → "Arrows (20)"). */
+export function craftItem(name: string, items: ItemDef[]): ItemDef | undefined {
+  const n = norm(name);
+  return items.find((d) => norm(d.name) === n) ?? items.find((d) => norm(d.name).startsWith(`${n} (`));
 }
 
 /** A tool check (2024): an ability check that adds your Proficiency Bonus for a tool you are trained with. */
