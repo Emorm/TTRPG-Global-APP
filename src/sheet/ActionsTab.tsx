@@ -357,6 +357,11 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       if (m) lines.push(t(`mastery.${m.key}` as TKey, { dc: m.dc ?? 0, graze: m.graze ?? 0 }));
     } else if (natural === 20) lines.push(t('attacks.crit'));
     else if (natural === 1) lines.push(t('attacks.natOne'));
+    // On a hit (or with no target set), remind what can be added before rolling damage.
+    const usable = extras.filter((x) => !x.spends || x.left);
+    if (usable.length && natural !== 1 && !(target?.ac && attackOutcome(total, natural, target.ac) === 'miss')) {
+      lines.push(t('attacks.extrasAfterHit', { names: usable.map((x) => x.name).join(', ') }));
+    }
     // Ammunition: one piece per shot.
     const ammo = spendAmmo(ch, lib, attack.id);
     if (ammo?.missing) lines.push(t('attacks.noAmmo'));
@@ -415,6 +420,24 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
           )
         ) : null}
       </View>
+      {/* On-hit extras (Psionic Strike, Sneak Attack, smites) stay in sight: pick them after a hit, then roll damage. */}
+      {extras.length && dmg ? (
+        <View style={{ gap: Space.xs, paddingHorizontal: Space.xs }}>
+          <T kind="label">{t('attacks.extras')}</T>
+          <Row style={{ gap: Space.xs }}>
+            {extras.map((x) => (
+              <Chip
+                key={x.featureId}
+                selected={picked.includes(x.featureId)}
+                disabled={x.spends && !x.left}
+                label={[`${x.name} ${x.dice}`, x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
+                onPress={() => setPicked(picked.includes(x.featureId) ? picked.filter((y) => y !== x.featureId) : [...picked, x.featureId])}
+              />
+            ))}
+          </Row>
+          {open ? <T kind="muted">{t('attacks.extrasHint')}</T> : null}
+        </View>
+      ) : null}
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs, paddingBottom: Space.xs }}>
           {attack.mastery ? <T kind="muted">{t(`mastery.${attack.mastery.kind}`, { dc: attack.mastery.dc, graze: attack.mastery.graze })}</T> : null}
@@ -423,23 +446,6 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
             {test ? <Button kind="secondary" label={t('attacks.disadvantage')} onPress={() => rollHit('disadvantage')} /> : null}
             {dmg ? <Button kind="secondary" label={t('attacks.critDamage')} onPress={() => rollDamage(true)} /> : null}
           </Row>
-          {extras.length && dmg ? (
-            <View style={{ gap: Space.xs }}>
-              <T kind="label">{t('attacks.extras')}</T>
-              <Row style={{ gap: Space.xs }}>
-                {extras.map((x) => (
-                  <Chip
-                    key={x.featureId}
-                    selected={picked.includes(x.featureId)}
-                    disabled={x.spends && !x.left}
-                    label={[`${x.name} ${x.dice}`, x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
-                    onPress={() => setPicked(picked.includes(x.featureId) ? picked.filter((y) => y !== x.featureId) : [...picked, x.featureId])}
-                  />
-                ))}
-              </Row>
-              <T kind="muted">{t('attacks.extrasHint')}</T>
-            </View>
-          ) : null}
           {fromWeapon ? (
             <T kind="muted">{t('attacks.weaponRow')}</T>
           ) : (

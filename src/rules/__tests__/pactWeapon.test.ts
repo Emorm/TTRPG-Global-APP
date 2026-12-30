@@ -5,7 +5,7 @@ import { spendAmmo } from '../ammo';
 import { buildLibrary } from '../builder';
 import { newCharacter } from '../factory';
 import { applyItems, itemFromDef, WEAPON_ATTACK_PREFIX } from '../items';
-import { bondPactWeapon, conjurePactWeapon, endPact, pactWeapon, pactWeaponChoices } from '../pactWeapon';
+import { bondPactWeapon, conjurePactWeapon, endPact, isPactOfTheBlade, pactWeapon, pactWeaponChoices } from '../pactWeapon';
 import type { Character } from '../types';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
@@ -48,5 +48,16 @@ describe('Energy Bow', () => {
     const row = c.attacks.find((a) => a.id === `${WEAPON_ATTACK_PREFIX}bow`)!;
     expect(row.damage).toMatch(/Force$/);
     expect(spendAmmo(c, lib, row.id)).toBeUndefined();
+  });
+});
+
+describe('which feature holds the pact', () => {
+  it('finds the 2024 invocation, the 2014 boon and the plain name, not invocations that only need it', () => {
+    expect(isPactOfTheBlade('Eldritch Invocations: Pact of the Blade')).toBe(true);
+    expect(isPactOfTheBlade('Pact Boon: Pact of the Blade')).toBe(true);
+    expect(isPactOfTheBlade('Pact of the Blade')).toBe(true);
+    expect(isPactOfTheBlade('Pact of the Blade (2014)')).toBe(true);
+    expect(isPactOfTheBlade('Eldritch Invocations: Thirsting Blade')).toBe(false);
+    expect(isPactOfTheBlade('Eldritch Invocations: Eldritch Smite')).toBe(false);
   });
 });

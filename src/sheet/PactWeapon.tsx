@@ -9,7 +9,7 @@ import { Space } from '@/ui/theme';
 
 import type { SheetContext } from './context';
 
-export const isPactOfTheBlade = (name: string) => /^pact of the blade\b/i.test(name);
+export { isPactOfTheBlade } from '@/rules';
 
 export function PactWeaponControl({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;

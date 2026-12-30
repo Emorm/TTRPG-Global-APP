@@ -7,6 +7,13 @@ import type { ItemDef } from '../content/types';
 import { itemFromDef } from './items';
 import type { Character, DamageType, Item } from './types';
 
+/**
+ * The feature that holds the pact: "Pact of the Blade" itself, the 2024 invocation as the builder names
+ * it ("Eldritch Invocations: Pact of the Blade") or the 2014 boon ("Pact Boon: Pact of the Blade").
+ * Invocations that only need the pact ("Thirsting Blade") don't count.
+ */
+export const isPactOfTheBlade = (name: string): boolean => /(^|:\s*)pact of the blade(\s*\(\d{4}\))?\s*$/i.test(name.trim());
+
 export const PACT_DAMAGE_TYPES: DamageType[] = ['necrotic', 'psychic', 'radiant'];
 
 /** Weapons the pact can conjure: every Simple or Martial melee weapon in the catalogue (mundane ones). */

@@ -3,6 +3,8 @@ import { View } from 'react-native';
 
 import { locSummary } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
+import { MONSTER_NAMES, type MonsterName } from '@/content/extra/monsterNames';
+import type { TKey } from '@/i18n';
 import { addGorgingMeal, GORGING_MAX, GORGING_STAGES, gorgingStage, removeGorgingMeal, setGorgingStage, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Chip, Field, Panel, Pips, Row, T } from '@/ui/kit';
@@ -19,16 +21,17 @@ export function GorgingControl({ ctx, feature }: { ctx: SheetContext; feature: F
   const meals = ch.gorgingMeals ?? [];
   const [typed, setTyped] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  // Species and creatures in the library, to pick from while typing and to show as trophies.
+  // Species, creatures with stat blocks and every Monster Manual monster, to pick from while typing and to show as trophies.
   const known = useMemo(() => {
-    const out = new Map<string, { species?: (typeof lib.species)[string]; beast?: (typeof lib.beasts)[string] }>();
+    const out = new Map<string, { species?: (typeof lib.species)[string]; beast?: (typeof lib.beasts)[string]; monster?: MonsterName }>();
     for (const sp of Object.values(lib.species)) out.set(sp.name.toLowerCase(), { species: sp });
     for (const b of Object.values(lib.beasts)) if (!out.has(b.name.toLowerCase())) out.set(b.name.toLowerCase(), { beast: b });
+    for (const m of MONSTER_NAMES) if (!out.has(m.name.toLowerCase())) out.set(m.name.toLowerCase(), { monster: m });
     return out;
   }, [lib]);
   const q = typed.trim().toLowerCase();
   const suggestions = q.length >= 2 ? [...known.keys()].filter((k) => k.includes(q) && !meals.some((m) => m.toLowerCase() === k)).slice(0, 8) : [];
-  const nameOf = (k: string) => known.get(k)?.species?.name ?? known.get(k)?.beast?.name ?? k;
+  const nameOf = (k: string) => known.get(k)?.species?.name ?? known.get(k)?.beast?.name ?? known.get(k)?.monster?.name ?? k;
   const add = (kind: string) => {
     if (!kind.trim()) return;
     save(addGorgingMeal(ch, kind));
@@ -72,6 +75,11 @@ export function GorgingControl({ ctx, feature }: { ctx: SheetContext; feature: F
       <Panel visible={!!open} title={open ?? ''} onClose={() => setOpen(null)}>
         {trophy?.species ? <T>{locSummary(trophy.species, language)}</T> : null}
         {trophy?.beast ? <BeastStats beast={trophy.beast} /> : null}
+        {trophy?.monster ? (
+          <T>
+            {t('gorging.monsterTrophy', { size: t(`wildShape.sizes.${trophy.monster.size}` as TKey), type: t(`gorging.types.${trophy.monster.type}` as TKey), cr: trophy.monster.cr })}
+          </T>
+        ) : null}
         {!trophy ? <T kind="muted">{t('gorging.trophyUnknown')}</T> : null}
         <Button
           kind="secondary"

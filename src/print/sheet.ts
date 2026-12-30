@@ -69,6 +69,11 @@ export interface PrintOptions {
   allClassSpells?: boolean;
   /** Leave numbers that change empty (spell save DC, attack, prepared count). */
   blankNumbers?: boolean;
+  /**
+   * Fill in only these pages; every other page that is switched on prints empty, as on a blank sheet
+   * (the spell presets: the whole sheet to fill by hand, with the spell pages already done).
+   */
+  fillOnly?: PrintSection[];
 }
 
 export const PRINT_PRESETS = ['full', 'spells', 'spellsKey'] as const;
@@ -91,15 +96,15 @@ export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPr
   const casts = ch.spells.length > 0 || spellSlots(ch).length > 0 || pactSlots(ch).count > 0;
   if (preset === 'full') {
     const sections = Object.fromEntries(PRINT_SECTIONS.map((k) => [k, true])) as PrintOptions['sections'];
-    return { ...base, sections, keyFeaturesOnly: false, extrasFirst: false, blankPrepared: false, spellList: casts, reference: true };
+    return { ...base, sections, fillOnly: undefined, keyFeaturesOnly: false, extrasFirst: false, blankPrepared: false, spellList: casts, reference: true };
   }
   // The spell pages, plus the forms and creatures a caster calls on: Wild Shapes, polymorphs, companions.
   const shapes = !!wildShapeLimits(ch) || (isDruid(ch) && ch.level >= 2) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
   const pets = (ch.companions?.length ?? 0) > 0;
-  const sections = Object.fromEntries(
-    PRINT_SECTIONS.map((k) => [k, k === 'spells' || (preset === 'spellsKey' && k === 'features') || (k === 'wildShape' && shapes) || (k === 'companions' && pets)]),
-  ) as PrintOptions['sections'];
-  return { ...base, sections, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, spellList: true, allClassSpells: true, blankNumbers: true, extraCards: Math.max(base.extraCards, 4) };
+  // Every page prints; only these are filled in, the rest stay empty to write on by hand.
+  const fillOnly = PRINT_SECTIONS.filter((k) => k === 'spells' || (preset === 'spellsKey' && k === 'features') || (k === 'wildShape' && shapes) || (k === 'companions' && pets));
+  const sections = Object.fromEntries(PRINT_SECTIONS.map((k) => [k, true])) as PrintOptions['sections'];
+  return { ...base, sections, fillOnly, reference: true, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, spellList: true, allClassSpells: true, blankNumbers: true, extraCards: Math.max(base.extraCards, 4) };
 }
 
 /** Page size in points (72 per inch), as expo-print wants it. */
@@ -178,6 +183,23 @@ const EMBLEM = `<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><g 
  * `beasts` (the content library's) lets the Wild Shape page print the stat blocks of the known forms.
  */
 export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, beasts: Record<string, BeastDef> = {}, listSpells: Spell[] = []): string {
+  if (opts.fillOnly && opts.mode === 'filled' && ch) {
+    // Page by page, in the sheet's order: the chosen pages filled, every other one as on a blank sheet.
+    const fill = new Set(opts.fillOnly);
+    let doc = '';
+    const bodies: string[] = [];
+    for (const k of PRINT_SECTIONS) {
+      if (!opts.sections[k]) continue;
+      const only = Object.fromEntries(PRINT_SECTIONS.map((s) => [s, s === k])) as PrintOptions['sections'];
+      const filledPage = fill.has(k);
+      const html = buildSheetHtml(filledPage ? ch : undefined, { ...opts, fillOnly: undefined, sections: only, mode: filledPage ? 'filled' : 'blank' }, beasts, filledPage ? listSpells : []);
+      if (!doc) doc = html;
+      bodies.push(html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>')));
+    }
+    if (!doc) return buildSheetHtml(ch, { ...opts, fillOnly: undefined }, beasts, listSpells);
+    const head = doc.slice(0, doc.indexOf('<body>')).replace(/<title>[^<]*<\/title>/, `<title>${esc(ch.name)}</title>`);
+    return `${head}<body>${bodies.join('')}</body></html>`;
+  }
   const lang = opts.language;
   const t = (key: TKey, params?: TParams) => translate(lang, key, params);
   const filled = opts.mode === 'filled' && ch !== undefined;

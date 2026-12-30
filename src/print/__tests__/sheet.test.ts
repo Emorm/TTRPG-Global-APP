@@ -133,7 +133,7 @@ describe('print presets', () => {
       ...ch,
       features: [
         ...ch.features,
-        { id: newId(), name: 'Darkvision', source: 'Human', description: 'You see in the dark.', origin: 'species', activation: 'always' },
+        { id: newId(), name: 'Tidal Sight', source: 'Human', description: 'You see in the dark.', origin: 'species', activation: 'always' },
       ],
       spells: [
         ...ch.spells,
@@ -143,11 +143,23 @@ describe('print presets', () => {
     };
   };
 
-  it('spells only: extras first, class spells after, an empty-prepared list', () => {
-    const ch = extras();
+  it('spells only: the whole sheet, empty except the spell pages', () => {
+    const ch = { ...extras(), background: 'Acolyte of the Tide', profile: { ...extras().profile, backstory: 'Grew up by the sea.' } };
     const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spells');
-    expect(PRINT_SECTIONS.filter((s) => opts.sections[s])).toEqual(['spells']);
+    expect(PRINT_SECTIONS.every((s) => opts.sections[s])).toBe(true);
+    expect(opts.fillOnly).toContain('spells');
+    expect(opts.fillOnly).not.toContain('core');
     const html = buildSheetHtml(ch, opts);
+    const full = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch, 'en'), 'full'));
+    // Every page is there, as many as on the full sheet or more (blank pages get room to write).
+    expect(html.match(/<section class="page">/g)!.length).toBeGreaterThanOrEqual(full.match(/<section class="page">/g)!.length - 2);
+    expect(html).toContain('<header class="title">');
+    expect(full).toContain('Acolyte of the Tide');
+    expect(html).not.toContain('Acolyte of the Tide');
+    expect(html).not.toContain('Grew up by the sea.');
+    expect(html.match(/<html/g)?.length).toBe(1);
+    // Switching the other pages back on fills them.
+    expect(buildSheetHtml(ch, { ...opts, fillOnly: undefined })).toContain('Acolyte of the Tide');
     const extra = html.indexOf('Cantrips and extra spells');
     const cls = html.indexOf('Class spells');
     expect(extra).toBeGreaterThan(0);
@@ -164,7 +176,7 @@ describe('print presets', () => {
     const ch = extras();
     const html = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spellsKey'));
     expect(html).toContain('Channel Divinity');
-    expect(html).not.toContain('Darkvision</b>');
+    expect(html).not.toContain('Tidal Sight');
   });
 
   it('full sheet turns every page on', () => {

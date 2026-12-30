@@ -120,7 +120,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         />
       </View>
 
-      {ch.concentration ? <ConcentrationBanner ctx={ctx} /> : null}
+      {ch.concentration ? <ConcentrationBanner ctx={ctx} toast={toast} /> : null}
       {ch.effects?.length ? <EffectsBanner ctx={ctx} /> : null}
       {ch.wildShape?.active ? (
         <View style={[styles.conc, { borderColor: c.success, backgroundColor: c.surface }]}>
@@ -140,7 +140,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         </View>
       </Row>
 
-      <Panel visible={panel === 'ac'} title={`${t('sheet.armorClass')} ${ch.armorClass}`} onClose={close}>
+      <Panel visible={panel === 'ac'} title={`${t('sheet.armorClass')} ${ch.armorClass}`} onClose={close} overlay={toast}>
         <AcBreakdown ctx={ctx} />
       </Panel>
       <Panel visible={panel === 'init'} title={`${t('sheet.initiative')} ${formatModifier(initiativeBonus(ch))}`} onClose={close} overlay={toast}>
@@ -158,7 +158,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
       <Panel visible={panel === 'dice'} title={t('diceTray.title')} onClose={close}>
         <DiceTray />
       </Panel>
-      <Panel visible={panel === 'more'} title={ch.name} onClose={close}>
+      <Panel visible={panel === 'more'} title={ch.name} onClose={close} overlay={toast}>
         <MenuRow label={t('layout.rest')} detail={`${t('sheet.shortRest')} · ${t('sheet.longRest')}`} onPress={() => setPanel(isDead(ch) ? null : 'rest')} />
         <MenuRow label={t('layout.dice')} detail={t('diceTray.hint')} onPress={() => setPanel('dice')} />
         <MenuRow label={t('builder.open')} onPress={() => go('build')} />
@@ -230,7 +230,7 @@ function ConcentrationDetail({ ctx }: { ctx: SheetContext }) {
  * Always on top while concentrating: which spell, an End button, and after taking damage the CON save
  * that is owed (DC and bonus) with a button that rolls it and keeps or drops the spell.
  */
-function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
+function ConcentrationBanner({ ctx, toast }: { ctx: SheetContext; toast: ReactNode }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
   const [open, setOpen] = useState(false);
@@ -264,7 +264,7 @@ function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
         />
       ) : null}
       <Button kind="secondary" label={t('concentration.end')} style={styles.concButton} onPress={() => save(endConcentration(ch))} />
-      <Panel visible={open} title={conc.name} onClose={() => setOpen(false)}>
+      <Panel visible={open} title={conc.name} onClose={() => setOpen(false)} overlay={toast}>
         <ConcentrationDetail ctx={ctx} />
       </Panel>
     </View>

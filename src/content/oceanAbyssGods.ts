@@ -94,6 +94,37 @@ const UNIONS: { a: string; b?: string; kids: string[]; forged?: boolean }[] = [
 const CATEGORY: Record<Group, string> = { qurtz: 'God: Qurtz (the Pantheon)', hist: 'God: Hist (House of Kimerin)', outside: 'God: outside the Pantheon' };
 const SEX_WORD: Record<Sex, string> = { m: 'Male', f: 'Female', b: 'Hermaphrodite' };
 
+/** Where each god sits in the family tree (from the owner's tree): column and generation row. */
+const PLACE: Record<string, [number, number]> = {
+  ohr: [4, 0], zea: [3, 0], aru: [2, 0],
+  tal: [0, 1], ely: [1, 1], cie: [7, 1], hel: [8, 1], dsm: [4, 1], dpa: [5, 1],
+  dyn: [1, 2], pyo: [0, 2], ome: [2, 2], tha: [3, 2], inf: [5, 2], tso: [4, 2], ste: [6, 2], umk: [7, 2], mef: [8, 2], vae: [9, 2], ael: [11, 2], sot: [10, 2],
+  oss: [10, 3], ket: [11, 3], ilm: [12, 3], lev: [-1, 3], bre: [0, 3], ise: [1, 3], ysa: [2, 3], qad: [3, 3], inb: [4, 3], sam: [5, 3], ade: [6, 3], try: [7, 3], edy: [8, 3], hot: [9, 3],
+  bla: [0, 4], fer: [1, 4], tyn: [3.5, 4], kim: [7.5, 4],
+  bls: [0.5, 5], vel: [5, 5], udy: [6, 5], tij: [7, 5], iry: [8, 5], per: [9, 5], chi: [10, 5],
+};
+/** How far down between the generations each family's line splits (so crossing lines don't overlap). */
+const SPLIT: Record<string, number> = { 'zea+ohr': 0.3, 'zea+aru': 0.72, 'tal+ely': 0.5, 'sot+ael': 0.5, 'cie+hel': 0.28, 'dyn+pyo': 0.72, 'ome+tha': 0.5, 'inf+tso': 0.28, 'ste+umk': 0.72 };
+
+export interface TreeGod {
+  id: string;
+  name: string;
+  domains: string;
+  group: Group;
+  sex?: Sex;
+  gender: string;
+  note: string;
+  col: number;
+  row: number;
+}
+
+/** The family tree of the gods, for the interactive tree screen. */
+export const OCEAN_ABYSS_TREE: { gods: TreeGod[]; unions: { a: string; b?: string; kids: string[]; forged?: boolean; split?: number; hidden?: boolean }[] } = {
+  gods: GODS.map((g) => ({ id: g.id, name: g.name, domains: g.domains, group: g.group, sex: g.sex, gender: g.sexNote ?? (g.sex ? SEX_WORD[g.sex] : 'Not yet decided'), note: g.note, col: PLACE[g.id]?.[0] ?? 0, row: PLACE[g.id]?.[1] ?? 0 })),
+  // Kimerin's birth from Zeamaloth is told in words (Parents), not drawn: the Hist sit apart.
+  unions: UNIONS.map((u) => ({ ...u, split: SPLIT[`${u.a}+${u.b}`], hidden: (u.a === 'zea' && !u.b && u.kids.includes('kim')) || undefined })),
+};
+
 const byId = Object.fromEntries(GODS.map((g) => [g.id, g]));
 const names = (ids: string[]) => (ids.length ? ids.map((i) => byId[i].name).join(', ') : 'none known');
 

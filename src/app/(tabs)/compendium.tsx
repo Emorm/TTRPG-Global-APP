@@ -1,4 +1,5 @@
 /** Browse every rule, option and story the app knows: lore, classes, species, feats, spells, items, creatures and conditions. */
+import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
@@ -191,6 +192,12 @@ function LoreBody({ def }: { def: LoreDef }) {
   return (
     <>
       <T>{locText(def, language)}</T>
+      {def.id === 'oa-pantheon' || def.id.startsWith('oa-god-') ? (
+        <Button
+          label={t(def.id === 'oa-pantheon' ? 'familyTree.open' : 'familyTree.showInTree')}
+          onPress={() => router.push((def.id === 'oa-pantheon' ? '/lore/family-tree' : `/lore/family-tree?god=${def.id.slice('oa-god-'.length)}`) as Href)}
+        />
+      ) : null}
       {full ? <Button label={t(full.english ? 'compendium.readFullEnglish' : 'compendium.readFull')} onPress={() => setReading(true)} /> : null}
       {full ? (
         <Panel visible={reading} title={name} onClose={() => setReading(false)}>

@@ -107,6 +107,12 @@ function PrintForm({ ch }: { ch: Character }) {
         {PRINT_SECTIONS.map((s) => (
           <SwitchRow key={s} label={t(SECTION_LABEL[s])} value={opts.sections[s]} onChange={(on) => set({ sections: { ...opts.sections, [s]: on } })} />
         ))}
+        {opts.mode === 'filled' && opts.fillOnly ? (
+          <>
+            <T kind="muted">{t('print.fillOnly', { pages: opts.fillOnly.map((s) => t(SECTION_LABEL[s])).join(', ') })}</T>
+            <SwitchRow label={t('print.fillOthers')} value={false} onChange={() => set({ fillOnly: undefined })} />
+          </>
+        ) : null}
         <SwitchRow label={t('print.reference')} value={opts.reference} onChange={(reference) => set({ reference })} />
         <T kind="muted">{t('print.referenceHint')}</T>
       </Card>

@@ -45,6 +45,7 @@ export default function RootLayout() {
             <Stack.Screen name="character/[id]/bastion" options={{ title: '' }} />
             <Stack.Screen name="character/build/[id]" options={{ title: '' }} />
             <Stack.Screen name="campaign/[id]" options={{ title: '' }} />
+            <Stack.Screen name="lore/family-tree" options={{ title: '' }} />
             <Stack.Screen name="content/index" options={{ title: '' }} />
             <Stack.Screen name="content/[packId]/index" options={{ title: '' }} />
             <Stack.Screen name="content/[packId]/[kind]/[itemId]" options={{ title: '' }} />
