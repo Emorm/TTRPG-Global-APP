@@ -423,7 +423,8 @@ export const PROFILE_FIELDS = [
   'otherNotes',
 ] as const;
 export type ProfileField = (typeof PROFILE_FIELDS)[number];
-export type Profile = Partial<Record<ProfileField, string>> & { factions?: Faction[] };
+/** `portrait`: the character's picture as an image data URI (see rules/portrait.ts). */
+export type Profile = Partial<Record<ProfileField, string>> & { factions?: Faction[]; portrait?: string };
 
 /** Free-text reminders for the "My turn at a glance" box. */
 export interface TurnNotes {

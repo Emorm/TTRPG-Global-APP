@@ -1,5 +1,6 @@
 import { abilityModifier } from './abilities';
 import { concentrationLost } from './casting';
+import { isPortrait } from './portrait';
 import { classSaves } from './proficiency';
 import type { Attack, Campaign, Character, Condition, Defenses, Feature, HitDie, Item, Profile, Spell, Training, TurnNotes } from './types';
 
@@ -136,7 +137,8 @@ export function normalizeCharacter(stored: Partial<Character> & Pick<Character, 
     training: { ...DEFAULTS.training, ...raw.training },
     turnNotes: { ...DEFAULTS.turnNotes, ...raw.turnNotes },
     defenses: { ...DEFAULTS.defenses, ...raw.defenses },
-    profile: { ...raw.profile },
+    // A portrait from a shared file must be a real picture: it is put into the printed page.
+    profile: { ...raw.profile, portrait: isPortrait(raw.profile?.portrait) ? raw.profile.portrait : undefined },
     build,
     format: Math.max(CHARACTER_FORMAT, raw.format ?? 0),
   } as Character;

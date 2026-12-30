@@ -41,6 +41,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 import { d20Detail, rollTest, type SheetContext } from './context';
 import { HitPoints } from './Overview';
 import { SECTIONS, sectionLabel, type Section } from './sections';
+import { PortraitBadge } from './Portrait';
 import { SpellRow } from './SpellsTab';
 import { Conditions, Rests } from './Status';
 
@@ -66,9 +67,16 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
   return (
     <>
       <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-        <Text numberOfLines={1} style={{ color: c.muted, fontSize: 14, flexShrink: 1 }}>
-          {summary}
-        </Text>
+        <Row style={{ flexWrap: 'nowrap', gap: Space.sm, flexShrink: 1 }}>
+          {ch.profile.portrait ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('portrait.title')} onPress={() => onSection('background')}>
+              <PortraitBadge ch={ch} size={40} />
+            </Pressable>
+          ) : null}
+          <Text numberOfLines={1} style={{ color: c.muted, fontSize: 14, flexShrink: 1 }}>
+            {summary}
+          </Text>
+        </Row>
         <Row style={{ flexWrap: 'nowrap', gap: Space.xs }}>
           {ctx.history.canUndo ? (
             <Button kind="secondary" label="↶" accessibilityLabel={t('history.undo')} onPress={ctx.history.undo} style={{ minWidth: 48, paddingHorizontal: 0 }} />

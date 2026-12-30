@@ -14,7 +14,8 @@ import { showAlert } from '@/ui/alert';
 import { useI18n, type TKey } from '@/i18n';
 import { Button, Card, Pips, Row, Screen, T } from '@/ui/kit';
 import { titleCase } from '@/ui/format';
-import { useColors } from '@/ui/theme';
+import { PortraitBadge } from '@/sheet/Portrait';
+import { Space, useColors } from '@/ui/theme';
 
 export default function CharactersScreen() {
   const { t } = useI18n();
@@ -72,8 +73,13 @@ export default function CharactersScreen() {
           onPress={() => router.push(`/character/${ch.id}`)}
           style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
           <Card>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T kind="big">{ch.name}</T>
+            <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+              <Row style={{ flexWrap: 'nowrap', gap: Space.sm, flexShrink: 1 }}>
+                <PortraitBadge ch={ch} size={40} />
+                <T kind="big" style={{ flexShrink: 1 }}>
+                  {ch.name}
+                </T>
+              </Row>
               <T kind="big" style={{ color: ch.hp.current === 0 ? c.danger : c.text }}>
                 {ch.hp.current}/{ch.hp.max}
               </T>

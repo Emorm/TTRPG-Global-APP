@@ -7,6 +7,7 @@ import { rulesText } from '../builder/labels';
 import type { BeastDef } from '../content/types';
 import { translate, type Language, type TKey, type TParams } from '../i18n/translate';
 import {
+  isPortrait,
   currentSize,
   ABILITIES,
   abilityModifier,
@@ -282,7 +283,7 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
     }).join('');
     sections.push(`<section class="page">
       ${header(t('profile.title'), t('profile.intro'))}
-      <div class="g-portrait">${box(t('profile.portrait'), '<div class="portrait"></div>')}${box(t('profile.appearance'), `<div class="g4">${grid}</div>${wide}`)}</div>
+      <div class="g-portrait">${box(t('profile.portrait'), c && isPortrait(c.profile.portrait) ? `<div class="portrait"><img src="${c.profile.portrait}" alt=""></div>` : '<div class="portrait"></div>')}${box(t('profile.appearance'), `<div class="g4">${grid}</div>${wide}`)}</div>
       <div class="g4">${(['personality', 'ideals', 'bonds', 'flaws'] as const).map((k) => box(t(`profile.${k}`), lines(p(k), 3))).join('')}</div>
       <div class="g-back">${box(t('profile.backstory'), lines(p('backstory'), 18))}<div class="stack">${box(t('profile.allies'), lines(p('allies'), 8), '', t('profile.alliesHint'))}${box(t('profile.enemies'), lines(p('enemies'), 8))}</div></div>
       ${box(t('profile.factions'), `<table class="grid"><thead><tr><th>${esc(t('profile.faction'))}</th><th>${esc(t('profile.rank'))}</th><th>${esc(t('profile.standing'))}</th><th>${esc(t('profile.factionNotes'))}</th></tr></thead><tbody>${factionRows}</tbody></table>`)}
@@ -638,7 +639,8 @@ h2.sub{font-size:11pt;margin:2mm 0 0}
 .turn b{color:#7b1e1e;display:block}
 .lines{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 5.8mm,#b8b0a0 5.8mm,#b8b0a0 6.2mm);line-height:6.2mm;white-space:pre-wrap;font-size:8pt;font-family:"Segoe Print","Bradley Hand",cursive,sans-serif;overflow:hidden}
 .g-portrait{display:grid;grid-template-columns:.9fr 2.6fr;gap:2mm}
-.portrait{height:48mm;border:.6pt dashed #999;border-radius:1.5mm}
+.portrait{height:48mm;border:.6pt dashed #999;border-radius:1.5mm;overflow:hidden}
+.portrait img{width:100%;height:100%;object-fit:cover;display:block}
 .g-back{display:grid;grid-template-columns:1.5fr 1fr;gap:2mm}
 .stack{display:flex;flex-direction:column}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:2mm}

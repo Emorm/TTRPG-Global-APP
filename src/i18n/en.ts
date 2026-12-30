@@ -943,6 +943,17 @@ const en = {
     nothingToAdd: 'Everything you have is already here.',
     editHint: 'Tap × to take an option off (it stays on its own tab), or + to add one of your attacks, spells or features.',
   },
+  portrait: {
+    title: 'Portrait',
+    choose: 'Choose a picture',
+    change: 'Change the picture',
+    remove: 'Remove the picture',
+    removeAsk: 'Remove this character’s picture?',
+    hint: 'A square crop works best. The picture is kept with the character, so it goes along in backups, shared files and the printed sheet.',
+    tooBig: 'That picture is too large to keep. Crop it tighter or pick a smaller one.',
+    notImage: 'That file is not a picture the app can show.',
+    failed: 'The picture could not be opened.',
+  },
   profile: {
     title: 'Character Profile',
     intro: 'Who your character is. Fill in what you know now and add more as the story grows.',

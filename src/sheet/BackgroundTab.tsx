@@ -6,6 +6,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
+import { PortraitCard } from './Portrait';
 
 const APPEARANCE: ProfileField[] = ['age', 'height', 'weight', 'eyes', 'hair', 'skin', 'pronouns', 'alignment', 'faith', 'homeland', 'occupation', 'marks', 'clothing', 'voice'];
 const PERSONALITY: ProfileField[] = ['personality', 'ideals', 'bonds', 'flaws'];
@@ -25,6 +26,7 @@ export function BackgroundTab({ ctx }: { ctx: SheetContext }) {
 
   return (
     <>
+      <PortraitCard ctx={ctx} />
       <Card title={t('profile.appearance')}>
         {APPEARANCE.map((k) => (
           <CommitField key={k} label={t(`profile.${k}`)} value={profile[k]} onCommit={(text) => setField(k, text)} />

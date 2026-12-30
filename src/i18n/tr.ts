@@ -949,6 +949,17 @@ const tr: Strings = {
     nothingToAdd: 'Sahip olduğun her şey zaten burada.',
     editHint: 'Bir seçeneği kaldırmak için × (kendi sekmesinde kalır), saldırı, büyü ya da özelliklerinden birini eklemek için + kullan.',
   },
+  portrait: {
+    title: 'Portre',
+    choose: 'Resim seç',
+    change: 'Resmi değiştir',
+    remove: 'Resmi kaldır',
+    removeAsk: 'Bu karakterin resmi kaldırılsın mı?',
+    hint: 'Kare kırpma en iyisidir. Resim karakterle birlikte saklanır; yedeklere, paylaşılan dosyalara ve basılı sayfaya da gider.',
+    tooBig: 'Bu resim saklamak için çok büyük. Daha dar kırp ya da daha küçük birini seç.',
+    notImage: 'Bu dosya uygulamanın gösterebileceği bir resim değil.',
+    failed: 'Resim açılamadı.',
+  },
   profile: {
     title: 'Karakter Profili',
     intro: 'Karakterin kim. Şimdi bildiklerini yaz, hikâye ilerledikçe ekle.',
