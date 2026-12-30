@@ -51,6 +51,8 @@ function LoreFields({ item, onChange }: { item: LoreDef; onChange: (x: LoreDef) 
       <TextBox label={t('content.fields.loreCategory')} hint={t('content.fields.loreCategoryHint')} value={item.category} onChange={(category) => onChange({ ...item, category: category || undefined })} />
       <TextBox label={t('content.fields.text')} value={item.text} onChange={(text) => onChange({ ...item, text })} multiline />
       <TextBox label={t('content.fields.textTr')} value={item.tr?.text} onChange={(text) => onChange({ ...item, tr: { ...item.tr, text: text || undefined } })} multiline />
+      <TextBox label={t('content.fields.loreUrl')} hint={t('content.fields.loreUrlHint')} value={item.url} onChange={(url) => onChange({ ...item, url: url.trim() || undefined })} />
+      <TextBox label={t('content.fields.loreUrlTr')} value={item.tr?.url} onChange={(url) => onChange({ ...item, tr: { ...item.tr, url: url.trim() || undefined } })} />
     </Card>
   );
 }

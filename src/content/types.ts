@@ -754,7 +754,9 @@ export interface LoreDef {
   /** e.g. "Place", "Faction", "History" (free text, used to group entries). */
   category?: string;
   text: string;
-  tr?: Translation & { category?: string };
+  /** Where the full writing lives (e.g. a Google Doc); the compendium offers to open it. */
+  url?: string;
+  tr?: Translation & { category?: string; url?: string };
 }
 
 /** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */

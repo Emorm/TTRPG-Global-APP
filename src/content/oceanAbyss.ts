@@ -4,6 +4,7 @@
  * in the content editor.
  */
 import { OCEAN_ABYSS_GODS } from './oceanAbyssGods';
+import { OCEAN_ABYSS_WRITINGS } from './oceanAbyssDocs';
 import type { ContentPack } from './types';
 
 export const OCEAN_ABYSS: ContentPack = {
@@ -18,7 +19,7 @@ export const OCEAN_ABYSS: ContentPack = {
   feats: [],
   spells: [],
   items: [],
-  lore: OCEAN_ABYSS_GODS,
+  lore: [...OCEAN_ABYSS_GODS, ...OCEAN_ABYSS_WRITINGS],
   species: [
     {
       id: 'naga',

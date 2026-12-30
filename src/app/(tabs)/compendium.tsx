@@ -1,17 +1,18 @@
 /** Browse every rule, option and story the app knows: lore, classes, species, feats, spells, items, creatures and conditions. */
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { loc, locSummary, locText, schoolName, spellFacts } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
 import { Tags, worldName, SHOWN_TAGS } from '@/builder/TagLine';
 import { bookName, type ContentKind } from '@/content/sources';
-import type { FeatureDef, Tagged } from '@/content/types';
+import type { FeatureDef, LoreDef, Tagged } from '@/content/types';
 import { useI18n, type TKey } from '@/i18n';
 import { CONDITIONS } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
 import { entryTags, matchesTagFilter, tagChoices, type EntryTags, type TagFilter } from '@/rules/tags';
+import { loreLink, loreLinkTranslated } from '@/rules/lore';
 import { BeastStats } from '@/sheet/BeastCard';
 import { itemSubtitle } from '@/sheet/ItemPicker';
 import { booksOf, SpellFilterBar } from '@/sheet/SpellFilterBar';
@@ -178,6 +179,27 @@ function Features({ features, language }: { features: FeatureDef[]; language: La
 
 const byName = <X extends { name: string }>(a: X, b: X) => a.name.localeCompare(b.name);
 
+/** A lore entry's text, with a button to the full writing when it has a link. */
+function LoreBody({ def }: { def: LoreDef }) {
+  const { t, language } = useI18n();
+  const [failed, setFailed] = useState(false);
+  const url = loreLink(def, language);
+  const english = language === 'tr' && !loreLinkTranslated(def, language);
+  return (
+    <>
+      <T>{locText(def, language)}</T>
+      {url ? (
+        <Button
+          kind="secondary"
+          label={t(english ? 'compendium.openDocEnglish' : 'compendium.openDoc')}
+          onPress={() => Linking.openURL(url).then(() => setFailed(false), () => setFailed(true))}
+        />
+      ) : null}
+      {failed && url ? <T kind="muted">{t('compendium.openDocFailed', { url })}</T> : null}
+    </>
+  );
+}
+
 function entries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
   const list = rawEntries(lib, kind, t, language);
   if (kind === 'lore' || kind === 'rules') return list;
@@ -190,7 +212,7 @@ function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
     case 'lore':
       return Object.values(lib.lore)
         .sort((a, b) => (a.category ?? '').localeCompare(b.category ?? '') || byName(a, b))
-        .map((x) => ({ id: x.id, name: loc(x, language), source: x.source, sub: (language === 'tr' && x.tr?.category) || x.category || '', render: () => <T>{locText(x, language)}</T> }));
+        .map((x) => ({ id: x.id, name: loc(x, language), source: x.source, sub: (language === 'tr' && x.tr?.category) || x.category || '', render: () => <LoreBody def={x} /> }));
     case 'classes':
       return Object.values(lib.classes)
         .sort(byName)

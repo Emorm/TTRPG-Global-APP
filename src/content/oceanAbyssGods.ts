@@ -3,6 +3,7 @@
  * the Hist (House of Kimerin) and the beings outside the Pantheon they married.
  * Kept as data so each god's family can be worked out and shown in the compendium as lore.
  */
+import { DOC, docUrl } from './oceanAbyssDocs';
 import type { LoreDef } from './types';
 
 type Group = 'qurtz' | 'hist' | 'outside';
@@ -129,7 +130,11 @@ function godText(g: God): string {
   ].join('\n');
 }
 
+/** The introduction each group of gods is written up in. */
+const GROUP_DOC: Record<Group, string> = { qurtz: DOC.pantheon, hist: DOC.hist, outside: DOC.higherBeings };
+
 const OVERVIEW: LoreDef = {
+  url: docUrl(DOC.pantheon),
   id: 'oa-pantheon',
   name: 'The family of the gods',
   source: 'oceanAbyss',
@@ -145,5 +150,5 @@ const OVERVIEW: LoreDef = {
 
 export const OCEAN_ABYSS_GODS: LoreDef[] = [
   OVERVIEW,
-  ...GODS.map((g) => ({ id: `oa-god-${g.id}`, name: g.name, source: 'oceanAbyss', category: CATEGORY[g.group], text: godText(g) })),
+  ...GODS.map((g) => ({ id: `oa-god-${g.id}`, name: g.name, source: 'oceanAbyss', category: CATEGORY[g.group], text: godText(g), url: docUrl(GROUP_DOC[g.group]) })),
 ];
