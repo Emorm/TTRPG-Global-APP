@@ -4,6 +4,7 @@
  * Kept as data so each god's family can be worked out and shown in the compendium as lore.
  */
 import { DOC, docUrl } from './oceanAbyssDocs';
+import { OCEAN_ABYSS_STORIES } from './oceanAbyssStories';
 import type { LoreDef } from './types';
 
 type Group = 'qurtz' | 'hist' | 'outside';
@@ -132,9 +133,12 @@ function godText(g: God): string {
 
 /** The introduction each group of gods is written up in. */
 const GROUP_DOC: Record<Group, string> = { qurtz: DOC.pantheon, hist: DOC.hist, outside: DOC.higherBeings };
+/** The introduction's full text, readable in the app. */
+const GROUP_STORY: Record<Group, string> = { qurtz: 'pantheon', hist: 'hist', outside: 'higher' };
 
 const OVERVIEW: LoreDef = {
   url: docUrl(DOC.pantheon),
+  fullText: OCEAN_ABYSS_STORIES.pantheon?.en,
   id: 'oa-pantheon',
   name: 'The family of the gods',
   source: 'oceanAbyss',
@@ -150,5 +154,5 @@ const OVERVIEW: LoreDef = {
 
 export const OCEAN_ABYSS_GODS: LoreDef[] = [
   OVERVIEW,
-  ...GODS.map((g) => ({ id: `oa-god-${g.id}`, name: g.name, source: 'oceanAbyss', category: CATEGORY[g.group], text: godText(g), url: docUrl(GROUP_DOC[g.group]) })),
+  ...GODS.map((g) => ({ id: `oa-god-${g.id}`, name: g.name, source: 'oceanAbyss', category: CATEGORY[g.group], text: godText(g), url: docUrl(GROUP_DOC[g.group]), fullText: OCEAN_ABYSS_STORIES[GROUP_STORY[g.group]]?.en })),
 ];

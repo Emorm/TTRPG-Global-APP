@@ -3,6 +3,7 @@
  * The compendium lists them as lore and opens the full text; only player-facing writings are
  * listed here (no GM screen, encounter or loot documents).
  */
+import { OCEAN_ABYSS_STORIES } from './oceanAbyssStories';
 import type { LoreDef } from './types';
 
 /** The link to a Google Doc by its id. */
@@ -54,5 +55,6 @@ export const OCEAN_ABYSS_WRITINGS: LoreDef[] = DOCS.map((d) => ({
   category: d.category,
   text: d.text,
   url: docUrl(d.doc),
-  tr: { ...d.tr, url: d.trDoc ? docUrl(d.trDoc) : undefined },
+  fullText: OCEAN_ABYSS_STORIES[d.id]?.en,
+  tr: { ...d.tr, url: d.trDoc ? docUrl(d.trDoc) : undefined, fullText: OCEAN_ABYSS_STORIES[d.id]?.tr },
 }));

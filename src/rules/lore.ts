@@ -9,3 +9,14 @@ export function loreLink(def: Pick<LoreDef, 'url' | 'tr'>, language: string): st
 
 /** True when the entry opens in its translation rather than the original. */
 export const loreLinkTranslated = (def: Pick<LoreDef, 'url' | 'tr'>, language: string) => language === 'tr' && !!def.tr?.url;
+
+/**
+ * The full writing to read in the app: the Turkish text when reading in Turkish and there is one,
+ * else the original (`english` says so, for a note).
+ */
+export function loreFullText(def: Pick<LoreDef, 'fullText' | 'tr'>, language: string): { paragraphs: string[]; english: boolean } | undefined {
+  const tr = language === 'tr' ? def.tr?.fullText : undefined;
+  const text = tr ?? def.fullText;
+  if (!text?.trim()) return undefined;
+  return { paragraphs: text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean), english: language === 'tr' && !tr };
+}

@@ -756,7 +756,9 @@ export interface LoreDef {
   text: string;
   /** Where the full writing lives (e.g. a Google Doc); the compendium offers to open it. */
   url?: string;
-  tr?: Translation & { category?: string; url?: string };
+  /** The whole writing, to read in the app (paragraphs separated by blank lines). */
+  fullText?: string;
+  tr?: Translation & { category?: string; url?: string; fullText?: string };
 }
 
 /** A bundle of content: the built-in SRD, Ocean Abyss, or a user's content pack. */

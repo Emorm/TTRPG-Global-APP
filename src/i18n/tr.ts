@@ -712,8 +712,11 @@ const tr: Strings = {
   compendium: {
     intro: 'Uygulamanın bildiği her sınıf, tür, geçmiş, yetenek, büyü, eşya ve yaratık, kendi bilgi kayıtlarınla birlikte. Ayarlar’da kapatılan kitaplar gizlenir.',
     found: 'Bulunan: {{count}}',
-    openDoc: '📄 Tam metni aç',
-    openDocEnglish: '📄 Tam metni aç (İngilizce)',
+    readFull: '📖 Tam metni oku',
+    readFullEnglish: '📖 Tam metni oku (İngilizce)',
+    readFullEnglishNote: 'Bunun henüz Türkçe çevirisi yok, bu yüzden aslı gösteriliyor.',
+    openDoc: '📄 Google Docs’ta aç',
+    openDocEnglish: '📄 Google Docs’ta aç (İngilizce)',
     openDocFailed: 'Bağlantı açılamadı: {url}',
     loreEmpty: 'Henüz bilgi kaydı yok. Yerleri, kişileri, grupları ve tarihi bir içerik paketine ekle (Ayarlar → İçerik paketleri → Bilgi); burada görünürler.',
     condition: 'Durum [Condition]',

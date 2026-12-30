@@ -706,8 +706,11 @@ const en = {
   compendium: {
     intro: 'Every class, species, background, feat, spell, item and creature the app knows, with your own lore. Books switched off in Settings are hidden.',
     found: 'Found: {{count}}',
-    openDoc: '📄 Open the full text',
-    openDocEnglish: '📄 Open the full text (English)',
+    readFull: '📖 Read the full text',
+    readFullEnglish: '📖 Read the full text (English)',
+    readFullEnglishNote: 'There is no Turkish translation of this one yet, so here is the original.',
+    openDoc: '📄 Open in Google Docs',
+    openDocEnglish: '📄 Open in Google Docs (English)',
     openDocFailed: 'Could not open the link: {url}',
     loreEmpty: 'No lore yet. Add places, people, factions and history to a content pack (Settings → Content packs → Lore); they show up here.',
     condition: 'Condition',

@@ -12,11 +12,11 @@ import { CONDITIONS } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
 import { entryTags, matchesTagFilter, tagChoices, type EntryTags, type TagFilter } from '@/rules/tags';
-import { loreLink, loreLinkTranslated } from '@/rules/lore';
+import { loreFullText, loreLink, loreLinkTranslated } from '@/rules/lore';
 import { BeastStats } from '@/sheet/BeastCard';
 import { itemSubtitle } from '@/sheet/ItemPicker';
 import { booksOf, SpellFilterBar } from '@/sheet/SpellFilterBar';
-import { Button, Card, Chip, Field, Row, Screen, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, Panel, Row, Screen, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 const KINDS = ['lore', 'classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items', 'beasts', 'rules'] as const;
@@ -185,9 +185,24 @@ function LoreBody({ def }: { def: LoreDef }) {
   const [failed, setFailed] = useState(false);
   const url = loreLink(def, language);
   const english = language === 'tr' && !loreLinkTranslated(def, language);
+  const full = loreFullText(def, language);
+  const [reading, setReading] = useState(false);
+  const name = loc(def, language);
   return (
     <>
       <T>{locText(def, language)}</T>
+      {full ? <Button label={t(full.english ? 'compendium.readFullEnglish' : 'compendium.readFull')} onPress={() => setReading(true)} /> : null}
+      {full ? (
+        <Panel visible={reading} title={name} onClose={() => setReading(false)}>
+          {full.english ? <T kind="muted">{t('compendium.readFullEnglishNote')}</T> : null}
+          {full.paragraphs.map((p, i) => (
+            <T key={i} style={{ fontSize: 17, lineHeight: 26 }}>
+              {p}
+            </T>
+          ))}
+          {url ? <Button kind="secondary" label={t(english ? 'compendium.openDocEnglish' : 'compendium.openDoc')} onPress={() => void Linking.openURL(url)} /> : null}
+        </Panel>
+      ) : null}
       {url ? (
         <Button
           kind="secondary"

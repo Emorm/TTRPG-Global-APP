@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OCEAN_ABYSS } from '../../content/oceanAbyss';
-import { loreLink, loreLinkTranslated } from '../lore';
+import { loreFullText, loreLink, loreLinkTranslated } from '../lore';
 
 describe('loreLink', () => {
   it('prefers the Turkish translation in Turkish', () => {
@@ -20,3 +20,27 @@ describe('loreLink', () => {
     for (const l of lore) expect(loreLink(l, 'en')).toMatch(/^https:\/\/docs\.google\.com\/document\/d\/[\w-]+\/view$/);
   });
 });
+
+describe('full lore texts in the app', () => {
+  const lore = OCEAN_ABYSS.lore ?? [];
+  const byId = (id: string) => lore.find((l) => l.id === id)!;
+  it('every story and introduction can be read in full, the Player\'s Guide stays a link', () => {
+    for (const l of lore.filter((x) => x.id.startsWith('oa-doc-') && x.id !== 'oa-doc-guide')) {
+      expect(loreFullText(l, 'en')?.paragraphs.join(' ').split(/\s+/).length, l.id).toBeGreaterThan(300);
+    }
+    expect(loreFullText(byId('oa-doc-guide'), 'en')).toBeUndefined();
+    expect(loreFullText(byId('oa-god-zea'), 'en')?.paragraphs[0]).toMatch(/First Generation/);
+  });
+  it('reads the Turkish translation in Turkish, else the original with a note', () => {
+    const tears2 = loreFullText(byId('oa-doc-tears-2'), 'tr')!;
+    expect(tears2.english).toBe(false);
+    expect(loreFullText(byId('oa-doc-tears-3'), 'tr')!.english).toBe(true);
+    expect(loreFullText(byId('oa-doc-tears-3'), 'en')!.english).toBe(false);
+  });
+  it('Book of Fears V signs off as Chapter V in both languages', () => {
+    const d = byId('oa-doc-fears-5');
+    expect(loreFullText(d, 'en')!.paragraphs.at(-1)).toMatch(/Chapter V, The Book of Fears$/);
+    expect(loreFullText(d, 'tr')!.paragraphs.at(-1)).toMatch(/Bölüm V, Korkular Kitabı$/);
+  });
+});
+
