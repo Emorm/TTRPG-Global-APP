@@ -49,7 +49,13 @@ export function craftCost(priceGp: number, crafters = 1): { gp: number; days: nu
 /** The catalogue item a Craft list name means ("Arrows" → "Arrows (20)"). */
 export function craftItem(name: string, items: ItemDef[]): ItemDef | undefined {
   const n = norm(name);
-  return items.find((d) => norm(d.name) === n) ?? items.find((d) => norm(d.name).startsWith(`${n} (`));
+  // Catalogue names put the kind first ("Lantern, Bullseye"); Craft lists say "Bullseye Lantern".
+  const flip = (s: string) => s.replace(/^([^,(]+),\s*([^(]+?)(\s*\(.*)?$/, '$2 $1$3');
+  return (
+    items.find((d) => norm(d.name) === n) ??
+    items.find((d) => norm(flip(d.name)) === n) ??
+    items.find((d) => norm(d.name).startsWith(`${n} (`))
+  );
 }
 
 /** A tool check (2024): an ability check that adds your Proficiency Bonus for a tool you are trained with. */

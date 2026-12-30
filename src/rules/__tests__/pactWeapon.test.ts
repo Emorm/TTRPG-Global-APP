@@ -47,7 +47,7 @@ describe('Energy Bow', () => {
     const c = applyItems({ ...warlock(), inventory: [bow, arrows], training: { ...warlock().training, weapons: ['simple', 'martial'] } }, lib);
     const row = c.attacks.find((a) => a.id === `${WEAPON_ATTACK_PREFIX}bow`)!;
     expect(row.damage).toMatch(/Force$/);
-    expect(spendAmmo(c, lib, row.id)).toBeUndefined();
+    expect(spendAmmo(c, lib, row.id)).toMatchObject({ conjured: true, character: c });
   });
 });
 

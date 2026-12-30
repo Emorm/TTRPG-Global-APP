@@ -1,4 +1,5 @@
 /** Conditions and Exhaustion; Hit Dice, Supplies and rests (with the Short Rest dialog). */
+import { TermText } from '@/ui/Terms';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
@@ -19,6 +20,7 @@ import {
   rollDie,
   shortRest,
   regainItemCharges,
+  makeAmmo,
   spendHitDie,
   type VitalsResult,
   toggleCondition,
@@ -61,7 +63,7 @@ export function Conditions({ ctx }: { ctx: SheetContext }) {
       <Button kind="secondary" label={picking ? t('common.done') : t('sheet.addCondition')} onPress={() => setPicking(!picking)} />
 
       <View style={{ height: 1, backgroundColor: c.border }} />
-      <T kind="label">{t('sheet.exhaustion')}</T>
+      <TermText kind="label" text={t('sheet.exhaustion')} />
       <Row style={{ justifyContent: 'space-between' }}>
         <Pips filled={ch.exhaustion} total={MAX_EXHAUSTION} color={c.danger} />
         <Row>
@@ -82,7 +84,12 @@ export function Conditions({ ctx }: { ctx: SheetContext }) {
 /** After a rest: magic items that refill on their own get their charges back. */
 function withItemCharges(lib: ReturnType<typeof useLibrary>, r: VitalsResult, on: 'short' | 'long', t: SheetContext['t']): [VitalsResult, string[]] {
   const g = regainItemCharges(lib, r.character.inventory, on);
-  return [{ ...r, character: { ...r.character, inventory: g.inventory } }, g.regained.map((x) => t('items.chargesRegained', { name: x.name, amount: x.amount }))];
+  // Quivers and the like that make ammunition when they recharge.
+  const a = makeAmmo(lib, g.inventory, on);
+  return [
+    { ...r, character: { ...r.character, inventory: a.inventory } },
+    [...g.regained.map((x) => t('items.chargesRegained', { name: x.name, amount: x.amount })), ...a.made.map((x) => t('items.ammoMade', { name: x.name, amount: x.amount }))],
+  ];
 }
 
 export function Rests({ ctx }: { ctx: SheetContext }) {
@@ -119,7 +126,7 @@ export function Rests({ ctx }: { ctx: SheetContext }) {
   return (
     <Card title={t('sheet.rests')}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T>{t('sheet.hitDice')}</T>
+        <TermText text={t('sheet.hitDice')} />
         <T kind="big">
           {hitDicePools(ch)
             .map((p) => `${p.count - p.spent} / ${p.count} d${p.die}`)

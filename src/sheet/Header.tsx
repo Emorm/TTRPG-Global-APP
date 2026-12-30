@@ -3,9 +3,14 @@
  * (AC, Initiative, HP, Heroic Inspiration, Conditions), and the section strip. Everything else opens
  * from here in a panel: HP changes, conditions, rests, the dice tray and the More menu.
  */
-import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { compendiumHref } from '@/builder/compendiumLink';
+import { locText, rulesText } from '@/builder/labels';
+import { useExplain } from '@/ui/Terms';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Dimensions, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { getSetting, setSetting } from '@/db/db';
 
 import { useContent } from '@/data/content';
 import { shareJsonFile } from '@/editor/files';
@@ -78,9 +83,20 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
               <PortraitBadge ch={ch} size={40} />
             </Pressable>
           ) : null}
-          <Text numberOfLines={1} style={{ color: c.muted, fontSize: 14, flexShrink: 1 }}>
-            {summary}
-          </Text>
+          {/* Tap: the class in the Compendium (its features at every level), or the builder for a hand-made sheet. */}
+          <Pressable
+            accessibilityRole="link"
+            accessibilityHint={t('sheet.summaryHint')}
+            style={{ flexShrink: 1, minHeight: 32, justifyContent: 'center' }}
+            onPress={() => {
+              const cls = ch.build?.classes[0];
+              const sub = cls?.subclassId;
+              router.push(sub ? compendiumHref('subclasses', sub) : cls ? compendiumHref('classes', cls.classId) : (`/character/build/${ch.id}` as Href));
+            }}>
+            <Text numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>
+              {summary}
+            </Text>
+          </Pressable>
         </Row>
         <Row style={{ flexWrap: 'nowrap', gap: Space.xs }}>
           {ctx.history.canUndo ? (
@@ -294,13 +310,25 @@ function ConcentrationBanner({ ctx, toast }: { ctx: SheetContext; toast: ReactNo
  * of and an End button. Their numbers are already in AC, attacks and saves.
  */
 function EffectsBanner({ ctx }: { ctx: SheetContext }) {
-  const { ch, t, save } = ctx;
+  const { ch, t, save, language } = ctx;
   const c = useColors();
+  const lib = useLibrary();
+  const explain = useExplain();
+  // Tap an effect to read where it comes from: its spell, or the feature or item of that name.
+  const about = (e: { name: string; source?: string; spellId?: string; duration?: string }) => {
+    const spell = (e.spellId && lib.spells[e.spellId]) || Object.values(lib.spells).find((s) => s.name === e.name || s.name === e.source);
+    const feature = ch.features.find((f) => f.name === e.source || f.name === e.name || f.name.endsWith(`: ${e.name}`));
+    const item = ch.inventory.find((i) => i.name === e.source || i.name === e.name);
+    const itemDef = item?.itemId ? lib.items[item.itemId] : undefined;
+    const text = spell ? locText(spell, language) : feature ? rulesText(feature.description, language, t) : itemDef ? locText(itemDef, language) : '';
+    const head = [e.source && e.source !== e.name ? e.source : '', e.duration ?? ''].filter(Boolean).join(' · ');
+    explain({ title: e.name, text: [head, text || t('effects.noSource')].filter(Boolean).join('\n\n') });
+  };
   return (
     <View accessibilityLabel={t('effects.title')} style={[styles.effects, { borderColor: c.success, backgroundColor: c.surface }]}>
       {(ch.effects ?? []).map((e) => (
         <Row key={e.id} style={{ flexWrap: 'nowrap', gap: Space.xs }}>
-          <View style={{ flex: 1 }}>
+          <Pressable accessibilityRole="button" onPress={() => about(e)} style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ color: c.success, fontWeight: '800' }}>
               ✦ {e.name}
               {e.concentration ? ` · ${t('effects.concentration')}` : ''}
@@ -314,7 +342,7 @@ function EffectsBanner({ ctx }: { ctx: SheetContext }) {
                 ].join(' · ')}
               </Text>
             ) : null}
-          </View>
+          </Pressable>
           <Button kind="secondary" label={t('effects.end')} accessibilityLabel={t('effects.endNamed', { name: e.name })} style={styles.concButton} onPress={() => save(endEffect(ch, e.id))} />
         </Row>
       ))}
@@ -443,20 +471,80 @@ function Vital({
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
 
-/** A round dice button floating over the sheet: opens the dice tray from any section. */
+const FAB_SIZE = 56;
+const FAB_SPOT = 'diceFabSpot';
+
+/**
+ * A round dice button floating over the sheet: opens the dice tray from any section. Drag it out of
+ * the way when it covers something; the spot is kept (an offset from the bottom-right corner).
+ */
 export function DiceFab() {
   const { t } = useI18n();
   const c = useColors();
+  const db = useSQLiteContext();
   const [open, setOpen] = useState(false);
+  // Where the button sits (an offset from the corner) and how far it may go, kept outside rendering.
+  // `moved`: a drag just ended, so the press that some platforms still send on release is ignored.
+  const [drag] = useState(() => ({ pos: new Animated.ValueXY({ x: 0, y: 0 }), at: { x: 0, y: 0 }, moved: { now: false } }));
+  // It may go left and up while it stays on screen.
+  const clamp = (p: { x: number; y: number }) => {
+    const { width, height } = Dimensions.get('window');
+    return {
+      x: Math.min(0, Math.max(-(width - FAB_SIZE - Space.lg * 2), p.x)),
+      y: Math.min(0, Math.max(-(height - FAB_SIZE - Space.xl - 96), p.y)),
+    };
+  };
+
+  useEffect(() => {
+    let live = true;
+    void getSetting(db, FAB_SPOT).then((v) => {
+      if (!live || !v) return;
+      try {
+        const p = clamp(JSON.parse(v) as { x: number; y: number });
+        Object.assign(drag.at, p);
+        drag.pos.setValue(p);
+      } catch {
+        // A broken saved spot: stay in the corner.
+      }
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db]);
+
+  const [pan] = useState(() =>
+    PanResponder.create({
+      // A tap opens the tray; only a real drag moves the button.
+      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 8,
+      onPanResponderMove: (_, g) => {
+        drag.moved.now = true;
+        drag.pos.setValue(clamp({ x: drag.at.x + g.dx, y: drag.at.y + g.dy }));
+      },
+      onPanResponderRelease: (_, g) => {
+        setTimeout(() => (drag.moved.now = false), 300);
+        Object.assign(drag.at, clamp({ x: drag.at.x + g.dx, y: drag.at.y + g.dy }));
+        drag.pos.setValue(drag.at);
+        void setSetting(db, FAB_SPOT, JSON.stringify(drag.at));
+      },
+      onPanResponderTerminate: () => drag.pos.setValue(drag.at),
+    }),
+  );
+
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('diceTray.title')}
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.fab, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}>
-        <Text style={{ fontSize: 26 }}>🎲</Text>
-      </Pressable>
+      <Animated.View {...pan.panHandlers} style={[styles.fab, { transform: drag.pos.getTranslateTransform() }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('diceTray.title')}
+          accessibilityHint={t('diceTray.dragHint')}
+          onPress={() => {
+            if (!drag.moved.now) setOpen(true);
+          }}
+          style={({ pressed }) => [styles.fabFace, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}>
+          <Text style={{ fontSize: 26 }}>🎲</Text>
+        </Pressable>
+      </Animated.View>
       <Panel visible={open} title={t('diceTray.title')} onClose={() => setOpen(false)}>
         <DiceTray />
       </Panel>
@@ -536,7 +624,8 @@ const styles = StyleSheet.create({
   vital: { minHeight: 60, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, paddingHorizontal: 2, paddingVertical: Space.xs, alignItems: 'center', justifyContent: 'center' },
   vitalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   vitalLabel: { fontSize: 10, fontWeight: '700', textAlign: 'center', lineHeight: 12 },
-  fab: { position: 'absolute', right: Space.lg, bottom: Space.xl, width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  fab: { position: 'absolute', right: Space.lg, bottom: Space.xl, width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2, elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  fabFace: { width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
   die: { width: 60, height: 56, borderRadius: Radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   result: { borderWidth: 1, borderRadius: Radius.md, padding: Space.md, gap: Space.xs },
 });

@@ -37,6 +37,8 @@ describe('crafting (2024)', () => {
   it('finds what a Craft list means and lists it on the tool', () => {
     const items = Object.values(lib.items);
     expect(craftItem('Arrows', items)?.id).toBe('arrows');
+    expect(craftItem('Bullseye Lantern', items)?.name).toBe('Lantern, Bullseye');
+    expect(craftItem('Hooded Lantern', items)?.name).toBe('Lantern, Hooded');
     const c = newCharacter({ name: 'T' });
     const [alch] = toolEntries({ training: { ...c.training, tools: "Alchemist's Supplies" } }, tools);
     expect(alch.crafts).toContain('Acid');

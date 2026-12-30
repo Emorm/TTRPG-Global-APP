@@ -648,6 +648,12 @@ export interface ItemEffects {
   damageType?: DamageType;
   /** The weapon makes its own ammunition, so firing it spends none (Energy Bow). */
   noAmmo?: boolean;
+  /**
+   * The item makes ammunition when it recharges (a quiver that grows magic arrows each dawn). `ammoId`
+   * is the catalogue ammunition it makes (its magic comes from that entry), `count` a number or dice,
+   * `vanish`: unused pieces disappear when new ones appear.
+   */
+  makesAmmo?: { ammoId?: string; name: string; count: number | string; recharge?: 'dawn' | 'shortRest' | 'longRest'; vanish?: boolean };
   /** Other bonuses while the item works (Bracers of Archery: +2 damage with longbows and shortbows). */
   mods?: Modifier[];
 }

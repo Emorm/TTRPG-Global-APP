@@ -1,7 +1,8 @@
 /** Abilities, Saves & Senses; Speed & Defenses; Proficiencies & Training. */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { TermText, useExplain } from '@/ui/Terms';
 
 import {
   activeMods,
@@ -28,15 +29,26 @@ import { SavingThrows } from './SkillsTab';
 
 export function AbilitiesSection({ ctx }: { ctx: SheetContext }) {
   const { ch, t } = ctx;
+  const explain = useExplain();
+  const passive = (skill: 'perception' | 'insight' | 'investigation', label: string) => {
+    const score = passiveScore(ch, skill);
+    return (
+      <Line
+        label={label}
+        value={String(score)}
+        onPress={() => explain({ title: label, text: t('glossary.passiveText', { skill: t(`skills.${skill}`), score, bonus: formatModifier(score - 10) }) })}
+      />
+    );
+  };
   return (
     <>
       <Abilities ctx={ctx} />
       <SavingThrows ctx={ctx} />
       <Card title={t('layout.senses')}>
-        <Line label={t('sheet.passivePerception')} value={String(passiveScore(ch, 'perception'))} />
-        <Line label={t('layout.passiveInsight')} value={String(passiveScore(ch, 'insight'))} />
-        <Line label={t('layout.passiveInvestigation')} value={String(passiveScore(ch, 'investigation'))} />
-        {ch.senses ? <T kind="muted">{ch.senses}</T> : null}
+        {passive('perception', t('sheet.passivePerception'))}
+        {passive('insight', t('layout.passiveInsight'))}
+        {passive('investigation', t('layout.passiveInvestigation'))}
+        {ch.senses ? <TermText kind="muted" text={ch.senses} /> : null}
       </Card>
       <QuickStats ctx={ctx} />
       <BonusesCard ctx={ctx} />
@@ -81,8 +93,8 @@ function BonusesCard({ ctx }: { ctx: SheetContext }) {
   );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
-  return (
+function Line({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+  const row = (
     <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
       <T style={{ flexShrink: 1 }}>{label}</T>
       <T kind="big" style={{ fontSize: 20 }}>
@@ -90,12 +102,21 @@ function Line({ label, value }: { label: string; value: string }) {
       </T>
     </Row>
   );
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityHint={label} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}>
+      {row}
+    </Pressable>
+  ) : (
+    row
+  );
 }
 
 type DamageKey = 'resistances' | 'immunities' | 'vulnerabilities';
 const DAMAGE_KEYS: DamageKey[] = ['resistances', 'immunities', 'vulnerabilities'];
+const DAMAGE_RULE = { resistances: 'resistance', immunities: 'immunity', vulnerabilities: 'vulnerability' } as const;
 
 export function DefensesSection({ ctx }: { ctx: SheetContext }) {
+  const explain = useExplain();
   const { ch, t, save } = ctx;
   const [editing, setEditing] = useState(false);
   const d = ch.defenses;
@@ -106,7 +127,7 @@ export function DefensesSection({ ctx }: { ctx: SheetContext }) {
   return (
     <>
       <Card title={t('sheet.speed')}>
-        <Line label={t('sheet.speed')} value={t('sheet.speedValue', { speed: currentSpeed(ch) })} />
+        <Line label={t('sheet.speed')} value={t('sheet.speedValue', { speed: currentSpeed(ch) })} onPress={() => explain({ title: t('sheet.speed'), text: t('glossary.speedText') })} />
         {speedPenalty ? <T kind="muted">{`${t('sheet.exhaustion')}: ${t('sheet.speedValue', { speed: speedPenalty })}`}</T> : null}
       </Card>
 
@@ -119,6 +140,7 @@ export function DefensesSection({ ctx }: { ctx: SheetContext }) {
             all={DAMAGE_TYPES}
             chosen={d[k]}
             name={(x: DamageType) => t(`damageTypes.${x}`)}
+            onExplain={(x) => explain({ title: `${t(`defenses.${k}`)}: ${t(`damageTypes.${x}`)}`, text: t(`glossary.${DAMAGE_RULE[k]}.text`) })}
             onToggle={(x) => setDefenses({ [k]: flip(d[k], x) })}
             none={t('layout.none')}
           />
@@ -129,13 +151,14 @@ export function DefensesSection({ ctx }: { ctx: SheetContext }) {
           all={CONDITIONS}
           chosen={d.conditionImmunities}
           name={(x: Condition) => t(`conditions.${x}.name`)}
+          onExplain={(x) => explain(`condition-${x}`)}
           onToggle={(x) => setDefenses({ conditionImmunities: flip(d.conditionImmunities, x) })}
           none={t('layout.none')}
         />
         {editing ? (
           <SwitchRow label={t('defenses.exhaustionImmune')} value={!!d.exhaustionImmune} onChange={(v) => setDefenses({ exhaustionImmune: v || undefined })} />
         ) : d.exhaustionImmune ? (
-          <T>{t('defenses.exhaustionImmune')}</T>
+          <TermText text={t('defenses.exhaustionImmune')} />
         ) : null}
         <Button kind="secondary" label={editing ? t('layout.done') : t('layout.edit')} onPress={() => setEditing(!editing)} />
       </Card>
@@ -154,6 +177,7 @@ function DefenseList<X extends string>({
   chosen,
   name,
   onToggle,
+  onExplain,
   none,
 }: {
   label: string;
@@ -162,6 +186,8 @@ function DefenseList<X extends string>({
   chosen: X[];
   name: (x: X) => string;
   onToggle: (x: X) => void;
+  /** Tap a listed value to read what it means. */
+  onExplain?: (x: X) => void;
   none: string;
 }) {
   return (
@@ -173,8 +199,14 @@ function DefenseList<X extends string>({
             <Chip key={x} label={name(x)} selected={chosen.includes(x)} onPress={() => onToggle(x)} />
           ))}
         </Row>
+      ) : chosen.length ? (
+        <Row>
+          {chosen.map((x) => (
+            <Chip key={x} label={name(x)} onPress={() => onExplain?.(x)} />
+          ))}
+        </Row>
       ) : (
-        <T kind={chosen.length ? 'body' : 'muted'}>{chosen.length ? chosen.map(name).join(', ') : none}</T>
+        <T kind="muted">{none}</T>
       )}
     </>
   );
@@ -182,25 +214,27 @@ function DefenseList<X extends string>({
 
 export function TrainingSection({ ctx }: { ctx: SheetContext }) {
   const { ch, t } = ctx;
+  const explain = useExplain();
   const tr = ch.training;
   const none = t('layout.none');
   const armor = ARMOR_TRAINING.filter((a) => tr.armor.includes(a)).map((a) => t(`training.${a}`));
   const weapons = [...WEAPON_TRAINING.filter((w) => tr.weapons.includes(w)).map((w) => t(`training.${w}`)), tr.otherWeapons].filter(Boolean);
-  const rows: [string, string][] = [
-    [t('training.armor'), armor.join(', ')],
-    [t('training.weapons'), weapons.join(', ')],
-    [t('training.tools'), tr.tools],
-    [t('training.languages'), tr.languages],
+  // Tap a row: armor explains armor training, weapons show your attacks, tools open their checks.
+  const rows: [string, string, (() => void) | undefined][] = [
+    [t('training.armor'), armor.join(', '), () => explain({ title: t('print.ref.armorTrainingName'), text: t('print.ref.armorTraining') })],
+    [t('training.weapons'), weapons.join(', '), ctx.goTo ? () => ctx.goTo?.('actions') : undefined],
+    [t('training.tools'), tr.tools, ctx.goTo ? () => ctx.goTo?.('skills') : undefined],
+    [t('training.languages'), tr.languages, () => explain({ title: t('training.languages'), text: t('glossary.languagesText') })],
   ];
 
   return (
     <Card title={t('layout.trainingLong')}>
-      <Line label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} />
-      {rows.map(([label, value]) => (
-        <Row key={label} style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-          <T kind="label">{label}</T>
+      <Line label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} onPress={() => explain('proficiency')} />
+      {rows.map(([label, value, onPress]) => (
+        <Pressable key={label} accessibilityRole="button" disabled={!onPress} onPress={onPress} style={{ gap: 2, minHeight: 44, justifyContent: 'center' }}>
+          <T kind="label">{`${label}${onPress ? ' ›' : ''}`}</T>
           <T kind={value ? 'body' : 'muted'}>{value || none}</T>
-        </Row>
+        </Pressable>
       ))}
       <Button kind="secondary" label={t('layout.edit')} onPress={() => router.push(`/character/${ch.id}/edit`)} />
     </Card>

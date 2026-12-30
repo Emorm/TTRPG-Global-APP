@@ -7,6 +7,7 @@ import { PrefsProvider } from '@/data/prefs';
 import { DATABASE_NAME, migrate } from '@/db/db';
 import { I18nProvider } from '@/i18n';
 import { LanguageToggle } from '@/ui/kit';
+import { ExplainProvider } from '@/ui/Terms';
 import { Colors } from '@/ui/theme';
 import { installWebHead } from '@/ui/webHead';
 
@@ -27,6 +28,7 @@ export default function RootLayout() {
       <PrefsProvider>
       <I18nProvider>
         <ThemeProvider value={navTheme}>
+        <ExplainProvider>
           <Stack
             screenOptions={{
               headerTintColor: c.accent,
@@ -50,6 +52,7 @@ export default function RootLayout() {
             <Stack.Screen name="content/[packId]/index" options={{ title: '' }} />
             <Stack.Screen name="content/[packId]/[kind]/[itemId]" options={{ title: '' }} />
           </Stack>
+        </ExplainProvider>
         </ThemeProvider>
       </I18nProvider>
       </PrefsProvider>

@@ -34,6 +34,7 @@ import {
   type PrimalForm,
   type SteedType,
 } from '@/rules';
+import { useExplain } from '@/ui/Terms';
 import { BeastStats } from '@/sheet/BeastCard';
 import { showAlert } from '@/ui/alert';
 import { Button, Card, Chip, CommitField, Field, Row, Screen, Stepper, T, Toast } from '@/ui/kit';
@@ -111,6 +112,7 @@ function CompanionCard({
     setAmount('');
   };
   const down = comp.hp.current === 0;
+  const explain = useExplain();
   return (
     <Card>
       <View style={styles.head}>
@@ -118,8 +120,8 @@ function CompanionCard({
           <Text numberOfLines={1} style={{ color: c.text, fontWeight: '800', fontSize: 18 }}>
             {comp.name}
           </Text>
-          <Text numberOfLines={2} style={{ color: c.muted, fontSize: 13 }}>
-            {[t(`companions.kinds.${comp.kind}`), stats && stats.name !== comp.name ? stats.name : '', stats ? `${t('wildShape.ac')} ${stats.ac} · ${beastSpeeds(stats)}` : '']
+          <Text numberOfLines={2} accessibilityRole="button" onPress={() => explain({ title: t(`companions.kinds.${comp.kind}`), text: t(`companions.hints.${comp.kind}`) })} style={{ color: c.muted, fontSize: 13 }}>
+            {[`${t(`companions.kinds.${comp.kind}`)} ⓘ`, stats && stats.name !== comp.name ? stats.name : '', stats ? `${t('wildShape.ac')} ${stats.ac} · ${beastSpeeds(stats)}` : '']
               .filter(Boolean)
               .join(' · ')}
           </Text>

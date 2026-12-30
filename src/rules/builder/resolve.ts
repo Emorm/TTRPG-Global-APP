@@ -495,13 +495,18 @@ export function resolve(build: Build, lib: Library): Resolution {
         const opt = def.options?.find((o) => o.id === id);
         if (!opt) continue;
         const optKey = `${key}:${opt.id}`;
+        const shownLevel = Math.max(lvl, opt.prerequisite?.level ?? 0);
+        // "Warlock 2" → "Warlock 5" for an option that needs level 5.
+        const optCtx = shownLevel > lvl && ctx.source.endsWith(` ${lvl}`) ? { ...ctx, source: `${ctx.source.slice(0, -String(lvl).length)}${shownLevel}` } : ctx;
         visit(
           {
             key: optKey,
             id: opt.id,
             name: `${owner.name}: ${opt.name}`,
             text: opt.text,
-            level: lvl,
+            // A level-5 invocation picked in the level-2 slot (allowed: one can be swapped on each
+            // level-up) is shown at the level it needs.
+            level: shownLevel,
             grants: opt.grants,
             choices: opt.choices,
             roll: opt.roll,
@@ -511,7 +516,7 @@ export function resolve(build: Build, lib: Library): Resolution {
             tr: opt.tr ? { name: opt.tr.name, text: opt.tr.text } : undefined,
             listed: def.id !== 'spell-ability',
           },
-          ctx,
+          optCtx,
         );
         for (const f of opt.features ?? []) {
           if (f.level > ctx.gate) continue;

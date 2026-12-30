@@ -10,17 +10,14 @@ import {
   skillCheck,
   SKILL_LIST,
   SKILLS,
-  craftCost,
-  craftItem,
-  toolCheck,
-  toolEntries,
   type ProficiencyLevel,
 } from '@/rules';
-import { useLibrary } from '@/builder/useLibrary';
 import { Card, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
 import { rollTest, type SheetContext } from './context';
+import { ToolsCard } from './ToolsCard';
+import { useExplain } from '@/ui/Terms';
 
 /** ○ none, ● proficient, ◆ Expertise. Shape + label, not colour alone. */
 function ProfMark({ level }: { level: ProficiencyLevel }) {
@@ -29,13 +26,14 @@ function ProfMark({ level }: { level: ProficiencyLevel }) {
   return <T style={{ color: level ? c.accent : c.muted, width: 20, textAlign: 'center' }}>{glyph}</T>;
 }
 
-function RollRow({ label, sub, bonus, level, onPress }: { label: string; sub: string; bonus: number; level: ProficiencyLevel; onPress: () => void }) {
+export function RollRow({ label, sub, bonus, level, onPress, onLongPress }: { label: string; sub: string; bonus: number; level: ProficiencyLevel; onPress: () => void; onLongPress?: () => void }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label} ${formatModifier(bonus)}`}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -83,20 +81,8 @@ export function SavingThrows({ ctx }: { ctx: SheetContext }) {
 
 export function SkillsTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, report } = ctx;
-  const lib = useLibrary();
+  const explain = useExplain();
   const sortedSkills = [...SKILL_LIST].sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`)));
-  const allItems = Object.values(lib.items).filter((d) => d.source === 'srd' || !d.source.endsWith('2014'));
-  const tools = toolEntries(ch, allItems.filter((d) => d.category === 'tool'));
-  // Deryan's Helpful Homunculi: its spirits count as one crafting assistant (half the time).
-  const homunculi = ch.spells.some((s) => s.spellId === 'deryans-helpful-homunculi');
-  const crafters = homunculi ? 2 : 1;
-  const craftLine = (crafts: string[]) =>
-    crafts
-      .map((name) => {
-        const cost = craftItem(name, allItems)?.cost;
-        return cost ? t('tools.craftItem', { name, gp: craftCost(cost).gp, days: craftCost(cost, crafters).days }) : name;
-      })
-      .join(', ');
 
   return (
     <>
@@ -109,32 +95,22 @@ export function SkillsTab({ ctx }: { ctx: SheetContext }) {
           bonus={skillBonus(ch, s)}
           level={ch.skills[s] ?? 0}
           onPress={() => report(rollTest(t, t(`skills.${s}`), skillCheck(ch, s)))}
+          onLongPress={() =>
+            explain({
+              title: t(`skills.${s}`),
+              text: t('glossary.skillText', {
+                skill: t(`skills.${s}`),
+                covers: t(`print.skillHints.${s}`),
+                ability: t(`abilities.${SKILLS[s]}`),
+                training: t(`glossary.skillLevel.l${ch.skills[s] ?? 0}`),
+              }),
+            })
+          }
         />
       ))}
+      <T kind="muted">{t('glossary.skillsLongPress')}</T>
     </Card>
-    {tools.length ? (
-      <Card title={t('tools.title')}>
-        <T kind="muted">{t('tools.hint')}</T>
-        {tools.map((tool) => (
-          <View key={tool.name}>
-            {tool.ability ? (
-              <RollRow
-                label={tool.name}
-                sub={t(`abilities.${tool.ability}`)}
-                bonus={toolCheck(ch, tool.ability).modifier}
-                level={1}
-                onPress={() => report(rollTest(t, tool.name, toolCheck(ch, tool.ability!)))}
-              />
-            ) : (
-              <T>{tool.name}</T>
-            )}
-            {tool.crafts ? <T kind="muted">{t('tools.crafts', { list: craftLine(tool.crafts) })}</T> : null}
-          </View>
-        ))}
-        {tools.some((x) => x.crafts) ? <T kind="muted">{t('tools.craftRule')}</T> : null}
-        {homunculi && tools.some((x) => x.crafts) ? <T kind="muted">{t('tools.homunculi')}</T> : null}
-      </Card>
-    ) : null}
+    <ToolsCard ctx={ctx} />
     </>
   );
 }

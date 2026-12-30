@@ -27,7 +27,9 @@ import {
   type DamageType,
   otherSpeeds,
 } from '@/rules';
-import { Button, Card, Chip, Field, Pips, Row, StatTile, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, Panel, Pips, Row, StatTile, T } from '@/ui/kit';
+import { useExplain } from '@/ui/Terms';
+import { SpellNumberBreakdown } from './SpellsTab';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { d20Detail, rollTest, type SheetContext } from './context';
@@ -38,17 +40,25 @@ export function QuickStats({ ctx }: { ctx: SheetContext }) {
   const dc = spellSaveDC(ch);
   const atk = spellAttackBonus(ch);
   const others = otherSpeeds(ch);
+  const explain = useExplain();
+  const [spellNumber, setSpellNumber] = useState<'dc' | 'attack'>();
+  const hint = t('explain.tapToSee');
   return (
     <View style={{ gap: Space.xs }}>
       <Row style={{ gap: Space.sm }}>
-        <StatTile label={t('sheet.speed')} value={t('sheet.speedValue', { speed: currentSpeed(ch) })} />
-        <StatTile label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} />
-        {dc !== undefined ? <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} /> : null}
-        {atk !== undefined ? <StatTile label={t('sheet.spellAttack')} value={formatModifier(atk)} /> : null}
+        <StatTile label={t('sheet.speed')} value={t('sheet.speedValue', { speed: currentSpeed(ch) })} accessibilityHint={hint} onPress={() => explain({ title: t('sheet.speed'), text: t('glossary.speedText') })} />
+        <StatTile label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} accessibilityHint={hint} onPress={() => explain('proficiency')} />
+        {dc !== undefined ? <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} accessibilityHint={hint} onPress={() => setSpellNumber('dc')} /> : null}
+        {atk !== undefined ? <StatTile label={t('sheet.spellAttack')} value={formatModifier(atk)} accessibilityHint={hint} onPress={() => setSpellNumber('attack')} /> : null}
       </Row>
       {others.length ? (
-        <T kind="muted">{others.map((s) => t(s.hover ? 'sheet.otherSpeedHover' : 'sheet.otherSpeed', { kind: t(`sheet.speedKinds.${s.kind}`), feet: s.feet })).join(' · ')}</T>
+        <Pressable accessibilityRole="button" onPress={() => explain({ title: t('glossary.otherSpeedsTitle'), text: t('glossary.otherSpeedsText') })} style={{ minHeight: 32, justifyContent: 'center' }}>
+          <T kind="muted">{`${others.map((s) => t(s.hover ? 'sheet.otherSpeedHover' : 'sheet.otherSpeed', { kind: t(`sheet.speedKinds.${s.kind}`), feet: s.feet })).join(' · ')} ›`}</T>
+        </Pressable>
       ) : null}
+      <Panel visible={!!spellNumber} title={spellNumber === 'dc' ? t('sheet.spellSaveDC') : t('sheet.spellAttack')} onClose={() => setSpellNumber(undefined)}>
+        {spellNumber ? <SpellNumberBreakdown ctx={ctx} which={spellNumber} /> : null}
+      </Panel>
     </View>
   );
 }

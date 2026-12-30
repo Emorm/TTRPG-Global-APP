@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Linking, Pressable, TextInput, View } from 'react-native';
+import { realWorldLink } from '@/rules/realWorld';
+import { checkLastCharge } from '@/rules/lastCharge';
+import type { Character } from '@/rules/types';
 
 import { useLibrary } from '@/builder/useLibrary';
 import type { TKey } from '@/i18n';
@@ -52,6 +55,7 @@ import {
 import { offSources, type Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, NumberField, Row, Stepper, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
 import { RulesText } from '@/ui/RulesText';
+import { TermText } from '@/ui/Terms';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { Hint } from '@/ui/Hint';
@@ -255,9 +259,17 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
   const [open, setOpen] = useState(false);
   const def = findItemDef(lib, item);
   const charges = chargesLeft(lib, item);
+  const link = realWorldLink(item.name, def?.id ?? item.itemId);
   const spells = itemSpells(lib, item);
   const active = spells.length > 0 && itemActive(lib, ch, item.id);
   const sLevel = scrollLevel(item);
+  // Spending the last charge of a wand or staff can destroy it: roll and add what happened.
+  const spent = (next: Character, lines: string[]) => {
+    const r = checkLastCharge(ch, next, lib, item.id);
+    if (r) lines.push(t(`items.lastCharge.${r.outcome}`, { name: item.name, roll: r.roll, text: r.text ?? '', amount: r.amount ?? 0 }));
+    save(r?.character ?? next);
+    report(lines);
+  };
   const castSpell = (spellId: string, name: string, spend?: number) => {
     const res = castFromItem(ch, lib, item.id, spellId, true, Math.random, spend);
     if (!res) return;
@@ -270,14 +282,13 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
     }
     lines.push(t('items.castFromLevel', { name, item: item.name, level: res.level }));
     for (const e of res.events) lines.push(e.type === 'concentrationEnded' ? t('spells.concentrationEndedOn', { name: e.name }) : t('effects.started', { name: e.name }));
-    save(res.character);
-    report(lines);
+    spent(res.character, lines);
   };
   const spec = containerSpec(lib, item);
   const full = spec ? overfull(ch, lib, item) : false;
   const homes = ch.inventory.filter((x) => x.id !== item.containerId && fitsIn(ch, lib, x, item));
   const holder = item.containerId ? ch.inventory.find((x) => x.id === item.containerId) : undefined;
-  const badges = [item.equipped ? t('inventory.equipped') : '', item.attuned ? t('inventory.attuned') : ''].filter(Boolean).join(' · ');
+  const badges = [item.equipped ? t('inventory.equipped') : '', item.attuned ? t('inventory.attuned') : '', item.lostMagic ? t('items.lostMagic') : ''].filter(Boolean).join(' · ');
 
   return (
     <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent' }}>
@@ -291,8 +302,8 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
             {item.name}
             {item.quantity !== 1 ? ` ×${item.quantity}` : ''}
           </T>
-          {def ? <T kind="muted">{itemSubtitle(t, def)}</T> : null}
-          {badges ? <T kind="muted">{badges}</T> : null}
+          {def ? <TermText kind="muted" text={itemSubtitle(t, def)} /> : null}
+          {badges ? <TermText kind="muted" text={badges} /> : null}
           {spec ? <T kind="muted" style={full ? { color: c.danger } : undefined}>{containerText(t, spec, containerLoad(ch, item.id))}</T> : null}
         </View>
         <T kind="muted">{item.weight * item.quantity} lb</T>
@@ -300,7 +311,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
       {open ? (
         <View style={{ padding: Space.sm, gap: Space.sm }}>
           {def ? <RulesText text={locText(def, ctx.language)} /> : null}
-          {def?.weapon ? <T kind="muted">{[def.weapon.damage, ...def.weapon.properties].join(', ')}</T> : null}
+          {def?.weapon ? <TermText kind="muted" properties text={[def.weapon.damage, ...def.weapon.properties, def.weapon.mastery ? t('items.masteryLine', { name: t(`print.ref.${def.weapon.mastery}Name` as TKey) }) : ''].filter(Boolean).join(', ')} /> : null}
           {item.notes ? <T kind="muted">{item.notes}</T> : null}
           {def?.effects?.chooseResistance ? (
             <>
@@ -315,7 +326,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           {charges !== undefined && def?.charges ? (
             <Row>
               <T style={{ flex: 1 }}>{t('items.charges', { left: charges, max: def.charges.max })}</T>
-              <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={charges <= 0} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: (item.chargesUsed ?? 0) + 1 }))} />
+              <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={charges <= 0} onPress={() => spent(upsertItem(ch, { ...item, chargesUsed: (item.chargesUsed ?? 0) + 1 }), [])} />
               <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={charges >= def.charges.max} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: Math.max(0, (item.chargesUsed ?? 0) - 1) }))} />
             </Row>
           ) : null}
@@ -343,14 +354,23 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
                   onPress={() => {
                     const next = activateItem(ch, lib, item.id, a);
                     if (!next) return;
-                    save(next);
-                    report([t('items.activated', { name: item.name }), a.text]);
+                    spent(next, [t('items.activated', { name: item.name }), a.text]);
                   }}
                 />
               </View>
             );
           })}
           {use ? <Button label={use.boost ? t('items.study') : t('items.use')} onPress={onUse} /> : null}
+          {link ? (
+            <Button
+              kind="secondary"
+              label={t(`items.realWorld.${link.kind}`)}
+              onPress={() => {
+                report([t(`items.realWorld.${link.kind}Joke`, { name: item.name })]);
+                void Linking.openURL(link.url).catch(() => report([t('items.realWorld.failed')]));
+              }}
+            />
+          ) : null}
           {item.ammoSpent ? (
             <Button
               kind="secondary"

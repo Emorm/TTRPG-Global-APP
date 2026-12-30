@@ -9,6 +9,7 @@ import type { TKey } from '@/i18n';
 import { baseItemOptions, itemFromDef, type Item } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
+import { TermText } from '@/ui/Terms';
 import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -72,7 +73,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
       <Card title={t('items.addTitle', { name: base ? `${def.name} (${base.name})` : def.name })}>
         <T kind="muted">{`${itemSubtitle(t, def)} · ${bookName(lib.packs, def.source, 'item', !!def.rarity)}`}</T>
         {def.text ? <RulesText text={locText(def, language)} /> : null}
-        {base?.weapon ? <T kind="muted">{[base.weapon.damage, ...base.weapon.properties].join(', ')}</T> : null}
+        {base?.weapon ? <TermText kind="muted" properties text={[base.weapon.damage, ...base.weapon.properties].join(', ')} /> : null}
         <Row>
           <Button label={t('items.addConfirm')} onPress={() => onDone(itemFromDef(def, base))} />
           <Button kind="secondary" label={t('items.back')} onPress={() => setPreview(undefined)} />

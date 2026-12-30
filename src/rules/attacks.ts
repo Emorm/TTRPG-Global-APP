@@ -254,7 +254,7 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
     const sd = item.scrollSpellId ? lib.spells[item.scrollSpellId] : undefined;
     return sd ? [{ spellId: sd.id, name: sd.name, def: sd, cost: 0, left: item.quantity > 0 ? 1 : 0, scroll: true, level: scrollLevel(item) ?? sd.level, maxCost: 0 }] : [];
   }
-  if (!def?.spells?.length) return [];
+  if (!def?.spells?.length || item.lostMagic) return [];
   const charges = def.charges ? Math.max(0, def.charges.max - (item.chargesUsed ?? 0)) : undefined;
   return def.spells.map((s) => {
     const sd = lib.spells[s.id];
@@ -354,7 +354,7 @@ export function regainItemCharges(lib: SpellLib, inventory: Item[], on: 'short' 
   const next = inventory.map((item) => {
     const ch = findItemDef(lib, item)?.charges;
     const used = item.chargesUsed ?? 0;
-    if (!ch || used <= 0) return item;
+    if (!ch || used <= 0 || item.lostMagic) return item;
     const when = ch.recharge ?? 'dawn';
     if (on === 'short' && when !== 'shortRest') return item;
     const regain = (ch.regain ?? 'all').trim();

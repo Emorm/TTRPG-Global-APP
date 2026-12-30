@@ -42,6 +42,11 @@ describe('premade characters', () => {
   it('give the Fiend warlock Agonizing Blast on Eldritch Blast', () => {
     const b = premadeBuild(PREMADES.find((x) => x.classId === 'warlock')!, lib, 5);
     expect(b.choices['c:warlock/invocations-2/invocations']).toContain('agonizing-blast');
+    // Thirsting Blade needs level 5: it goes in the level-5 slot and shows at level 5 anyway.
+    expect(b.choices['c:warlock/invocations-5/invocations']).toContain('thirsting-blade');
+    const tb = resolve({ ...b, choices: { ...b.choices, 'c:warlock/invocations-2/invocations': ['agonizing-blast', 'thirsting-blade'] } }, lib).features.find((f) => f.name.endsWith('Thirsting Blade'));
+    expect(tb?.level).toBe(5);
+    expect(tb?.source).toBe('Warlock 5');
     expect(b.choices['c:warlock/invocations-2/invocations:agonizing-blast/cantrip']).toEqual(['eldritch-blast']);
   }, 60000);
   for (const p of PREMADES) {
@@ -152,4 +157,16 @@ describe('every class’s main features are there and counted (2024)', () => {
     expect(spellSlots(make('artificer', 1))).toEqual([2]);
     expect(spellSlots(make('artificer', 5))).toEqual([4, 2]);
   });
+});
+
+describe('premade ability increases', () => {
+  it('raise the main ability to 20 by level 20 and never past it', () => {
+    for (const p of PREMADES) {
+      const main = p.prefer[p.prefer.indexOf('ability-score-improvement') + 1] as keyof Character['abilities'];
+      const b = premadeBuild(p, lib, 20);
+      const res = resolve(b, lib);
+      expect(res.abilities[main], p.id).toBeGreaterThanOrEqual(20);
+      expect(res.problems.filter((x) => x.kind === 'abilityCap'), p.id).toEqual([]);
+    }
+  }, 60000);
 });

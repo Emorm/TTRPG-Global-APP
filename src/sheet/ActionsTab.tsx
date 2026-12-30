@@ -24,9 +24,13 @@ import {
   rollAttackDamage,
   rollHitExtras,
   spendAmmo,
-  ammoFor,
-  nextAmmoBonus,
-  withFlatBonus,
+  ammoChoices,
+  chooseAmmo,
+  selectedAmmo,
+  withAmmo,
+  weaponExtras,
+  findItemDef,
+  CONJURED,
   suggestedCompanions,
   turnCandidates,
   turnKey,
@@ -47,6 +51,7 @@ import { Button, Card, Chip, CommitField, Field, Panel, Row, Stepper, T } from '
 import { RulesText } from '@/ui/RulesText';
 import { Hint } from '@/ui/Hint';
 import { Radius, Space, useColors } from '@/ui/theme';
+import { TermText } from '@/ui/Terms';
 
 import { rulesText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
@@ -316,9 +321,11 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const lib = useLibrary();
-  // +N ammunition (the next piece fired) adds to the attack and damage shown and rolled.
-  const shot = nextAmmoBonus(ch, lib, row.id);
-  const attack = shot ? withFlatBonus(row, shot.bonus) : row;
+  // The ammunition the next shot uses: +N, a damage type or extra damage of its own goes into the rolls.
+  const ammoPick = ammoChoices(ch, lib, row.id);
+  const shot = selectedAmmo(ch, lib, row.id);
+  const shotDef = shot ? findItemDef(lib, shot) : undefined;
+  const attack = withAmmo(row, shotDef, weaponExtras);
 
   if (editing) {
     return (
@@ -341,8 +348,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const rollHit = (mode?: D20Mode) => {
     if (!test) return;
     // Ammunition: no shot without a piece to fire.
-    const loaded = ammoFor(ch, lib, attack.id);
-    if (loaded.needs && !loaded.ammo.length) return report([t('attacks.noAmmo')]);
+    if (ammoPick.needs && !ammoPick.selected) return report([t('attacks.noAmmo')]);
     let natural: number | undefined;
     let total = 0;
     const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? { ...test, mode, reasons: [] } : test, (n, sum) => {
@@ -365,6 +371,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
     // Ammunition: one piece per shot.
     const ammo = spendAmmo(ch, lib, attack.id);
     if (ammo?.missing) lines.push(t('attacks.noAmmo'));
+    else if (ammo?.conjured) lines.push(t('attacks.conjuredShot'));
     else if (ammo?.item) {
       lines.push(t('attacks.ammoLeft', { name: ammo.item.name, left: ammo.item.quantity }));
       save(ammo.character);
@@ -402,8 +409,8 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Space.xs, minHeight: 48 }}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.xs }}>
           <T style={{ fontWeight: '700' }}>{attack.name}</T>
-          {attack.range || attack.notes ? <T kind="muted">{[attack.range, attack.notes].filter(Boolean).join(' · ')}</T> : null}
-          {shot ? <T kind="muted">{t('attacks.magicAmmo', { bonus: shot.bonus, name: shot.item.name })}</T> : null}
+          {attack.range || attack.notes ? <TermText kind="muted" properties text={[attack.range, attack.notes].filter(Boolean).join(' · ')} /> : null}
+          {shot && shotDef?.effects?.bonus ? <T kind="muted">{t('attacks.magicAmmo', { bonus: shotDef.effects.bonus, name: shot.name })}</T> : null}
         </Pressable>
         {attack.bonus ? (
           test ? (
@@ -420,6 +427,20 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
           )
         ) : null}
       </View>
+      {/* What it fires: regular or magic ammunition, or what the weapon conjures (Energy Bow). */}
+      {ammoPick.needs && ammoPick.ammo.length + (ammoPick.conjures ? 1 : 0) > 1 ? (
+        <Row style={{ paddingHorizontal: Space.xs }}>
+          <T kind="label">{t('attacks.firing')}</T>
+          {ammoPick.conjures ? (
+            <Chip label={t('attacks.conjured')} selected={ammoPick.selected === CONJURED} onPress={() => save(chooseAmmo(ch, ammoPick.weaponItemId!, CONJURED))} />
+          ) : null}
+          {ammoPick.ammo.map((i) => (
+            <Chip key={i.id} label={`${i.name} ×${i.quantity}`} selected={ammoPick.selected === i.id} onPress={() => save(chooseAmmo(ch, ammoPick.weaponItemId!, i.id))} />
+          ))}
+        </Row>
+      ) : ammoPick.needs && ammoPick.selected === CONJURED ? (
+        <T kind="muted" style={{ paddingHorizontal: Space.xs }}>{t('attacks.firingConjured')}</T>
+      ) : null}
       {/* On-hit extras (Psionic Strike, Sneak Attack, smites) stay in sight: pick them after a hit, then roll damage. */}
       {extras.length && dmg ? (
         <View style={{ gap: Space.xs, paddingHorizontal: Space.xs }}>
@@ -447,7 +468,10 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
             {dmg ? <Button kind="secondary" label={t('attacks.critDamage')} onPress={() => rollDamage(true)} /> : null}
           </Row>
           {fromWeapon ? (
-            <T kind="muted">{t('attacks.weaponRow')}</T>
+            <Row>
+              <T kind="muted" style={{ flex: 1 }}>{t('attacks.weaponRow')}</T>
+              {ctx.goTo ? <Button kind="secondary" label={t('attacks.toInventory')} onPress={() => ctx.goTo?.('inventory')} /> : null}
+            </Row>
           ) : (
             <Row>
               <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />

@@ -4,10 +4,13 @@ import { Pressable, TextInput, View } from 'react-native';
 import { ACTIVATIONS, magicItemsInUse, newId, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
 import { RulesText } from '@/ui/RulesText';
+import { TermText, useExplain } from '@/ui/Terms';
+import { router } from 'expo-router';
+import { compendiumHref, featureOrigin } from '@/builder/compendiumLink';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { ChoiceCard } from '@/builder/ChoiceCard';
-import { loc, rulesText } from '@/builder/labels';
+import { loc, locText, rulesText } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
 import type { FeatDef } from '@/content/types';
 import { useI18n } from '@/i18n';
@@ -25,6 +28,7 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;
   const { language } = useI18n();
   const lib = useLibrary();
+  const explain = useExplain();
   const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
   const [only, setOnly] = useState<Origin | 'all'>('all');
   const build = ch.build;
@@ -101,12 +105,19 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
               <Row key={choice.key} style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
                 <View style={{ flex: 1 }}>
                   <T style={{ fontWeight: '700' }}>{choice.owner}</T>
-                  <T kind="muted">{choice.picks
-                      .map((p) => {
+                  {choice.picks.length ? (
+                    <Row>
+                      {choice.picks.map((p) => {
                         const o = choice.def.options?.find((x) => x.id === p);
-                        return o ? loc(o, language) : (lib.items[p]?.name ?? p);
-                      })
-                      .join(', ') || '—'}</T>
+                        const item = lib.items[p];
+                        const name = o ? loc(o, language) : (item?.name ?? p);
+                        const text = o ? locText(o, language) : item ? locText(item, language) : '';
+                        return <Chip key={p} label={name} onPress={() => (text ? explain({ title: name, text }) : undefined)} />;
+                      })}
+                    </Row>
+                  ) : (
+                    <T kind="muted">—</T>
+                  )}
                 </View>
                 <Button kind="secondary" label={t('features.change')} onPress={() => setChanging(choice.key)} />
               </Row>
@@ -122,7 +133,9 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
             return (
               <View key={id} style={{ gap: Space.sm }}>
                 <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-                  <T style={{ fontWeight: '700', flexShrink: 1 }}>{feat ? loc(feat, language) : id}</T>
+                  <Pressable accessibilityRole="button" style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => feat && explain({ title: loc(feat, language), text: locText(feat, language) })}>
+                    <T style={{ fontWeight: '700' }}>{feat ? `${loc(feat, language)} ›` : id}</T>
+                  </Pressable>
                   <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: feat ? loc(feat, language) : id }), t('common.delete'), t('common.cancel'), () => removeFeat(id))} />
                 </Row>
                 {choices.map((choice) => (
@@ -158,12 +171,15 @@ function RemovedFeatures({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;
   const lib = useLibrary();
   const removed = useMemo(() => removedItems(ch, lib).features, [ch, lib]);
+  const explain = useExplain();
   if (!removed.length) return null;
   return (
     <Card title={t('history.removedFeatures', { count: removed.length })}>
       {removed.map((f) => (
         <Row key={f.id} style={{ justifyContent: 'space-between' }}>
-          <T style={{ flex: 1 }}>{f.name}</T>
+          <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => explain({ title: f.name, text: rulesText(f.description, ctx.language, t) })}>
+            <T>{`${f.name} ›`}</T>
+          </Pressable>
           <Button
             kind="secondary"
             label={t('history.restore')}
@@ -189,6 +205,7 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const uses = feature.uses;
+  const from = featureOrigin(feature, ch.build, lib);
   const meta = [edited ? `✎ ${t('history.edited')}` : '', feature.source, feature.level ? t('common.level', { level: feature.level }) : '', feature.origin ? t(`origins.${feature.origin}`) : '', feature.activation ? t(`activations.${feature.activation}`) : '']
     .filter(Boolean)
     .join(' · ');
@@ -217,13 +234,14 @@ function FeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
       </View>
       {uses && !showsAsPool(feature) ? (
         <Row style={{ justifyContent: 'space-between', paddingHorizontal: Space.xs }}>
-          <T kind="muted">{t('features.recharges', { rest: uses.recharge === 'short' ? t('features.rechargeShort') : t('features.rechargeLong') })}</T>
+          <TermText kind="muted" text={t('features.recharges', { rest: uses.recharge === 'short' ? t('features.rechargeShort') : t('features.rechargeLong') })} />
           <PipButtons label={feature.name} total={uses.max} available={uses.max - uses.used} onChange={(available) => save(setFeatureUsed(ch, feature.id, uses.max - available))} />
         </Row>
       ) : null}
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs }}>
           {feature.description ? <RulesText text={rulesText(feature.description, ctx.language, t)} /> : null}
+          {from ? <Button kind="secondary" label={t('features.openSource', { source: feature.source })} onPress={() => router.push(compendiumHref(from.kind, from.id))} /> : null}
           {canEdit ? (
             <Row>
               <Button kind="secondary" label={t('common.edit')} onPress={() => setEditing(true)} />

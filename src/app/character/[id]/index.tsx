@@ -53,6 +53,7 @@ export default function CharacterSheet() {
       if (lines.length) show(lines);
     },
     expert,
+    goTo: setSection,
     history: {
       undo: () => void undo().then((ok) => setMessages([t(ok ? 'history.undone' : 'history.nothingToUndo')])),
       redo: () => void redo().then((ok) => ok && setMessages([t('history.redone')])),

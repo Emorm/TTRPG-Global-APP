@@ -2,6 +2,7 @@
  * Using up an item: drinking a potion (healing, Giant Strength, Heroism…) or studying a Manual or
  * Tome (a permanent +2 to a score). Using spends one of the stack.
  */
+import { proficiencyBonus } from './abilities';
 import { roll, type Rng } from './dice';
 import { startEffect, type EffectBody } from './effects';
 import { removeItem, upsertItem } from './inventory';
@@ -12,8 +13,8 @@ import type { RuleSet } from './modules';
 export interface ItemUse {
   /** Hit Points regained (dice). */
   heal?: string;
-  /** Temporary Hit Points. */
-  temp?: number;
+  /** Temporary Hit Points ('pb': the user's Proficiency Bonus). */
+  temp?: number | 'pb';
   /** An effect that starts, with how long it lasts as text. */
   effect?: EffectBody & { duration: string };
   /** A permanent increase to a score (Manuals and Tomes), up to `max`. */
@@ -26,6 +27,11 @@ const book = (ability: Ability): ItemUse => ({ boost: { ability, amount: 2, max:
 
 /** What using each item does, by content id (2014 copies share the id with "-2014"). */
 const USES: Record<string, ItemUse> = {
+  // Chef's treats (cooking): Temporary Hit Points equal to your Proficiency Bonus.
+  'chefs-treat': { temp: 'pb' },
+  // Food: eating one just uses it up.
+  rations: {},
+  'rations-2014': {},
   'potion-of-healing': { heal: '2d4+2' },
   'potion-of-healing-greater': { heal: '4d4+4' },
   'potion-of-healing-superior': { heal: '8d4+8' },
@@ -88,8 +94,8 @@ export function consumeItem(c: Character, item: Item, rules: RuleSet, rng?: Rng)
     ch = heal(ch, out.healed, rules).character;
   }
   if (use.temp) {
-    out.temp = use.temp;
-    ch = setTempHp(ch, Math.max(ch.hp.temp, use.temp)).character;
+    out.temp = use.temp === 'pb' ? proficiencyBonus(ch.level) : use.temp;
+    ch = setTempHp(ch, Math.max(ch.hp.temp, out.temp)).character;
   }
   if (use.effect) {
     const { duration, ...body } = use.effect;

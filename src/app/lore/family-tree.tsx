@@ -2,7 +2,9 @@
  * The family of the gods of Ocean Abyss as an interactive tree (the owner's own tree, rebuilt to work
  * offline): tap a god to light up their parents, spouses and children and read who they are.
  */
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { compendiumHref } from '@/builder/compendiumLink';
+import { useLibrary } from '@/builder/useLibrary';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useColorScheme, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
@@ -67,6 +69,7 @@ export default function FamilyTreeScreen() {
     );
 
   const god = picked ? byId[picked] : undefined;
+  const lib = useLibrary();
   const q = query.trim().toLowerCase();
   const matches = q ? gods.filter((g) => g.name.toLowerCase().includes(q) || g.domains.toLowerCase().includes(q)).slice(0, 8) : [];
 
@@ -130,6 +133,7 @@ export default function FamilyTreeScreen() {
             {names(fam.spouses)}
             <T kind="label">{t('familyTree.children')}</T>
             {names(fam.children)}
+            {lib.lore[`oa-god-${god.id}`] ? <Button label={t('familyTree.readLore', { name: god.name })} onPress={() => router.push(compendiumHref('lore', `oa-god-${god.id}`))} /> : null}
             <Button kind="secondary" label={t('familyTree.everyone')} onPress={() => setPicked(undefined)} />
           </View>
         ) : (

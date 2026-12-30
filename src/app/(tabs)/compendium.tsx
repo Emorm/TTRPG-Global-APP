@@ -1,5 +1,5 @@
 /** Browse every rule, option and story the app knows: lore, classes, species, feats, spells, items, creatures and conditions. */
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import type { Library } from '@/rules/builder';
 import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
 import { entryTags, matchesTagFilter, tagChoices, type EntryTags, type TagFilter } from '@/rules/tags';
 import { loreFullText, loreLink, loreLinkTranslated } from '@/rules/lore';
+import { compendiumHref } from '@/builder/compendiumLink';
 import { BeastStats } from '@/sheet/BeastCard';
 import { itemSubtitle } from '@/sheet/ItemPicker';
 import { booksOf, SpellFilterBar } from '@/sheet/SpellFilterBar';
@@ -58,6 +59,21 @@ export default function CompendiumScreen() {
   const [level, setLevel] = useState<number>();
   const [open, setOpen] = useState<string>();
   const [limit, setLimit] = useState(PAGE);
+  // Opened from elsewhere at one entry: /compendium?kind=feats&open=alert (see compendiumHref).
+  const params = useLocalSearchParams<{ kind?: string; open?: string }>();
+  const link = params.kind && (KINDS as readonly string[]).includes(params.kind) ? `${params.kind}|${params.open ?? ''}` : '';
+  const [seenLink, setSeenLink] = useState('');
+  if (link && link !== seenLink) {
+    // A new link: show that entry (state set while rendering, as React suggests for props that change).
+    setSeenLink(link);
+    setKind(params.kind as Kind);
+    setTagFilter({});
+    setFilter({});
+    setLevel(undefined);
+    setQuery('');
+    setOpen(params.open);
+    setLimit(PAGE);
+  }
   const off = useMemo(() => new Set(lib.off ?? []), [lib.off]);
 
   const all = useMemo(() => entries(lib, kind, t, language).filter((e) => !off.has(e.source)), [lib, kind, t, language, off]);
@@ -134,7 +150,7 @@ export default function CompendiumScreen() {
         {kind === 'lore' && all.length === 0 ? <T>{t('compendium.loreEmpty')}</T> : null}
       </Card>
       <Card>
-        {shown.slice(0, limit).map((e) => {
+        {(open && !shown.slice(0, limit).some((e) => e.id === open) ? [...shown.filter((e) => e.id === open), ...shown.slice(0, limit)] : shown.slice(0, limit)).map((e) => {
           const expanded = open === e.id;
           return (
             <View key={e.id} style={{ borderRadius: Radius.md, backgroundColor: expanded ? c.surfaceAlt : 'transparent' }}>
@@ -252,6 +268,14 @@ function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
           render: () => (
             <>
               <T>{locSummary(x, language)}</T>
+              <Row>
+                {Object.values(lib.subclasses)
+                  .filter((s) => s.classId === x.id)
+                  .sort(byName)
+                  .map((s) => (
+                    <Chip key={s.id} label={`📖 ${loc(s, language)}`} onPress={() => router.push(compendiumHref('subclasses', s.id))} />
+                  ))}
+              </Row>
               <Features features={x.features} language={language} />
             </>
           ),
@@ -269,6 +293,11 @@ function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
           render: () => (
             <>
               <T>{locSummary(x, language)}</T>
+              {lib.classes[x.classId] ? (
+                <Row>
+                  <Chip label={`📖 ${loc(lib.classes[x.classId], language)}`} onPress={() => router.push(compendiumHref('classes', x.classId))} />
+                </Row>
+              ) : null}
               <Features features={x.features} language={language} />
             </>
           ),
@@ -301,6 +330,11 @@ function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
             <>
               <T>{locSummary(x, language)}</T>
               <T kind="muted">{x.skills.map((s) => t(`skills.${s}`)).join(', ')}</T>
+              {lib.feats[x.feat] ? (
+                <Row>
+                  <Chip label={`📖 ${loc(lib.feats[x.feat], language)}`} onPress={() => router.push(compendiumHref('feats', x.feat))} />
+                </Row>
+              ) : null}
               {x.features ? <Features features={x.features} language={language} /> : null}
             </>
           ),

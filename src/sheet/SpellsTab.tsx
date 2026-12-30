@@ -47,6 +47,8 @@ import {
   type SpellNumbers,
 } from '@/rules';
 import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
+import { TERM_STYLE, useExplain } from '@/ui/Terms';
+import { splitTerms } from '@/rules/glossary';
 import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -154,6 +156,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
   const [only, setOnly] = useState<Filter>('all');
   const [explain, setExplain] = useState<'dc' | 'attack' | null>(null);
+  const explainTerm = useExplain();
   const levels = LEVELS.filter((l) => ch.spells.some((s) => s.level === l));
   const hasFree = ch.spells.some((s) => isFreeSpell(ch, s));
   const preparedCount = ch.spells.filter((s) => s.level > 0 && s.prepared && !s.alwaysPrepared).length;
@@ -193,7 +196,12 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
       <Hint text="hints.spells" />
       {ability && dc !== undefined && attack !== undefined ? (
         <Row style={{ gap: Space.sm }}>
-          <StatTile label={t(`abilityNames.${ability}`)} value={formatModifier(abilityModifier(ch.abilities[ability]))} />
+          <StatTile
+            label={t(`abilityNames.${ability}`)}
+            value={formatModifier(abilityModifier(ch.abilities[ability]))}
+            accessibilityHint={t('explain.tapToSee')}
+            onPress={() => explainTerm({ title: t(`abilityNames.${ability}`), text: t('glossary.castingAbilityText', { ability: t(`abilityNames.${ability}`) }) })}
+          />
           <StatTile label={t('sheet.spellAttack')} value={formatModifier(attack)} accessibilityHint={t('explain.tapToSee')} onPress={() => setExplain('attack')} />
           <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} accessibilityHint={t('explain.tapToSee')} onPress={() => setExplain('dc')} />
         </Row>
@@ -335,7 +343,7 @@ function RemovedSpells({ ctx }: { ctx: SheetContext }) {
 
 /** One spell: tap to open its details and Cast. `startOpen` shows it open (in "My turn at a glance"). */
 /** The lines that make up the spell save DC or spell attack bonus, like the AC breakdown. */
-function SpellNumberBreakdown({ ctx, which }: { ctx: SheetContext; which: 'dc' | 'attack' }) {
+export function SpellNumberBreakdown({ ctx, which }: { ctx: SheetContext; which: 'dc' | 'attack' }) {
   const { ch, t } = ctx;
   const parts = spellNumberParts(ch, which);
   const total = parts.reduce((n, p) => n + p.value, 0);
@@ -371,6 +379,7 @@ export function SpellRow({ ctx, spell, setPrepared, startOpen = false }: { ctx: 
 
   const how = spellCasting(ch, spell);
   const summary = spellNumbers(ch, spell)[0];
+  const explainTerm = useExplain();
   const tags = [spell.concentration ? 'C' : '', spell.ritual ? 'R' : ''].filter(Boolean).join(' ');
   const resourceColor = how.mode === 'atWill' ? c.success : how.mode === 'free' ? c.accent : c.muted;
   const sub = [resourceLabel(t, ch, spell), spell.from ? t('spells.fromSource', { source: spell.from }) : ''].filter(Boolean).join(' · ');
@@ -415,7 +424,21 @@ export function SpellRow({ ctx, spell, setPrepared, startOpen = false }: { ctx: 
             {summary.formula}
           </Text>
         ) : null}
-        {tags ? <T kind="muted">{tags}</T> : null}
+        {tags ? (
+          <T kind="muted">
+            {spell.concentration ? (
+              <Text accessibilityRole="link" onPress={() => explainTerm('concentration')} style={TERM_STYLE}>
+                C
+              </Text>
+            ) : null}
+            {spell.concentration && spell.ritual ? ' ' : ''}
+            {spell.ritual ? (
+              <Text accessibilityRole="link" onPress={() => explainTerm('ritual')} style={TERM_STYLE}>
+                R
+              </Text>
+            ) : null}
+          </T>
+        ) : null}
       </Pressable>
       {open ? (
         <SpellDetails
@@ -514,11 +537,13 @@ function SpellDetails({
   const [callPick, setCallPick] = useState<CallingPick>({ count: 1 });
   const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
   const blocked = castingBlocked(ch, def?.components.m);
+  const componentsLine = componentsText(def?.components ?? spell.components);
+  const explainTerm = useExplain();
   const facts = [
     spell.castingTime,
     spell.range,
     spell.duration,
-    componentsText(def?.components ?? spell.components),
+    componentsLine,
     spell.attackOrSave,
     def ? t('spells.tags.book', { book: bookName(lib.packs, def.source, 'spell') }) : '',
   ].filter(Boolean);
@@ -589,12 +614,17 @@ function SpellDetails({
       {facts.length ? (
         <T kind="muted">
           {/* Coloured like the All Spells doc: casting time teal, Concentration purple, attack or save red. */}
-          {facts.map((f, i) => (
-            <Text key={i} style={i === 0 ? { color: c.hlAction, fontWeight: '700' } : f === spell.attackOrSave ? { color: c.hlRoll, fontWeight: '700' } : /Concentration|Yoğunlaşma/.test(f ?? '') ? { color: c.hlConcentration, fontWeight: '700' } : undefined}>
-              {i ? ' · ' : ''}
-              {f}
-            </Text>
-          ))}
+          {facts.map((f, i) => {
+            // Tap a fact to read the rule behind it: components, attack or save, Concentration, Bonus Action…
+            const why = f === componentsLine ? 'components' : f === spell.attackOrSave ? 'attack' : splitTerms(f ?? '').find((p) => p.term)?.term;
+            const onPress = !why ? undefined : why === 'components' || why === 'attack' ? () => explainTerm({ title: t(`print.spellRules.${why}Title`), text: t(`print.spellRules.${why}`) }) : () => explainTerm(why);
+            return (
+              <Text key={i} onPress={onPress} style={[i === 0 ? { color: c.hlAction, fontWeight: '700' } : f === spell.attackOrSave ? { color: c.hlRoll, fontWeight: '700' } : /Concentration|Yoğunlaşma/.test(f ?? '') ? { color: c.hlConcentration, fontWeight: '700' } : undefined, onPress ? TERM_STYLE : null]}>
+                {i ? ' · ' : ''}
+                {f}
+              </Text>
+            );
+          })}
         </T>
       ) : null}
       {numbers.map((n, i) => (

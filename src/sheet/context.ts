@@ -1,6 +1,7 @@
 import type { Language, TKey } from '@/i18n';
 import { naturalD20, rollD20, type Character, type D20Mode, type D20TestInfo, type RollResult, type RuleSet, type VitalsEvent, type VitalsResult } from '@/rules';
 import { formatModifier } from '@/rules';
+import type { Section } from './sections';
 
 type T = (key: TKey, params?: Record<string, string | number>) => string;
 
@@ -18,6 +19,8 @@ export interface SheetContext {
   apply: (result: VitalsResult, extra?: string[]) => void;
   /** Expert editing is on: builder features, spells and numbers can be changed. */
   expert: boolean;
+  /** Switch the sheet to another section ("change the weapon in Inventory" takes you there). */
+  goTo?: (section: Section) => void;
   /** Undo and Redo of saved changes. */
   history: { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean };
 }

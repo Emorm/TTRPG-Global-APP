@@ -792,5 +792,6 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
 /** Charges left on an item (undefined if it has none). */
 export function chargesLeft(lib: ItemLib, item: Item): number | undefined {
   const max = findItemDef(lib, item)?.charges?.max;
+  if (max !== undefined && item.lostMagic) return 0;
   return max === undefined ? undefined : Math.max(0, max - (item.chargesUsed ?? 0));
 }

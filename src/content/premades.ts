@@ -158,8 +158,8 @@ export const PREMADES: Premade[] = [
     speciesId: 'dwarf',
     size: 'medium',
     backgroundId: 'artisan',
-    base: { str: 14, dex: 13, con: 15, int: 12, wis: 10, cha: 8 },
-    bgBonus: { int: 2, str: 1 },
+    base: { str: 10, dex: 13, con: 14, int: 15, wis: 12, cha: 8 },
+    bgBonus: { int: 2, dex: 1 },
     prefer: ['arcana', 'investigation', 'mending', 'guidance', 'cure-wounds', 'faerie-fire', 'ability-score-improvement', 'int', 'con'],
   },
 ];

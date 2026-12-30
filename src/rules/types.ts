@@ -444,6 +444,20 @@ export interface TurnLayout {
 export const ITEM_KINDS = ['gear', 'consumable', 'treasure'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
+/** An item being made: materials are paid when it starts, and it is done after `daysNeeded` days of work. */
+export interface CraftProject {
+  id: string;
+  /** Catalogue item it makes. */
+  itemId: string;
+  name: string;
+  /** The tool used. */
+  tool: string;
+  /** Materials paid, in GP. */
+  gp: number;
+  daysNeeded: number;
+  daysDone: number;
+}
+
 export interface Item {
   id: string;
   name: string;
@@ -461,6 +475,12 @@ export interface Item {
   baseItemId?: string;
   /** Charges spent, for items with charges. */
   chargesUsed?: number;
+  /** A weapon's chosen ammunition: an ammunition item's id, or 'conjured' for what the weapon makes itself. */
+  ammoChoice?: string;
+  /** Ammunition made by another item (makesAmmo): that item's id. */
+  madeBy?: string;
+  /** Its last-charge roll failed and it kept only a lesser property: no more charges or spells. */
+  lostMagic?: boolean;
   /** Spells cast from an item without charges since the last Long Rest (by spell id). */
   spellsUsed?: Record<string, number>;
   /** Ammunition fired since it was last gathered up (half can be recovered after a fight). */
@@ -676,6 +696,8 @@ export interface Character {
   profile: Profile;
   inventory: Item[];
   currency: Currency;
+  /** Things being crafted with tools, worked on a day at a time (see crafting.ts). */
+  crafting?: CraftProject[];
   /** Ocean Abyss Supplies: 1 = a day of food, water and fuel. */
   supplies: number;
   campaignId?: string;

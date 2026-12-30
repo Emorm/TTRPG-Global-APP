@@ -2,6 +2,7 @@
  * Bastion (2024 rules): the character's home base from level 5. Pick special facilities, give
  * them orders each Bastion turn (or maintain the Bastion and roll an event), and keep the log.
  */
+import { RulesText } from '@/ui/RulesText';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
@@ -195,6 +196,8 @@ export default function BastionScreen() {
 
 function AddFacility({ b, level, t, source, onAdd }: { b: Bastion; level: number; t: TFn; source: (s: string) => string; onAdd: (id: string) => void }) {
   const [open, setOpen] = useState(false);
+  // Tap a facility to read what it does first; Add puts it in the Bastion.
+  const [reading, setReading] = useState<string>();
   const list = FACILITIES.filter((f) => !facilityProblem(b, level, f.id));
   return (
     <Card title={t('bastion.addFacility')}>
@@ -204,14 +207,24 @@ function AddFacility({ b, level, t, source, onAdd }: { b: Bastion; level: number
         list.map((f) => (
           <View key={f.id} style={{ gap: Space.xs, paddingVertical: Space.xs }}>
             <Row>
-              <Chip
-                label={f.name}
-                onPress={() => {
-                  onAdd(f.id);
-                  setOpen(false);
-                }}
-              />
+              <Chip label={f.name} selected={reading === f.id} onPress={() => setReading(reading === f.id ? undefined : f.id)} />
             </Row>
+            {reading === f.id ? (
+              <View style={{ gap: Space.xs }}>
+                {f.passive ? <RulesText text={f.passive} /> : null}
+                {f.options.map((o) => (
+                  <RulesText key={o.name} text={`${o.name}: ${o.text}`} />
+                ))}
+                <Button
+                  label={t('bastion.addThis', { name: f.name })}
+                  onPress={() => {
+                    onAdd(f.id);
+                    setReading(undefined);
+                    setOpen(false);
+                  }}
+                />
+              </View>
+            ) : null}
             <T kind="muted">
               {t('bastion.facilityPick', { level: f.level, space: t(`bastion.space.${f.space}`), order: t(`bastion.order.${f.order}`), source: source(f.source) })}
               {f.prereq ? ` · ${f.prereq}` : ''}
