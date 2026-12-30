@@ -63,6 +63,10 @@ export interface SummonDef {
    * slot, damage not raised by the slot level, no Multiattack.
    */
   scaling?: 'animate';
+  /** AC is `acBase` whatever the slot (Homunculus Servant). */
+  fixedAc?: boolean;
+  /** One attack, no Multiattack (Homunculus Servant). */
+  single?: boolean;
   immunities?: string;
 }
 
@@ -196,7 +200,7 @@ export const SUMMONS: SummonDef[] = [
   },
   {
     id: 'celestial',
-    spells: ['summon-celestial', 'summon-celestial-2014'],
+    spells: ['summon-celestial', 'summon-celestial-2014', 'summon-astral-entity'],
     name: 'Celestial Spirit',
     baseLevel: 5,
     size: 'large',
@@ -285,6 +289,122 @@ export const SUMMONS: SummonDef[] = [
         speed: { walk: 40 },
         traits: [{ name: 'Prowl', text: 'In place of one Rend: move up to half its Speed without provoking Opportunity Attacks, then it may take the Hide action.' }],
         attacks: [{ name: 'Rend', reach: melee, dice: '1d8', flat: 3, type: 'Force' }],
+      },
+    ],
+  },
+  {
+    id: 'plant',
+    spells: ['summon-plant'],
+    name: 'Plant Spirit',
+    baseLevel: 5,
+    size: 'large',
+    type: 'Plant',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 17, dex: 13, con: 14, int: 10, wis: 13, cha: 10 },
+    senses: 'Passive Perception 11',
+    languages: 'Understands the languages you know',
+    forms: [
+      {
+        id: 'fungus',
+        name: 'Fungus',
+        hp: 50,
+        speed: { walk: 40 },
+        traits: [{ name: 'Vulnerability', text: 'Slashing damage.' }],
+        attacks: [{ name: 'Spore Spray', reach: '1 Melee (reach 5 ft.) or Ranged (30 ft.) attack', dice: '1d4', flat: 0, type: 'Poison', extra: 'The target is Poisoned until the end of its next turn; one already Poisoned takes 3d4 more Poison damage instead.' }],
+      },
+      {
+        id: 'tree',
+        name: 'Tree',
+        hp: 50,
+        ac: 2,
+        speed: { walk: 40 },
+        traits: [{ name: 'Vulnerability', text: 'Fire damage.' }, { name: 'Siege Monster', text: 'Double damage to objects and structures.' }],
+        attacks: [{ name: 'Slam', reach: melee, dice: '1d10', flat: 3, type: 'Bludgeoning' }],
+      },
+      {
+        id: 'vine',
+        name: 'Vine',
+        hp: 50,
+        speed: { walk: 40, climb: 40 },
+        traits: [{ name: 'Vulnerability', text: 'Slashing damage.' }],
+        attacks: [{ name: 'Slam', reach: melee, dice: '1d10', flat: 3, type: 'Bludgeoning' }],
+        bonusActions: [{ name: 'Twist Away', text: 'Takes the Dash or Disengage action.' }],
+      },
+    ],
+  },
+  {
+    id: 'dinosaur',
+    spells: ['summon-dinosaur'],
+    name: 'Dinosaur Spirit',
+    baseLevel: 6,
+    size: 'huge',
+    type: 'Beast',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 21, dex: 10, con: 15, int: 4, wis: 12, cha: 9 },
+    senses: 'Passive Perception 11',
+    languages: 'Understands the languages you know',
+    traits: [{ name: 'Tough', text: 'Adds half the spell’s level (round down) to its STR and CON saving throws.' }],
+    forms: [
+      {
+        id: 'ankylosaur',
+        name: 'Ankylosaur',
+        hp: 60,
+        ac: 2,
+        speed: { walk: 40 },
+        traits: [{ name: 'Siege Monster', text: 'Double damage to objects and structures.' }],
+        attacks: [{ name: 'Slam', reach: '1 Melee attack, reach 10 ft.', dice: '1d10', flat: 5, type: 'Bludgeoning' }],
+      },
+      {
+        id: 'triceratops',
+        name: 'Triceratops',
+        hp: 60,
+        speed: { walk: 40 },
+        attacks: [
+          { name: 'Gore', reach: melee, dice: '1d10', flat: 5, type: 'Piercing', extra: 'After a straight 20-ft. move toward a Huge or smaller target: 1d10 more Piercing and it falls Prone.' },
+          { name: 'Slam', reach: '1 Melee attack, reach 10 ft.', dice: '1d10', flat: 5, type: 'Bludgeoning' },
+        ],
+      },
+      {
+        id: 'tyrannosaur',
+        name: 'Tyrannosaur',
+        hp: 60,
+        speed: { walk: 40 },
+        attacks: [
+          { name: 'Bite', reach: '1 Melee attack, reach 10 ft.', dice: '2d10', flat: 5, type: 'Piercing', extra: 'A Large or smaller target is Grappled (escape DC = your spell save DC) and Restrained while grappled.' },
+          { name: 'Slam', reach: '1 Melee attack, reach 10 ft.', dice: '1d10', flat: 5, type: 'Bludgeoning' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'homunculus-servant',
+    spells: ['homunculus-servant'],
+    name: 'Homunculus Servant',
+    baseLevel: 2,
+    size: 'tiny',
+    type: 'Construct',
+    acBase: 13,
+    fixedAc: true,
+    single: true,
+    hpPerLevel: 5,
+    abilities: { str: 4, dex: 15, con: 12, int: 10, wis: 10, cha: 7 },
+    senses: 'Darkvision 60 ft., Passive Perception 10',
+    languages: 'Telepathy 1 mile (with you only)',
+    immunities: 'Poison; Exhaustion, Poisoned',
+    traits: [
+      { name: 'Evasion', text: 'A DEX save for half damage: none on a success, half on a failure (not while Incapacitated).' },
+      { name: 'Magic Bond', text: 'Adds the spell’s level to its ability checks and saving throws.' },
+    ],
+    forms: [
+      {
+        id: 'homunculus',
+        name: 'Homunculus',
+        hp: 15,
+        speed: { walk: 20, fly: 30 },
+        attacks: [{ name: 'Force Strike', reach: '1 Melee (reach 5 ft.) or Ranged (30 ft.) attack', dice: '1d6', flat: 0, type: 'Force' }],
+        reactions: [{ name: 'Channel Magic', text: 'When you cast a Touch spell while it is within 120 ft. of you, it delivers the spell with its touch.' }],
       },
     ],
   },
@@ -388,14 +508,14 @@ export function summonStats(c: Character, summonId: string, formId: string | und
     size: s.size,
     type: s.type,
     cr: 0,
-    ac: animate ? s.acBase : s.acBase + lvl + (form.ac ?? 0),
+    ac: animate || s.fixedAc ? s.acBase : s.acBase + lvl + (form.ac ?? 0),
     hp: form.hp + s.hpPerLevel * (lvl - s.baseLevel),
     speed: form.speed,
     abilities: s.abilities,
     senses: s.senses,
     languages: s.languages,
     traits: [...(s.immunities ? [{ name: 'Immunities', text: s.immunities }] : []), ...(s.traits ?? []), ...(form.traits ?? []), ...(dc ? [{ name: 'Your Spell DC', text: `Its saves for others use your spell save DC ${dc}.` }] : [])],
-    actions: animate ? attacks : [multi, ...attacks],
+    actions: animate || s.single ? attacks : [multi, ...attacks],
     bonusActions: form.bonusActions,
     reactions: form.reactions,
   };

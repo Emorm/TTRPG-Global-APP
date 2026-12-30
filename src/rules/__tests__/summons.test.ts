@@ -13,7 +13,7 @@ describe('summoned creatures', () => {
   const c = { ...newCharacter({ name: 'S' }), spells: [{ id: 'sf', name: 'Summon Fiend', spellId: 'summon-fiend', level: 6, prepared: true, notes: '', concentration: true }] };
 
   it('Summon Fiend: a demon grows with the slot level', () => {
-    expect(summonForSpell('summon-fiend-2014')?.id).toBe('fiend');
+    expect(summonForSpell('summon-fiend-2014')?.id).toBe('fiend'); expect(summonForSpell('summon-astral-entity')?.id).toBe('celestial');
     const six = summonStats(c, 'fiend', 'demon', 6)!;
     const eight = summonStats(c, 'fiend', 'demon', 8)!;
     expect([six.ac, six.hp]).toEqual([18, 50]);
@@ -54,6 +54,18 @@ describe('summoned creatures', () => {
     const hit = damageCompanion(f, 'f', 20);
     expect(hit.companions![0].empowered).toBeUndefined();
     expect(companionStats(hit, hit.companions![0], lib.beasts)?.id).toBe('owl');
+  });
+
+  it('Summon Plant, Summon Dinosaur and Homunculus Servant follow their slot level', () => {
+    const tree = summonStats(c, 'plant', 'tree', 6)!;
+    expect([tree.ac, tree.hp]).toEqual([19, 60]);
+    expect(tree.actions.find((a) => a.name === 'Slam')?.damage).toBe('1d10 + 9 Bludgeoning');
+    const rex = summonStats(c, 'dinosaur', 'tyrannosaur', 6)!;
+    expect([rex.ac, rex.hp]).toEqual([17, 60]);
+    expect(rex.actions.find((a) => a.name === 'Bite')?.damage).toBe('2d10 + 11 Piercing');
+    const hom = summonStats(c, 'homunculus-servant', undefined, 3)!;
+    expect([hom.ac, hom.hp, hom.actions.length]).toEqual([13, 20, 1]);
+    expect(hom.actions[0].damage).toBe('1d6 + 3 Force');
   });
 
   it('leaves when Concentration on its spell ends', () => {
