@@ -604,7 +604,8 @@ const tr: Strings = {
       attuneRule: '{{item}} yalnızca şunlarca uyumlanabilir: {{rule}}.',
       notAttuned: '{{item}} uyumlanana kadar işe yaramaz.',
       duplicate: '{{item}}: başka bir kopyası zaten çalışıyor; aynı eşyanın etkileri birikmez.',
-      weaponUntrained: '{{item}}: silah eğitimi yok, saldırılarda Yeterlilik Bonusu [Proficiency Bonus] yok.',
+      twoHandedShield: '{{item}} iki elli [Two-Handed]: Kalkanını [Shield] tutarken onunla saldıramazsın.',
+    weaponUntrained: '{{item}}: silah eğitimi yok, saldırılarda Yeterlilik Bonusu [Proficiency Bonus] yok.',
       choiceMissing: '{{item}}: Direnç [Resistance] için hasar türünü seç.',
     },
   },
@@ -1404,6 +1405,7 @@ const tr: Strings = {
     exhaustionImmune: 'Bitkinliğe [Exhaustion] bağışık',
   },
   custom: {
+    mismatch: '{{items}} normalde {{base}} dışında bir eşya türünden yapılır. DM izin verirse sorun yok.',
     open: 'Eşyaları birleştir',
     title: 'Özel eşya yap',
     intro: 'Bir temel eşya seç, sonra büyülü eşyalar ekle: yeni eşya hepsi gibi aynı anda çalışır (bonuslar, ek hasar, dirençler, büyüler, yükler).',

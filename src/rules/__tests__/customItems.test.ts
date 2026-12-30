@@ -5,7 +5,7 @@ import { customItemName } from '../amalgam';
 import { usableItems } from '../attacks';
 import { buildLibrary } from '../builder';
 import { newCharacter } from '../factory';
-import { applyItems, combineItems, itemFromDef, magicItemsInUse, WEAPON_ATTACK_PREFIX } from '../items';
+import { applyItems, combineItems, combineMismatches, summarizeItems, itemFromDef, magicItemsInUse, WEAPON_ATTACK_PREFIX } from '../items';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 const plus1 = Object.values(lib.items).find((d) => d.name === 'Weapon, +1')!;
@@ -46,5 +46,20 @@ describe('items on the Actions tab', () => {
     const maul = { ...itemFromDef(lib.items.maul), equipped: true };
     const c = { ...newCharacter({ name: 'U' }), inventory: [potion, wand, packed, maul] };
     expect(usableItems(lib, c).map((i) => i.id)).toEqual([potion.id, wand.id]);
+  });
+});
+
+describe('item compatibility', () => {
+  it('warns when a magic part is made for another base, not for a fitting one', () => {
+    expect(combineMismatches(lib, 'longsword', ['frost-brand'])).toEqual([]);
+    expect(combineMismatches(lib, 'maul', ['frost-brand'])).toEqual([lib.items['frost-brand'].name]);
+  });
+
+  it('a two-handed weapon with a Shield equipped is flagged', () => {
+    const c0 = newCharacter({ name: 'S' });
+    const c = { ...c0, inventory: [{ ...itemFromDef(lib.items.greatsword), equipped: true }, { ...itemFromDef(lib.items.shield), equipped: true }] };
+    expect(summarizeItems(c, lib).warnings.some((w) => w.type === 'twoHandedShield')).toBe(true);
+    const sword = { ...c0, inventory: [{ ...itemFromDef(lib.items.longsword), equipped: true }, { ...itemFromDef(lib.items.shield), equipped: true }] };
+    expect(summarizeItems(sword, lib).warnings.some((w) => w.type === 'twoHandedShield')).toBe(false);
   });
 });

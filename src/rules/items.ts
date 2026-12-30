@@ -66,6 +66,19 @@ export function findItemDef(lib: ItemLib, item: Pick<Item, 'itemId' | 'name'> & 
  * A custom item from a mundane base and magic items whose properties it takes on (a "+1 Frost Brand
  * Maul": Maul + Weapon, +1 + Frost Brand). It works like all of them at once.
  */
+/**
+ * Magic parts made for another kind of base (Frost Brand is a sword, not a maul): the names of those
+ * parts. A GM may allow it anyway, so this only warns.
+ */
+export function combineMismatches(lib: ItemLib, baseId: string, magicIds: string[]): string[] {
+  const base = lib.items[baseId];
+  if (!base) return [];
+  return magicIds
+    .map((id) => lib.items[id])
+    .filter((m): m is ItemDef => !!m?.baseItem && !baseItemOptions(lib, m).some((x) => x.id === base.id))
+    .map((m) => m.name);
+}
+
 export function combineItems(lib: ItemLib, baseId: string, magicIds: string[], name?: string): Item | undefined {
   const base = lib.items[baseId];
   const magic = magicIds.map((id) => lib.items[id]).filter((d): d is ItemDef => !!d);
@@ -201,6 +214,8 @@ export type ItemWarning =
   | { type: 'notAttuned'; item: string }
   | { type: 'duplicate'; item: string }
   | { type: 'weaponUntrained'; item: string }
+  /** A two-handed weapon and a Shield both equipped: you can't attack with the weapon while holding the Shield. */
+  | { type: 'twoHandedShield'; item: string }
   | { type: 'choiceMissing'; item: string };
 
 /** Everything equipped and attuned items do to a character. */
@@ -312,6 +327,9 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   const shields = items.filter((r) => r.item.equipped && r.armor?.category === 'shield');
   if (worn.length > 1) warnings.push({ type: 'twoArmors', items: worn.map((r) => r.item.name) });
   if (shields.length > 1) warnings.push({ type: 'twoShields', items: shields.map((r) => r.item.name) });
+  if (shields.length) {
+    for (const r of items) if (r.item.equipped && r.weapon?.properties.some((p) => /^two-handed/i.test(p))) warnings.push({ type: 'twoHandedShield', item: r.item.name });
+  }
   const armorAc = (r: ResolvedItem) => r.armor!.ac + (eff(r)?.bonus ?? 0);
   const body = [...worn].sort((a, b) => armorAc(b) - armorAc(a))[0];
   const shield = shields.sort((a, b) => armorAc(b) - armorAc(a))[0];

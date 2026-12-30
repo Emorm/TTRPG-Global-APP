@@ -598,7 +598,8 @@ const en = {
       attuneRule: '{{item}} can only be attuned by: {{rule}}.',
       notAttuned: '{{item}} does nothing until you attune to it.',
       duplicate: '{{item}}: another copy is already working; the same item’s effects don’t stack.',
-      weaponUntrained: '{{item}}: no weapon training, so no Proficiency Bonus on attacks.',
+      twoHandedShield: "{{item}} is two-handed: you can't attack with it while holding your Shield.",
+    weaponUntrained: '{{item}}: no weapon training, so no Proficiency Bonus on attacks.',
       choiceMissing: '{{item}}: pick its damage type to get the Resistance.',
     },
   },
@@ -1398,6 +1399,7 @@ const en = {
     exhaustionImmune: 'Immune to Exhaustion',
   },
   custom: {
+    mismatch: '{{items}} is normally made from a different kind of item than {{base}}. Fine if your GM allows it.',
     open: 'Combine items',
     title: 'Make a custom item',
     intro: 'Pick a base item, then add magic items: the new item works like all of them at once (bonuses, extra damage, resistances, spells, charges).',

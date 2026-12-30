@@ -8,15 +8,16 @@ import { View } from 'react-native';
 
 import type { ItemDef } from '@/content/types';
 import { useI18n } from '@/i18n';
-import { combineItems, customItemName, type Item } from '@/rules';
+import { combineItems, combineMismatches, customItemName, type Item } from '@/rules';
 import type { Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, Row, T } from '@/ui/kit';
-import { Space } from '@/ui/theme';
+import { Space, useColors } from '@/ui/theme';
 
 const LIMIT = 12;
 
 export function CombineItems({ lib, disabledSources = [], onDone }: { lib: Library; disabledSources?: string[]; onDone: (item?: Item) => void }) {
   const { t } = useI18n();
+  const c = useColors();
   const [base, setBase] = useState<ItemDef>();
   const [magic, setMagic] = useState<ItemDef[]>([]);
   const [query, setQuery] = useState('');
@@ -27,6 +28,7 @@ export function CombineItems({ lib, disabledSources = [], onDone }: { lib: Libra
   const hit = (d: ItemDef) => words.every((w) => d.name.toLowerCase().includes(w));
   // Step 1: a mundane base. Step 2: magic items (any; their properties all apply).
   const list = q ? all.filter((d) => (base ? !!d.rarity && !magic.includes(d) : !d.rarity && (d.weapon || d.armor || d.category === 'gear' || d.category === 'wondrous')) && hit(d)).slice(0, LIMIT) : [];
+  const mismatched = base ? combineMismatches(lib, base.id, magic.map((m) => m.id)) : [];
   const auto = base && magic.length ? customItemName(base, magic) : '';
   return (
     <Card title={t('custom.title')}>
@@ -55,6 +57,7 @@ export function CombineItems({ lib, disabledSources = [], onDone }: { lib: Libra
           ))}
         </Row>
       ) : null}
+      {base && mismatched.length ? <T style={{ color: c.danger }}>{`⚠ ${t('custom.mismatch', { items: mismatched.join(', '), base: base.name })}`}</T> : null}
       {auto ? (
         <View style={{ gap: Space.xs }}>
           <Field label={t('custom.name')} placeholder={auto} value={name} onChangeText={setName} />
