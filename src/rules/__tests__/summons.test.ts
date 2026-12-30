@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../../content';
 import { buildLibrary, refreshCharacter } from '../builder';
 import { endConcentration } from '../casting';
-import { addCompanion, companionStats, suggestedCompanions } from '../companions';
+import { addCompanion, companionStats, damageCompanion, empowerFamiliar, suggestedCompanions } from '../companions';
 import { newCharacter } from '../factory';
 import { summonForSpell, summonStats } from '../summons';
 
@@ -39,6 +39,21 @@ describe('summoned creatures', () => {
     expect(huge.actions).toHaveLength(1);
     expect(huge.actions[0].damage).toBe('4d12 + 7 Force');
     expect(summonStats(caster, 'animated-object', 'medium', 5)!.actions[0].damage).toBe('1d4 + 3 Force');
+  });
+
+  it('Battle Familiar: a new creature, or your familiar empowered until its Temporary HP run out', () => {
+    const brute = summonStats(c, 'battle-familiar', 'brute', 4)!;
+    expect([brute.ac, brute.hp]).toEqual([17, 40]);
+    expect(brute.actions.find((a) => a.name === 'Rend')?.damage).toBe('1d8 + 7 Force');
+    const owl = Object.values(lib.beasts).find((b) => b.id === 'owl')!;
+    let f = addCompanion(c, { id: 'f', name: 'Hoot', kind: 'familiar', beastId: owl.id }, lib.beasts);
+    f = empowerFamiliar(f, 'f', 'battle-familiar', 'flyer', 2);
+    const hoot = f.companions![0];
+    expect(hoot.hp).toEqual({ current: owl.hp, max: owl.hp, temp: 20 });
+    expect(companionStats(f, hoot, lib.beasts)).toMatchObject({ name: 'Hoot', hp: owl.hp, ac: 13 });
+    const hit = damageCompanion(f, 'f', 20);
+    expect(hit.companions![0].empowered).toBeUndefined();
+    expect(companionStats(hit, hit.companions![0], lib.beasts)?.id).toBe('owl');
   });
 
   it('leaves when Concentration on its spell ends', () => {

@@ -739,7 +739,7 @@ export const FEATS_2: FeatDef[] = [
     category: 'general',
     prerequisite: { level: 4, feats: ['familiar-friend'] },
     text: "Increase one ability score by 1 (max 20). You always have Battle Familiar prepared and can cast it once per Long Rest without a slot, or with your slots, using Familiar Friend's ability. When an attack hits a creature within 5 feet of your familiar, the familiar can use its Reaction to add your PB to that creature's AC against it.",
-    grants: { spells: [{ id: 'battle-familiar' }] },
+    grants: { spells: [{ id: 'battle-familiar', free: 1, recharge: 'long' }] },
     choices: [plusOne()],
   },
 

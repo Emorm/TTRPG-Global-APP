@@ -12,6 +12,7 @@ import {
   breaksConcentration,
   castLevel,
   addCompanion,
+  empowerFamiliar,
   canSkipConcentration,
   castSpell,
   spellEffect,
@@ -475,6 +476,9 @@ function SpellDetails({
   const lib = useLibrary();
   const summon = summonForSpell(spell.spellId);
   const [withSummon, setWithSummon] = useState(true);
+  // Battle Familiar on an existing Find Familiar familiar: empower it instead of summoning a new one.
+  const familiar = summon?.id === 'battle-familiar' ? ch.companions?.find((x) => x.kind === 'familiar') : undefined;
+  const [empower, setEmpower] = useState(true);
   const [summonForm, setSummonForm] = useState(summon?.forms[0].id);
   // Spells that call creatures from a list (Summon Greater Demon, Conjure Animals 2014).
   const calling = summon ? undefined : callingForSpell(spell.spellId);
@@ -519,7 +523,10 @@ function SpellDetails({
       next = setTempHp(next, tempGained).character;
       lines.push(t('spells.tempGained', { amount: tempGained }));
     }
-    if (summon && withSummon) {
+    if (summon && withSummon && familiar && empower) {
+      next = empowerFamiliar(next, familiar.id, summon.id, summonForm, level);
+      lines.push(t('companions.empowered', { name: familiar.name, hp: summonStats(ch, summon.id, summonForm, level)?.hp ?? 0 }));
+    } else if (summon && withSummon) {
       const stats = summonStats(ch, summon.id, summonForm, level);
       next = addCompanion(
         next,
@@ -592,6 +599,7 @@ function SpellDetails({
           {summon ? (
             <>
               <SwitchRow label={t('companions.summonOnCast')} value={withSummon} onChange={setWithSummon} />
+              {withSummon && familiar ? <SwitchRow label={t('companions.empowerFamiliar', { name: familiar.name })} value={empower} onChange={setEmpower} /> : null}
               {withSummon ? (
                 <Row>
                   {summon.forms.map((f) => (

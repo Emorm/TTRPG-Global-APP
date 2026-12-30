@@ -300,6 +300,8 @@ const tr: Strings = {
     maxHp: 'En yüksek Can Puanı',
     summonOnCast: 'Yaratığı Yoldaşlar’a ekle',
     summoned: '{{name}} belirdi. Yoldaşlar’da; büyü bitince gider.',
+    empowerFamiliar: 'Yenisini çağırmak yerine {{name}} güçlendirilsin',
+    empowered: '{{name}} savaş istatistiklerini alır ve {{hp}} Geçici Can Puanı [Temporary Hit Points] kazanır; bunlar bitince eski haline döner.',
     summonOther: 'Başka bir çağrılmış yaratık: aşağıdan istatistik bloğunu seç ya da Can Puanını gir.',
     slotLevel: 'Büyü yuvası seviyesi',
     showStats: 'İstatistik bloğu',

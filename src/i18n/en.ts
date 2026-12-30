@@ -295,6 +295,8 @@ const en = {
     slotLevel: 'Spell slot level',
     summonOnCast: 'Add the creature to Companions',
     summoned: '{{name}} appears. It is in Companions and leaves when the spell ends.',
+    empowerFamiliar: 'Empower {{name}} instead of summoning a new one',
+    empowered: '{{name}} takes the battle stat block and gains {{hp}} Temporary Hit Points; it changes back when they are gone.',
     summonOther: 'Another summoned creature: pick its stat block below, or set its Hit Points.',
     showStats: 'Stat block',
     hideStats: 'Hide stat block',

@@ -697,6 +697,11 @@ export interface Companion {
   summonForm?: string;
   /** Summoned with Concentration on this spell (the character's spell id): it leaves when that ends. */
   concentrationSpellId?: string;
+  /**
+   * A familiar empowered by a summoning spell (Battle Familiar): it fights with that stat block but
+   * keeps its own Hit Points, and has the block's HP as Temporary Hit Points until they run out.
+   */
+  empowered?: { summonId: string; summonForm?: string; slotLevel: number };
   /** For creatures without a stat block in the library. */
   maxHpOverride?: number;
   hp: { current: number; max: number; temp: number };

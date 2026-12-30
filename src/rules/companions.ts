@@ -135,7 +135,23 @@ export function companionStats(c: Character, comp: Companion, beasts: Record<str
   if (comp.kind === 'primal') return primalCompanion(c, comp.primalForm ?? 'land');
   if (comp.kind === 'steed') return otherworldlySteed(c, comp.slotLevel ?? 2, comp.steedType ?? 'celestial');
   if (comp.kind === 'summon' && comp.summonId) return summonStats(c, comp.summonId, comp.summonForm, comp.slotLevel ?? 1);
-  return comp.beastId ? beasts[comp.beastId] : undefined;
+  const own = comp.beastId ? beasts[comp.beastId] : undefined;
+  if (comp.empowered) {
+    const battle = summonStats(c, comp.empowered.summonId, comp.empowered.summonForm, comp.empowered.slotLevel);
+    // Fights with the battle numbers but keeps its own Hit Points and creature type.
+    if (battle) return { ...battle, name: comp.name, type: own?.type ?? battle.type, hp: own?.hp ?? comp.hp.max };
+  }
+  return own;
+}
+
+/**
+ * Battle Familiar cast on your Find Familiar familiar: it takes the battle stat block and gains its
+ * Hit Points as Temporary Hit Points. The spell ends when those are gone (see damageCompanion).
+ */
+export function empowerFamiliar(c: Character, familiarId: string, summonId: string, summonForm: string | undefined, slotLevel: number): Character {
+  const battle = summonStats(c, summonId, summonForm, slotLevel);
+  if (!battle) return c;
+  return update(c, familiarId, (x) => ({ ...x, empowered: { summonId, summonForm, slotLevel }, hp: { ...x.hp, temp: battle.hp } }));
 }
 
 /** Maximum Hit Points: from the stat block, unless set by hand. */
@@ -166,7 +182,10 @@ export function damageCompanion(c: Character, id: string, amount: number): Chara
   const n = Math.max(0, Math.floor(amount));
   return update(c, id, (x) => {
     const fromTemp = Math.min(x.hp.temp, n);
-    return { ...x, hp: { ...x.hp, temp: x.hp.temp - fromTemp, current: Math.max(0, x.hp.current - (n - fromTemp)) } };
+    const temp = x.hp.temp - fromTemp;
+    // An empowered familiar goes back to normal when its Temporary Hit Points are gone.
+    const empowered = x.empowered && temp > 0 ? x.empowered : undefined;
+    return { ...x, empowered, hp: { ...x.hp, temp, current: Math.max(0, x.hp.current - (n - fromTemp)) } };
   });
 }
 
@@ -207,7 +226,7 @@ export function pruneSummons(c: Character): Character {
 /** A Long Rest restores every companion to full. */
 export function restCompanions(c: Character): Character {
   if (!c.companions?.length) return c;
-  return { ...c, companions: c.companions.map((x) => ({ ...x, hp: { ...x.hp, current: x.hp.max, temp: 0 } })) };
+  return { ...c, companions: c.companions.map((x) => ({ ...x, empowered: undefined, hp: { ...x.hp, current: x.hp.max, temp: 0 } })) };
 }
 
 /** Which kinds of companion this character's features or spells suggest (for the "add" menu). */
