@@ -24,11 +24,16 @@ describe('loreLink', () => {
 describe('full lore texts in the app', () => {
   const lore = OCEAN_ABYSS.lore ?? [];
   const byId = (id: string) => lore.find((l) => l.id === id)!;
-  it('every story and introduction can be read in full, the Player\'s Guide stays a link', () => {
-    for (const l of lore.filter((x) => x.id.startsWith('oa-doc-') && x.id !== 'oa-doc-guide')) {
+  it('every story, introduction and the Player\'s Guide can be read in full', () => {
+    for (const l of lore.filter((x) => x.id.startsWith('oa-doc-'))) {
       expect(loreFullText(l, 'en')?.paragraphs.join(' ').split(/\s+/).length, l.id).toBeGreaterThan(300);
     }
-    expect(loreFullText(byId('oa-doc-guide'), 'en')).toBeUndefined();
+    const guide = loreFullText(byId('oa-doc-guide'), 'en')!;
+    expect(guide.paragraphs).toContain('## Part 1. The Must-Read Page');
+    expect(guide.paragraphs.some((p) => p.startsWith('Cover: Half cover'))).toBe(true);
+    const guideTr = loreFullText(byId('oa-doc-guide'), 'tr')!;
+    expect(guideTr.english).toBe(false);
+    expect(guideTr.paragraphs).toContain('## 1. Bölüm: Mutlaka Okunacak Sayfa');
     expect(loreFullText(byId('oa-god-zea'), 'en')?.paragraphs[0]).toMatch(/First Generation/);
   });
   it('reads the Turkish translation in Turkish, else the original with a note', () => {

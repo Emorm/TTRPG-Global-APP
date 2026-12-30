@@ -195,11 +195,17 @@ function LoreBody({ def }: { def: LoreDef }) {
       {full ? (
         <Panel visible={reading} title={name} onClose={() => setReading(false)}>
           {full.english ? <T kind="muted">{t('compendium.readFullEnglishNote')}</T> : null}
-          {full.paragraphs.map((p, i) => (
-            <T key={i} style={{ fontSize: 17, lineHeight: 26 }}>
-              {p}
-            </T>
-          ))}
+          {full.paragraphs.map((p, i) =>
+            p.startsWith('## ') ? (
+              <T key={i} style={{ fontSize: 20, lineHeight: 28, fontWeight: '700', marginTop: 8 }}>
+                {p.slice(3)}
+              </T>
+            ) : (
+              <T key={i} style={{ fontSize: 17, lineHeight: 26 }}>
+                {p}
+              </T>
+            ),
+          )}
           {url ? <Button kind="secondary" label={t(english ? 'compendium.openDocEnglish' : 'compendium.openDoc')} onPress={() => void Linking.openURL(url)} /> : null}
         </Panel>
       ) : null}
