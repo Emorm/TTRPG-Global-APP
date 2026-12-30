@@ -256,6 +256,8 @@ export interface ActiveEffect {
   size?: string;
   /** Carrying capacity multiplier while it lasts. */
   carry?: number;
+  /** Hit Point maximum (and current Hit Points) raised by this while it lasts (Aid). */
+  maxHp?: number;
 }
 
 export interface SpellBonus {

@@ -470,7 +470,7 @@ function SpellDetails({
   const [concentrate, setConcentrate] = useState(!ch.concentration);
   const skip = skippable && !concentrate;
   const conflict = skip ? undefined : breaksConcentration(ch, spell);
-  const effect = spellEffect(ch, spell);
+  const effect = spellEffect(ch, spell, level);
   const [withEffect, setWithEffect] = useState(true);
   const lib = useLibrary();
   const summon = summonForSpell(spell.spellId);

@@ -9,7 +9,7 @@ import { findArmor, findWeapon } from '../../content/srd/equipment';
 import type { Size, SpellDef } from '../../content/types';
 import { newId } from '../factory';
 import { pruneSummons } from '../companions';
-import { pruneEffects } from '../effects';
+import { effectsMaxHp, pruneEffects } from '../effects';
 import { applyItems, findItemDef, stripItems } from '../items';
 import { withFormStats } from '../wildShape';
 import { withVersionTag } from '../versions';
@@ -165,7 +165,8 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
   // ---- HP: keep damage taken ----
   const damage = Math.max(0, ch.hp.max - ch.hp.current);
   const ov = ch.overrides?.stats;
-  const maxHp = ov?.maxHp ?? res.maxHp;
+  // Aid and the like keep their raise through a rebuild.
+  const maxHp = (ov?.maxHp ?? res.maxHp) + effectsMaxHp(ch.effects);
   const hp = { ...ch.hp, max: maxHp, current: Math.max(0, Math.min(maxHp, maxHp - damage)) };
 
   // The player's typed-over skills (0 takes a proficiency away).

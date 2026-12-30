@@ -177,3 +177,24 @@ describe('mechanics that used to be text only', () => {
     expect(withFeat.armorClass).toBe(14 + 3);
   });
 });
+
+describe('Aid', () => {
+  const cleric: Build = { ...newBuild(), ...origin, base: { str: 10, dex: 10, con: 14, int: 10, wis: 15, cha: 10 }, classes: [{ classId: 'cleric', level: 5 }] };
+
+  it('raises the Hit Point maximum and current HP by 5 per slot level above 1, through a rebuild and until a Long Rest', () => {
+    const aid = { ...spell('Aid', 'aid'), level: 2 };
+    const c = make(cleric, [], [aid]);
+    const hurt = { ...c, hp: { ...c.hp, current: c.hp.max - 4 } };
+    const aided = on(hurt, spellEffect(hurt, aid, 3));
+    expect(aided.hp.max).toBe(c.hp.max + 10);
+    expect(aided.hp.current).toBe(c.hp.max + 6);
+    // Casting it again replaces the raise rather than stacking it.
+    const again = startEffect(aided, spellEffect(aided, aid, 2)!);
+    expect(again.hp.max).toBe(c.hp.max + 5);
+    const ended = refreshCharacter(endEffect(aided, aided.effects![0].id), lib);
+    expect(ended.hp.max).toBe(c.hp.max);
+    expect(ended.hp.current).toBe(c.hp.max);
+    const rested = longRest(aided, buildRuleSet(), { place: 'standard' });
+    expect(rested.ok && refreshCharacter(rested.result.character, lib).hp.max).toBe(c.hp.max);
+  });
+});

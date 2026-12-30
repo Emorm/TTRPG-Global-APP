@@ -50,6 +50,8 @@ interface Ctx {
   /** The 2014 version of the spell. */
   legacy: boolean;
   c: Character;
+  /** Slot level it was cast with, when known. */
+  slot?: number;
 }
 
 const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
@@ -82,6 +84,8 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   'crusaders-mantle': () => ({ mods: [{ target: 'damage', value: '1d4' }] }),
   'spirit-shroud': () => ({ mods: [{ target: 'damage', value: '1d8' }] }),
   shillelagh: () => ({ attackAbility: 'wis', notes: ['shillelagh'] }),
+  // +5 Hit Point maximum and current HP, +5 more per slot level above 2; 8 hours.
+  aid: ({ slot }) => ({ maxHp: 5 * Math.max(1, (slot ?? 2) - 1), lasts: 'long' }),
 };
 
 /** Every damage type but Force (Superior Defense, Warding Bond's 'all damage' is close enough to list). */
@@ -143,11 +147,11 @@ function spellKey(s: Pick<Spell, 'spellId' | 'name'>): { key: string; legacy: bo
 }
 
 /** The effect this spell turns on for you, if it has one. */
-export function spellEffect(c: Character, s: Spell): ActiveEffect | undefined {
+export function spellEffect(c: Character, s: Spell, slot?: number): ActiveEffect | undefined {
   const { key, legacy } = spellKey(s);
   const make = SPELL_EFFECTS[key];
   if (!make) return undefined;
-  return { id: `spell:${s.id}`, name: s.name, source: s.name, spellId: s.id, concentration: s.concentration || undefined, ...make({ legacy, c }) };
+  return { id: `spell:${s.id}`, name: s.name, source: s.name, spellId: s.id, concentration: s.concentration || undefined, ...make({ legacy, c, slot: slot ?? (s.level || undefined) }) };
 }
 
 /** The effect this feature turns on, if it has one (Rage, Bladesong, Pact of the Blade). */
@@ -161,15 +165,30 @@ export function isActive(c: Character, id: string): boolean {
   return (c.effects ?? []).some((e) => e.id === id);
 }
 
+/** Hit Point maximum added by active effects (Aid). */
+export const effectsMaxHp = (effects: ActiveEffect[] | undefined): number => (effects ?? []).reduce((n, e) => n + (e.maxHp ?? 0), 0);
+
+/**
+ * Set the effects, moving the Hit Point maximum with them: a raise adds to current HP too; a drop
+ * only keeps current HP within the new maximum.
+ */
+function withEffects(c: Character, effects: ActiveEffect[]): Character {
+  const delta = effectsMaxHp(effects) - effectsMaxHp(c.effects);
+  const next = { ...c, effects: effects.length ? effects : undefined };
+  if (!delta) return next;
+  const max = Math.max(1, c.hp.max + delta);
+  const current = delta > 0 ? c.hp.current + delta : Math.min(c.hp.current, max);
+  return { ...next, hp: { ...c.hp, max, current } };
+}
+
 /** Switch an effect on. The same effect again replaces the old one (effects with one name don't stack). */
 export function startEffect(c: Character, e: ActiveEffect): Character {
   const rest = (c.effects ?? []).filter((x) => x.id !== e.id && x.name !== e.name);
-  return { ...c, effects: [...rest, e], updatedAt: Date.now() };
+  return { ...withEffects(c, [...rest, e]), updatedAt: Date.now() };
 }
 
 export function endEffect(c: Character, id: string): Character {
-  const effects = (c.effects ?? []).filter((e) => e.id !== id);
-  return { ...c, effects: effects.length ? effects : undefined, updatedAt: Date.now() };
+  return { ...withEffects(c, (c.effects ?? []).filter((e) => e.id !== id)), updatedAt: Date.now() };
 }
 
 /** Effects that need Concentration end when Concentration on their spell ends. */
@@ -177,12 +196,12 @@ export function pruneEffects(c: Character): Character {
   if (!c.effects?.length) return c;
   const keep = c.effects.filter((e) => !e.concentration || !e.spellId || c.concentration?.spellId === e.spellId);
   if (keep.length === c.effects.length) return c;
-  return { ...c, effects: keep.length ? keep : undefined };
+  return withEffects(c, keep);
 }
 
 /** A rest ends short effects; a Long Rest also ends long ones (Mage Armor). */
 export function endEffectsOnRest(c: Character, rest: 'short' | 'long'): Character {
   if (!c.effects?.length) return c;
   const keep = c.effects.filter((e) => e.lasts === 'untilEnded' || (rest === 'short' && e.lasts === 'long'));
-  return { ...c, effects: keep.length ? keep : undefined };
+  return withEffects(c, keep);
 }
