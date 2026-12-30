@@ -34,3 +34,10 @@ describe('one armor and one Shield at a time', () => {
   });
   it('a Shield with armor is fine', () => expect(equipConflict(c, lib, 'sh')).toBeUndefined());
 });
+
+describe('+N weapons and armor', () => {
+  it('a +1 weapon made from a longsword is called "+1 Longsword"', () => {
+    const plus = Object.values(lib.items).find((d) => d.name === 'Weapon, +1')!;
+    expect(itemFromDef(plus, lib.items.longsword).name).toBe('+1 Longsword');
+  });
+});

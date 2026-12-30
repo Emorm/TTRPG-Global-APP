@@ -67,6 +67,12 @@ export function baseItemOptions(lib: ItemLib, def: ItemDef): ItemDef[] {
   );
 }
 
+/** "Weapon, +1" made from a Longsword is a "+1 Longsword" (and "Armor, +2" a "+2 Plate Armor"). */
+function plusName(def: ItemDef, base?: ItemDef): string | undefined {
+  const m = /^(?:Weapon|Armor|Shield|Ammunition), \+(\d)( \(2014\))?$/.exec(def.name);
+  return m && base ? `+${m[1]} ${base.name}${m[2] ?? ''}` : undefined;
+}
+
 /** A new inventory item for a catalogue entry (and, for a magic weapon or armor, the mundane item it is). */
 export function itemFromDef(def: ItemDef, base?: ItemDef): Item {
   const consumable = def.consumable || def.category === 'potion' || def.category === 'scroll' || def.category === 'ammunition';
@@ -80,7 +86,7 @@ export function itemFromDef(def: ItemDef, base?: ItemDef): Item {
     id: newId(),
     itemId: def.id,
     baseItemId: base?.id,
-    name: base && !def.name.toLowerCase().includes(base.name.toLowerCase()) ? `${def.name} (${base.name})` : def.name,
+    name: plusName(def, base) ?? (base && !def.name.toLowerCase().includes(base.name.toLowerCase()) ? `${def.name} (${base.name})` : def.name),
     kind: consumable ? 'consumable' : 'gear',
     quantity: 1,
     weight: def.weight ?? base?.weight ?? 0,

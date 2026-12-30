@@ -49,10 +49,20 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
   const top = useRevealOnMount();
 
   const all = useMemo(() => Object.values(lib.items).filter((d) => !disabledSources.includes(d.source)).sort((a, b) => a.name.localeCompare(b.name)), [lib, disabledSources]);
+  // The mundane items a magic weapon or armor can be ("Weapon, +1" → every weapon), for searches like "+1 longsword".
+  const bases = useMemo(() => new Map(all.filter((d) => d.baseItem).map((d) => [d.id, baseItemOptions(lib, d)])), [all, lib]);
   const q = query.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const own = (d: ItemDef, w: string) => d.name.toLowerCase().includes(w) || (d.tr?.name ?? '').toLowerCase().includes(w);
+  /** The base the search names ("longsword" in "+1 longsword"), when the item's own name lacks those words. */
+  const namedBase = (d: ItemDef): ItemDef | undefined => {
+    const rest = words.filter((w) => !own(d, w));
+    if (!rest.length) return undefined;
+    return bases.get(d.id)?.find((b) => rest.every((w) => b.name.toLowerCase().includes(w)));
+  };
   const matches = all.filter((d) => {
     if (group === 'magic' ? !d.rarity : group !== 'all' && !(GROUPS[group] as readonly string[]).includes(d.category)) return false;
-    return !q || d.name.toLowerCase().includes(q) || (d.tr?.name ?? '').toLowerCase().includes(q);
+    return !words.length || words.every((w) => own(d, w)) || !!namedBase(d);
   });
 
   if (preview) {
@@ -108,12 +118,14 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
           key={d.id}
           accessibilityRole="button"
           onPress={() => {
-            const bases = d.baseItem ? baseItemOptions(lib, d) : [];
-            if (bases.length > 1) setPending(d);
-            else setPreview({ def: d, base: bases[0] });
+            const named = namedBase(d);
+            const options = d.baseItem ? (bases.get(d.id) ?? []) : [];
+            if (named) setPreview({ def: d, base: named });
+            else if (options.length > 1) setPending(d);
+            else setPreview({ def: d, base: options[0] });
           }}
           style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.sm, borderRadius: Radius.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}>
-          <T style={{ fontWeight: '600' }}>{loc(d, 'en')}</T>
+          <T style={{ fontWeight: '600' }}>{namedBase(d) ? `${loc(d, 'en')} (${namedBase(d)!.name})` : loc(d, 'en')}</T>
           <T kind="muted">{`${itemSubtitle(t, d)} · ${bookName(lib.packs, d.source, 'item', !!d.rarity)}`}</T>
         </Pressable>
       ))}
