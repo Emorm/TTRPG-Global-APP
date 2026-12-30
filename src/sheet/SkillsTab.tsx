@@ -71,7 +71,7 @@ export function SavingThrows({ ctx }: { ctx: SheetContext }) {
           bonus={saveBonus(ch, a)}
           level={ch.savingThrows.includes(a) ? 1 : 0}
           onPress={() => {
-            const label = `${t(`abilities.${a}`)} ${t('sheet.savingThrows')}`;
+            const label = `${t(`abilities.${a}`)} ${t('sheet.savingThrowOne')}`;
             const fail = autoFailsSave(ch, a);
             report(fail ? [t('sheet.autoFail', { label, reason: t(`conditions.${fail}.name`) })] : rollTest(t, label, savingThrow(ch, a)));
           }}

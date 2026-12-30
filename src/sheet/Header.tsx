@@ -38,7 +38,7 @@ import { titleCase } from '@/ui/format';
 import { Button, MenuRow, Panel, Row, SegmentedTabs, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
-import type { SheetContext } from './context';
+import { d20Detail, rollTest, type SheetContext } from './context';
 import { HitPoints } from './Overview';
 import { SECTIONS, sectionLabel, type Section } from './sections';
 import { SpellRow } from './SpellsTab';
@@ -251,7 +251,7 @@ function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
             const r = rollD20(info.modifier, info.mode, Math.random, info.dice);
             const res = resolveConcentrationSave(ch, r.total);
             save(res.character);
-            report([t(res.kept ? 'concentration.kept' : 'concentration.lost', { total: r.total, dc: owed, name: conc.name })]);
+            report([t(res.kept ? 'concentration.kept' : 'concentration.lost', { total: r.total, dc: owed, name: conc.name }), d20Detail(t, r, info.mode, info.modifier)]);
           }}
         />
       ) : null}
@@ -349,8 +349,8 @@ function InitiativeBreakdown({ ctx }: { ctx: SheetContext }) {
   for (const p of mods.parts) lines.push([p.label, typeof p.value === 'number' ? formatModifier(p.value) : `+${p.value}`]);
   if (exhaustion) lines.push([t('sheet.exhaustion'), formatModifier(exhaustion)]);
   const rollIt = () => {
-    const r = rollD20(initiativeBonus(ch) + exhaustion, adv ? 'advantage' : 'normal', Math.random, mods.dice);
-    report([t('sheet.rollResult', { label: t('sheet.initiative'), total: r.total })]);
+    const advantageFrom = [...(invisible ? [t('conditions.invisible.name')] : []), ...(mods.advantageFrom ?? [])];
+    report(rollTest(t, t('sheet.initiative'), { modifier: initiativeBonus(ch) + exhaustion, mode: adv ? 'advantage' : 'normal', reasons: [], dice: mods.dice, advantageFrom }));
   };
   return (
     <>

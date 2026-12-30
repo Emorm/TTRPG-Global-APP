@@ -57,7 +57,10 @@ export default function DiceScreen() {
               <T kind="big" style={{ fontSize: 64, lineHeight: 72, color: nat === 20 ? c.gold : nat === 1 ? c.danger : c.text }}>
                 {latest.total}
               </T>
-              <T kind="muted">{describeRoll(latest)}</T>
+              <T kind="muted">
+                {latest.expression}: {describeRoll(latest)}
+              </T>
+              {latest.terms.some((x) => x.kept.length < x.rolls.length) ? <T kind="muted">{t('dice.droppedHint')}</T> : null}
               {nat === 20 ? <T style={{ color: c.gold, fontWeight: '700' }}>{t('dice.crit')}</T> : null}
               {nat === 1 ? <T style={{ color: c.danger, fontWeight: '700' }}>{t('dice.fumble')}</T> : null}
             </>

@@ -360,7 +360,7 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
   const rollDamage = (crit: boolean) => {
     const r = rollAttackDamage(attack, crit);
     if (!r) return;
-    const lines = [t('attacks.damageResult', { name: attack.name, total: r.total, type: r.type }), `${t('attacks.damageDetail', { dice: r.dice.join(', ') })} · ${r.expression}`];
+    const lines = [t('attacks.damageResult', { name: attack.name, total: r.total, type: r.type }), t('attacks.damageDetail', { dice: r.dice.join(', '), expression: r.expression })];
     if (r.raised) lines.push(t(attack.rolls?.rerollLow ? 'attacks.gwfReroll' : 'attacks.gwfRaised'));
     if (r.other !== undefined) lines.push(t('attacks.savage', { other: r.other }));
     // The weapon's own extra damage of another type (Frost Brand's Cold), doubled dice on a crit.

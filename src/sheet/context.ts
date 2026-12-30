@@ -1,5 +1,5 @@
 import type { Language, TKey } from '@/i18n';
-import { naturalD20, rollD20, type Character, type D20TestInfo, type RuleSet, type VitalsEvent, type VitalsResult } from '@/rules';
+import { naturalD20, rollD20, type Character, type D20Mode, type D20TestInfo, type RollResult, type RuleSet, type VitalsEvent, type VitalsResult } from '@/rules';
 import { formatModifier } from '@/rules';
 
 type T = (key: TKey, params?: Record<string, string | number>) => string;
@@ -32,6 +32,22 @@ export function describeEvent(t: T, e: VitalsEvent): string {
   return t(key);
 }
 
+/**
+ * The dice behind a D20 Test in words: "🎲 d20: 14 · +1d4: 3 · modifier +5", or with Advantage
+ * "🎲 Advantage: 14 and 6, the 14 counts · modifier +5".
+ */
+export function d20Detail(t: T, r: RollResult, mode: D20Mode, modifier: number): string {
+  const [d20, ...rest] = r.terms;
+  const parts: string[] = [];
+  if (d20.rolls.length === 2) {
+    parts.push(t('sheet.rollDetailTwo', { mode: t(mode === 'disadvantage' ? 'dice.disadvantage' : 'dice.advantage'), a: d20.rolls[0], b: d20.rolls[1], kept: d20.rolls[d20.kept[0]] }));
+  } else parts.push(t('sheet.rollDetailOne', { value: d20.rolls[0] }));
+  // Bless, Guidance and other added dice, with what they rolled.
+  for (const x of rest) if (x.term.kind === 'dice') parts.push(`+${x.term.count}d${x.term.sides}: ${x.rolls.join(', ')}`);
+  if (modifier) parts.push(t('sheet.rollDetailMod', { mod: formatModifier(modifier) }));
+  return parts.join(' · ');
+}
+
 /** Lines of a roll that can be rolled again (Heroic Inspiration): `reroll` makes the new lines. */
 export type RollLines = string[] & { reroll?: () => RollLines };
 
@@ -49,10 +65,10 @@ export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natur
   const raised = info.minD20 && natural !== undefined && natural < info.minD20 ? info.minD20 - natural : 0;
   if (raised) r.total += raised;
   onRoll?.(natural, r.total);
-  const d20 = r.terms[0];
-  const dice = d20.rolls.map((v, i) => (d20.kept.includes(i) ? String(v) : `(${v})`)).join(', ');
-  const extra = (info.dice ?? []).map((d) => ` +${d}`).join('');
-  const lines: RollLines = [t('sheet.rollResult', { label, total: r.total }), t('sheet.rollDetail', { dice, mod: `${formatModifier(info.modifier)}${extra}` })];
+  const lines: RollLines = [
+    natural === 20 || natural === 1 ? t('sheet.rollResultNatural', { label, total: r.total, natural }) : t('sheet.rollResult', { label, total: r.total }),
+    d20Detail(t, r, info.mode, info.modifier),
+  ];
   // A roll that changes the character as it lands (a Death Saving Throw) is not offered again.
   if (!onRoll) lines.reroll = () => rollTest(t, label, info);
   if (lucky) lines.push(t('sheet.rollLucky'));

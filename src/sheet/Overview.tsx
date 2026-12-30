@@ -30,7 +30,7 @@ import {
 import { Button, Card, Chip, Field, Pips, Row, StatTile, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
-import { rollTest, type SheetContext } from './context';
+import { d20Detail, rollTest, type SheetContext } from './context';
 
 /** Speed, Proficiency and spellcasting numbers. AC and Initiative are in the header. */
 export function QuickStats({ ctx }: { ctx: SheetContext }) {
@@ -154,8 +154,8 @@ export function DeathSaves({ ctx }: { ctx: SheetContext }) {
             const adv = mods.advantage;
             const r = rollD20(mods.flat, adv ? 'advantage' : 'normal', undefined, mods.dice);
             const natural = naturalD20(r) ?? r.total;
-            const extra = r.total !== natural ? ` → ${r.total}` : '';
-            apply(deathSave(ch, natural, rules, r.total), [`d20: ${r.terms[0].rolls.join(', ')}${adv ? ` (${t('bonuses.advantage')})` : ''}${extra}`]);
+            const head = natural === 20 || natural === 1 ? t('sheet.rollResultNatural', { label: t('deathSaves.title'), total: r.total, natural }) : t('sheet.rollResult', { label: t('deathSaves.title'), total: r.total });
+            apply(deathSave(ch, natural, rules, r.total), [head, d20Detail(t, r, adv ? 'advantage' : 'normal', mods.flat)]);
           }}
         />
       )}

@@ -168,7 +168,7 @@ export function MenuRow({ label, detail, onPress, selected }: { label: string; d
 export function Toast({
   messages,
   onHide,
-  durationMs = 5000,
+  durationMs,
   action,
 }: {
   messages: string[];
@@ -178,11 +178,13 @@ export function Toast({
   action?: { label: string; onPress: () => void };
 }) {
   const c = useColors();
+  // Longer messages (a roll with its dice and reminders) stay up longer: 5 s, plus 1.5 s a line after the second, at most 12 s.
+  const shownMs = durationMs ?? Math.min(12000, 5000 + Math.max(0, messages.length - 2) * 1500);
   useEffect(() => {
     if (messages.length === 0) return;
-    const timer = setTimeout(onHide, durationMs);
+    const timer = setTimeout(onHide, shownMs);
     return () => clearTimeout(timer);
-  }, [messages, onHide, durationMs]);
+  }, [messages, onHide, shownMs]);
   if (messages.length === 0) return null;
   return (
     <Pressable
@@ -191,7 +193,8 @@ export function Toast({
       onPress={onHide}
       style={[styles.toast, { backgroundColor: c.text }]}>
       {messages.map((m, i) => (
-        <Text key={i} style={[styles.body, { color: c.background }]}>
+        // The first of several lines is the result (a roll's total): larger and bold.
+        <Text key={i} style={[styles.body, { color: c.background }, i === 0 && messages.length > 1 ? { fontSize: 20, fontWeight: '700' } : null]}>
           {m}
         </Text>
       ))}
