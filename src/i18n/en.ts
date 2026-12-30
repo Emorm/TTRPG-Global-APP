@@ -1402,6 +1402,15 @@ const en = {
     create: 'Create {{name}}',
     tag: 'Custom item',
   },
+  containers: {
+    putIn: 'Put it in',
+    inside: 'Inside {{name}}',
+    takeOut: 'Take it out',
+    count: '{{count}}/{{max}} pieces inside',
+    lb: '{{lb}}/{{max}} lb inside',
+    holding: '{{lb}} lb inside',
+    weightless: 'what is inside weighs nothing',
+  },
   pact: {
     current: 'Pact weapon: {{name}}',
     none: 'No pact weapon right now.',

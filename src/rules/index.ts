@@ -23,6 +23,7 @@ export * from './ammo';
 export * from './tools';
 export * from './summons';
 export * from './itemUse';
+export * from './containers';
 export * from './textMods';
 export * from './amalgam';
 export * from './resources';

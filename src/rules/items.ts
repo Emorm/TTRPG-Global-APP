@@ -24,7 +24,7 @@ export const FORM_ATTACK_PREFIX = 'b:form:';
 
 export const SLOT_LIMITS: Record<ItemSlot, number> = { head: 1, eyes: 1, neck: 1, cloak: 1, body: 1, bracers: 1, gloves: 1, ring: 2, belt: 1, boots: 1 };
 
-type ItemLib = Pick<Library, 'items'>;
+export type ItemLib = Pick<Library, 'items'>;
 
 const nameIndexCache = new WeakMap<object, Map<string, ItemDef>>();
 function nameIndex(lib: ItemLib): Map<string, ItemDef> {

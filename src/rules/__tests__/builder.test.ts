@@ -287,6 +287,12 @@ describe('applyBuild', () => {
     expect(again.inventory.length).toBe(out.inventory.length);
   });
 
+  it("puts a Ranger's starting Arrows in the Quiver", () => {
+    const out = applyStartingEquipment(newCharacter({ name: 'R' }), { ...fighterBuild(), classes: [{ classId: 'ranger', level: 1 }], equipment: { classPick: 'items', backgroundPick: 'items' } }, lib);
+    const quiver = out.inventory.find((i) => i.name === 'Quiver')!;
+    expect(out.inventory.find((i) => i.name === 'Arrows')?.containerId).toBe(quiver.id);
+  });
+
   it('keeps spent uses and damage across re-applies', () => {
     const b = fighterBuild();
     let ch = applyBuild(newCharacter({ name: 'Ada' }), b, lib);

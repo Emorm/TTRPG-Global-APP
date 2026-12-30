@@ -1,4 +1,5 @@
 /** Inventory, currency, attunement and carrying capacity. */
+import { weighsNothing } from './containers';
 import { carryMultiplier } from './gorging';
 import { COINS, type Character, type Coin, type Item } from './types';
 
@@ -31,7 +32,8 @@ export function wealthInGp(c: Character): number {
 
 /** Carried weight in pounds: items, coins, and Supplies if the campaign tracks them. */
 export function carriedWeight(c: Character, includeSupplies: boolean): number {
-  const items = c.inventory.reduce((n, i) => n + i.weight * i.quantity, 0);
+  // What sits in a Bag of Holding (or the like) weighs nothing; the bag itself still counts.
+  const items = c.inventory.reduce((n, i) => n + (weighsNothing(c, i) ? 0 : i.weight * i.quantity), 0);
   const coins = totalCoins(c) / COINS_PER_POUND;
   const supplies = includeSupplies ? c.supplies * SUPPLY_WEIGHT : 0;
   return Math.round((items + coins + supplies) * 100) / 100;
@@ -61,7 +63,8 @@ export function upsertItem(c: Character, item: Item): Character {
 }
 
 export function removeItem(c: Character, itemId: string): Character {
-  return touch({ ...c, inventory: c.inventory.filter((i) => i.id !== itemId) });
+  // What the item held stays in the inventory, loose.
+  return touch({ ...c, inventory: c.inventory.filter((i) => i.id !== itemId).map((i) => (i.containerId === itemId ? { ...i, containerId: undefined } : i)) });
 }
 
 /** Toggle attunement; refuses (returns undefined) a 4th attuned item. */

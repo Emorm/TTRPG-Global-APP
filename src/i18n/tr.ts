@@ -1408,6 +1408,15 @@ const tr: Strings = {
     create: '{{name}} oluştur',
     tag: 'Özel eşya [custom]',
   },
+  containers: {
+    putIn: 'İçine koy',
+    inside: '{{name}} içinde',
+    takeOut: 'Dışarı çıkar',
+    count: 'İçinde {{count}}/{{max}} adet',
+    lb: 'İçinde {{lb}}/{{max}} lb',
+    holding: 'İçinde {{lb}} lb',
+    weightless: 'içindekiler ağırlık yapmaz',
+  },
   pact: {
     current: 'Pakt silahı [pact weapon]: {{name}}',
     none: 'Şu an pakt silahı yok.',

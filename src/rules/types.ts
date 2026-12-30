@@ -476,6 +476,8 @@ export interface Item {
    * Frost Brand). It works as all its parts together (see amalgam.ts); `itemId` stays empty.
    */
   parts?: string[];
+  /** The inventory item this one is stored in (a Quiver, a Backpack, a Bag of Holding). */
+  containerId?: string;
 }
 
 /**

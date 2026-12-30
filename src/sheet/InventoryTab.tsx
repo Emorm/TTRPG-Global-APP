@@ -5,6 +5,13 @@ import { useLibrary } from '@/builder/useLibrary';
 import type { TKey } from '@/i18n';
 import {
   attunedCount,
+  autoStore,
+  containerContents,
+  containerLoad,
+  containerSpec,
+  fitsIn,
+  moveItem,
+  overfull,
   canAttune,
   castFromItem,
   chargesLeft,
@@ -97,7 +104,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
           lib={lib}
           disabledSources={offSources(ch.build, lib)}
           onDone={(item) => {
-            if (item) ctx.save(upsertItem(ch, item));
+            if (item) ctx.save(upsertItem(ch, autoStore(ch, lib, item)));
             setAdding(undefined);
           }}
         />
@@ -111,12 +118,39 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
 
       <Card>
         {ch.inventory.length === 0 ? <T kind="muted">{t('inventory.empty')}</T> : null}
-        {ch.inventory.map((item) => (
-          <ItemRow key={item.id} ctx={ctx} item={item} lib={lib} />
-        ))}
+        {ch.inventory
+          .filter((item) => !item.containerId || !ch.inventory.some((x) => x.id === item.containerId))
+          .map((item) => (
+            <ItemTree key={item.id} ctx={ctx} item={item} lib={lib} depth={0} />
+          ))}
       </Card>
     </>
   );
+}
+
+/** An item and, for a container, what it holds (indented beneath it). */
+function ItemTree({ ctx, item, lib, depth }: { ctx: SheetContext; item: Item; lib: Library; depth: number }) {
+  const c = useColors();
+  const inside = depth < 4 ? containerContents(ctx.ch, item.id) : [];
+  return (
+    <View>
+      <ItemRow ctx={ctx} item={item} lib={lib} />
+      {inside.length ? (
+        <View style={{ marginLeft: Space.md, paddingLeft: Space.sm, borderLeftWidth: 2, borderLeftColor: c.border }}>
+          {inside.map((x) => (
+            <ItemTree key={x.id} ctx={ctx} item={x} lib={lib} depth={depth + 1} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** "12/20 pieces", "18/30 lb", plus "weightless inside" for a Bag of Holding. */
+function containerText(t: (key: TKey, params?: Record<string, string | number>) => string, spec: { lb?: number; count?: number; weightless?: boolean }, load: { lb: number; count: number }): string {
+  const parts = [spec.count !== undefined ? t('containers.count', { count: load.count, max: spec.count }) : spec.lb !== undefined ? t('containers.lb', { lb: load.lb, max: spec.lb }) : t('containers.holding', { lb: load.lb })];
+  if (spec.weightless) parts.push(t('containers.weightless'));
+  return `🎒 ${parts.join(' · ')}`;
 }
 
 /** One line for an item warning. */
@@ -235,6 +269,10 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
     save(res.character);
     report(lines);
   };
+  const spec = containerSpec(lib, item);
+  const full = spec ? overfull(ch, lib, item) : false;
+  const homes = ch.inventory.filter((x) => x.id !== item.containerId && fitsIn(ch, lib, x, item));
+  const holder = item.containerId ? ch.inventory.find((x) => x.id === item.containerId) : undefined;
   const badges = [item.equipped ? t('inventory.equipped') : '', item.attuned ? t('inventory.attuned') : ''].filter(Boolean).join(' · ');
 
   return (
@@ -251,6 +289,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           </T>
           {def ? <T kind="muted">{itemSubtitle(t, def)}</T> : null}
           {badges ? <T kind="muted">{badges}</T> : null}
+          {spec ? <T kind="muted" style={full ? { color: c.danger } : undefined}>{containerText(t, spec, containerLoad(ch, item.id))}</T> : null}
         </View>
         <T kind="muted">{item.weight * item.quantity} lb</T>
       </Pressable>
@@ -299,6 +338,17 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
                 }
               }}
             />
+          ) : null}
+          {homes.length || holder ? (
+            <>
+              <T kind="label">{holder ? t('containers.inside', { name: holder.name }) : t('containers.putIn')}</T>
+              <Row>
+                {holder ? <Chip label={t('containers.takeOut')} onPress={() => save(moveItem(ch, item.id, undefined))} /> : null}
+                {homes.map((x) => (
+                  <Chip key={x.id} label={`→ ${x.name}`} onPress={() => save(moveItem(ch, item.id, x.id))} />
+                ))}
+              </Row>
+            </>
           ) : null}
           <Row>
             <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />

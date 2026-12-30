@@ -9,6 +9,7 @@ import { findArmor, findWeapon } from '../../content/srd/equipment';
 import type { Size, SpellDef } from '../../content/types';
 import { newId } from '../factory';
 import { pruneSummons } from '../companions';
+import { autoStore, containerSpec } from '../containers';
 import { effectsMaxHp, pruneEffects } from '../effects';
 import { applyItems, findItemDef, stripItems } from '../items';
 import { withFormStats } from '../wildShape';
@@ -292,7 +293,9 @@ export function applyStartingEquipment(ch: Character, build: Build, lib: Library
   if (build.equipment.applied) return applyBuild(ch, build, lib);
   const { items, gold } = startingEquipment(build, lib);
   const nextBuild: Build = { ...build, equipment: { ...build.equipment, applied: true } };
-  const withItems: Character = { ...ch, inventory: [...ch.inventory, ...items], currency: { ...ch.currency, gp: ch.currency.gp + gold + (build.equipment.higherGold ?? 0) } };
+  // Arrows and Bolts go into the Quiver or case that comes with them.
+  const inventory = [...items.filter((i) => containerSpec(lib, i)), ...items.filter((i) => !containerSpec(lib, i))].reduce<Item[]>((all, item) => [...all, autoStore({ inventory: all }, lib, item)], [...ch.inventory]);
+  const withItems: Character = { ...ch, inventory, currency: { ...ch.currency, gp: ch.currency.gp + gold + (build.equipment.higherGold ?? 0) } };
   return applyBuild(withItems, nextBuild, lib);
 }
 
