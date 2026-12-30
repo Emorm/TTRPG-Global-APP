@@ -7,6 +7,8 @@ import {
   ABILITIES,
   abilityCheck,
   adjustDamage,
+  afterReactions,
+  damageReactions,
   DAMAGE_TYPES,
   abilityModifier,
   currentSpeed,
@@ -62,12 +64,16 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
   // Every damage type; the ones with a defense say so (Resistance halves, Immunity stops, Vulnerability doubles).
   const d = ch.defenses;
   const mark = (x: DamageType) => (d.immunities.includes(x) ? ` · ${t('defenses.immuneShort')}` : d.resistances.includes(x) ? ` · ${t('defenses.resistShort')}` : d.vulnerabilities.includes(x) ? ` · ${t('defenses.vulnerableShort')}` : '');
-  const dmg = adjustDamage(amt, type, d);
+  // Uncanny Dodge, Slow Fall…: switches that cut the damage before it is taken.
+  const reactions = damageReactions(ch);
+  const [using, setUsing] = useState<string[]>([]);
+  const dmg = afterReactions(adjustDamage(amt, type, d), reactions.filter((r) => using.includes(r.id)));
 
   const act = (fn: () => void) => {
     fn();
     setAmount('');
     setType(undefined);
+    setUsing([]);
   };
 
   return (
@@ -94,6 +100,18 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
               <Chip key={x} label={`${t(`damageTypes.${x}`)}${mark(x)}`} selected={type === x} onPress={() => setType(x)} />
             ))}
           </Row>
+          {reactions.length ? (
+            <Row>
+              {reactions.map((r) => (
+                <Chip
+                  key={r.id}
+                  label={`⤵ ${r.name} (${r.kind === 'halve' ? '½' : `−${r.amount}`})`}
+                  selected={using.includes(r.id)}
+                  onPress={() => setUsing(using.includes(r.id) ? using.filter((x) => x !== r.id) : [...using, r.id])}
+                />
+              ))}
+            </Row>
+          ) : null}
           {amt && dmg !== amt ? <T kind="muted">{t('defenses.adjusted', { amount: dmg })}</T> : null}
         </>
       ) : null}

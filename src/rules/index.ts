@@ -33,3 +33,4 @@ export * from './bastions';
 export * from './pactWeapon';
 export * from './highlight';
 export * from './itemActivations';
+export * from './damageReactions';
