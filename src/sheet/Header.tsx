@@ -53,7 +53,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
   const conditionCount = ch.conditions.length + (ch.exhaustion > 0 ? 1 : 0);
   const shapes = !!wildShapeLimits(ch) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
 
-  const go = (path: 'edit' | 'print' | 'build' | 'wildshape' | 'companions' | 'history') => {
+  const go = (path: 'edit' | 'print' | 'build' | 'wildshape' | 'companions' | 'bastion' | 'history') => {
     close();
     router.push(path === 'build' ? `/character/build/${ch.id}` : `/character/${ch.id}/${path}`);
   };
@@ -164,6 +164,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         />
         {shapes ? <MenuRow label={t('wildShape.open')} onPress={() => go('wildshape')} /> : null}
         <MenuRow label={t('companions.open')} detail={t('companions.openDetail')} onPress={() => go('companions')} />
+        {ch.level >= 5 || ch.bastion ? <MenuRow label={t('bastion.open')} detail={t('bastion.openDetail')} onPress={() => go('bastion')} /> : null}
       </Panel>
       <Panel visible={panel === 'sections'} title={t('layout.sections')} onClose={close}>
         {SECTIONS.map((key) => (

@@ -641,6 +641,8 @@ export interface Character {
   };
   /** Familiars, steeds, a Beast Master's companion and other creatures at the character's side. */
   companions?: Companion[];
+  /** The character's Bastion (2024 rules, level 5+). */
+  bastion?: import('./bastions').Bastion;
   /** Features that change healing and damage numbers (set by the builder). */
   spellBonuses?: SpellBonus[];
   attacks: Attack[];
