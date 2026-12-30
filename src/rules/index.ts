@@ -17,6 +17,7 @@ export * from './modifiers';
 export * from './effects';
 export * from './gorging';
 export * from './attacks';
+export * from './scrolls';
 export * from './summons';
 export * from './itemUse';
 export * from './textMods';

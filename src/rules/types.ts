@@ -454,6 +454,8 @@ export interface Item {
   chargesUsed?: number;
   /** Spells cast from an item without charges since the last Long Rest (by spell id). */
   spellsUsed?: Record<string, number>;
+  /** For a Spell Scroll: the spell written on it (content spell id). */
+  scrollSpellId?: string;
   /** The owner's pick for the item, e.g. the damage type of a Ring of Resistance. */
   choice?: string;
 }

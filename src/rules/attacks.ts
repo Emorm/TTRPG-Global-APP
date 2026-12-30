@@ -12,6 +12,7 @@ import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell
 import { sumMods } from './modifiers';
 import { featureCost } from './resources';
 import { exhaustionD20Penalty } from './vitals';
+import { consumeScroll, readScroll, rollScrollCheck, scrollLevel } from './scrolls';
 import type { D20TestInfo } from './proficiency';
 
 /** "+7 +1d4" → 7 and ['1d4']. Undefined when the row has no to-hit number (a save DC, or blank). */
@@ -231,11 +232,17 @@ export interface ItemSpell {
   cost: number;
   /** Casts left now. */
   left: number;
+  /** A Spell Scroll: casting uses it up. */
+  scroll?: boolean;
 }
 
 /** The spells an item casts and how many casts are left (by charges, or once per Long Rest). */
 export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
   const def = findItemDef(lib, item);
+  if (scrollLevel(item) !== undefined) {
+    const sd = item.scrollSpellId ? lib.spells[item.scrollSpellId] : undefined;
+    return sd ? [{ spellId: sd.id, name: sd.name, def: sd, cost: 0, left: item.quantity > 0 ? 1 : 0, scroll: true }] : [];
+  }
   if (!def?.spells?.length) return [];
   const charges = def.charges ? Math.max(0, def.charges.max - (item.chargesUsed ?? 0)) : undefined;
   return def.spells.map((s) => {
@@ -253,6 +260,9 @@ export function itemActive(lib: SpellLib, c: Character, itemId: string): boolean
 
 export type ItemCastEvent = { type: 'concentrationEnded'; name: string } | { type: 'effectStarted'; name: string };
 
+/** The check made to cast a scroll spell above your level, when one was rolled. */
+export type ScrollCheckResult = { roll: number; total: number; dc: number; success: boolean };
+
 /**
  * Cast a spell from an item: spend its charges (or its daily use), start Concentration if the spell
  * needs it, and turn on the spell's effect for you if `withEffect`.
@@ -263,13 +273,29 @@ export function castFromItem(
   itemId: string,
   spellId: string,
   withEffect = true,
-): { character: Character; events: ItemCastEvent[] } | undefined {
+  rng: Rng = Math.random,
+): { character: Character; events: ItemCastEvent[]; check?: ScrollCheckResult } | undefined {
   const item = c.inventory.find((i) => i.id === itemId);
-  if (!item || !itemActive(lib, c, itemId)) return undefined;
+  if (!item) return undefined;
   const s = itemSpells(lib, item).find((x) => x.spellId === spellId);
   if (!s || s.left < 1) return undefined;
-  const used: Item = s.cost ? { ...item, chargesUsed: (item.chargesUsed ?? 0) + s.cost } : { ...item, spellsUsed: { ...item.spellsUsed, [spellId]: 1 } };
-  let next: Character = { ...c, inventory: c.inventory.map((i) => (i.id === itemId ? used : i)), updatedAt: Date.now() };
+  let next: Character;
+  let check: ScrollCheckResult | undefined;
+  if (s.scroll) {
+    // A scroll needs no equipping: you read it, and it turns to dust.
+    if (!s.def) return undefined;
+    const reading = readScroll(c, s.def);
+    if (!reading.readable) return undefined;
+    next = consumeScroll(c, itemId);
+    if (reading.check) {
+      check = { ...rollScrollCheck(reading.check, rng), dc: reading.check.dc };
+      if (!check.success) return { character: next, events: [], check };
+    }
+  } else {
+    if (!itemActive(lib, c, itemId)) return undefined;
+    const used: Item = s.cost ? { ...item, chargesUsed: (item.chargesUsed ?? 0) + s.cost } : { ...item, spellsUsed: { ...item.spellsUsed, [spellId]: 1 } };
+    next = { ...c, inventory: c.inventory.map((i) => (i.id === itemId ? used : i)), updatedAt: Date.now() };
+  }
   const events: ItemCastEvent[] = [];
   const key = `item:${itemId}:${spellId}`;
   if (s.def?.concentration) {
@@ -284,7 +310,7 @@ export function castFromItem(
       events.push({ type: 'effectStarted', name: s.name });
     }
   }
-  return { character: next, events };
+  return { character: next, events, check };
 }
 
 /** A Long Rest brings back the once-a-day spells of items without charges. */

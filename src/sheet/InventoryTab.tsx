@@ -11,6 +11,10 @@ import {
   itemActive,
   itemSpells,
   itemUse,
+  readScroll,
+  scrollLevel,
+  scrollNumbers,
+  scrollSpellChoices,
   consumeItem,
   findItemDef,
   stripItems,
@@ -199,10 +203,18 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
   const charges = chargesLeft(lib, item);
   const spells = itemSpells(lib, item);
   const active = spells.length > 0 && itemActive(lib, ch, item.id);
+  const sLevel = scrollLevel(item);
   const castSpell = (spellId: string, name: string) => {
     const res = castFromItem(ch, lib, item.id, spellId);
     if (!res) return;
-    const lines = [t('items.castFrom', { name, item: item.name })];
+    const lines: string[] = [];
+    if (res.check) lines.push(t(res.check.success ? 'items.scrollCheckPassed' : 'items.scrollCheckFailed', { total: res.check.total, dc: res.check.dc }));
+    if (res.check && !res.check.success) {
+      save(res.character);
+      report(lines);
+      return;
+    }
+    lines.push(t('items.castFrom', { name, item: item.name }));
     for (const e of res.events) lines.push(e.type === 'concentrationEnded' ? t('spells.concentrationEndedOn', { name: e.name }) : t('effects.started', { name: e.name }));
     save(res.character);
     report(lines);
@@ -248,6 +260,7 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
               <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={charges >= def.charges.max} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: Math.max(0, (item.chargesUsed ?? 0) - 1) }))} />
             </Row>
           ) : null}
+          {sLevel !== undefined ? <ScrollPicker ctx={ctx} lib={lib} item={item} level={sLevel} /> : null}
           {spells.length ? (
             <View style={{ gap: Space.xs }}>
               <T kind="label">{t('items.castsSpells')}</T>
@@ -261,10 +274,10 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
                         .join(' · ')}
                     </T>
                   </View>
-                  <Button label={t('spells.cast')} disabled={!active || s.left < 1} onPress={() => castSpell(s.spellId, s.name)} />
+                  <Button label={t('spells.cast')} disabled={!(active || s.scroll) || s.left < 1 || (s.scroll && !!s.def && !readScroll(ch, s.def).readable)} onPress={() => castSpell(s.spellId, s.name)} />
                 </Row>
               ))}
-              {!active ? <T kind="muted">{t('items.castNeedsActive')}</T> : null}
+              {!active && sLevel === undefined ? <T kind="muted">{t('items.castNeedsActive')}</T> : null}
             </View>
           ) : null}
           {use ? <Button label={use.boost ? t('items.study') : t('items.use')} onPress={onUse} /> : null}
@@ -296,6 +309,53 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
     </View>
   );
 }
+
+/** Spell Scroll: pick the spell written on it, see its numbers and whether you can read it. */
+function ScrollPicker({ ctx, lib, item, level }: { ctx: SheetContext; lib: Library; item: Item; level: number }) {
+  const { ch, t, save } = ctx;
+  const [picking, setPicking] = useState(!item.scrollSpellId);
+  const [query, setQuery] = useState('');
+  const nums = scrollNumbers(level);
+  const chosen = item.scrollSpellId ? lib.spells[item.scrollSpellId] : undefined;
+  const reading = chosen ? readScroll(ch, chosen) : undefined;
+  const q = query.trim().toLowerCase();
+  const choices = picking ? scrollSpellChoices(lib.spells, level).filter((s) => !q || s.name.toLowerCase().includes(q)) : [];
+  return (
+    <View style={{ gap: Space.xs }}>
+      <T kind="label">{t('items.scrollSpell')}</T>
+      <T kind="muted">{t('items.scrollNumbers', nums)}</T>
+      {chosen && !picking ? (
+        <Row>
+          <T style={{ flex: 1, fontWeight: '700' }}>{chosen.name}</T>
+          <Button kind="secondary" label={t('items.scrollChange')} onPress={() => setPicking(true)} />
+        </Row>
+      ) : null}
+      {reading && !picking && !reading.readable ? <T kind="muted">{t('items.scrollUnreadable')}</T> : null}
+      {reading?.check && !picking ? <T kind="muted">{t('items.scrollNeedsCheck', { dc: reading.check.dc, bonus: signed(reading.check.bonus) })}</T> : null}
+      {picking ? (
+        <>
+          <Field label={t('items.scrollPick')} placeholder={t('items.scrollSearch')} value={query} onChangeText={setQuery} />
+          <Row>
+            {choices.slice(0, 40).map((s) => (
+              <Chip
+                key={s.id}
+                label={s.name}
+                selected={item.scrollSpellId === s.id}
+                onPress={() => {
+                  save(upsertItem(ch, { ...item, scrollSpellId: s.id }));
+                  setPicking(false);
+                  setQuery('');
+                }}
+              />
+            ))}
+          </Row>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 const KIND_LABEL = { gear: 'inventory.kindGear', consumable: 'inventory.kindConsumable', treasure: 'inventory.kindTreasure' } as const satisfies Record<ItemKind, string>;
 
