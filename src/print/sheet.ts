@@ -64,6 +64,10 @@ export interface PrintOptions {
   blankPrepared: boolean;
   /** A one-page table of every spell, with a box to tick when it is prepared. */
   spellList: boolean;
+  /** Cards for every spell on the class lists (all levels), not only the character's own. */
+  allClassSpells?: boolean;
+  /** Leave numbers that change empty (spell save DC, attack, prepared count). */
+  blankNumbers?: boolean;
 }
 
 export const PRINT_PRESETS = ['full', 'spells', 'spellsKey'] as const;
@@ -88,8 +92,13 @@ export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPr
     const sections = Object.fromEntries(PRINT_SECTIONS.map((k) => [k, true])) as PrintOptions['sections'];
     return { ...base, sections, keyFeaturesOnly: false, extrasFirst: false, blankPrepared: false, spellList: casts, reference: true };
   }
-  const sections = Object.fromEntries(PRINT_SECTIONS.map((k) => [k, k === 'spells' || (preset === 'spellsKey' && k === 'features')])) as PrintOptions['sections'];
-  return { ...base, sections, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, spellList: true, extraCards: Math.max(base.extraCards, 4) };
+  // The spell pages, plus the forms and creatures a caster calls on: Wild Shapes, polymorphs, companions.
+  const shapes = !!wildShapeLimits(ch) || (isDruid(ch) && ch.level >= 2) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
+  const pets = (ch.companions?.length ?? 0) > 0;
+  const sections = Object.fromEntries(
+    PRINT_SECTIONS.map((k) => [k, k === 'spells' || (preset === 'spellsKey' && k === 'features') || (k === 'wildShape' && shapes) || (k === 'companions' && pets)]),
+  ) as PrintOptions['sections'];
+  return { ...base, sections, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, spellList: true, allClassSpells: true, blankNumbers: true, extraCards: Math.max(base.extraCards, 4) };
 }
 
 /** Page size in points (72 per inch), as expo-print wants it. */
@@ -98,6 +107,8 @@ export const PAPER_SIZE: Record<Paper, { width: number; height: number }> = {
   letter: { width: 612, height: 792 },
 };
 
+/** Spell cards on the first two spell pages (8 under the header, then 12). */
+const FIRST_SPELL_PAGES = 20;
 /** Blank sheets get this many feature and spell cards (two pages each). */
 const BLANK_CARDS = 20;
 /** Circles printed for spell slots on a blank sheet, levels 1–9. */
@@ -165,7 +176,7 @@ const EMBLEM = `<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><g 
 /**
  * `beasts` (the content library's) lets the Wild Shape page print the stat blocks of the known forms.
  */
-export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, beasts: Record<string, BeastDef> = {}): string {
+export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, beasts: Record<string, BeastDef> = {}, listSpells: Spell[] = []): string {
   const lang = opts.language;
   const t = (key: TKey, params?: TParams) => translate(lang, key, params);
   const filled = opts.mode === 'filled' && ch !== undefined;
@@ -321,8 +332,13 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
     const withBlanks = (spells: Spell[], n: number): (Spell | undefined)[] => [...spells, ...Array.from({ length: n }, () => undefined)];
     // Extras first: their own page(s) with room for more, then the class spells.
     const split = opts.extrasFirst && !!c;
-    const list = split ? withBlanks(sorted.filter(isExtraSpell), blanks) : withBlanks(sorted, blanks);
-    const classList = split ? withBlanks(sorted.filter((s) => !isExtraSpell(s)), blanks) : [];
+    // Extras fill the first two spell pages (8 cards, then 12), so class spells start on the third.
+    const extras = sorted.filter(isExtraSpell);
+    const extraSlots = Math.max(FIRST_SPELL_PAGES, extras.length <= 8 ? 8 : 8 + Math.ceil((extras.length - 8) / 12) * 12);
+    const list = split ? withBlanks(extras, Math.max(blanks, extraSlots - extras.length)) : withBlanks(sorted, blanks);
+    const own = sorted.filter((s) => !isExtraSpell(s));
+    const fullList = opts.allClassSpells ? [...own, ...listSpells].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)) : own;
+    const classList = split ? withBlanks(fullList, blanks) : [];
     /** How the spell is cast and what it comes from, e.g. "Pact slot · From Fiend Patron". */
     const castNote = (s: Spell) => {
       if (!c) return '';
@@ -366,8 +382,8 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
     sections.push(`<section class="page">${header(t('print.spellsTitle'), t('print.spellsIntro'))}
       <div class="spelltop">
         ${box(t('print.castingAbility'), `<div class="big">${ability ? esc(t(`abilities.${ability}`)) : ''}</div><small>${esc(t('print.castingAbilityHint'))}</small>`, 'center')}
-        ${box(t('print.spellSaveDc'), `<div class="big">${v(dc)}</div><small>${esc(t('print.spellSaveDcHint'))}</small>`, 'center')}
-        ${box(t('print.spellAttack'), `<div class="big">${atk !== undefined ? formatModifier(atk) : ''}</div><small>${esc(t('print.spellAttackHint'))}</small>`, 'center')}
+        ${box(t('print.spellSaveDc'), `<div class="big">${opts.blankNumbers ? '' : v(dc)}</div><small>${esc(t('print.spellSaveDcHint'))}</small>`, 'center')}
+        ${box(t('print.spellAttack'), `<div class="big">${atk !== undefined && !opts.blankNumbers ? formatModifier(atk) : ''}</div><small>${esc(t('print.spellAttackHint'))}</small>`, 'center')}
         ${box(t('print.preparedMax'), `<div class="big"></div><small>${esc(t('print.preparedMaxHint'))}</small>`, 'center')}
         ${box(t('print.spellSlots'), `<div class="slots">${slotCells}</div>`, 'wide3', t('print.spellSlotsHint'))}
         ${box(`${t('print.pactMagic')} ${t('print.pactMagicSub')}`, `<div class="row">${esc(t('print.slots'))} ${c ? dots(pact.count, c.pactSlotsUsed) : dots(4)}</div>${field(t('print.slotLevel'), c && pact.count ? pact.level : '')}<small>${esc(t('print.pactHint'))}</small>`)}

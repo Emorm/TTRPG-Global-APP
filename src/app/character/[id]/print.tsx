@@ -10,6 +10,7 @@ import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
 import { LANGUAGES, type Language } from '@/i18n/translate';
 import { printHtmlOnWeb } from '@/print/webPrint';
+import { classListSpells } from '@/print/classSpells';
 import { buildSheetHtml, defaultPrintOptions, PAPER_SIZE, presetOptions, PRINT_PRESETS, PRINT_SECTIONS, type Paper, type PrintOptions, type PrintPreset, type PrintSection } from '@/print/sheet';
 import type { Character } from '@/rules';
 import { Button, Card, Chip, Row, Screen, SwitchRow, T } from '@/ui/kit';
@@ -51,7 +52,7 @@ function PrintForm({ ch }: { ch: Character }) {
   };
 
   const job = () => ({
-    html: buildSheetHtml(ch, opts, lib.beasts),
+    html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? classListSpells(ch, lib) : []),
     ...PAPER_SIZE[opts.paper],
     ...(Platform.OS === 'ios' ? { margins: IOS_MARGINS } : {}),
   });
@@ -126,6 +127,10 @@ function PrintForm({ ch }: { ch: Character }) {
               <T kind="muted">{t('print.blankPreparedHint')}</T>
               <SwitchRow label={t('print.spellList')} value={opts.spellList} onChange={(spellList) => set({ spellList })} />
               <T kind="muted">{t('print.spellListHint')}</T>
+              <SwitchRow label={t('print.allClassSpells')} value={!!opts.allClassSpells} onChange={(allClassSpells) => set({ allClassSpells })} />
+              <T kind="muted">{t('print.allClassSpellsHint')}</T>
+              <SwitchRow label={t('print.blankNumbers')} value={!!opts.blankNumbers} onChange={(blankNumbers) => set({ blankNumbers })} />
+              <T kind="muted">{t('print.blankNumbersHint')}</T>
             </>
           )}
         </Card>
