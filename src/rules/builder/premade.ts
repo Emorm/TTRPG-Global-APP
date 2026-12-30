@@ -4,17 +4,22 @@
  * The player lands on the builder's last step and can still change anything.
  */
 import type { Size } from '../../content/types';
-import type { AbilityScores } from '../types';
+import { newCharacter } from '../factory';
+import type { AbilityScores, Character } from '../types';
+import { applyStartingEquipment } from './apply';
 import type { BackgroundBonus } from './abilityScores';
 import { newBuild, setChoice, type Build } from './build';
 import type { Library } from './library';
 import { resolve } from './resolve';
+import { isOlderSource } from '../versions';
 
 export interface Premade {
   id: string;
   /** Suggested name. */
   name: string;
   classId: string;
+  /** The default subclass, taken once the class reaches its subclass level. */
+  subclassId?: string;
   speciesId: string;
   size: Size;
   backgroundId: string;
@@ -31,17 +36,26 @@ export function fillChoices(build: Build, lib: Library, prefer: string[]): Build
   // One choice at a time, then look again: picks open new choices (a feat's own) and narrow others
   // (a Wizard prepares from the spellbook, so prepared lists go last).
   for (let step = 0; step < 60; step++) {
-    const open = resolve(b, lib)
-      .choices.filter((c) => c.remaining > 0 && !skipped.has(c.key))
-      .sort((x, y) => Number(/prepared/.test(x.key)) - Number(/prepared/.test(y.key)));
+    const all = resolve(b, lib).choices;
+    // Cantrips before options (Agonizing Blast needs a damage cantrip to pick), prepared spells last
+    // (a Wizard prepares from the spellbook).
+    const order = (c: (typeof all)[number]) => (/prepared/.test(c.key) ? 2 : c.def.kind === 'cantrip' && !c.def.fromKnown ? 0 : 1);
+    const open = all.filter((c) => c.remaining > 0 && !skipped.has(c.key)).sort((x, y) => order(x) - order(y));
     const choice = open[0];
     if (!choice) break;
-    // Nothing picked twice (the same skill from the class and from Skillful)…
-    const taken = new Set(Object.values(b.choices).flat());
+    // Nothing picked twice among choices of one kind (the same skill from the class and from
+    // Skillful); a spellcasting ability of CHA doesn't stop an ASI into CHA…
+    const taken = new Set(all.filter((c) => c.key !== choice.key && c.def.kind === choice.def.kind).flatMap((c) => c.picks));
     const fresh = choice.available.filter((v) => !taken.has(v) && !choice.notes[v]);
     // …unless the choice is made from picks made elsewhere (prepared spells from the spellbook).
     const free = fresh.length >= choice.remaining ? fresh : [...fresh, ...choice.available.filter((v) => !choice.picks.includes(v) && !fresh.includes(v))];
-    const ranked = [...prefer.filter((v) => free.includes(v)), ...free.filter((v) => !prefer.includes(v))];
+    // 2014 and playtest versions only when nothing else is left.
+    const older = (v: string) => {
+      const source = lib.spells[v]?.source ?? lib.feats[v]?.source ?? lib.optionalFeatures[v]?.source;
+      return !!source && isOlderSource(source);
+    };
+    const rest = free.filter((v) => !prefer.includes(v));
+    const ranked = [...prefer.filter((v) => free.includes(v)), ...rest.filter((v) => !older(v)), ...rest.filter(older)];
     const add = ranked.slice(0, choice.remaining);
     if (!add.length) {
       skipped.add(choice.key);
@@ -52,8 +66,13 @@ export function fillChoices(build: Build, lib: Library, prefer: string[]): Build
   return b;
 }
 
-/** The finished level 1 build for a premade character. */
-export function premadeBuild(p: Premade, lib: Library): Build {
+/** Levels offered when making a premade character. */
+export const PREMADE_LEVELS = [1, 3, 5, 8, 11, 15, 20];
+
+/** The finished build for a premade character, at level 1 or any level up to 20. */
+export function premadeBuild(p: Premade, lib: Library, level = 1): Build {
+  const lvl = Math.min(20, Math.max(1, Math.round(level)));
+  const subLevel = lib.classes[p.classId]?.subclassLevel ?? 3;
   const b: Build = {
     ...newBuild(),
     speciesId: p.speciesId,
@@ -61,8 +80,18 @@ export function premadeBuild(p: Premade, lib: Library): Build {
     backgroundId: p.backgroundId,
     base: p.base,
     bgBonus: p.bgBonus,
-    classes: [{ classId: p.classId, level: 1 }],
+    classes: [{ classId: p.classId, level: lvl, subclassId: p.subclassId && lvl >= subLevel ? p.subclassId : undefined }],
     equipment: { classPick: 'items', backgroundPick: 'items' },
   };
   return fillChoices(b, lib, p.prefer);
+}
+
+/**
+ * Put a character made from a premade back to that premade's defaults, at its current level: every
+ * pick, score, item and used resource as new. Its name, campaign, profile (portrait, story) and id stay.
+ */
+export function resetToPremade(ch: Character, p: Premade, lib: Library): Character {
+  const fresh = newCharacter({ name: ch.name, premade: p.id });
+  const next = applyStartingEquipment({ ...fresh, id: ch.id, createdAt: ch.createdAt, campaignId: ch.campaignId, profile: ch.profile }, premadeBuild(p, lib, ch.level), lib);
+  return { ...next, updatedAt: Date.now() };
 }

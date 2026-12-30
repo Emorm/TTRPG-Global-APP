@@ -66,6 +66,17 @@ describe('feature dice', () => {
     const fighter = make({ ...newBuild(), ...origin, classes: [{ classId: 'fighter', level: 3 }] });
     expect(featureRollExpression(fighter, fighter.features.find((f) => f.name === 'Second Wind')!.roll!)).toBe('1d10+3');
   });
+
+  it('adds a modifier as it is (0 or negative too), but a lone or dice-counting one is at least 1', async () => {
+    const { featureRollExpression } = await import('../attacks');
+    const c = { ...newCharacter({ name: 'M' }), abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 8 } };
+    expect(featureRollExpression(c, { dice: '1d8+{mod:wis}', kind: 'heal' })).toBe('1d8');
+    expect(featureRollExpression(c, { dice: '1d8+{mod:cha}', kind: 'heal' })).toBe('1d8-1');
+    expect(featureRollExpression(c, { dice: '{mod:cha}+3', kind: 'other' })).toBe('-1+3');
+    expect(featureRollExpression(c, { dice: '{mod:cha}', kind: 'damage' })).toBe('1');
+    expect(featureRollExpression(c, { dice: '{mod:wis}d8', kind: 'damage' })).toBe('1d8');
+    expect(featureRollExpression(c, { dice: '1d10+0', kind: 'damage' })).toBe('1d10');
+  });
 });
 
 describe('my turn at a glance', () => {

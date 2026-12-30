@@ -22,19 +22,19 @@ import { Button, Card, Screen, SegmentedTabs, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 export default function BuilderScreen() {
-  const { id, step, premade } = useLocalSearchParams<{ id: string; step?: BuilderStep; premade?: string }>();
+  const { id, step, premade, level } = useLocalSearchParams<{ id: string; step?: BuilderStep; premade?: string; level?: string }>();
   const { t } = useI18n();
-  if (id === 'new' && premade) return <PremadeBuilder id={premade} />;
+  if (id === 'new' && premade) return <PremadeBuilder id={premade} level={Number(level) || 1} />;
   if (id === 'new') return <Builder initialBuild={{ ...newBuild(), base: defaultBase() }} initialStep="class" />;
   return <ExistingBuilder id={id} step={step} title={t('builder.title')} />;
 }
 
 /** A ready-made character: every pick already made, opened on the last step to name it and save. */
-function PremadeBuilder({ id }: { id: string }) {
+function PremadeBuilder({ id, level }: { id: string; level: number }) {
   const lib = useLibrary();
   const p = PREMADES.find((x) => x.id === id);
-  const initial = useMemo(() => (p ? premadeBuild(p, lib) : { ...newBuild(), base: defaultBase() }), [p, lib]);
-  return <Builder initialBuild={initial} initialStep={p ? 'finish' : 'class'} initialName={p?.name} />;
+  const initial = useMemo(() => (p ? premadeBuild(p, lib, level) : { ...newBuild(), base: defaultBase() }), [p, lib, level]);
+  return <Builder initialBuild={initial} initialStep={p ? 'finish' : 'class'} initialName={p?.name} premade={p?.id} />;
 }
 
 function ExistingBuilder({ id, step, title }: { id: string; step?: BuilderStep; title: string }) {
@@ -52,8 +52,11 @@ function Builder({
   initialStep,
   onUpdate,
   initialName,
+  premade,
 }: {
   initialName?: string;
+  /** Made from this ready-made character: remembered so it can be reset to it. */
+  premade?: string;
   character?: Character;
   initialBuild: Build;
   initialStep: BuilderStep;
@@ -94,7 +97,7 @@ function Builder({
   const props = { build, res, lib, update: change, onChoice: (key: string, picks: string[]) => change(setChoice(build, key, picks)) };
 
   async function save(name: string) {
-    const base = character ?? newCharacter({ name });
+    const base = character ?? newCharacter({ name, premade });
     const next = applyStartingEquipment({ ...base, name }, build, lib);
     if (onUpdate) {
       await onUpdate(next);

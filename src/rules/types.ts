@@ -594,6 +594,8 @@ export interface Character {
   format?: number;
   /** Content revision the builder features were last made from (CONTENT_REVISION): older ones are remade. */
   contentRevision?: number;
+  /** The ready-made character (premade id) this one was made from: it can be reset to it. */
+  premade?: string;
   /** Optional rules this character plays with outside a campaign (ids from modules.ts). */
   ruleOptions?: string[];
   abilities: AbilityScores;

@@ -10,9 +10,10 @@ import { useCharacters } from '@/data/hooks';
 import { saveCharacter } from '@/db/db';
 import { pickPackFile } from '@/editor/files';
 import { readBackup } from '@/rules';
+import { PREMADE_LEVELS } from '@/rules/builder';
 import { showAlert } from '@/ui/alert';
 import { useI18n, type TKey } from '@/i18n';
-import { Button, Card, Pips, Row, Screen, T } from '@/ui/kit';
+import { Button, Card, Chip, Pips, Row, Screen, T } from '@/ui/kit';
 import { titleCase } from '@/ui/format';
 import { PortraitBadge } from '@/sheet/Portrait';
 import { Space, useColors } from '@/ui/theme';
@@ -24,6 +25,7 @@ export default function CharactersScreen() {
   const db = useSQLiteContext();
   const content = useContent();
   const [premades, setPremades] = useState(false);
+  const [premadeLevel, setPremadeLevel] = useState(1);
 
   async function importCharacter() {
     const text = await pickPackFile();
@@ -50,11 +52,17 @@ export default function CharactersScreen() {
       {premades ? (
         <Card title={t('premades.title')}>
           <T kind="muted">{t('premades.hint')}</T>
+          <T kind="label">{t('premades.level')}</T>
+          <Row>
+            {PREMADE_LEVELS.map((l) => (
+              <Chip key={l} label={String(l)} selected={premadeLevel === l} onPress={() => setPremadeLevel(l)} />
+            ))}
+          </Row>
           {PREMADES.map((p) => (
             <Pressable
               key={p.id}
               accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/character/build/[id]', params: { id: 'new', premade: p.id } })}
+              onPress={() => router.push({ pathname: '/character/build/[id]', params: { id: 'new', premade: p.id, level: String(premadeLevel) } })}
               style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1, paddingVertical: 6 })}>
               <T style={{ fontWeight: '700', color: c.hlSpell }}>{t(`premades.${p.id}.title` as TKey)}</T>
               <T kind="muted">{t(`premades.${p.id}.pitch` as TKey)}</T>

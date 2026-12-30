@@ -10,7 +10,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useContent } from '@/data/content';
 import { shareJsonFile } from '@/editor/files';
 import { useI18n } from '@/i18n';
+import { useLibrary } from '@/builder/useLibrary';
+import { PREMADES } from '@/content/premades';
 import { characterShareFileName, makeCharacterShare, packsUsedBy } from '@/rules/backup';
+import { resetToPremade } from '@/rules/builder';
 import {
   concentrationSave,
   concentrationSaveBonus,
@@ -53,6 +56,8 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
   const [panel, setPanel] = useState<PanelKey | null>(null);
   const close = () => setPanel(null);
   const userPacks = useContent().packs.map((p) => p.pack);
+  const lib = useLibrary();
+  const premade = ch.premade ? PREMADES.find((p) => p.id === ch.premade) : undefined;
   const atZero = ch.hp.current === 0;
   const conditionCount = ch.conditions.length + (ch.exhaustion > 0 ? 1 : 0);
   const shapes = !!wildShapeLimits(ch) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
@@ -176,6 +181,19 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         {shapes ? <MenuRow label={t('wildShape.open')} onPress={() => go('wildshape')} /> : null}
         <MenuRow label={t('companions.open')} detail={t('companions.openDetail')} onPress={() => go('companions')} />
         {ch.level >= 5 || ch.bastion ? <MenuRow label={t('bastion.open')} detail={t('bastion.openDetail')} onPress={() => go('bastion')} /> : null}
+        {premade ? (
+          <MenuRow
+            label={t('premades.reset')}
+            detail={t('premades.resetDetail', { level: ch.level })}
+            onPress={() =>
+              confirmThen(t('premades.resetTitle'), t('premades.resetAsk', { name: ch.name, level: ch.level }), t('premades.resetDo'), t('common.cancel'), () => {
+                save(resetToPremade(ch, premade, lib));
+                close();
+                report([t('premades.resetDone', { name: ch.name })]);
+              })
+            }
+          />
+        ) : null}
       </Panel>
       <Panel visible={panel === 'sections'} title={t('layout.sections')} onClose={close}>
         {SECTIONS.map((key) => (

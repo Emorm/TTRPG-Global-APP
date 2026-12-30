@@ -374,12 +374,21 @@ export function regainItemCharges(lib: SpellLib, inventory: Item[], on: 'short' 
 
 // ---- Feature dice ----
 
-/** A feature's roll as a dice expression for this character: {pb} and {mod:x} filled in. */
+/**
+ * A feature's roll as a dice expression for this character: {pb} and {mod:x} filled in. A modifier
+ * added to a roll ("1d8+{mod:wis}") counts as it is, even 0 or negative; one that stands alone or
+ * counts dice ("{mod:cha}", "{mod:wis}d8") is at least 1, as those features say.
+ */
 export function featureRollExpression(c: Character, roll: NonNullable<Feature['roll']>): string {
   return roll.dice
     .replace(/\{pb\}/g, String(proficiencyBonus(c.level)))
-    .replace(/\{mod:(\w+)\}/g, (_, a: string) => String(Math.max(1, abilityModifier(c.abilities[a as Ability] ?? 10))))
+    .replace(/([+-]?)\{mod:(\w+)\}(?=([+-]?))/g, (_, sign: string, a: string, next: string) => {
+      const mod = abilityModifier(c.abilities[a as Ability] ?? 10);
+      return sign || next ? `${sign}${mod}` : String(Math.max(1, mod));
+    })
     .replace(/\+-/g, '-')
+    .replace(/--/g, '+')
+    .replace(/[+-]0(?![\d.d])/g, '')
     .replace(/\s+/g, '');
 }
 
