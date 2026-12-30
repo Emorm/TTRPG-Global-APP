@@ -42,6 +42,14 @@ export function carryingCapacity(c: Character): number {
   return c.abilities.str * 15 * carryMultiplier(c);
 }
 
+/**
+ * 2024: past your carrying capacity you can only drag, lift or push the load (up to twice the
+ * capacity), and your Speed is 5 feet while you do; more than that you can't move at all.
+ */
+export function loadState(weight: number, capacity: number): 'ok' | 'drag' | 'tooHeavy' {
+  return weight <= capacity ? 'ok' : weight <= capacity * 2 ? 'drag' : 'tooHeavy';
+}
+
 function touch(c: Character): Character {
   return { ...c, updatedAt: Date.now() };
 }

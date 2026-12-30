@@ -422,6 +422,8 @@ const tr: Strings = {
     attuned: 'Uyumlu',
     attunedCount: 'Uyumlu {{count}} / 3',
     cannotAttune: 'En fazla 3 eşyayla uyumlu olabilirsin.',
+    overDrag: 'Taşıma kapasitenin [carrying capacity] üstündesin: bu yükü yalnızca sürükleyip itebilirsin ({{max}} lb’a kadar) ve bunu yaparken Hızın [Speed] 5 feet olur.',
+    overMax: '{{max}} lb’dan fazla (kapasitenin iki katı): bu yükü hareket ettiremezsin.',
     carried: 'Taşınan {{weight}} / {{capacity}} lb',
     currency: 'Paralar',
     wealth: 'Toplam {{gp}} GP (altın) değerinde',

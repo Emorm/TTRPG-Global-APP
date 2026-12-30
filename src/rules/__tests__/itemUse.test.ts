@@ -4,7 +4,7 @@ import { BUILT_IN_PACKS } from '../../content';
 import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
 import { featureEffect, startEffect } from '../effects';
 import { addGorgingMeal, currentSize, gorgingStage, removeGorgingMeal, setGorgingStage } from '../gorging';
-import { carryingCapacity } from '../inventory';
+import { carryingCapacity, loadState } from '../inventory';
 import { newCharacter } from '../factory';
 import { itemFromDef } from '../items';
 import { itemUse, consumeItem } from '../itemUse';
@@ -128,5 +128,14 @@ describe('Naga meals', () => {
     x = addGorgingMeal(x, 'Owlbear');
     expect(x.gorgingMeals).toEqual(['Goblin', 'Owlbear']);
     expect(removeGorgingMeal(x, 'Goblin').gorgingMeals).toEqual(['Owlbear']);
+  });
+});
+
+describe('carrying capacity (2024)', () => {
+  it('past capacity you can only drag (Speed 5 ft), past twice it not at all', () => {
+    expect(loadState(150, 150)).toBe('ok');
+    expect(loadState(151, 150)).toBe('drag');
+    expect(loadState(300, 150)).toBe('drag');
+    expect(loadState(301, 150)).toBe('tooHeavy');
   });
 });

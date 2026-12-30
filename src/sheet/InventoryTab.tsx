@@ -21,6 +21,7 @@ import {
   summarizeItems,
   carriedWeight,
   carryingCapacity,
+  loadState,
   COINS,
   DAMAGE_TYPES,
   ITEM_KINDS,
@@ -62,6 +63,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
           <T style={{ color: weight > capacity ? c.danger : c.text, fontWeight: '700' }}>{t('inventory.carried', { weight, capacity })}</T>
           <T kind="muted">{t('inventory.attunedCount', { count: attunedCount(ch) })}</T>
         </Row>
+        {loadState(weight, capacity) !== 'ok' ? <T style={{ color: c.danger }}>{t(loadState(weight, capacity) === 'drag' ? 'inventory.overDrag' : 'inventory.overMax', { max: capacity * 2 })}</T> : null}
       </Card>
 
       <ItemEffectsCard ctx={ctx} lib={lib} />

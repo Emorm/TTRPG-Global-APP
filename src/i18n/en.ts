@@ -417,6 +417,8 @@ const en = {
     attunedCount: 'Attuned {{count}} / 3',
     cannotAttune: 'You can be attuned to at most 3 items.',
     carried: 'Carried {{weight}} / {{capacity}} lb',
+    overDrag: 'Over your carrying capacity: you can only drag or push this load (up to {{max}} lb), and your Speed is 5 feet while you do.',
+    overMax: 'More than {{max}} lb (twice your capacity): you cannot move this load.',
     currency: 'Coins',
     wealth: 'Worth {{gp}} GP in total',
     kind: 'List as',
