@@ -564,6 +564,7 @@ const en = {
     scrollPick: 'Write a spell on the scroll',
     scrollSearch: 'Search spells',
     scrollChange: 'Change spell',
+    scrollHow: 'How to use: choose the spell written on it, then tap Cast (here or on the Actions tab). It takes the spell\'s casting time, uses the scroll\'s own DC and attack instead of yours, and the scroll crumbles afterwards. Only spells on your class list can be read.',
     scrollNumbers: 'Save DC {{dc}}, attack +{{atk}}',
     scrollUnreadable: 'This spell is not on your spell list: the scroll means nothing to you.',
     scrollNeedsCheck: 'Above your level: DC {{dc}} check first ({{bonus}}).',

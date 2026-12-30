@@ -389,6 +389,7 @@ function ScrollPicker({ ctx, lib, item, level }: { ctx: SheetContext; lib: Libra
     <View style={{ gap: Space.xs }}>
       <T kind="label">{t('items.scrollSpell')}</T>
       <T kind="muted">{t('items.scrollNumbers', nums)}</T>
+      <T kind="muted">{t('items.scrollHow')}</T>
       {chosen && !picking ? (
         <Row>
           <T style={{ flex: 1, fontWeight: '700' }}>{chosen.name}</T>

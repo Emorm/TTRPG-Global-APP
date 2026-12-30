@@ -570,6 +570,7 @@ const tr: Strings = {
     scrollPick: 'Parşömene bir büyü yaz',
     scrollSearch: 'Büyü ara',
     scrollChange: 'Büyüyü değiştir',
+    scrollHow: 'Nasıl kullanılır: üzerinde yazan büyüyü seç, sonra Kullan [Cast] düğmesine dokun (burada ya da Eylemler sekmesinde). Büyünün yapılış süresini alır, senin değil parşömenin kendi DC ve saldırı değerini kullanır ve sonra parşömen ufalanır. Yalnızca sınıf listendeki büyüler okunabilir.',
     scrollNumbers: 'Kurtulma ZS [DC] {{dc}}, saldırı +{{atk}}',
     scrollUnreadable: 'Bu büyü senin büyü listende değil: parşömen sana bir şey ifade etmiyor.',
     scrollNeedsCheck: 'Seviyenin üstünde: önce ZS [DC] {{dc}} zar ({{bonus}}).',
