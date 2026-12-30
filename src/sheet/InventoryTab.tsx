@@ -4,6 +4,9 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useLibrary } from '@/builder/useLibrary';
 import type { TKey } from '@/i18n';
 import {
+  activateItem,
+  activationProblem,
+  itemActivations,
   attunedCount,
   autoStore,
   containerContents,
@@ -326,6 +329,27 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
               {!active && sLevel === undefined ? <T kind="muted">{t('items.castNeedsActive')}</T> : null}
             </View>
           ) : null}
+          {itemActivations(def).map((a) => {
+            const problem = activationProblem(ch, lib, item.id, a);
+            const cost = [a.cost ? t('items.activationCost', { count: a.cost }) : '', a.once ? t('items.activationOnce') : '', a.duration ?? '', a.toggle ? t('items.activationToggle') : ''].filter(Boolean).join(' · ');
+            return (
+              <View key={a.index} style={{ gap: Space.xs, borderLeftWidth: 3, borderLeftColor: c.hlAction, paddingLeft: Space.sm }}>
+                <T kind="label">{`${t(`activations.${a.kind}`)}${cost ? ` · ${cost}` : ''}`}</T>
+                <RulesText text={a.text} />
+                {problem ? <T kind="muted">{t(`items.activationProblem.${problem}`)}</T> : null}
+                <Button
+                  label={`✨ ${t('items.activate')}`}
+                  disabled={!!problem}
+                  onPress={() => {
+                    const next = activateItem(ch, lib, item.id, a);
+                    if (!next) return;
+                    save(next);
+                    report([t('items.activated', { name: item.name }), a.text]);
+                  }}
+                />
+              </View>
+            );
+          })}
           {use ? <Button label={use.boost ? t('items.study') : t('items.use')} onPress={onUse} /> : null}
           {item.ammoSpent ? (
             <Button

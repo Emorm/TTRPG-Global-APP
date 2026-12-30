@@ -13,6 +13,7 @@ import { sumMods } from './modifiers';
 import { featureCost } from './resources';
 import { exhaustionD20Penalty } from './vitals';
 import { itemUse } from './itemUse';
+import { itemActivations } from './itemActivations';
 import { consumeScroll, readScroll, rollScrollCheck, scrollLevel } from './scrolls';
 import type { D20TestInfo } from './proficiency';
 
@@ -269,7 +270,7 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
  */
 export function usableItems(lib: SpellLib, c: Character): Item[] {
   const active = new Set(resolveItems(c, lib).filter((r) => r.active).map((r) => r.item.id));
-  return c.inventory.filter((i) => i.quantity > 0 && (!!itemUse(i.itemId) || scrollLevel(i) !== undefined || (active.has(i.id) && itemSpells(lib, i).length > 0)));
+  return c.inventory.filter((i) => i.quantity > 0 && (!!itemUse(i.itemId) || scrollLevel(i) !== undefined || (active.has(i.id) && (itemSpells(lib, i).length > 0 || itemActivations(findItemDef(lib, i)).length > 0))));
 }
 
 /** Whether the item works now: equipped, or attuned if it needs attunement. */
