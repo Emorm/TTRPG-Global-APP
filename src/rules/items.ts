@@ -438,7 +438,11 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       const v = e[k];
       if (v) senses.push(`${k[0].toUpperCase()}${k.slice(1)} Speed ${v === 'walk' ? 'equal to Speed' : `${v} ft`} (${name})`);
     }
-    for (const n of e.notes ?? []) notes.push(`${name}: ${n}`);
+    for (const n of e.notes ?? []) {
+      // Senses with a range go with the other senses ("Truesight 120 ft (Gem of Seeing)").
+      if (/^(Truesight|Blindsight|Tremorsense) \d+ ft\.?$/.test(n)) senses.push(`${n.replace(/\.$/, '')} (${name})`);
+      else notes.push(`${name}: ${n}`);
+    }
   }
 
   return {
