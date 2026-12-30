@@ -165,7 +165,18 @@ export function MenuRow({ label, detail, onPress, selected }: { label: string; d
 }
 
 /** Messages that float at the bottom of the screen and disappear after a few seconds. */
-export function Toast({ messages, onHide, durationMs = 5000 }: { messages: string[]; onHide: () => void; durationMs?: number }) {
+export function Toast({
+  messages,
+  onHide,
+  durationMs = 5000,
+  action,
+}: {
+  messages: string[];
+  onHide: () => void;
+  durationMs?: number;
+  /** A button under the messages, e.g. "Reroll". */
+  action?: { label: string; onPress: () => void };
+}) {
   const c = useColors();
   useEffect(() => {
     if (messages.length === 0) return;
@@ -184,6 +195,11 @@ export function Toast({ messages, onHide, durationMs = 5000 }: { messages: strin
           {m}
         </Text>
       ))}
+      {action ? (
+        <Pressable accessibilityRole="button" onPress={action.onPress} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+          <Text style={[styles.body, { color: c.background, fontWeight: '700', textDecorationLine: 'underline' }]}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </Pressable>
   );
 }

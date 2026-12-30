@@ -152,6 +152,8 @@ const tr: Strings = {
     rollDetail: 'd20 {{dice}} {{mod}}',
     rollRaised: 'd20 {{min}} sayılır.',
     rollLucky: 'Şans [Luck]: 1 yeniden atıldı.',
+    rerollInspiration: 'Yeniden at (Kahramanca İlham [Heroic Inspiration] harca)',
+    rerolled: 'Kahramanca İlham [Heroic Inspiration] harcandı: yeniden atıldı, yeni zar geçerli.',
     rollReminder: 'Geçerliyse: {{label}}, {{what}}.',
     rollAdvantage: 'Avantaj kaynağı: {{reasons}}.',
     rollDisadvantage: 'Dezavantaj ({{reasons}})',

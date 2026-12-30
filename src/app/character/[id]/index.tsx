@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n';
 import { isDead, type VitalsResult } from '@/rules';
 import { ActionsTab } from '@/sheet/ActionsTab';
 import { BackgroundTab } from '@/sheet/BackgroundTab';
-import { describeEvent, type SheetContext } from '@/sheet/context';
+import { describeEvent, type RollLines, type SheetContext } from '@/sheet/context';
 import { FeaturesTab, NotesTab } from '@/sheet/FeaturesTab';
 import { InventoryTab } from '@/sheet/InventoryTab';
 import { SheetHeader } from '@/sheet/Header';
@@ -25,7 +25,15 @@ export default function CharacterSheet() {
   const { expert } = usePrefs();
   const [messages, setMessages] = useState<string[]>([]);
   const [section, setSection] = useState<Section>('abilities');
-  const hideMessages = useCallback(() => setMessages([]), []);
+  const [reroll, setReroll] = useState<RollLines['reroll']>();
+  const hideMessages = useCallback(() => {
+    setMessages([]);
+    setReroll(undefined);
+  }, []);
+  const show = (lines: string[]) => {
+    setMessages(lines);
+    setReroll(() => (lines as RollLines).reroll);
+  };
 
   if (!ch) {
     return <Screen>{loaded ? <T kind="muted">{t('sheet.notFound')}</T> : null}</Screen>;
@@ -37,11 +45,11 @@ export default function CharacterSheet() {
     t,
     language,
     save: (next) => void update(next),
-    report: setMessages,
+    report: show,
     apply: (result: VitalsResult, extra: string[] = []) => {
       void update(result.character);
       const lines = [...extra, ...result.events.map((e) => describeEvent(t, e))];
-      if (lines.length) setMessages(lines);
+      if (lines.length) show(lines);
     },
     expert,
     history: {
@@ -52,7 +60,19 @@ export default function CharacterSheet() {
     },
   };
 
-  const toast = <Toast messages={messages} onHide={hideMessages} />;
+  // Heroic Inspiration: spend it to roll the last D20 Test again; the new roll counts.
+  const action =
+    reroll && ch.heroicInspiration
+      ? {
+          label: t('sheet.rerollInspiration'),
+          onPress: () => {
+            void update({ ...ch, heroicInspiration: false });
+            show([t('sheet.rerolled'), ...reroll()]);
+            setReroll(undefined);
+          },
+        }
+      : undefined;
+  const toast = <Toast messages={messages} onHide={hideMessages} action={action} />;
   // At 0 HP the death saves stay on top of every section until the character is stable, healed or dead.
   const dying = ch.hp.current === 0 && !isDead(ch);
 

@@ -32,8 +32,11 @@ export function describeEvent(t: T, e: VitalsEvent): string {
   return t(key);
 }
 
+/** Lines of a roll that can be rolled again (Heroic Inspiration): `reroll` makes the new lines. */
+export type RollLines = string[] & { reroll?: () => RollLines };
+
 /** Roll a D20 Test and describe it, e.g. "Stealth: 17" + "d20 14, (6) +3" + why it had Disadvantage. */
-export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined, total: number) => void): string[] {
+export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined, total: number) => void): RollLines {
   let r = rollD20(info.modifier, info.mode, Math.random, info.dice);
   let natural = naturalD20(r);
   // Halfling Luck: a 1 is rolled again and the new roll counts.
@@ -49,7 +52,9 @@ export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natur
   const d20 = r.terms[0];
   const dice = d20.rolls.map((v, i) => (d20.kept.includes(i) ? String(v) : `(${v})`)).join(', ');
   const extra = (info.dice ?? []).map((d) => ` +${d}`).join('');
-  const lines = [t('sheet.rollResult', { label, total: r.total }), t('sheet.rollDetail', { dice, mod: `${formatModifier(info.modifier)}${extra}` })];
+  const lines: RollLines = [t('sheet.rollResult', { label, total: r.total }), t('sheet.rollDetail', { dice, mod: `${formatModifier(info.modifier)}${extra}` })];
+  // A roll that changes the character as it lands (a Death Saving Throw) is not offered again.
+  if (!onRoll) lines.reroll = () => rollTest(t, label, info);
   if (lucky) lines.push(t('sheet.rollLucky'));
   if (raised) lines.push(t('sheet.rollRaised', { min: info.minD20! }));
   for (const m of info.reminders ?? []) {

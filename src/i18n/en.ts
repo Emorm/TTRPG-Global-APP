@@ -146,6 +146,8 @@ const en = {
     rollDetail: 'd20 {{dice}} {{mod}}',
     rollRaised: 'The d20 counts as {{min}}.',
     rollLucky: 'Luck: the 1 was rolled again.',
+    rerollInspiration: 'Reroll (spend Heroic Inspiration)',
+    rerolled: 'Heroic Inspiration spent: rolled again, the new roll counts.',
     rollReminder: 'If it applies: {{label}}, {{what}}.',
     rollAdvantage: 'Advantage from {{reasons}}.',
     rollDisadvantage: 'Disadvantage ({{reasons}})',
