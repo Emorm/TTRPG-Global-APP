@@ -23,6 +23,7 @@ import {
   spellSaveDC,
   takeDamage,
   type DamageType,
+  otherSpeeds,
 } from '@/rules';
 import { Button, Card, Chip, Field, Pips, Row, StatTile, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -34,13 +35,19 @@ export function QuickStats({ ctx }: { ctx: SheetContext }) {
   const { ch, t } = ctx;
   const dc = spellSaveDC(ch);
   const atk = spellAttackBonus(ch);
+  const others = otherSpeeds(ch);
   return (
-    <Row style={{ gap: Space.sm }}>
-      <StatTile label={t('sheet.speed')} value={t('sheet.speedValue', { speed: currentSpeed(ch) })} />
-      <StatTile label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} />
-      {dc !== undefined ? <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} /> : null}
-      {atk !== undefined ? <StatTile label={t('sheet.spellAttack')} value={formatModifier(atk)} /> : null}
-    </Row>
+    <View style={{ gap: Space.xs }}>
+      <Row style={{ gap: Space.sm }}>
+        <StatTile label={t('sheet.speed')} value={t('sheet.speedValue', { speed: currentSpeed(ch) })} />
+        <StatTile label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} />
+        {dc !== undefined ? <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} /> : null}
+        {atk !== undefined ? <StatTile label={t('sheet.spellAttack')} value={formatModifier(atk)} /> : null}
+      </Row>
+      {others.length ? (
+        <T kind="muted">{others.map((s) => t(s.hover ? 'sheet.otherSpeedHover' : 'sheet.otherSpeed', { kind: t(`sheet.speedKinds.${s.kind}`), feet: s.feet })).join(' · ')}</T>
+      ) : null}
+    </View>
   );
 }
 

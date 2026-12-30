@@ -72,3 +72,18 @@ describe('adding from the lists on the sheet', () => {
     expect(ch.features.some((f) => f.name === 'Tough')).toBe(true);
   });
 });
+
+describe('other speeds', () => {
+  it('reads Fly, Swim and Climb Speeds from senses and effects', async () => {
+    const { newCharacter } = await import('../factory');
+    const { otherSpeeds } = await import('../vitals');
+    const c = { ...newCharacter({ name: 'S' }), speed: 30, senses: 'Darkvision 60 ft; Fly Speed = Speed (no Medium/Heavy armor); Swim Speed 40 ft' };
+    expect(otherSpeeds(c)).toEqual([
+      { kind: 'fly', feet: 30 },
+      { kind: 'swim', feet: 40 },
+    ]);
+    expect(otherSpeeds({ ...c, conditions: ['grappled'] })[0].feet).toBe(0);
+    const flying = { ...c, senses: '', effects: [{ id: 'f', name: 'Fly', notes: ['flySpeed' as const] }] };
+    expect(otherSpeeds(flying)).toEqual([{ kind: 'fly', feet: 60 }]);
+  });
+});

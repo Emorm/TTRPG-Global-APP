@@ -58,6 +58,35 @@ export function currentSpeed(c: Character): number {
   return zero ? 0 : Math.max(0, c.speed + exhaustionSpeedPenalty(c.exhaustion));
 }
 
+export type SpeedKind = 'fly' | 'swim' | 'climb' | 'burrow';
+
+/**
+ * Fly, Swim, Climb and Burrow Speeds, read from the senses line (species and items write them there:
+ * "Fly Speed = Speed", "Swim Speed 30 ft") and from active effects (Fly, Potion of Climbing). A speed
+ * "equal to your Speed" follows your current Speed; anything that stops you stops these too.
+ */
+export function otherSpeeds(c: Character): { kind: SpeedKind; feet: number; hover?: boolean }[] {
+  const walk = currentSpeed(c);
+  const found = new Map<SpeedKind, { feet: number; hover?: boolean }>();
+  const add = (kind: SpeedKind, feet: number, hover?: boolean) => {
+    const old = found.get(kind);
+    if (!old || feet > old.feet) found.set(kind, { feet, hover: hover || old?.hover || undefined });
+  };
+  const re = /\b(fly|swim|climb|burrow)(?:ing)? speed\b([^;,.]*)/gi;
+  for (const m of (c.senses ?? '').matchAll(re)) {
+    const kind = m[1].toLowerCase() as SpeedKind;
+    const rest = m[2];
+    const feet = /(\d+)\s*(?:ft|feet)/i.exec(rest)?.[1];
+    const value = feet ? Math.max(0, Number(feet) + exhaustionSpeedPenalty(c.exhaustion)) : /twice/i.test(rest) ? walk * 2 : walk;
+    add(kind, walk === 0 ? 0 : value, /hover/i.test(rest));
+  }
+  for (const e of c.effects ?? []) {
+    if (e.notes?.includes('flySpeed')) add('fly', walk === 0 ? 0 : Math.max(0, 60 + exhaustionSpeedPenalty(c.exhaustion)));
+    if (e.notes?.includes('climbSpeed')) add('climb', walk);
+  }
+  return (['fly', 'swim', 'climb', 'burrow'] as const).filter((k) => found.has(k)).map((k) => ({ kind: k, ...found.get(k)! }));
+}
+
 export function isDead(c: Character): boolean {
   return c.exhaustion >= MAX_EXHAUSTION || c.deathSaves.failures >= 3;
 }
