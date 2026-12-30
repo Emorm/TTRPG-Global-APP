@@ -5,7 +5,7 @@ import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from
 import { newCharacter } from '../factory';
 import { itemFromDef } from '../items';
 import { deathSaveMods, savingThrow } from '../proficiency';
-import { textMods } from '../textMods';
+import { noteMods, textMods } from '../textMods';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 const base: Build = { ...newBuild(), size: 'medium', backgroundId: 'soldier', bgBonus: { str: 2, con: 1 }, classes: [{ classId: 'fighter', level: 3 }] };
@@ -49,5 +49,27 @@ describe('bonuses read from rules text', () => {
     const c = make({ ...base, speciesId: 'human' });
     const worn = refreshCharacter({ ...c, inventory: [{ ...itemFromDef(def), equipped: true, attuned: true }] }, lib);
     expect(savingThrow(worn, 'con').reminders?.map((r) => r.vs)).toContain('poisoned');
+  });
+});
+
+describe('item notes that do something', () => {
+  it('turns short item notes into bonuses', () => {
+    expect(noteMods(['Advantage on Initiative rolls'])).toEqual([{ target: 'initiative', value: 0, advantage: true }]);
+    expect(noteMods(['+2 damage with ranged weapons', '+1 damage with melee weapon attacks'])).toEqual([
+      { target: 'damage', value: 2, weapon: 'ranged' },
+      { target: 'damage', value: 1, weapon: 'melee' },
+    ]);
+    expect(noteMods(['Advantage on Dexterity (Stealth) checks'])).toEqual([{ target: 'check', value: 0, advantage: true, skill: 'stealth' }]);
+    expect(noteMods(['+1 to Intelligence saving throws'])).toEqual([{ target: 'save', value: 1, ability: 'int' }]);
+    expect(noteMods(['Advantage on INT, WIS and CHA saving throws'])).toEqual([{ target: 'save', value: 0, advantage: true, ability: ['int', 'wis', 'cha'] }]);
+    expect(noteMods(['Advantage on saves against spells and magical effects'])).toEqual([{ target: 'save', value: 0, advantage: true, vs: 'magic' }]);
+    expect(noteMods(['Spellcasting focus', 'Breathe water'])).toEqual([]);
+  });
+
+  it('an Ashen Band of Might adds +1 to melee damage on the sheet', () => {
+    const c0 = make(base);
+    const g = { ...itemFromDef(lib.items['ashen-band-of-might']), equipped: true, attuned: true };
+    const c = refreshCharacter({ ...c0, inventory: [...c0.inventory, g] }, lib);
+    expect(c.itemEffects?.mods?.some((m) => m.target === 'damage' && m.value === 1 && m.weapon === 'melee')).toBe(true);
   });
 });

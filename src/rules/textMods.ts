@@ -3,7 +3,7 @@
  * avoid or end the Charmed condition", Advantage on Death Saving Throws, Halfling Luck's reroll of a 1,
  * Precise Hunter. Conditional ones become reminders shown with the roll (see Modifier.vs).
  */
-import type { Modifier, VsKey } from './types';
+import type { Ability, Modifier, Skill, VsKey } from './types';
 
 const VS_WORDS: [RegExp, VsKey][] = [
   [/charm/i, 'charmed'],
@@ -43,5 +43,40 @@ export function textMods(text: string | undefined): Modifier[] {
   // "You have Advantage on Initiative rolls", "The wearer has Advantage on Initiative" (not "when you roll Initiative").
   if (/\b(?:have|has) Advantage on (?:Wisdom \(Perception\) checks and )?Initiative\b/i.test(text)) add({ target: 'initiative', value: 0, advantage: true });
   if (/Advantage on attack rolls against the creature currently marked by your Hunter's Mark/i.test(text)) add({ target: 'attack', value: 0, advantage: true, vs: 'marked' });
+  return out;
+}
+
+const ABILITY_WORDS: Record<string, Ability> = {
+  str: 'str', strength: 'str', dex: 'dex', dexterity: 'dex', con: 'con', constitution: 'con',
+  int: 'int', intelligence: 'int', wis: 'wis', wisdom: 'wis', cha: 'cha', charisma: 'cha',
+};
+const SKILL_WORDS: Record<string, Skill> = { stealth: 'stealth', intimidation: 'intimidation', persuasion: 'persuasion', deception: 'deception', insight: 'insight', athletics: 'athletics' };
+
+/**
+ * Modifiers from an item's short sheet notes ("Advantage on Initiative rolls", "+2 damage with ranged
+ * weapons", "+1 to Intelligence saving throws"), so what the item says is added to the rolls.
+ * Notes that only matter in some situations stay as notes.
+ */
+export function noteMods(notes: string[] | undefined): Modifier[] {
+  const out: Modifier[] = [];
+  for (const raw of notes ?? []) {
+    const n = raw.trim();
+    let m: RegExpExecArray | null;
+    if (/^Advantage on Initiative( rolls)?$/i.test(n)) out.push({ target: 'initiative', value: 0, advantage: true });
+    else if ((m = /^Advantage on (?:saves|saving throws) against spells( and magical effects)?$/i.exec(n))) out.push({ target: 'save', value: 0, advantage: true, vs: m[1] ? 'magic' : 'spells' });
+    else if ((m = /^Advantage on saves to avoid or end (.+)$/i.exec(n))) {
+      for (const [rx, vs] of VS_WORDS) if (rx.test(m[1])) out.push({ target: 'save', value: 0, advantage: true, vs });
+    } else if ((m = /^Advantage on ((?:[A-Z]{3}, )*[A-Z]{3} and [A-Z]{3}) saving throws$/i.exec(n))) {
+      const abilities = m[1].split(/, | and /).map((a) => ABILITY_WORDS[a.toLowerCase()]).filter(Boolean);
+      if (abilities.length) out.push({ target: 'save', value: 0, advantage: true, ability: abilities });
+    } else if ((m = /^Advantage on (?:\w+ \()?(Stealth|Intimidation|Persuasion|Deception|Insight|Athletics)\)? checks(?:$|;| while holding it)/i.exec(n))) {
+      out.push({ target: 'check', value: 0, advantage: true, skill: SKILL_WORDS[m[1].toLowerCase()] });
+    } else if ((m = /^\+(\d) damage with (melee|ranged) weapon(?:s| attacks)$/i.exec(n))) out.push({ target: 'damage', value: Number(m[1]), weapon: m[2].toLowerCase() as 'melee' | 'ranged' });
+    else if ((m = /^\+(\d) to ability checks$/i.exec(n))) out.push({ target: 'check', value: Number(m[1]) });
+    else if ((m = /^\+(\d) to (\w+) saving throws$/i.exec(n)) && ABILITY_WORDS[m[2].toLowerCase()]) out.push({ target: 'save', value: Number(m[1]), ability: ABILITY_WORDS[m[2].toLowerCase()] });
+    else if ((m = /^Unarmed strikes: (?:magical|1d8 Slashing), \+(\d) to hit and damage$/i.exec(n))) {
+      out.push({ target: 'attack', value: Number(m[1]), weapons: ['Unarmed Strike'] }, { target: 'damage', value: Number(m[1]), weapons: ['Unarmed Strike'] });
+    }
+  }
   return out;
 }
