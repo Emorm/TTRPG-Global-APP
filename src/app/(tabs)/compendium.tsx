@@ -206,9 +206,11 @@ function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
             </>
           ),
         }));
-    case 'subclasses':
+    case 'subclasses': {
+      // Listed by class (Artificer, Barbarian…), then by name, so a class's subclasses sit together.
+      const cls = (id: string) => (lib.classes[id] ? loc(lib.classes[id], language) : id);
       return Object.values(lib.subclasses)
-        .sort(byName)
+        .sort((a, b) => cls(a.classId).localeCompare(cls(b.classId)) || byName(a, b))
         .map((x) => ({
           id: x.id,
           name: loc(x, language),
@@ -221,6 +223,7 @@ function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
             </>
           ),
         }));
+    }
     case 'species':
       return Object.values(lib.species)
         .sort(byName)
