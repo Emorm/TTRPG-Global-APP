@@ -1,17 +1,40 @@
-import { addGorgingMeal, GORGING_MAX, GORGING_STAGES, gorgingStage, removeGorgingMeal, setGorgingStage, type Feature } from '@/rules';
-import { confirmThen } from '@/ui/alert';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Chip, CommitField, Pips, Row, T } from '@/ui/kit';
+import { locSummary } from '@/builder/labels';
+import { useLibrary } from '@/builder/useLibrary';
+import { addGorgingMeal, GORGING_MAX, GORGING_STAGES, gorgingStage, removeGorgingMeal, setGorgingStage, type Feature } from '@/rules';
+import { confirmThen } from '@/ui/alert';
+import { Button, Chip, Field, Panel, Pips, Row, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
+import { BeastStats } from './BeastCard';
 import type { SheetContext } from './context';
 
 /** Naga Gorging: the current stage, the kinds of creatures eaten, and Grow / Shrink buttons that ask first. */
 export function GorgingControl({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
-  const { ch, t, save, report } = ctx;
+  const { ch, t, save, report, language } = ctx;
+  const lib = useLibrary();
   const stage = gorgingStage(ch);
   const meals = ch.gorgingMeals ?? [];
+  const [typed, setTyped] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  // Species and creatures in the library, to pick from while typing and to show as trophies.
+  const known = useMemo(() => {
+    const out = new Map<string, { species?: (typeof lib.species)[string]; beast?: (typeof lib.beasts)[string] }>();
+    for (const sp of Object.values(lib.species)) out.set(sp.name.toLowerCase(), { species: sp });
+    for (const b of Object.values(lib.beasts)) if (!out.has(b.name.toLowerCase())) out.set(b.name.toLowerCase(), { beast: b });
+    return out;
+  }, [lib]);
+  const q = typed.trim().toLowerCase();
+  const suggestions = q.length >= 2 ? [...known.keys()].filter((k) => k.includes(q) && !meals.some((m) => m.toLowerCase() === k)).slice(0, 8) : [];
+  const nameOf = (k: string) => known.get(k)?.species?.name ?? known.get(k)?.beast?.name ?? k;
+  const add = (kind: string) => {
+    if (!kind.trim()) return;
+    save(addGorgingMeal(ch, kind));
+    setTyped('');
+  };
+  const trophy = open ? known.get(open.toLowerCase()) : undefined;
   const name = (s: number) => (s === 0 ? t('gorging.medium') : t(`gorging.names.${GORGING_STAGES[s - 1].key}`));
   const go = (to: number, up: boolean) =>
     confirmThen(t(up ? 'gorging.growTitle' : 'gorging.shrinkTitle'), t(up ? 'gorging.growAsk' : 'gorging.shrinkAsk', { stage: name(to) }), t(up ? 'gorging.grow' : 'gorging.shrink'), t('common.cancel'), () => {
@@ -33,17 +56,34 @@ export function GorgingControl({ ctx, feature }: { ctx: SheetContext; feature: F
       {meals.length ? (
         <Row>
           {meals.map((m) => (
-            <Chip
-              key={m}
-              label={`${m} ✕`}
-              selected={false}
-              onPress={() => confirmThen(t('explain.removeTitle'), t('gorging.mealRemove', { name: m }), t('history.remove'), t('common.cancel'), () => save(removeGorgingMeal(ch, m)))}
-            />
+            <Chip key={m} label={`🦴 ${m}`} selected={false} onPress={() => setOpen(m)} />
           ))}
         </Row>
       ) : null}
-      {/* A new key after each add empties the field. */}
-      <CommitField key={meals.length} label={t('gorging.mealAdd')} value="" onCommit={(kind) => kind && save(addGorgingMeal(ch, kind))} />
+      <Field label={t('gorging.mealAdd')} value={typed} onChangeText={setTyped} onSubmitEditing={() => add(typed)} returnKeyType="done" />
+      {suggestions.length ? (
+        <Row>
+          {suggestions.map((k) => (
+            <Chip key={k} label={`+ ${nameOf(k)}`} onPress={() => add(nameOf(k))} />
+          ))}
+        </Row>
+      ) : null}
+      {q ? <Button kind="secondary" label={t('gorging.mealAddTyped', { name: typed.trim() })} onPress={() => add(typed)} /> : null}
+      <Panel visible={!!open} title={open ?? ''} onClose={() => setOpen(null)}>
+        {trophy?.species ? <T>{locSummary(trophy.species, language)}</T> : null}
+        {trophy?.beast ? <BeastStats beast={trophy.beast} /> : null}
+        {!trophy ? <T kind="muted">{t('gorging.trophyUnknown')}</T> : null}
+        <Button
+          kind="secondary"
+          label={t('history.remove')}
+          onPress={() =>
+            confirmThen(t('explain.removeTitle'), t('gorging.mealRemove', { name: open ?? '' }), t('history.remove'), t('common.cancel'), () => {
+              save(removeGorgingMeal(ch, open ?? ''));
+              setOpen(null);
+            })
+          }
+        />
+      </Panel>
       <T kind="muted">{t('gorging.mealHint')}</T>
     </View>
   );

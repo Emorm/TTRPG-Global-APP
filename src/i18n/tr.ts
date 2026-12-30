@@ -532,7 +532,7 @@ const tr: Strings = {
     kindConsumable: 'Sarf malzemesi',
     kindTreasure: 'Hazine',
   },
-  items: {
+  items: {
     chargesRegained: '{{name}} {{amount}} yük geri kazandı.',
     catalogue: 'Eşya kataloğu',
     fromCatalogue: 'Katalogdan',
@@ -1503,8 +1503,10 @@ const tr: Strings = {
     shrinkTitle: 'Bir aşama küçülünsün mü?',
     shrinkAsk: 'GM onay verdi mi? {{stage}} olursun.',
     medium: 'Orta [Medium]',
-    meals: 'Yenen yaratık türleri: {{count}}',
+    meals: 'Ganimetler [trophies]: yenen yaratık türleri ({{count}}); görmek için birine dokun',
     mealAdd: 'Yenen bir yaratık türü ekle',
+    mealAddTyped: '“{{name}}” ekle',
+    trophyUnknown: 'Kütüphanede yok: kendin yazdığın bir tür.',
     mealHint: 'Miktar değil çeşitlilik sayılır: büyümek için ne zaman yeterli olduğuna GM karar verir.',
     mealRemove: '{{name}} listeden çıkarılsın',
     grew: 'Tıkınma (Gorging): artık {{stage}}.',
