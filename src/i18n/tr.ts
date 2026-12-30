@@ -543,6 +543,12 @@ const tr: Strings = {
     vex: 'Sinirlendirme [Vex]: bir sonraki turunun sonuna kadar bu hedefe yapacağın bir sonraki saldırıda Avantajın [Advantage] olur.',
     nick: 'Çentik [Nick]: Hafif [Light] özelliğinin ek saldırısı Bonus Eylem [Bonus Action] yerine Saldırı eylemine [Attack action] dahildir (turda bir kez).',
   },
+  basicActions: {
+    title: 'Herkesin eylemleri',
+    hint: 'Ne yaptığını görmek için birine dokun. Turunda bir eylem yaparsın.',
+    grappleDc: 'Tutma / İtme [Grapple / Shove] DC’n: {{dc}} (hedef STR ya da DEX kurtarma zarını seçer).',
+    escape: 'Tutulmaktan kurtulma [Escape] (eylem): tutanın DC’sine karşı STR [Athletics] ya da DEX [Acrobatics] zarı.',
+  },
   conditionNotes: {
     grappledAttack: 'Tutulmuş [Grappled]: hedef seni tutan yaratık değilse Dezavantaj [Disadvantage].',
     blindedCheck: 'Kör [Blinded]: görme gerektiren bir zar otomatik başarısız olur.',

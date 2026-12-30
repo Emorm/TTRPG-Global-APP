@@ -481,6 +481,11 @@ export function masteryAfterRoll(attack: Attack, outcome: 'crit' | 'hit' | 'miss
   return { key: m.kind, dc: m.dc };
 }
 
+/** Unarmed Strike Grapple or Shove (2024): the target saves (STR or DEX, its choice) against 8 + STR mod + PB. */
+export function grappleDc(c: Pick<Character, 'abilities' | 'level'>): number {
+  return 8 + abilityModifier(c.abilities.str) + proficiencyBonus(c.level);
+}
+
 export function attackOutcome(total: number, natural: number | undefined, ac: number): 'crit' | 'hit' | 'miss' {
   if (natural === 20) return 'crit';
   if (natural === 1) return 'miss';

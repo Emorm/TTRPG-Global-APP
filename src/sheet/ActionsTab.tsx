@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { TKey } from '@/i18n';
+import { BasicActions } from './BasicActions';
 
 import {
   ACTIVATIONS,
@@ -104,6 +105,7 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
         ))}
       </Card>
 
+      <BasicActions ctx={ctx} />
     </>
   );
 }

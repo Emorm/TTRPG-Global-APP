@@ -4,7 +4,7 @@ import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from
 import { CONTENT_REVISION } from '../builder/apply';
 import { atLevel, countFormula } from '../builder/resolve';
 import { castWays } from '../casting';
-import { addTurnItem, hideTurnItem, hitExtras, regainItemCharges, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
+import { addTurnItem, grappleDc, hideTurnItem, hitExtras, regainItemCharges, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
 import { newCharacter } from '../factory';
 import { applyItems, FORM_ATTACK_PREFIX, stripItems, WEAPON_ATTACK_PREFIX } from '../items';
 import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
@@ -326,5 +326,12 @@ describe('ritual casting (2024)', () => {
     expect(castWays(base, { ...spell, prepared: true }).some((w) => w.kind === 'ritual')).toBe(true);
     const wiz = make(build('wizard', 1));
     expect(castWays(wiz, spell).some((w) => w.kind === 'ritual')).toBe(true);
+  });
+});
+
+describe('Grapple and Shove (2024)', () => {
+  it('DC 8 + STR modifier + Proficiency Bonus', () => {
+    const c = newCharacter({ name: 'G', level: 5, abilities: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } });
+    expect(grappleDc(c)).toBe(14);
   });
 });

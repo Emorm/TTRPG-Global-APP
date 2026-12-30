@@ -537,6 +537,12 @@ const en = {
     vex: 'Vex: you have Advantage on your next attack roll against this target before your next turn ends.',
     nick: 'Nick: the extra attack of the Light property is part of the Attack action instead of a Bonus Action (once per turn).',
   },
+  basicActions: {
+    title: 'Actions everyone has',
+    hint: 'Tap one to see what it does. On your turn you take one action.',
+    grappleDc: 'Your Grapple / Shove DC: {{dc}} (the target picks a STR or DEX save).',
+    escape: 'Escape a grapple (action): a STR (Athletics) or DEX (Acrobatics) check against the grappler’s DC.',
+  },
   conditionNotes: {
     grappledAttack: 'Grappled: Disadvantage if the target isn’t the creature grappling you.',
     blindedCheck: 'Blinded: a check that needs sight fails.',
