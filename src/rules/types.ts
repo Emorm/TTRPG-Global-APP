@@ -348,6 +348,8 @@ export interface Attack {
   rolls?: DamageRollRules;
   /** A Weapon Mastery the character can use with it (2024), with its save DC and Graze damage. */
   mastery?: { kind: 'cleave' | 'graze' | 'nick' | 'push' | 'sap' | 'slow' | 'topple' | 'vex'; dc: number; graze: number };
+  /** Damage of another type the weapon adds on a hit (Frost Brand: 1d6 Cold), rolled with the damage. */
+  extra?: { dice: string; type: string }[];
 }
 
 export interface DamageRollRules {
@@ -469,6 +471,11 @@ export interface Item {
    * may change). `conjured` weapons vanish when the pact moves to another weapon.
    */
   pact?: { damageType?: DamageType; conjured?: boolean };
+  /**
+   * A custom item made on the sheet by combining catalogue items (base first: Maul + Weapon, +1 +
+   * Frost Brand). It works as all its parts together (see amalgam.ts); `itemId` stays empty.
+   */
+  parts?: string[];
 }
 
 /**

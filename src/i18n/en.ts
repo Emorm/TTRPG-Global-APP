@@ -840,6 +840,7 @@ const en = {
     spendsOne: 'spends 1 · {{left}} left',
     extraRolled: '+ {{name}}: {{total}} {{label}} ({{dice}})',
     extraNone: '{{name}}: none left, not added.',
+    extraTyped: '+ {{total}} {{type}} ({{dice}})',
     totalWithExtras: 'Total with extras: {{total}}',
     weaponRow: 'Made from an equipped weapon: change the weapon in Inventory.',
     target: {
@@ -1385,6 +1386,17 @@ const en = {
     untyped: 'Other',
     adjusted: '{{amount}} after defenses',
     exhaustionImmune: 'Immune to Exhaustion',
+  },
+  custom: {
+    open: 'Combine items',
+    title: 'Make a custom item',
+    intro: 'Pick a base item, then add magic items: the new item works like all of them at once (bonuses, extra damage, resistances, spells, charges).',
+    base: 'Base',
+    searchBase: 'Search a base item (Maul, Trident, Plate Armor…)',
+    searchMagic: 'Search magic items to add (Weapon, +1, Frost Brand…)',
+    name: 'Name',
+    create: 'Create {{name}}',
+    tag: 'Custom item',
   },
   pact: {
     current: 'Pact weapon: {{name}}',

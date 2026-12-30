@@ -83,3 +83,25 @@ export function amalgamate(parts: ItemDef[], id: string, name: string, source: s
   if (parts.every((p) => p.consumable)) item.consumable = true;
   return item;
 }
+
+/**
+ * A name for a custom item made on the sheet: "+1 Frost Brand Maul", "+1 Trident of Fish Command and
+ * Lightning". "+N" parts give the prefix, "X of Y" parts the "of Y" ending, the rest go before the base.
+ */
+export function customItemName(base: ItemDef, magic: ItemDef[]): string {
+  let plus = 0;
+  const before: string[] = [];
+  const of: string[] = [];
+  for (const m of magic) {
+    const p = /^(?:Weapon|Armor|Shield|Ammunition), \+(\d)/.exec(m.name);
+    if (p) {
+      plus = Math.max(plus, Number(p[1]));
+      continue;
+    }
+    const name = m.name.replace(/\s*\(2014\)$/, '');
+    const o = / of (?:the )?(.+)$/.exec(name);
+    if (o) of.push(o[1]);
+    else if (!name.toLowerCase().includes(base.name.toLowerCase())) before.push(name);
+  }
+  return [plus ? `+${plus}` : '', ...before, base.name, of.length ? `of ${of.join(' and ')}` : ''].filter(Boolean).join(' ');
+}

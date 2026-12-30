@@ -8,6 +8,7 @@
  */
 import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
 import { abilityModifier, formatModifier, proficiencyBonus, spellcastingAbility } from './abilities';
+import { amalgamate, customItemName } from './amalgam';
 import type { Library } from './builder/library';
 import { newId } from './factory';
 import { gorgingInfo } from './gorging';
@@ -40,10 +41,51 @@ function nameIndex(lib: ItemLib): Map<string, ItemDef> {
   return idx;
 }
 
+const customCache = new WeakMap<object, Map<string, ItemDef>>();
+
+/** The working entry of a custom item combined on the sheet: its parts fused (cached per catalogue). */
+function customDef(lib: ItemLib, item: Pick<Item, 'parts' | 'name'>): ItemDef | undefined {
+  const parts = (item.parts ?? []).map((id) => lib.items[id]).filter((d): d is ItemDef => !!d);
+  if (!parts.length) return undefined;
+  let cache = customCache.get(lib.items);
+  if (!cache) customCache.set(lib.items, (cache = new Map()));
+  const key = `${item.parts!.join('+')}|${item.name}`;
+  let def = cache.get(key);
+  if (!def) cache.set(key, (def = amalgamate(parts, `custom:${item.parts!.join('+')}`, item.name, 'custom')));
+  return def;
+}
+
 /** The catalogue entry of an inventory item: by its id, or else by its name (older and hand-typed items). */
-export function findItemDef(lib: ItemLib, item: Pick<Item, 'itemId' | 'name'>): ItemDef | undefined {
+export function findItemDef(lib: ItemLib, item: Pick<Item, 'itemId' | 'name'> & { parts?: string[] }): ItemDef | undefined {
+  if (item.parts?.length) return customDef(lib, item);
   if (item.itemId && lib.items[item.itemId]) return lib.items[item.itemId];
   return nameIndex(lib).get(item.name.trim().toLowerCase());
+}
+
+/**
+ * A custom item from a mundane base and magic items whose properties it takes on (a "+1 Frost Brand
+ * Maul": Maul + Weapon, +1 + Frost Brand). It works like all of them at once.
+ */
+export function combineItems(lib: ItemLib, baseId: string, magicIds: string[], name?: string): Item | undefined {
+  const base = lib.items[baseId];
+  const magic = magicIds.map((id) => lib.items[id]).filter((d): d is ItemDef => !!d);
+  if (!base || !magic.length) return undefined;
+  const parts = [base.id, ...magic.map((m) => m.id)];
+  const finalName = name?.trim() || customItemName(base, magic);
+  const def = customDef(lib, { parts, name: finalName })!;
+  return {
+    id: newId(),
+    name: finalName,
+    parts,
+    baseItemId: base.weapon || base.armor ? base.id : undefined,
+    kind: 'gear',
+    quantity: 1,
+    weight: def.weight ?? 0,
+    equipped: false,
+    requiresAttunement: !!def.attunement,
+    attuned: false,
+    notes: '',
+  };
 }
 
 /** Mundane items a magic item with `baseItem` can be made from. */
@@ -461,6 +503,9 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     // Weapon Mastery (2024): saves use DC 8 + the attack's ability modifier + PB; Graze deals the
     // ability modifier on a miss (never more, never below 0).
     const mastery: Attack['mastery'] = mastered ? { kind: w.mastery, dc: 8 + mod + pb, graze: Math.max(0, mod) } : undefined;
+    // A magic weapon's extra damage of another type ("Extra 1d6 Cold on a hit"), rolled with this weapon only.
+    const typed = r.active ? weaponExtras(r.effects?.notes) : [];
+    const extraTyped = typed.length ? typed : undefined;
     const [weaponDie, ...baseType] = w.damage.split(' ');
     const dt = r.item.pact?.damageType ?? (r.active ? r.effects?.damageType : undefined);
     const type = dt ? [dt[0].toUpperCase() + dt.slice(1)] : baseType;
@@ -498,6 +543,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         disadvantage: rowDisadvantage,
         rolls: rowRolls,
         mastery,
+        extra: extraTyped,
       });
     }
     out.push({
@@ -511,6 +557,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       disadvantage: rowDisadvantage,
       rolls: rowRolls,
       mastery,
+      extra: extraTyped,
     });
     if (versatileDie && freeHand) {
       const vDice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(versatileDie) ? c.unarmed!.die! : versatileDie;
@@ -525,6 +572,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         disadvantage: rowDisadvantage,
         rolls: rollsFor(true),
         mastery,
+        extra: extraTyped,
       });
     }
   }
@@ -572,6 +620,14 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     });
   }
   return out;
+}
+
+/** "Extra 1d6 Cold on a hit" / "Extra 2d8 Cold on melee hits with the hand" → dice and type. */
+export function weaponExtras(notes?: string[]): { dice: string; type: string }[] {
+  return (notes ?? []).flatMap((n) => {
+    const m = /^Extra (\d+d\d+) ([A-Z][a-z]+) on (?:a|melee) hits?\b/.exec(n);
+    return m ? [{ dice: m[1], type: m[2] }] : [];
+  });
 }
 
 const dieAvg = (d?: string) => {

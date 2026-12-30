@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+
+import { BUILT_IN_PACKS } from '../../content';
+import { customItemName } from '../amalgam';
+import { buildLibrary } from '../builder';
+import { newCharacter } from '../factory';
+import { applyItems, combineItems, WEAPON_ATTACK_PREFIX } from '../items';
+
+const lib = buildLibrary(BUILT_IN_PACKS);
+const plus1 = Object.values(lib.items).find((d) => d.name === 'Weapon, +1')!;
+
+describe('custom items combined on the sheet', () => {
+  it('names them like the books do', () => {
+    expect(customItemName(lib.items.maul, [plus1, lib.items['frost-brand']])).toBe('+1 Frost Brand Maul');
+    expect(customItemName(lib.items.trident, [plus1, lib.items['trident-of-fish-command'], lib.items['javelin-of-lightning']])).toBe('+1 Trident of Fish Command and Lightning');
+  });
+
+  it('a +1 Frost Brand Maul attacks at +1, deals extra Cold and resists Fire', () => {
+    const item = { ...combineItems(lib, 'maul', [plus1.id, 'frost-brand'])!, equipped: true, attuned: true };
+    const c0 = newCharacter({ name: 'F' });
+    const c = applyItems({ ...c0, level: 5, abilities: { ...c0.abilities, str: 16 }, training: { ...c0.training, weapons: ['simple', 'martial'] }, inventory: [item] }, lib);
+    const row = c.attacks.find((a) => a.id === `${WEAPON_ATTACK_PREFIX}${item.id}`)!;
+    expect(row.bonus).toBe('+7');
+    expect(row.damage).toMatch(/^2d6\+4.*Bludgeoning/);
+    expect(row.extra).toEqual([{ dice: '1d6', type: 'Cold' }]);
+    expect(c.defenses.resistances).toContain('fire');
+  });
+});

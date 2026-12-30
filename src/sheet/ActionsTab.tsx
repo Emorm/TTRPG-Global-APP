@@ -345,12 +345,21 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
     const lines = [t('attacks.damageResult', { name: attack.name, total: r.total, type: r.type }), `${t('attacks.damageDetail', { dice: r.dice.join(', ') })} · ${r.expression}`];
     if (r.raised) lines.push(t(attack.rolls?.rerollLow ? 'attacks.gwfReroll' : 'attacks.gwfRaised'));
     if (r.other !== undefined) lines.push(t('attacks.savage', { other: r.other }));
+    // The weapon's own extra damage of another type (Frost Brand's Cold), doubled dice on a crit.
+    let typedTotal = 0;
+    for (const x of attack.extra ?? []) {
+      const e = rollAttackDamage({ damage: `${x.dice} ${x.type}` }, crit);
+      if (!e) continue;
+      typedTotal += e.total;
+      lines.push(t('attacks.extraTyped', { total: e.total, type: x.type, dice: `${e.expression} · ${e.dice.join(', ')}` }));
+    }
+    if (typedTotal && !chosen.length) lines.push(t('attacks.totalWithExtras', { total: r.total + typedTotal }));
     if (!chosen.length) return report(lines);
     // Extras the player switched on (Sneak Attack, Psionic Strike): rolled on their own, uses spent.
     const out = rollHitExtras(ch, chosen, crit);
     for (const x of chosen) if (!out.rolls.some((y) => y.name === x.name)) lines.push(t('attacks.extraNone', { name: x.name }));
     for (const x of out.rolls) lines.push(t('attacks.extraRolled', { name: x.name, total: x.total, label: x.label ?? '', dice: x.expression }));
-    lines.push(t('attacks.totalWithExtras', { total: r.total + out.rolls.reduce((a, x) => a + x.total, 0) }));
+    lines.push(t('attacks.totalWithExtras', { total: r.total + typedTotal + out.rolls.reduce((a, x) => a + x.total, 0) }));
     setPicked([]);
     if (out.character !== ch) save(out.character);
     report(lines);
@@ -372,7 +381,7 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
         ) : null}
         {attack.damage ? (
           dmg ? (
-            <Button kind="secondary" label={attack.damage} accessibilityLabel={t('attacks.rollDamageAria', { name: attack.name })} onPress={() => rollDamage(false)} style={{ minHeight: 40, paddingHorizontal: Space.sm, maxWidth: 150 }} />
+            <Button kind="secondary" label={`${attack.damage}${(attack.extra ?? []).map((x) => ` +${x.dice} ${x.type}`).join("")}`} accessibilityLabel={t('attacks.rollDamageAria', { name: attack.name })} onPress={() => rollDamage(false)} style={{ minHeight: 40, paddingHorizontal: Space.sm, maxWidth: 150 }} />
           ) : (
             <T>{attack.damage}</T>
           )

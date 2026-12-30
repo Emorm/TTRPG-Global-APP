@@ -48,13 +48,14 @@ import { Hint } from '@/ui/Hint';
 import { locText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
+import { CombineItems } from './CombineItems';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
 
 export function InventoryTab({ ctx }: { ctx: SheetContext }) {
   const { ch, rules, t } = ctx;
   const c = useColors();
   const lib = useLibrary();
-  const [adding, setAdding] = useState<'catalogue' | 'custom'>();
+  const [adding, setAdding] = useState<'catalogue' | 'custom' | 'combine'>();
   const weight = carriedWeight(ch, rules.supplies);
   const capacity = carryingCapacity(ch);
 
@@ -81,6 +82,15 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
             setAdding(undefined);
           }}
         />
+      ) : adding === 'combine' ? (
+        <CombineItems
+          lib={lib}
+          disabledSources={offSources(ch.build, lib)}
+          onDone={(item) => {
+            if (item) ctx.save(upsertItem(ch, item));
+            setAdding(undefined);
+          }}
+        />
       ) : adding === 'catalogue' ? (
         <ItemPicker
           t={t}
@@ -95,6 +105,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
         <Row>
           <Button label={`+ ${t('items.fromCatalogue')}`} onPress={() => setAdding('catalogue')} />
           <Button kind="secondary" label={`+ ${t('items.custom')}`} onPress={() => setAdding('custom')} />
+          <Button kind="secondary" label={`⚗ ${t('custom.open')}`} onPress={() => setAdding('combine')} />
         </Row>
       )}
 

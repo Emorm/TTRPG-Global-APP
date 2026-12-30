@@ -846,6 +846,7 @@ const tr: Strings = {
     spendsOne: '1 harcar · {{left}} kaldı',
     extraRolled: '+ {{name}}: {{total}} {{label}} ({{dice}})',
     extraNone: '{{name}}: hiç kalmadı, eklenmedi.',
+    extraTyped: '+ {{total}} {{type}} ({{dice}})',
     totalWithExtras: 'Eklerle toplam: {{total}}',
     weaponRow: 'Kuşanılmış bir silahtan geliyor: silahı Envanter’de değiştir.',
     target: {
@@ -1391,6 +1392,17 @@ const tr: Strings = {
     untyped: 'Diğer',
     adjusted: 'Savunmadan sonra {{amount}}',
     exhaustionImmune: 'Bitkinliğe [Exhaustion] bağışık',
+  },
+  custom: {
+    open: 'Eşyaları birleştir',
+    title: 'Özel eşya yap',
+    intro: 'Bir temel eşya seç, sonra büyülü eşyalar ekle: yeni eşya hepsi gibi aynı anda çalışır (bonuslar, ek hasar, dirençler, büyüler, yükler).',
+    base: 'Temel',
+    searchBase: 'Temel eşya ara (Maul, Trident, Plate Armor…)',
+    searchMagic: 'Eklenecek büyülü eşyaları ara (Weapon, +1, Frost Brand…)',
+    name: 'Ad',
+    create: '{{name}} oluştur',
+    tag: 'Özel eşya [custom]',
   },
   pact: {
     current: 'Pakt silahı [pact weapon]: {{name}}',
