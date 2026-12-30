@@ -28,4 +28,17 @@ describe('printing every class spell', () => {
     const html = buildSheetHtml(ch, opts, lib.beasts, classListSpells(ch, lib));
     expect(html).toContain('True Resurrection');
   });
+
+  it('class spells start on the third spell page: 8 cards, then 12, then the class pages', () => {
+    const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spells');
+    const html = buildSheetHtml(ch, opts, lib.beasts, classListSpells(ch, lib));
+    const pages = html.split('<section class="page">').slice(1);
+    const spellPages = pages.filter((p) => p.includes('class="card"') && /Spell|spell/.test(p));
+    const count = (p: string) => (p.match(/<div class="card">/g) ?? []).length;
+    expect(count(spellPages[0])).toBe(8);
+    expect(count(spellPages[1])).toBe(12);
+    expect(spellPages[2]).toContain('Bless');
+    expect(spellPages[0]).not.toContain('Bless');
+    expect(spellPages[1]).not.toContain('Bless');
+  });
 });

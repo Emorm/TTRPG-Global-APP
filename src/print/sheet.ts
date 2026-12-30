@@ -378,7 +378,13 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
           ${lines(note, 3)}
           <div class="kv dashed"><span>${esc(t('print.upcast'))}</span><span>${esc(s ? rulesText(s.upcast, lang, t) : undefined)}</span><span>${esc(t('print.freeCasts'))} ${free ? dots(free.max, free.used) : dots(3)} ${check(free?.recharge === 'short', t('print.sr'))} ${check(!!free && free.recharge !== 'short', t('print.lr'))}</span></div></div>`;
     };
-    const cards = list.map(card).join('');
+    // Like the paper sheet: 8 cards under the spell header, then 12 a page, each page its own section
+    // so the class spells always start on a fresh page (the third, with extras first).
+    const chunks = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+    const firstPage = split ? list.slice(0, 8) : list;
+    const cards = firstPage.map(card).join('');
+    const morePages = (xs: (Spell | undefined)[], title: string, intro?: string) =>
+      chunks(xs, 12).map((page, i) => `<section class="page">${header(title, i === 0 ? intro : undefined)}<div class="cards">${page.map(card).join('')}</div>${footer(t('print.sectionSpells'))}</section>`);
     sections.push(`<section class="page">${header(t('print.spellsTitle'), t('print.spellsIntro'))}
       <div class="spelltop">
         ${box(t('print.castingAbility'), `<div class="big">${ability ? esc(t(`abilities.${ability}`)) : ''}</div><small>${esc(t('print.castingAbilityHint'))}</small>`, 'center')}
@@ -392,7 +398,8 @@ export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, be
       ${split ? `<h2 class="sub">${esc(t('print.extraSpellsTitle'))}</h2><small>${esc(t('print.extraSpellsHint'))}</small>` : ''}
       <div class="cards">${cards}</div>${footer(t('print.sectionSpells'))}</section>`);
     if (split) {
-      sections.push(`<section class="page">${header(t('print.classSpellsTitle'), t('print.classSpellsIntro'))}<div class="cards">${classList.map(card).join('')}</div>${footer(t('print.sectionSpells'))}</section>`);
+      sections.push(...morePages(list.slice(8), t('print.extraSpellsTitle')));
+      sections.push(...morePages(classList, t('print.classSpellsTitle'), t('print.classSpellsIntro')));
     }
     if (opts.spellList) {
       const rowsWanted = Math.max(28, sorted.length + 4);
