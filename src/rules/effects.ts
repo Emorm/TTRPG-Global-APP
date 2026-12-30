@@ -120,7 +120,6 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
     ],
     notes: ['bladesongAdvantage'],
   }),
-  'pact-of-the-blade': () => ({ attackAbility: 'cha', lasts: 'untilEnded', notes: ['pactWeapon'] }),
   'reckless-attack': () => ({ mods: [{ target: 'attack', value: 0, ability: 'str', advantage: true }], notes: ['recklessAgainst'] }),
   // The 2014 feats' −5 to hit / +10 damage, switched on before the attacks.
   'great-weapon-master': ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, property: 'Heavy', weapon: 'melee' }, { target: 'damage', value: 10, property: 'Heavy', weapon: 'melee' }], lasts: 'untilEnded' } : undefined),

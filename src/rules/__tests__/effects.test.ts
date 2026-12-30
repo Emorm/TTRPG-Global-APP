@@ -6,7 +6,8 @@ import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from
 import { endConcentration } from '../casting';
 import { endEffect, featureEffect, spellEffect, startEffect } from '../effects';
 import { newCharacter } from '../factory';
-import { itemFromDef } from '../items';
+import { applyItems, itemFromDef } from '../items';
+import { bondPactWeapon } from '../pactWeapon';
 import { sumMods } from '../modifiers';
 import type { Character, Spell } from '../types';
 import { longRest, shortRest } from '../vitals';
@@ -68,10 +69,11 @@ describe('active effects', () => {
     expect(row(calm, 'Greataxe')).toBe(row(c, 'Greataxe'));
   });
 
-  it('Pact of the Blade lets weapon attacks use CHA', () => {
+  it('Pact of the Blade lets the pact weapon use CHA', () => {
     const b: Build = { ...newBuild(), ...origin, base: { str: 8, dex: 10, con: 14, int: 10, wis: 10, cha: 16 }, classes: [{ classId: 'warlock', level: 3 }] };
     const c = make(b, ['longsword']);
-    const pact = on(c, featureEffect(c, { id: 'f2', name: 'Pact of the Blade' }));
+    const sword = c.inventory.find((i) => i.name === 'Longsword')!;
+    const pact = applyItems(bondPactWeapon(c, sword.id), lib);
     const dmg = pact.attacks.find((a) => a.name === 'Longsword')!.damage;
     expect(dmg).toBe(`1d8+${abilityModifier(c.abilities.cha)} Slashing`);
   });

@@ -77,7 +77,6 @@ export const fighter: ClassDef = {
     },
     { id: 'subclass', name: 'Fighter Subclass', level: 3, text: 'Choose a Fighter subclass. You gain its features at Fighter levels 3, 7, 10, 15 and 18.' },
     asi(4),
-    { id: 'weapon-mastery-4', name: 'Weapon Mastery', level: 4, text: 'You can use the mastery properties of one more kind of weapon.', choices: [{ id: 'mastery', kind: 'weaponMastery', count: 1 }] },
     { id: 'extra-attack', name: 'Extra Attack', level: 5, text: 'You can attack twice, instead of once, whenever you take the Attack action on your turn.' },
     {
       id: 'tactical-shift',
@@ -100,7 +99,6 @@ export const fighter: ClassDef = {
       level: 9,
       text: 'When you attack with a weapon whose mastery property you can use, you can replace that property with Push, Sap or Slow for that attack.',
     },
-    { id: 'weapon-mastery-10', name: 'Weapon Mastery', level: 10, text: 'You can use the mastery properties of one more kind of weapon.', choices: [{ id: 'mastery', kind: 'weaponMastery', count: 1 }] },
     { id: 'two-extra-attacks', name: 'Two Extra Attacks', level: 11, text: 'You can attack three times, instead of once, whenever you take the Attack action on your turn.' },
     asi(12),
     {
@@ -111,7 +109,6 @@ export const fighter: ClassDef = {
     },
     asi(14),
     asi(16),
-    { id: 'weapon-mastery-16', name: 'Weapon Mastery', level: 16, text: 'You can use the mastery properties of one more kind of weapon.', choices: [{ id: 'mastery', kind: 'weaponMastery', count: 1 }] },
     {
       id: 'epic-boon',
       name: 'Epic Boon',

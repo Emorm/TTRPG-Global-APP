@@ -10,7 +10,7 @@ import type { SheetContext } from './context';
  * are applied to you, and a feature with uses spends one. Renders nothing for features without dice.
  */
 export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
-  const { ch, t, report, apply, rules } = ctx;
+  const { ch, t, report, apply, rules, save } = ctx;
   if (!feature.roll) return null;
   const r = feature.roll;
   const expr = featureRollExpression(ch, r);
@@ -33,6 +33,8 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
     const spent = spends ? (spendFeature(ch, feature) ?? ch) : ch;
     if (r.kind === 'heal') return apply(heal(spent, result.total, rules), lines);
     if (r.kind === 'temp') return apply(setTempHp(spent, result.total), lines);
+    // Damage and other rolls still pay their cost (Land's Aid spends a Wild Shape use).
+    if (spends) save(spent);
     report(lines);
   };
   // Spending a use asks first, so a stray tap while scrolling costs nothing.

@@ -21,6 +21,7 @@ import {
   summonStats,
   startEffect,
   castWays,
+  castingBlocked,
   formatModifier,
   newId,
   ORIGINS,
@@ -484,6 +485,7 @@ function SpellDetails({
   const calling = summon ? undefined : callingForSpell(spell.spellId);
   const [callPick, setCallPick] = useState<CallingPick>({ count: 1 });
   const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
+  const blocked = castingBlocked(ch, def?.components.m);
   const facts = [
     spell.castingTime,
     spell.range,
@@ -626,11 +628,12 @@ function SpellDetails({
           ) : (
             <Button
               label={`${t('spells.cast')}${ways.length === 1 && way ? ` · ${wayLabel(t, way)}` : ''}`}
-              disabled={!usable}
+              disabled={!usable || !!blocked}
               onPress={() => (conflict ? setConfirm(true) : cast())}
             />
           )}
           {conflict && !confirm ? <T style={{ color: c.danger }}>{t('spells.breaksConcentration', { name: conflict })}</T> : null}
+          {blocked ? <T style={{ color: c.danger }}>{t(`spells.blocked.${blocked}`)}</T> : null}
         </>
       )}
       {spell.level > 0 && !spell.alwaysPrepared ? <SwitchRow label={t('spells.prepared')} value={spell.prepared} onChange={onPrepared} /> : null}

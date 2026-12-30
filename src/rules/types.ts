@@ -464,6 +464,11 @@ export interface Item {
   scrollSpellId?: string;
   /** The owner's pick for the item, e.g. the damage type of a Ring of Resistance. */
   choice?: string;
+  /**
+   * Pact of the Blade: this is the Warlock's pact weapon (proficient, CHA may be used, damage type
+   * may change). `conjured` weapons vanish when the pact moves to another weapon.
+   */
+  pact?: { damageType?: DamageType; conjured?: boolean };
 }
 
 /**

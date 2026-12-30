@@ -418,6 +418,8 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     // Martial Arts: Monk weapons (Simple melee, Light Martial melee) may use DEX while unarmored and without a Shield.
     const monkWeapon = !!c.unarmed?.monkWeapons && martialArtsOk && !w.ranged && (w.category === 'simple' || w.properties.includes('Light'));
     let ability: Ability = w.ranged && !thrown ? 'dex' : (finesse || monkWeapon) && dex > str ? 'dex' : 'str';
+    // Pact of the Blade: the pact weapon may use CHA.
+    if (r.item.pact && abilityModifier(abilities.cha) > abilityModifier(abilities[ability])) ability = 'cha';
     // Pact of the Blade and the like: another ability if it is better.
     for (const e of c.effects ?? []) if (e.attackAbility && abilityModifier(abilities[e.attackAbility]) > abilityModifier(abilities[ability])) ability = e.attackAbility;
     const mod = abilityModifier(abilities[ability]);
@@ -430,7 +432,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const ctx: ModContext = { weapon: { ranged: w.ranged, thrown, name: baseName, oneHanded: !twoHanded && held.length === 1, properties: w.properties } };
     const atk = sumMods(c, 'attack', { ctx, ability });
     const dmgMods = sumMods(c, 'damage', { ctx, ability });
-    const proficient = c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
+    const proficient = !!r.item.pact || c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
     if (!proficient) warnings.push({ type: 'weaponUntrained', item: r.item.name });
     const magic = r.active ? (r.effects?.bonus ?? 0) : 0;
     const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
@@ -439,7 +441,9 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     // Weapon Mastery (2024): saves use DC 8 + the attack's ability modifier + PB; Graze deals the
     // ability modifier on a miss (never more, never below 0).
     const mastery: Attack['mastery'] = mastered ? { kind: w.mastery, dc: 8 + mod + pb, graze: Math.max(0, mod) } : undefined;
-    const [weaponDie, ...type] = w.damage.split(' ');
+    const [weaponDie, ...baseType] = w.damage.split(' ');
+    const dt = r.item.pact?.damageType ?? (r.active ? r.effects?.damageType : undefined);
+    const type = dt ? [dt[0].toUpperCase() + dt.slice(1)] : baseType;
     const dice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(weaponDie) ? c.unarmed!.die! : weaponDie;
     const dmg = mod + magic + dmgMods.flat;
     const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');

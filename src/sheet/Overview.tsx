@@ -59,14 +59,15 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
   const amt = Math.max(0, parseInt(amount, 10) || 0);
   const dead = isDead(ch);
   const atZero = ch.hp.current === 0;
-  // Only offer damage types the character has a defense against; others change nothing.
+  // Every damage type; the ones with a defense say so (Resistance halves, Immunity stops, Vulnerability doubles).
   const d = ch.defenses;
-  const defended = DAMAGE_TYPES.filter((x) => d.resistances.includes(x) || d.immunities.includes(x) || d.vulnerabilities.includes(x));
+  const mark = (x: DamageType) => (d.immunities.includes(x) ? ` · ${t('defenses.immuneShort')}` : d.resistances.includes(x) ? ` · ${t('defenses.resistShort')}` : d.vulnerabilities.includes(x) ? ` · ${t('defenses.vulnerableShort')}` : '');
   const dmg = adjustDamage(amt, type, d);
 
   const act = (fn: () => void) => {
     fn();
     setAmount('');
+    setType(undefined);
   };
 
   return (
@@ -84,13 +85,13 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
       {dead ? <T style={{ color: c.danger, fontWeight: '800' }}>{t('sheet.dead')}</T> : null}
       {atZero && !dead ? <DeathSaves ctx={ctx} /> : null}
       <Field label={t('sheet.amount')} keyboardType="number-pad" value={amount} onChangeText={setAmount} placeholder="0" />
-      {defended.length > 0 ? (
+      {amt ? (
         <>
           <T kind="label">{t('defenses.damageType')}</T>
           <Row>
             <Chip label={t('defenses.untyped')} selected={type === undefined} onPress={() => setType(undefined)} />
-            {defended.map((x) => (
-              <Chip key={x} label={t(`damageTypes.${x}`)} selected={type === x} onPress={() => setType(x)} />
+            {DAMAGE_TYPES.map((x) => (
+              <Chip key={x} label={`${t(`damageTypes.${x}`)}${mark(x)}`} selected={type === x} onPress={() => setType(x)} />
             ))}
           </Row>
           {amt && dmg !== amt ? <T kind="muted">{t('defenses.adjusted', { amount: dmg })}</T> : null}

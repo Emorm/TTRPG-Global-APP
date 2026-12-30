@@ -378,7 +378,8 @@ export interface TurnPlan {
   speed: number;
 }
 
-const castAs = (s: Spell): 'action' | 'bonus' | 'reaction' | undefined => {
+/** Which part of a turn casting the spell takes, if any (rituals and minute-long casts take none). */
+export const castAs = (s: Pick<Spell, 'castingTime'>): 'action' | 'bonus' | 'reaction' | undefined => {
   const ct = (s.castingTime ?? '').toLowerCase();
   if (ct.startsWith('bonus')) return 'bonus';
   if (ct.startsWith('reaction')) return 'reaction';

@@ -56,6 +56,21 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   return ways;
 }
 
+/**
+ * Why no spell can be cast right now (2024): while raging, or in a Wild Shape form (Beast Spells at
+ * Druid level 18 lifts that, except for spells with a costly material component). Polymorph forms
+ * can't cast either. Undefined when casting is fine.
+ */
+export function castingBlocked(c: Character, material?: string): 'rage' | 'wildShape' | 'polymorph' | undefined {
+  if ((c.effects ?? []).some((e) => /^rage\b/i.test(e.name))) return 'rage';
+  const form = c.wildShape?.active;
+  if (!form) return undefined;
+  if (form.how === 'polymorph') return 'polymorph';
+  const beastSpells = c.features.some((f) => /^beast spells\b/i.test(f.name));
+  const costly = /\d[\d,]*\+?\s*GP/i.test(material ?? '');
+  return beastSpells && !costly ? undefined : 'wildShape';
+}
+
 /** Ways that can be used now (a free use or slot left). */
 export function usableWays(c: Character, spell: Spell): CastWay[] {
   return castWays(c, spell).filter((w) => !('left' in w) || w.left > 0);

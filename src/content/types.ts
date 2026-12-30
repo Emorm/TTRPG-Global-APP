@@ -644,6 +644,10 @@ export interface ItemEffects {
   noStealthPenalty?: boolean;
   /** Short notes for the sheet, e.g. "Advantage on Stealth checks". */
   notes?: string[];
+  /** The weapon's damage becomes this type (Energy Bow: Force). */
+  damageType?: DamageType;
+  /** The weapon makes its own ammunition, so firing it spends none (Energy Bow). */
+  noAmmo?: boolean;
   /** Other bonuses while the item works (Bracers of Archery: +2 damage with longbows and shortbows). */
   mods?: Modifier[];
 }

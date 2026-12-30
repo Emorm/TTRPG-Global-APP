@@ -29,3 +29,4 @@ export * from './resources';
 export * from './callings';
 export * from './tags';
 export * from './bastions';
+export * from './pactWeapon';

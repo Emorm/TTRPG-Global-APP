@@ -7,6 +7,9 @@ import { useLibrary } from '@/builder/useLibrary';
 
 import {
   ACTIVATIONS,
+  castAs,
+  readySpell,
+  TURN_SECTIONS,
   addTurnItem,
   attackOutcome,
   masteryAfterRoll,
@@ -95,6 +98,8 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
         )}
       </Card>
 
+      <SpellActions ctx={ctx} />
+
       <Card title={t('sheet.actionsByType')}>
         {grouped.length === 0 ? <T kind="muted">{t('sheet.noActionFeatures')}</T> : null}
         {grouped.map(({ a, features }) => (
@@ -109,6 +114,25 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
 
       <BasicActions ctx={ctx} />
     </>
+  );
+}
+
+/** Spells you can cast now, by the part of the turn they take: cast and roll them right here. */
+function SpellActions({ ctx }: { ctx: SheetContext }) {
+  const { ch, t } = ctx;
+  const groups = TURN_SECTIONS.map((k) => ({ k, spells: ch.spells.filter((s) => readySpell(s) && castAs(s) === k).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)) })).filter((g) => g.spells.length);
+  if (!groups.length) return null;
+  return (
+    <Card title={t('sheet.spellActions')}>
+      {groups.map(({ k, spells }) => (
+        <View key={k} style={{ gap: Space.xs }}>
+          <T kind="label">{t(`turn.${k}`)}</T>
+          {spells.map((s) => (
+            <SpellRow key={s.id} ctx={ctx} spell={s} setPrepared={() => false} />
+          ))}
+        </View>
+      ))}
+    </Card>
   );
 }
 

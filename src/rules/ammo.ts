@@ -23,6 +23,7 @@ function ammoWeapon(c: Character, lib: ItemLib, attackId: string): { item: Item;
   const base = item.baseItemId ? lib.items[item.baseItemId] : undefined;
   const weapon = def?.weapon ?? base?.weapon;
   if (!weapon?.properties.some((p) => p.startsWith('Ammunition'))) return undefined;
+  if (def?.effects?.noAmmo) return undefined;
   const name = `${base?.name ?? ''} ${def?.name ?? ''} ${item.name}`;
   const kind = AMMO_FOR.find((a) => a.weapon.test(name));
   return kind ? { item, kind } : undefined;

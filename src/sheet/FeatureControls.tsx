@@ -9,6 +9,7 @@ import { Space } from '@/ui/theme';
 import type { SheetContext } from './context';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
+import { isPactOfTheBlade, PactWeaponControl } from './PactWeapon';
 
 /**
  * Everything you can do with a feature, like a spell's Cast button: what it spends and what is left,
@@ -73,6 +74,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
 
   return (
     <View style={{ gap: Space.xs }}>
+      {isPactOfTheBlade(feature.name) ? <PactWeaponControl ctx={ctx} /> : null}
       {cost ? <T kind="muted">{t('featureUse.costLine', { amount: cost.amount, name: cost.owner.name, left: costLeft, max: cost.owner.uses?.max ?? 0 })}</T> : null}
       {pool && uses ? (
         <View style={{ gap: Space.xs }}>
