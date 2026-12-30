@@ -57,6 +57,7 @@ import { Hint } from '@/ui/Hint';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
+import { SlotRecoveryCard } from './SlotRecovery';
 import { CallingPicker, type CallingPick } from './CallingPicker';
 
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -218,6 +219,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
           ) : null}
         </Card>
       ) : null}
+      <SlotRecoveryCard ctx={ctx} />
 
       {adding === 'list' ? (
         <SpellPicker

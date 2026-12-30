@@ -1,0 +1,114 @@
+import { usesLeft } from './resources';
+import { spellSlots, spendSlot, type CastOption } from './spellcasting';
+import type { Character, Feature } from './types';
+
+/**
+ * Getting spell slots back or trading them (2024): Arcane Recovery (Wizard) and Natural Recovery
+ * (Circle of the Land) after a Short Rest, and the Sorcerer's Font of Magic and Sorcerous Restoration.
+ */
+
+const RECOVERY: { name: RegExp; classId: string }[] = [
+  { name: /^Arcane Recovery\b/i, classId: 'wizard' },
+  { name: /^Natural Recovery\b/i, classId: 'druid' },
+];
+
+const byName = (c: Character, re: RegExp): Feature | undefined => c.features.find((f) => re.test(f.name) && f.uses);
+
+/** Levels in a class (the whole level for a single-class character of that class). */
+export function classLevel(c: Character, classId: string): number {
+  if (c.classes?.length) return c.classes.find((x) => x.classId === classId)?.level ?? 0;
+  return c.className.toLowerCase() === classId ? c.level : 0;
+}
+
+export interface SlotRecovery {
+  feature: Feature;
+  /** Combined slot levels you may recover: half the class level, rounded up. */
+  budget: number;
+  /** Highest slot level it can bring back. */
+  maxLevel: number;
+}
+
+/** The slot-recovery features you have (with their budgets), used or not. */
+export function slotRecoveries(c: Character): SlotRecovery[] {
+  const out: SlotRecovery[] = [];
+  for (const r of RECOVERY) {
+    const feature = byName(c, r.name);
+    const level = classLevel(c, r.classId);
+    if (feature && level > 0) out.push({ feature, budget: Math.ceil(level / 2), maxLevel: 5 });
+  }
+  return out;
+}
+
+/**
+ * Recover expended slots (`levels`, one entry per slot, e.g. [2, 1]) with a recovery feature. The
+ * total must fit the budget, each slot must be level 5 or lower and actually expended. Spends the use.
+ */
+export function recoverSlots(c: Character, featureId: string, levels: number[]): Character | undefined {
+  const rec = slotRecoveries(c).find((r) => r.feature.id === featureId);
+  if (!rec || usesLeft(rec.feature) < 1 || !levels.length) return undefined;
+  if (levels.reduce((a, b) => a + b, 0) > rec.budget || levels.some((l) => l < 1 || l > rec.maxLevel)) return undefined;
+  const used = [...c.slotsUsed];
+  for (const l of levels) {
+    if ((used[l - 1] ?? 0) < 1) return undefined;
+    used[l - 1] -= 1;
+  }
+  const features = c.features.map((f) => (f.id === featureId ? { ...f, uses: { ...f.uses!, used: f.uses!.used + 1 } } : f));
+  return { ...c, slotsUsed: used, features, updatedAt: Date.now() };
+}
+
+/** Font of Magic (2024): Sorcery Points to make a slot of level 1–5, and the Sorcerer level needed. */
+export const SLOT_POINT_COST = [2, 3, 5, 6, 7] as const;
+export const SLOT_MIN_SORCERER_LEVEL = [2, 3, 5, 7, 9] as const;
+
+export const fontOfMagic = (c: Character): Feature | undefined => byName(c, /^Font of Magic\b/i);
+
+/** Expend a slot (or a Pact slot) to gain Sorcery Points equal to its level (no action). */
+export function slotToPoints(c: Character, option: CastOption): Character | undefined {
+  const font = fontOfMagic(c);
+  if (!font?.uses || font.uses.used <= 0) return undefined;
+  const spent = spendSlot(c, option);
+  if (!spent) return undefined;
+  const used = Math.max(0, font.uses.used - option.level);
+  return { ...spent, features: spent.features.map((f) => (f.id === font.id ? { ...f, uses: { ...font.uses!, used } } : f)) };
+}
+
+/** Slot levels you can make with Sorcery Points right now: enough points, Sorcerer level and a spent slot. */
+export function slotsToMake(c: Character): number[] {
+  const font = fontOfMagic(c);
+  if (!font) return [];
+  const level = classLevel(c, 'sorcerer');
+  const max = spellSlots(c);
+  return SLOT_POINT_COST.map((_, i) => i + 1).filter(
+    (l) => level >= SLOT_MIN_SORCERER_LEVEL[l - 1] && usesLeft(font) >= SLOT_POINT_COST[l - 1] && (max[l - 1] ?? 0) > 0 && (c.slotsUsed[l - 1] ?? 0) > 0,
+  );
+}
+
+/** Turn Sorcery Points into a spell slot (Bonus Action). Only refills a spent slot of that level. */
+export function pointsToSlot(c: Character, level: number): Character | undefined {
+  const font = fontOfMagic(c);
+  if (!font?.uses || !slotsToMake(c).includes(level)) return undefined;
+  const slotsUsed = [...c.slotsUsed];
+  slotsUsed[level - 1] -= 1;
+  const features = c.features.map((f) => (f.id === font.id ? { ...f, uses: { ...font.uses!, used: font.uses!.used + SLOT_POINT_COST[level - 1] } } : f));
+  return { ...c, slotsUsed, features, updatedAt: Date.now() };
+}
+
+/** Sorcerous Restoration: points it would give back now (half your Sorcerer level, round down). */
+export function restorationPoints(c: Character): number {
+  const font = fontOfMagic(c);
+  const resto = byName(c, /^Sorcerous Restoration\b/i);
+  if (!font?.uses || !resto || usesLeft(resto) < 1) return 0;
+  return Math.min(font.uses.used, Math.floor(classLevel(c, 'sorcerer') / 2));
+}
+
+/** Use Sorcerous Restoration after a Short Rest. */
+export function sorcerousRestoration(c: Character): { character: Character; regained: number } | undefined {
+  const regained = restorationPoints(c);
+  const font = fontOfMagic(c);
+  const resto = byName(c, /^Sorcerous Restoration\b/i);
+  if (!regained || !font?.uses || !resto?.uses) return undefined;
+  const features = c.features.map((f) =>
+    f.id === font.id ? { ...f, uses: { ...font.uses!, used: font.uses!.used - regained } } : f.id === resto.id ? { ...f, uses: { ...resto.uses!, used: resto.uses!.used + 1 } } : f,
+  );
+  return { character: { ...c, features, updatedAt: Date.now() }, regained };
+}
