@@ -4,7 +4,7 @@ import { BUILT_IN_PACKS } from '../../content';
 import { customItemName } from '../amalgam';
 import { buildLibrary } from '../builder';
 import { newCharacter } from '../factory';
-import { applyItems, combineItems, WEAPON_ATTACK_PREFIX } from '../items';
+import { applyItems, combineItems, itemFromDef, magicItemsInUse, WEAPON_ATTACK_PREFIX } from '../items';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 const plus1 = Object.values(lib.items).find((d) => d.name === 'Weapon, +1')!;
@@ -24,5 +24,15 @@ describe('custom items combined on the sheet', () => {
     expect(row.damage).toMatch(/^2d6\+4.*Bludgeoning/);
     expect(row.extra).toEqual([{ dice: '1d6', type: 'Cold' }]);
     expect(c.defenses.resistances).toContain('fire');
+  });
+});
+
+describe('magic items on the Features tab', () => {
+  it('lists magic items worn or attuned, not mundane gear or items in the pack', () => {
+    const ring = { ...itemFromDef(lib.items['ring-of-protection']), attuned: true, equipped: true };
+    const loose = itemFromDef(lib.items['frost-brand'], lib.items.longsword);
+    const rope = { ...itemFromDef(lib.items.maul), equipped: true };
+    const names = magicItemsInUse({ inventory: [ring, loose, rope] }, lib).map((r) => r.item.id);
+    expect(names).toEqual([ring.id]);
   });
 });

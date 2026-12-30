@@ -178,6 +178,16 @@ export function resolveItems(c: Pick<Character, 'inventory'>, lib: ItemLib): Res
   });
 }
 
+/**
+ * Magic items the character has on or attuned (anything with a rarity, effects, spells or charges):
+ * the Features tab lists them so what they do sits next to class and species features.
+ */
+export function magicItemsInUse(c: Pick<Character, 'inventory'>, lib: ItemLib): ResolvedItem[] {
+  return resolveItems(c, lib).filter(
+    (r) => (r.item.equipped || r.item.attuned) && !!r.def && !!(r.def.rarity || r.def.effects || r.def.spells?.length || r.def.charges),
+  );
+}
+
 export type ItemWarning =
   | { type: 'armorUntrained'; item: string; category: string }
   | { type: 'shieldUntrained'; item: string }

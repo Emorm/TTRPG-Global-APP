@@ -474,6 +474,8 @@ const en = {
     lost: 'Concentration save {{total}} vs DC {{dc}}: {{name}} ends.',
   },
   features: {
+    items: 'Items',
+    itemsHint: 'Magic items you wear or are attuned to. Tap one to use it.',
     rolled: { damage: '{{name}}: {{total}} {{label}} damage', heal: '{{name}}: you regain {{total}} Hit Points', temp: '{{name}}: {{total}} Temporary Hit Points', other: '{{name}}: {{total}}' },
     rollAria: 'Roll {{dice}} for {{name}}',
     rollBad: 'Can’t roll “{{dice}}”.',

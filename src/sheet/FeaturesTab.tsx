@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { ACTIVATIONS, newId, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
+import { ACTIVATIONS, magicItemsInUse, newId, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -18,6 +18,7 @@ import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { FeatureControls } from './FeatureControls';
 import { FeatPicker } from './FeatPicker';
+import { ItemRow } from './InventoryTab';
 
 export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;
@@ -49,6 +50,7 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
   };
   // Filter by where a feature comes from: only sources the character actually has.
   const origins = ORIGINS.filter((o) => ch.features.some((f) => f.origin === o));
+  const magic = magicItemsInUse(ch, lib);
   const shown = only === 'all' ? ch.features : ch.features.filter((f) => f.origin === only);
 
   return (
@@ -137,6 +139,14 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
           <FeatureRow key={f.id} ctx={ctx} feature={f} />
         ))}
       </Card>
+      {only === 'all' && magic.length ? (
+        <Card title={t('features.items')}>
+          <T kind="muted">{t('features.itemsHint')}</T>
+          {magic.map((r) => (
+            <ItemRow key={r.item.id} ctx={ctx} item={r.item} lib={lib} />
+          ))}
+        </Card>
+      ) : null}
       <RemovedFeatures ctx={ctx} />
     </>
   );

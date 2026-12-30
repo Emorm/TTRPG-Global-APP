@@ -199,7 +199,7 @@ function Coins({ ctx }: { ctx: SheetContext }) {
   );
 }
 
-function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Library }) {
+export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Library }) {
   const { ch, t, save, report, rules } = ctx;
   const use = itemUse(item.itemId);
   const onUse = () => {

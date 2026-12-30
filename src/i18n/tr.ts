@@ -480,6 +480,8 @@ const tr: Strings = {
     lost: 'Konsantrasyon kurtarması {{total}} / DC {{dc}}: {{name}} bitti.',
   },
   features: {
+    items: 'Eşyalar',
+    itemsHint: 'Giydiğin ya da uyumlandığın [Attuned] büyülü eşyalar. Kullanmak için birine dokun.',
     rolled: { damage: '{{name}}: {{total}} {{label}} hasar', heal: '{{name}}: {{total}} Can Puanı geri kazanırsın', temp: '{{name}}: {{total}} Geçici Can Puanı', other: '{{name}}: {{total}}' },
     rollAria: '{{name}} için {{dice}} at',
     rollBad: '“{{dice}}” atılamıyor.',
