@@ -42,6 +42,29 @@ export function spellAttackBonus(c: Character): number | undefined {
   return proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack').flat;
 }
 
+/** One line of the spell save DC or spell attack bonus, for "how is this worked out". */
+export interface SpellNumberPart {
+  kind: 'base' | 'pb' | 'ability' | 'items' | 'other';
+  value: number;
+  ability?: Ability;
+}
+
+/** The lines that add up to the spell save DC (8 + PB + ability) or the spell attack bonus (PB + ability). */
+export function spellNumberParts(c: Character, which: 'dc' | 'attack'): SpellNumberPart[] {
+  const ability = spellcastingAbility(c);
+  if (!ability) return [];
+  const items = which === 'dc' ? (c.itemEffects?.spellDc ?? 0) : (c.itemEffects?.spellAttack ?? 0);
+  const other = sumMods(c, which === 'dc' ? 'spellDc' : 'spellAttack').flat;
+  const parts: SpellNumberPart[] = [
+    ...(which === 'dc' ? [{ kind: 'base' as const, value: 8 }] : []),
+    { kind: 'pb', value: proficiencyBonus(c.level) },
+    { kind: 'ability', value: abilityModifier(c.abilities[ability]), ability },
+  ];
+  if (items) parts.push({ kind: 'items', value: items });
+  if (other) parts.push({ kind: 'other', value: other });
+  return parts;
+}
+
 // ---- Point buy (2024 PHB / SRD 5.2.1): 27 points, scores 8–15 before background bonuses ----
 
 export const POINT_BUY_BUDGET = 27;

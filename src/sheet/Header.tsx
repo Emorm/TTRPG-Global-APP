@@ -27,6 +27,8 @@ import {
   poolExpression,
   roll,
   rollD20,
+  rollNumbers,
+  spellNumbers,
   type AcPart,
   type DicePool,
   type RollResult,
@@ -39,6 +41,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 import type { SheetContext } from './context';
 import { HitPoints } from './Overview';
 import { SECTIONS, sectionLabel, type Section } from './sections';
+import { SpellRow } from './SpellsTab';
 import { Conditions, Rests } from './Status';
 
 type PanelKey = 'hp' | 'conditions' | 'rest' | 'dice' | 'more' | 'sections' | 'ac' | 'init';
@@ -184,12 +187,45 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
 }
 
 /**
+ * What the concentrated spell does (its row, as on the Spells tab), and for spells that keep dealing
+ * damage on later turns (Moonbeam, Call Lightning, Spiritual Weapon) its damage rolled again without a slot.
+ */
+function ConcentrationDetail({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, report } = ctx;
+  const conc = ch.concentration;
+  const spell = conc ? ch.spells.find((s) => s.id === conc.spellId) : undefined;
+  if (!conc || !spell) return <T kind="muted">{t('concentration.noDetail')}</T>;
+  const level = conc.level ?? spell.level;
+  const damage = spellNumbers(ch, spell, level, level > 0).filter((n) => n.kind === 'damage');
+  const again = () => {
+    const lines = [t('concentration.again', { name: spell.name, level })];
+    for (const n of damage) {
+      const rolls = rollNumbers(n).join(', ');
+      lines.push(t('spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));
+    }
+    report(lines);
+  };
+  return (
+    <>
+      {damage.length ? (
+        <>
+          <Button label={t('concentration.rollAgain', { level })} onPress={again} />
+          <T kind="muted">{t('concentration.rollAgainHint')}</T>
+        </>
+      ) : null}
+      <SpellRow ctx={ctx} spell={spell} setPrepared={() => false} startOpen />
+    </>
+  );
+}
+
+/**
  * Always on top while concentrating: which spell, an End button, and after taking damage the CON save
  * that is owed (DC and bonus) with a button that rolls it and keeps or drops the spell.
  */
 function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
+  const [open, setOpen] = useState(false);
   const conc = ch.concentration;
   if (!conc) return null;
   const bonus = concentrationSaveBonus(ch);
@@ -198,9 +234,11 @@ function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
   return (
     <View accessibilityLiveRegion="polite" style={[styles.conc, { borderColor: tint, backgroundColor: c.surface }]}>
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ color: tint, fontWeight: '800' }}>
-          ◎ {t('concentration.concentrating', { name: conc.name })}
-        </Text>
+        <Pressable accessibilityRole="button" accessibilityHint={t('concentration.tapHint')} onPress={() => setOpen(true)}>
+          <Text numberOfLines={1} style={{ color: tint, fontWeight: '800' }}>
+            ◎ {t('concentration.concentrating', { name: conc.name })} ⓘ
+          </Text>
+        </Pressable>
         {owed ? <Text style={{ color: c.text, fontSize: 13 }}>{t('concentration.saveOwed', { dc: owed, bonus: formatModifier(bonus) })}</Text> : null}
       </View>
       {owed ? (
@@ -218,6 +256,9 @@ function ConcentrationBanner({ ctx }: { ctx: SheetContext }) {
         />
       ) : null}
       <Button kind="secondary" label={t('concentration.end')} style={styles.concButton} onPress={() => save(endConcentration(ch))} />
+      <Panel visible={open} title={conc.name} onClose={() => setOpen(false)}>
+        <ConcentrationDetail ctx={ctx} />
+      </Panel>
     </View>
   );
 }

@@ -467,6 +467,11 @@ const tr: Strings = {
     open: 'Vahşi Biçim ve Polymorph biçimleri',
   },
   concentration: {
+    tapHint: 'Büyünün ne yaptığını görmek için dokun',
+    noDetail: 'Bu büyü sayfanda yok.',
+    again: '{{name}} ({{level}}. seviye), sonraki bir tur:',
+    rollAgain: 'Hasarını yeniden at ({{level}}. seviye, yuva [slot] harcamaz)',
+    rollAgainHint: 'Konsantrasyon sürerken sonraki turlarda yeniden hasar veren büyüler için (Moonbeam, Call Lightning, Spiritual Weapon).',
     concentrating: 'Konsantrasyon (Concentration): {{name}}',
     end: 'Bitir',
     saveOwed: 'CON kurtarma DC {{dc}} ({{bonus}})',
@@ -1425,6 +1430,15 @@ const tr: Strings = {
     skipped: '{{count}} bozuk kayıt atlandı.',
   },
   explain: {
+    spell: {
+      base: 'Taban',
+      pb: 'Yetkinlik Bonusu [Proficiency Bonus]',
+      ability: '{{ability}} değiştiricisi (büyü yeteneği)',
+      items: 'Büyülü eşyalar',
+      other: 'Özellikler ve etkiler',
+      dcHint: 'Büyü kurtarma ZS [Spell save DC] = 8 + Yetkinlik Bonusu + büyü yeteneği değiştiricisi.',
+      attackHint: 'Büyü saldırısı [Spell attack] = Yetkinlik Bonusu + büyü yeteneği değiştiricisi, d20 sonucuna eklenir.',
+    },
     tapToSee: 'Nasıl hesaplandığını görmek için dokun',
     spendInspiration: 'Kahramanca İlhamını (Heroic Inspiration) harcamak istiyor musun?',
     spend: 'Harca',

@@ -629,7 +629,8 @@ export interface Character {
   spells: Spell[];
   /** The spell being concentrated on (one at a time). */
   /** The spell being concentrated on; checkDC = a CON save is owed after taking damage. */
-  concentration?: { spellId: string; name: string; checkDC?: number };
+  /** The spell held with Concentration; `level` is the slot level it was cast at (for later turns' damage). */
+  concentration?: { spellId: string; name: string; checkDC?: number; level?: number };
   /** Wild Shape forms the Druid knows, and the Beast form the character is in now. */
   wildShape?: {
     known: string[];

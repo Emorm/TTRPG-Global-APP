@@ -461,6 +461,11 @@ const en = {
     open: 'Wild Shape & Polymorph forms',
   },
   concentration: {
+    tapHint: 'Tap to see what the spell does',
+    noDetail: 'This spell is not on your sheet.',
+    again: '{{name}} (level {{level}}), a later turn:',
+    rollAgain: 'Roll its damage again (level {{level}}, no slot)',
+    rollAgainHint: 'For spells that deal damage again on later turns while you concentrate (Moonbeam, Call Lightning, Spiritual Weapon).',
     concentrating: 'Concentrating: {{name}}',
     end: 'End',
     saveOwed: 'CON save DC {{dc}} ({{bonus}})',
@@ -1419,6 +1424,15 @@ const en = {
     skipped: 'Damaged entries skipped: {{count}}.',
   },
   explain: {
+    spell: {
+      base: 'Base',
+      pb: 'Proficiency Bonus',
+      ability: '{{ability}} modifier (spellcasting ability)',
+      items: 'Magic items',
+      other: 'Features and effects',
+      dcHint: 'Spell save DC = 8 + Proficiency Bonus + spellcasting ability modifier.',
+      attackHint: 'Spell attack = Proficiency Bonus + spellcasting ability modifier, added to the d20.',
+    },
     tapToSee: 'Tap to see how it is worked out',
     spendInspiration: 'Spend your Heroic Inspiration?',
     spend: 'Spend',

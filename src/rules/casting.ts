@@ -117,7 +117,7 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
   if (spell.concentration && !(opts.concentrate === false && canSkipConcentration(c, spell, way))) {
     const old = breaksConcentration(c, spell);
     if (old) events.push({ type: 'concentrationEnded', name: old });
-    next.concentration = { spellId: spell.id, name: spell.name };
+    next.concentration = { spellId: spell.id, name: spell.name, level: castLevel(spell, way) };
     events.push({ type: 'concentrating', name: spell.name });
   }
   return { character: next, events };

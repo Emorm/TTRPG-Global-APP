@@ -39,13 +39,14 @@ import {
   spellcastingAbility,
   spellNumbers,
   spellSaveDC,
+  spellNumberParts,
   spellSlots,
   type CastWay,
   type Character,
   type Spell,
   type SpellNumbers,
 } from '@/rules';
-import { Button, Card, Chip, Field, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { ChoiceCard } from '@/builder/ChoiceCard';
@@ -151,6 +152,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   const pact = pactSlots(ch);
   const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
   const [only, setOnly] = useState<Filter>('all');
+  const [explain, setExplain] = useState<'dc' | 'attack' | null>(null);
   const levels = LEVELS.filter((l) => ch.spells.some((s) => s.level === l));
   const hasFree = ch.spells.some((s) => isFreeSpell(ch, s));
   const preparedCount = ch.spells.filter((s) => s.level > 0 && s.prepared && !s.alwaysPrepared).length;
@@ -191,10 +193,13 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
       {ability && dc !== undefined && attack !== undefined ? (
         <Row style={{ gap: Space.sm }}>
           <StatTile label={t(`abilityNames.${ability}`)} value={formatModifier(abilityModifier(ch.abilities[ability]))} />
-          <StatTile label={t('sheet.spellAttack')} value={formatModifier(attack)} />
-          <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} />
+          <StatTile label={t('sheet.spellAttack')} value={formatModifier(attack)} accessibilityHint={t('explain.tapToSee')} onPress={() => setExplain('attack')} />
+          <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} accessibilityHint={t('explain.tapToSee')} onPress={() => setExplain('dc')} />
         </Row>
       ) : null}
+      <Panel visible={!!explain} title={explain === 'dc' ? t('sheet.spellSaveDC') : t('sheet.spellAttack')} onClose={() => setExplain(null)}>
+        {explain ? <SpellNumberBreakdown ctx={ctx} which={explain} /> : null}
+      </Panel>
       {slots.length > 0 || pact.count > 0 ? (
         <Card title={t('spells.slots')}>
           {slots.map((max, i) => (
@@ -328,6 +333,28 @@ function RemovedSpells({ ctx }: { ctx: SheetContext }) {
 }
 
 /** One spell: tap to open its details and Cast. `startOpen` shows it open (in "My turn at a glance"). */
+/** The lines that make up the spell save DC or spell attack bonus, like the AC breakdown. */
+function SpellNumberBreakdown({ ctx, which }: { ctx: SheetContext; which: 'dc' | 'attack' }) {
+  const { ch, t } = ctx;
+  const parts = spellNumberParts(ch, which);
+  const total = parts.reduce((n, p) => n + p.value, 0);
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Row key={i} style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <T style={{ flex: 1 }}>{p.kind === 'ability' ? t('explain.spell.ability', { ability: t(`abilityNames.${p.ability ?? 'int'}`) }) : t(`explain.spell.${p.kind}`)}</T>
+          <T style={{ fontWeight: '700' }}>{p.kind === 'base' ? String(p.value) : formatModifier(p.value)}</T>
+        </Row>
+      ))}
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T style={{ fontWeight: '800' }}>{t('explain.total')}</T>
+        <T kind="big">{which === 'dc' ? String(total) : formatModifier(total)}</T>
+      </Row>
+      <T kind="muted">{t(which === 'dc' ? 'explain.spell.dcHint' : 'explain.spell.attackHint')}</T>
+    </>
+  );
+}
+
 export function SpellRow({ ctx, spell, setPrepared, startOpen = false }: { ctx: SheetContext; spell: Spell; setPrepared: (spell: Spell, prepared: boolean) => boolean; startOpen?: boolean }) {
   const { ch, t, save, report, expert } = ctx;
   const c = useColors();
