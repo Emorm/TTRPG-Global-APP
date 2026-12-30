@@ -30,6 +30,7 @@ import {
   turnPlan,
   WEAPON_ATTACK_PREFIX,
   wildShapeLimits,
+  usableItems,
   featureCost,
   usesLeft,
   type Attack,
@@ -48,6 +49,7 @@ import { confirmThen } from '@/ui/alert';
 import { rollTest, type SheetContext } from './context';
 import { FeatureControls } from './FeatureControls';
 import { SpellRow } from './SpellsTab';
+import { ItemRow } from './InventoryTab';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
@@ -99,6 +101,7 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
       </Card>
 
       <SpellActions ctx={ctx} />
+      <ItemActions ctx={ctx} />
 
       <Card title={t('sheet.actionsByType')}>
         {grouped.length === 0 ? <T kind="muted">{t('sheet.noActionFeatures')}</T> : null}
@@ -114,6 +117,20 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
 
       <BasicActions ctx={ctx} />
     </>
+  );
+}
+
+/** Potions, scrolls and spell-casting items: use them right here (tap one to open it). */
+function ItemActions({ ctx }: { ctx: SheetContext }) {
+  const lib = useLibrary();
+  const items = usableItems(lib, ctx.ch);
+  if (!items.length) return null;
+  return (
+    <Card title={ctx.t('sheet.itemActions')}>
+      {items.map((i) => (
+        <ItemRow key={i.id} ctx={ctx} item={i} lib={lib} />
+      ))}
+    </Card>
   );
 }
 

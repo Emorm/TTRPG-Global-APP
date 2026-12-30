@@ -140,6 +140,7 @@ const en = {
     tabFeatures: 'Features',
     tabActions: 'Actions',
     tabBackground: 'Background',
+    itemActions: 'Items to use',
     spellActions: 'Spells to cast',
     actionsByType: 'Features by action',
     noActionFeatures: 'Set “Use it as” on a feature to list it here.',

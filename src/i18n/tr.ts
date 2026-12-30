@@ -146,6 +146,7 @@ const tr: Strings = {
     tabFeatures: 'Özellikler',
     tabActions: 'Eylemler',
     tabBackground: 'Geçmiş',
+    itemActions: 'Kullanılacak eşyalar',
     spellActions: 'Atılacak büyüler [spells]',
     actionsByType: 'Eylem türüne göre özellikler',
     noActionFeatures: 'Burada görmek için bir özelliğe “Kullanım” seç.',

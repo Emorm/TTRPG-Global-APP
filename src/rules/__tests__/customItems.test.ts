@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BUILT_IN_PACKS } from '../../content';
 import { customItemName } from '../amalgam';
+import { usableItems } from '../attacks';
 import { buildLibrary } from '../builder';
 import { newCharacter } from '../factory';
 import { applyItems, combineItems, itemFromDef, magicItemsInUse, WEAPON_ATTACK_PREFIX } from '../items';
@@ -34,5 +35,16 @@ describe('magic items on the Features tab', () => {
     const rope = { ...itemFromDef(lib.items.maul), equipped: true };
     const names = magicItemsInUse({ inventory: [ring, loose, rope] }, lib).map((r) => r.item.id);
     expect(names).toEqual([ring.id]);
+  });
+});
+
+describe('items on the Actions tab', () => {
+  it('lists potions and worn wands, not a wand in the pack or plain gear', () => {
+    const potion = itemFromDef(lib.items['potion-of-healing']);
+    const wand = { ...itemFromDef(lib.items['wand-of-magic-missiles']), equipped: true };
+    const packed = itemFromDef(lib.items['wand-of-magic-missiles']);
+    const maul = { ...itemFromDef(lib.items.maul), equipped: true };
+    const c = { ...newCharacter({ name: 'U' }), inventory: [potion, wand, packed, maul] };
+    expect(usableItems(lib, c).map((i) => i.id)).toEqual([potion.id, wand.id]);
   });
 });

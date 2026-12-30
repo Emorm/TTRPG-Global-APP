@@ -12,6 +12,7 @@ import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell
 import { sumMods } from './modifiers';
 import { featureCost } from './resources';
 import { exhaustionD20Penalty } from './vitals';
+import { itemUse } from './itemUse';
 import { consumeScroll, readScroll, rollScrollCheck, scrollLevel } from './scrolls';
 import type { D20TestInfo } from './proficiency';
 
@@ -260,6 +261,15 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
     const left = charges !== undefined ? Math.floor(charges / Math.max(1, cost)) : (item.spellsUsed?.[s.id] ?? 0) > 0 ? 0 : 1;
     return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost, left, level: s.level ?? sd?.level ?? 0, maxCost: Math.max(cost, s.maxCost ?? cost), charges };
   });
+}
+
+/**
+ * Items you can use in a turn, for the Actions tab: potions and other things you use up, scrolls,
+ * and worn or attuned items that cast spells.
+ */
+export function usableItems(lib: SpellLib, c: Character): Item[] {
+  const active = new Set(resolveItems(c, lib).filter((r) => r.active).map((r) => r.item.id));
+  return c.inventory.filter((i) => i.quantity > 0 && (!!itemUse(i.itemId) || scrollLevel(i) !== undefined || (active.has(i.id) && itemSpells(lib, i).length > 0)));
 }
 
 /** Whether the item works now: equipped, or attuned if it needs attunement. */
