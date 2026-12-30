@@ -75,9 +75,10 @@ export function wildShapeProblems(b: BeastDef, l: WildShapeLimits): FormProblem[
 }
 
 /** Polymorph / True Polymorph: a Beast whose CR is at most the target's CR or level. */
-export function polymorphProblems(b: BeastDef, targetLevel: number): FormProblem[] {
+/** Polymorph: a Beast of CR up to the target's level. True Polymorph (`anyCreature`): any creature. */
+export function polymorphProblems(b: BeastDef, targetLevel: number, anyCreature = false): FormProblem[] {
   const out: FormProblem[] = [];
-  if (b.type.toLowerCase() !== 'beast') out.push('notBeast');
+  if (!anyCreature && b.type.toLowerCase() !== 'beast') out.push('notBeast');
   if (b.cr > targetLevel) out.push('cr');
   return out;
 }
@@ -119,7 +120,7 @@ export function formStats(b: BeastDef): FormStats {
   };
 }
 
-export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymorph', limits?: WildShapeLimits): Character {
+export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymorph', limits?: WildShapeLimits, spell: 'polymorph' | 'true-polymorph' = 'polymorph'): Character {
   let next: Character = { ...c, updatedAt: Date.now() };
   if (how === 'wildShape') {
     const f = wildShapeFeature(c);
@@ -130,7 +131,7 @@ export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymor
   }
   // 2024 Polymorph gives Temporary Hit Points equal to the form's HP; the 2014 spell (or 2014 Wild
   // Shape) gives the form its own Hit Points instead.
-  const legacyPolymorph = how === 'polymorph' && c.spells.some((s) => s.spellId === 'polymorph-2014') && !c.spells.some((s) => s.spellId === 'polymorph');
+  const legacyPolymorph = how === 'polymorph' && c.spells.some((s) => s.spellId === `${spell}-2014`) && !c.spells.some((s) => s.spellId === spell);
   if (how === 'polymorph' && !legacyPolymorph) next.hp = { ...c.hp, temp: Math.max(c.hp.temp, b.hp) };
   const formHp = legacyPolymorph || (how === 'wildShape' && limits?.replacesHp) ? b.hp : undefined;
   const tempHp = how === 'wildShape' && limits?.tempHp ? limits.tempHp : how === 'polymorph' && !legacyPolymorph ? b.hp : undefined;

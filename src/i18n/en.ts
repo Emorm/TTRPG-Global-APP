@@ -318,6 +318,7 @@ const en = {
     title: 'Wild Shape & Polymorph',
     wildShape: 'Wild Shape',
     polymorph: 'Polymorph',
+    truePolymorph: 'True Polymorph',
     limits: 'Druid {{level}}: Beasts up to CR {{cr}}',
     noFly: 'no Fly Speed',
     noSwim: 'no Swim Speed',

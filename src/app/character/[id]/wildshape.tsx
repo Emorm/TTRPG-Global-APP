@@ -31,7 +31,7 @@ import { BeastStats } from '@/sheet/BeastCard';
 import { Button, Card, Chip, Field, Row, SegmentedTabs, Stepper, SwitchRow, T, Toast } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
-type Mode = 'wildShape' | 'polymorph';
+type Mode = 'wildShape' | 'polymorph' | 'truePolymorph';
 const PROBLEM_KEY = { cr: 'wildShape.problemCr', fly: 'wildShape.problemFly', swim: 'wildShape.problemSwim', notBeast: 'wildShape.problemNotBeast' } as const;
 
 export default function WildShapeScreen() {
@@ -62,9 +62,9 @@ export default function WildShapeScreen() {
     if (!ch) return [];
     const q = query.trim().toLowerCase();
     const problemsOf = (b: BeastDef): FormProblem[] =>
-      activeMode === 'wildShape' ? (limits ? wildShapeProblems(b, limits) : ['cr']) : polymorphProblems(b, targetLevel);
+      activeMode === 'wildShape' ? (limits ? wildShapeProblems(b, limits) : ['cr']) : polymorphProblems(b, targetLevel, activeMode === 'truePolymorph');
     return beasts
-      .filter((b) => b.type.toLowerCase() === 'beast')
+      .filter((b) => activeMode === 'truePolymorph' || b.type.toLowerCase() === 'beast')
       .map((b) => ({ beast: b, problems: problemsOf(b), known: known.has(b.id) }))
       .filter((r) => filters.all || r.problems.length === 0)
       .filter((r) => !q || r.beast.name.toLowerCase().includes(q))
@@ -84,7 +84,7 @@ export default function WildShapeScreen() {
       setMessages([t('wildShape.noUses')]);
       return;
     }
-    void update(transform(ch, b, activeMode, limits));
+    void update(activeMode === 'truePolymorph' ? transform(ch, b, 'polymorph', limits, 'true-polymorph') : transform(ch, b, activeMode, limits));
     const hp = activeMode === 'wildShape' && limits?.tempHp ? limits.tempHp : 0;
     setMessages([hp ? t('wildShape.transformedTemp', { name: b.name, hp }) : t('wildShape.transformed', { name: b.name })]);
   };
@@ -122,6 +122,7 @@ export default function WildShapeScreen() {
         tabs={[
           { key: 'wildShape', label: t('wildShape.wildShape') },
           { key: 'polymorph', label: t('wildShape.polymorph') },
+          { key: 'truePolymorph', label: t('wildShape.truePolymorph') },
         ]}
         value={activeMode}
         onChange={setMode}

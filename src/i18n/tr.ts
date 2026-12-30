@@ -324,6 +324,7 @@ const tr: Strings = {
     title: 'Vahşi Biçim [Wild Shape] ve Polymorph',
     wildShape: 'Vahşi Biçim [Wild Shape]',
     polymorph: 'Polymorph',
+    truePolymorph: 'True Polymorph',
     limits: 'Druid {{level}}: en fazla CR {{cr}} canavarlar (Beast)',
     noFly: 'uçma hızı (Fly Speed) yok',
     noSwim: 'yüzme hızı (Swim Speed) yok',

@@ -263,4 +263,13 @@ describe('Wild Shape', () => {
     expect(setFormHp(c, 0).wildShape?.active).toBeUndefined();
     expect(polymorphProblems(lib.beasts['tyrannosaurus-rex'], 7)).toEqual(['cr']);
   });
+
+  it('True Polymorph takes any creature up to the target level, with its HP as Temporary Hit Points', () => {
+    const fiend = Object.values(lib.beasts).find((b) => b.type.toLowerCase() !== 'beast' && b.cr <= 5)!;
+    expect(polymorphProblems(fiend, 5)).toContain('notBeast');
+    expect(polymorphProblems(fiend, 5, true)).toEqual([]);
+    const c = transform(druid(17), fiend, 'polymorph', undefined, 'true-polymorph');
+    expect(c.wildShape?.active?.how).toBe('polymorph');
+    expect(c.hp.temp).toBe(fiend.hp);
+  });
 });
