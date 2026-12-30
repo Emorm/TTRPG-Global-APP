@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { randomName } from '@/content/names';
 import { bookName } from '@/content/sources';
 import type { Size } from '@/content/types';
 import { useI18n } from '@/i18n';
@@ -624,10 +625,21 @@ export function FinishStep({
   const c = useColors();
   // Kept here so typing doesn't re-render the whole builder.
   const [name, setName] = useState(initialName);
+  // A name from the table's list, new each time; saving without typing one uses it.
+  const [suggested, setSuggested] = useState(() => randomName());
   return (
     <>
       <Card>
-        <Field label={t('builder.name')} placeholder={t('characters.namePlaceholder')} value={name} onChangeText={setName} />
+        <Field label={t('builder.name')} placeholder={t('builder.namePlaceholder', { name: suggested })} value={name} onChangeText={setName} />
+        <Button
+          kind="secondary"
+          label={`🎲 ${t('builder.randomName')}`}
+          onPress={() => {
+            const next = randomName(name || suggested);
+            setSuggested(next);
+            setName(next);
+          }}
+        />
         <T kind="big">{pending ? t('builder.summary', { level: res.level, hp: res.maxHp, pending }) : t('builder.summaryDone', { level: res.level, hp: res.maxHp })}</T>
         {res.problems.map((p, i) => (
           <T key={i} style={{ color: p.kind === 'multiclass' || p.kind === 'featPrerequisite' || p.kind === 'duplicate' ? c.danger : c.accent }}>
@@ -641,7 +653,7 @@ export function FinishStep({
             • {warningText(w, lib, t, language)}
           </T>
         ))}
-        <Button label={isNew ? t('builder.save') : t('builder.saveChanges')} onPress={() => onSave(name.trim())} disabled={!name.trim()} />
+        <Button label={isNew ? t('builder.save') : t('builder.saveChanges')} onPress={() => onSave(name.trim() || suggested)} />
       </Card>
     </>
   );

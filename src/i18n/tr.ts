@@ -1639,6 +1639,8 @@ const tr: Strings = {
     },
   },
   builder: {
+    namePlaceholder: 'ör. {{name}} (boş bırakırsan bu kullanılır)',
+    randomName: 'Rastgele ad',
     title: 'Karakter oluşturucu',
     optional: {
       title: 'İsteğe bağlı özellikler',

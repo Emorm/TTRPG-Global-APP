@@ -1633,6 +1633,8 @@ const en = {
     },
   },
   builder: {
+    namePlaceholder: 'e.g. {{name}} (used if you leave it empty)',
+    randomName: 'Random name',
     title: 'Character builder',
     optional: {
       title: 'Optional features',
