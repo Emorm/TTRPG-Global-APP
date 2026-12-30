@@ -20,6 +20,7 @@ export * from './attacks';
 export * from './scrolls';
 export * from './slotRecovery';
 export * from './ammo';
+export * from './tools';
 export * from './summons';
 export * from './itemUse';
 export * from './textMods';

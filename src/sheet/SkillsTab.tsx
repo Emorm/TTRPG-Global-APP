@@ -10,8 +10,11 @@ import {
   skillCheck,
   SKILL_LIST,
   SKILLS,
+  toolCheck,
+  toolEntries,
   type ProficiencyLevel,
 } from '@/rules';
+import { useLibrary } from '@/builder/useLibrary';
 import { Card, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
 
@@ -78,9 +81,12 @@ export function SavingThrows({ ctx }: { ctx: SheetContext }) {
 
 export function SkillsTab({ ctx }: { ctx: SheetContext }) {
   const { ch, t, report } = ctx;
+  const lib = useLibrary();
   const sortedSkills = [...SKILL_LIST].sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`)));
+  const tools = toolEntries(ch, Object.values(lib.items).filter((d) => d.category === 'tool'));
 
   return (
+    <>
     <Card title={t('sheet.tabSkills')}>
       {sortedSkills.map((s) => (
         <RollRow
@@ -93,5 +99,25 @@ export function SkillsTab({ ctx }: { ctx: SheetContext }) {
         />
       ))}
     </Card>
+    {tools.length ? (
+      <Card title={t('tools.title')}>
+        <T kind="muted">{t('tools.hint')}</T>
+        {tools.map((tool) =>
+          tool.ability ? (
+            <RollRow
+              key={tool.name}
+              label={tool.name}
+              sub={t(`abilities.${tool.ability}`)}
+              bonus={toolCheck(ch, tool.ability).modifier}
+              level={1}
+              onPress={() => report(rollTest(t, tool.name, toolCheck(ch, tool.ability!)))}
+            />
+          ) : (
+            <T key={tool.name}>{tool.name}</T>
+          ),
+        )}
+      </Card>
+    ) : null}
+    </>
   );
 }

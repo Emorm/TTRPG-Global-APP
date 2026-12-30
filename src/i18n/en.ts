@@ -568,6 +568,10 @@ const en = {
     vex: 'Vex: you have Advantage on your next attack roll against this target before your next turn ends.',
     nick: 'Nick: the extra attack of the Light property is part of the Attack action instead of a Bonus Action (once per turn).',
   },
+  tools: {
+    title: 'Tools',
+    hint: 'Tap to roll a check with a tool you are trained with. If a skill you have also applies, you roll with Advantage.',
+  },
   basicActions: {
     title: 'Actions everyone has',
     hint: 'Tap one to see what it does. On your turn you take one action.',
