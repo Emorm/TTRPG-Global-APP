@@ -251,3 +251,5 @@ const styles = StyleSheet.create({
   row: { borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: 56, paddingHorizontal: Space.md, paddingVertical: Space.sm },
 });
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

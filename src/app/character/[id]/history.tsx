@@ -127,3 +127,5 @@ export default function HistoryScreen() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

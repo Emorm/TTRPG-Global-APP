@@ -531,7 +531,19 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const magic = r.active ? (r.effects?.bonus ?? 0) : 0;
     const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
     const mastered = masteries.has(baseName.toLowerCase());
-    const notes = [...w.properties, mastered ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : ''].filter(Boolean).join(', ');
+    // Loading (crossbows, firearms): one shot per action, Bonus Action or Reaction, so Extra Attack adds no shots.
+    // Crossbow Expert ignores it for crossbows.
+    const loadingLimits =
+      w.properties.includes('Loading') &&
+      c.features.some((f) => /\bExtra Attacks?\b/i.test(f.name)) &&
+      !(/crossbow/i.test(baseName) && c.features.some((f) => /^Crossbow Expert\b/i.test(f.name)));
+    const notes = [
+      ...w.properties,
+      mastered ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : '',
+      loadingLimits ? 'Loading: one shot per action, Bonus Action or Reaction, even with Extra Attack' : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
     // Weapon Mastery (2024): saves use DC 8 + the attack's ability modifier + PB; Graze deals the
     // ability modifier on a miss (never more, never below 0).
     const mastery: Attack['mastery'] = mastered ? { kind: w.mastery, dc: 8 + mod + pb, graze: Math.max(0, mod) } : undefined;
@@ -568,7 +580,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         id: `${WEAPON_ATTACK_PREFIX}${r.item.id}:light`,
         name: `${r.item.name} (Light)`,
         bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
-        damage: `${dice}${offFlat ? formatModifier(offFlat) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
+        damage: `${damageText(dice, offFlat)}${extra(dmgMods)} ${type.join(' ')}`.trim(),
         range,
         notes: `${nick ? 'Light: extra attack (Nick: part of the Attack action, once per turn)' : 'Light: extra attack (Bonus Action)'}${rules?.twoWeapon ? ', Two-Weapon Fighting' : ''}`,
         advantage: atk.advantage || undefined,
@@ -582,7 +594,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       id: `${WEAPON_ATTACK_PREFIX}${r.item.id}`,
       name: r.item.name,
       bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
-      damage: `${dice}${dmg ? formatModifier(dmg) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
+      damage: `${damageText(dice, dmg)}${extra(dmgMods)} ${type.join(' ')}`.trim(),
       range,
       notes,
       advantage: atk.advantage || undefined,
@@ -597,7 +609,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         id: `${WEAPON_ATTACK_PREFIX}${r.item.id}:two`,
         name: `${r.item.name} (two-handed)`,
         bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
-        damage: `${vDice}${dmg ? formatModifier(dmg) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
+        damage: `${damageText(vDice, dmg)}${extra(dmgMods)} ${type.join(' ')}`.trim(),
         range,
         notes: `Versatile, both hands${notes ? `; ${notes}` : ''}`,
         advantage: atk.advantage || undefined,
@@ -652,6 +664,12 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     });
   }
   return out;
+}
+
+/** A weapon's damage before its type: dice plus the flat bonus ("1d8+3"), or one number for a flat weapon (Blowgun: 1 + 2 = "3"). */
+export function damageText(dice: string, flat: number): string {
+  if (/^\d+$/.test(dice)) return String(Math.max(1, Number(dice) + flat));
+  return `${dice}${flat ? formatModifier(flat) : ''}`;
 }
 
 /** "Extra 1d6 Cold on a hit" / "Extra 2d8 Cold on melee hits with the hand" → dice and type. */

@@ -32,3 +32,5 @@ export default function TabsLayout() {
     </NativeTabs>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

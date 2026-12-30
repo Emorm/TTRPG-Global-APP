@@ -299,3 +299,5 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

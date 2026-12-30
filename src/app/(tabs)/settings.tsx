@@ -116,3 +116,5 @@ export default function SettingsScreen() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

@@ -166,3 +166,5 @@ export default function ItemScreen() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

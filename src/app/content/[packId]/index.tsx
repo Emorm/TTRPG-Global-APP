@@ -203,3 +203,5 @@ export default function PackScreen() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

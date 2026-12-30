@@ -1,5 +1,6 @@
 import { findItemDef, WEAPON_ATTACK_PREFIX } from './items';
-import type { Character, Item } from './types';
+import { formatModifier } from './abilities';
+import type { Attack, Character, Item } from './types';
 import type { Library } from './builder/library';
 
 type ItemLib = Pick<Library, 'items'>;
@@ -41,6 +42,28 @@ export function ammoFor(c: Character, lib: ItemLib, attackId: string): { needs: 
   };
   const ammo = c.inventory.filter((i) => i !== w.item && isAmmo(i) && i.quantity > 0).sort((a, b) => Number(!!b.baseItemId) - Number(!!a.baseItemId));
   return { needs: true, ammo };
+}
+
+/** The next shot's magic: +N ammunition (Ammunition, +1) adds N to the attack and damage rolls. */
+export function nextAmmoBonus(c: Character, lib: ItemLib, attackId: string): { bonus: number; item: Item } | undefined {
+  const { needs, ammo } = ammoFor(c, lib, attackId);
+  const next = needs ? ammo[0] : undefined;
+  if (!next) return undefined;
+  const bonus = findItemDef(lib, next)?.effects?.bonus ?? 0;
+  return bonus ? { bonus, item: next } : undefined;
+}
+
+/** An attack row with a flat bonus added to its attack roll and its damage ("+5", "1d8+2 Piercing" → "+6", "1d8+3 Piercing"). */
+export function withFlatBonus(a: Attack, n: number): Attack {
+  if (!n) return a;
+  const bonus = a.bonus.replace(/^\s*([+-]?\d+)/, (_, v: string) => formatModifier(Number(v) + n));
+  const damage = a.damage.replace(/^(\s*\d*d\d+)(?:\s*([+-])\s*(\d+))?/i, (_, dice: string, sign?: string, v?: string) => {
+    const total = (sign === '-' ? -Number(v) : Number(v ?? 0)) + n;
+    return total ? `${dice}${total > 0 ? '+' : '-'}${Math.abs(total)}` : dice;
+  });
+  // A flat weapon (Blowgun "3 Piercing") just adds to the number.
+  const flat = /\d*d\d+/i.test(damage) ? damage : damage.replace(/^\s*(\d+)/, (_, v: string) => String(Number(v) + n));
+  return { ...a, bonus, damage: damage === a.damage ? flat : damage };
 }
 
 /**

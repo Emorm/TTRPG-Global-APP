@@ -59,3 +59,5 @@ export default function CampaignsScreen() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

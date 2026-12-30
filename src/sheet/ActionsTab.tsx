@@ -24,6 +24,8 @@ import {
   rollAttackDamage,
   rollHitExtras,
   spendAmmo,
+  nextAmmoBonus,
+  withFlatBonus,
   suggestedCompanions,
   turnCandidates,
   turnKey,
@@ -306,19 +308,22 @@ function TargetCard({ ctx }: { ctx: SheetContext }) {
   );
 }
 
-function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
+function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const lib = useLibrary();
+  // +N ammunition (the next piece fired) adds to the attack and damage shown and rolled.
+  const shot = nextAmmoBonus(ch, lib, row.id);
+  const attack = shot ? withFlatBonus(row, shot.bonus) : row;
 
   if (editing) {
     return (
       <AttackForm
         ctx={ctx}
-        initial={attack}
+        initial={row}
         onDone={(next) => {
           if (next) save({ ...ch, attacks: ch.attacks.map((a) => (a.id === attack.id ? next : a)) });
           setEditing(false);
@@ -389,6 +394,7 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.xs }}>
           <T style={{ fontWeight: '700' }}>{attack.name}</T>
           {attack.range || attack.notes ? <T kind="muted">{[attack.range, attack.notes].filter(Boolean).join(' · ')}</T> : null}
+          {shot ? <T kind="muted">{t('attacks.magicAmmo', { bonus: shot.bonus, name: shot.item.name })}</T> : null}
         </Pressable>
         {attack.bonus ? (
           test ? (

@@ -283,3 +283,5 @@ function logLines(t: TFn, log: BastionTurnLog, ch: Character): string[] {
   if (!log.maintain && !log.orders.length) lines.push(t('bastion.idle'));
   return lines;
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

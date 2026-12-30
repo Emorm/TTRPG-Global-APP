@@ -52,3 +52,8 @@ export function useI18n(): I18nValue {
   if (!ctx) throw new Error('useI18n must be used inside <I18nProvider>');
   return ctx;
 }
+
+/** The app's translations when inside <I18nProvider>, else undefined (e.g. the root error screen). */
+export function useOptionalI18n(): I18nValue | undefined {
+  return useContext(I18nContext) ?? undefined;
+}

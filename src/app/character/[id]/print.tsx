@@ -179,3 +179,5 @@ function PrintForm({ ch }: { ch: Character }) {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

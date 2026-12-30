@@ -322,3 +322,5 @@ function rawEntries(lib: Library, kind: Kind, t: TFn, language: Lang): Entry[] {
 function crText(cr: number): string {
   return cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr);
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

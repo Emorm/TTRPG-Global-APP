@@ -138,3 +138,5 @@ function Builder({
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

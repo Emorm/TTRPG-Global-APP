@@ -115,3 +115,5 @@ export default function DiceScreen() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

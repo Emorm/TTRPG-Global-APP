@@ -23,6 +23,7 @@ import {
   healCompanion,
   newId,
   removeCompanion,
+  renameCompanion,
   setCompanionTempHp,
   suggestedCompanions,
   summonForSpell,
@@ -35,7 +36,7 @@ import {
 } from '@/rules';
 import { BeastStats } from '@/sheet/BeastCard';
 import { showAlert } from '@/ui/alert';
-import { Button, Card, Chip, Field, Row, Screen, Stepper, T, Toast } from '@/ui/kit';
+import { Button, Card, Chip, CommitField, Field, Row, Screen, Stepper, T, Toast } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 const PRIMAL_FORMS: PrimalForm[] = ['land', 'sea', 'sky'];
@@ -138,9 +139,10 @@ function CompanionCard({
         <Button kind="secondary" label={t('sheet.temp')} onPress={() => act(setCompanionTempHp)} disabled={!valid} />
       </Row>
       <Row>
-        {stats ? <Button kind="secondary" label={open ? t('companions.hideStats') : t('companions.showStats')} onPress={() => setOpen(!open)} /> : null}
+        <Button kind="secondary" label={open ? t('companions.hideStats') : t('companions.showStats')} onPress={() => setOpen(!open)} />
         <Button kind="secondary" label={t('companions.remove')} onPress={onRemove} />
       </Row>
+      {open ? <CommitField label={t('companions.name')} value={comp.name} onCommit={(name) => name && onChange(renameCompanion(ch, comp.id, name))} /> : null}
       {open && stats ? <BeastStats beast={stats} /> : null}
     </Card>
   );
@@ -316,3 +318,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   pick: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, borderWidth: 1, borderRadius: Radius.md, paddingVertical: Space.sm, paddingHorizontal: Space.md },
 });
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

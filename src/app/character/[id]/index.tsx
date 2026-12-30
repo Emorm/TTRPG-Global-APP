@@ -100,3 +100,5 @@ export default function CharacterSheet() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';

@@ -101,3 +101,5 @@ export default function ContentPacksScreen() {
     </Screen>
   );
 }
+
+export { ErrorBoundary } from '@/ui/ErrorScreen';
