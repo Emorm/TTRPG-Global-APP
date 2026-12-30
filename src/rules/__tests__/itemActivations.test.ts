@@ -45,4 +45,13 @@ describe('item activations written in the text', () => {
   it("a wand's own spells are not listed twice", () => {
     expect(itemActivations(lib.items['wand-of-magic-missiles'])).toEqual([]);
   });
+
+  it('a Flame Tongue set ablaze adds its 2d6 Fire to that weapon', () => {
+    const a = itemActivations(lib.items['flame-tongue'])[0];
+    const sword = { ...itemFromDef(lib.items['flame-tongue'], lib.items.longsword), equipped: true, attuned: true };
+    const c = { ...newCharacter({ name: 'C' }), inventory: [sword] };
+    const lit = activateItem(c, lib, sword.id, a)!;
+    const fx = lit.effects?.find((e) => e.id.startsWith('item:'));
+    expect(fx?.mods).toEqual([{ target: 'damage', value: '2d6', weapons: ['Longsword'], label: `${sword.name} (Fire)` }]);
+  });
 });

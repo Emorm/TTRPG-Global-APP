@@ -93,6 +93,12 @@ export function activateItem(c: Character, lib: ItemLib, itemId: string, a: Item
     spellsUsed: a.once ? { ...item.spellsUsed, [`use:${a.index}`]: 1 } : item.spellsUsed,
   };
   let next: Character = { ...c, inventory: c.inventory.map((i) => (i.id === itemId ? used : i)), updatedAt: Date.now() };
-  if (a.duration || a.toggle) next = startEffect(next, { id: `item:${itemId}:${a.index}`, name: item.name, source: item.name, duration: a.duration });
+  if (a.duration || a.toggle) {
+    // "…deals an extra 2d6 Fire damage on a hit" (a Flame Tongue set ablaze): add it to this weapon's damage while on.
+    const extra = /\bextra (\d+d\d+) ([A-Za-z]+) damage\b/.exec(a.text);
+    const weapon = item.baseItemId ? lib.items[item.baseItemId]?.name : def?.weapon ? def.name : undefined;
+    const mods = extra && weapon ? [{ target: 'damage' as const, value: extra[1] as `${number}d${number}`, weapons: [weapon], label: `${item.name} (${extra[2]})` }] : undefined;
+    next = startEffect(next, { id: `item:${itemId}:${a.index}`, name: item.name, source: item.name, duration: a.duration, mods });
+  }
   return next;
 }
