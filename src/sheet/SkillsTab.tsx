@@ -87,11 +87,14 @@ export function SkillsTab({ ctx }: { ctx: SheetContext }) {
   const sortedSkills = [...SKILL_LIST].sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`)));
   const allItems = Object.values(lib.items).filter((d) => d.source === 'srd' || !d.source.endsWith('2014'));
   const tools = toolEntries(ch, allItems.filter((d) => d.category === 'tool'));
+  // Deryan's Helpful Homunculi: its spirits count as one crafting assistant (half the time).
+  const homunculi = ch.spells.some((s) => s.spellId === 'deryans-helpful-homunculi');
+  const crafters = homunculi ? 2 : 1;
   const craftLine = (crafts: string[]) =>
     crafts
       .map((name) => {
         const cost = craftItem(name, allItems)?.cost;
-        return cost ? t('tools.craftItem', { name, gp: craftCost(cost).gp, days: craftCost(cost).days }) : name;
+        return cost ? t('tools.craftItem', { name, gp: craftCost(cost).gp, days: craftCost(cost, crafters).days }) : name;
       })
       .join(', ');
 
@@ -129,6 +132,7 @@ export function SkillsTab({ ctx }: { ctx: SheetContext }) {
           </View>
         ))}
         {tools.some((x) => x.crafts) ? <T kind="muted">{t('tools.craftRule')}</T> : null}
+        {homunculi && tools.some((x) => x.crafts) ? <T kind="muted">{t('tools.homunculi')}</T> : null}
       </Card>
     ) : null}
     </>

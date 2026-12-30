@@ -13,7 +13,7 @@ describe('summoned creatures', () => {
   const c = { ...newCharacter({ name: 'S' }), spells: [{ id: 'sf', name: 'Summon Fiend', spellId: 'summon-fiend', level: 6, prepared: true, notes: '', concentration: true }] };
 
   it('Summon Fiend: a demon grows with the slot level', () => {
-    expect(summonForSpell('summon-fiend-2014')?.id).toBe('fiend'); expect(summonForSpell('summon-astral-entity')?.id).toBe('celestial');
+    expect(summonForSpell('summon-fiend-2014')?.id).toBe('fiend'); expect(summonForSpell('summon-astral-entity')?.id).toBe('astral-entity');
     const six = summonStats(c, 'fiend', 'demon', 6)!;
     const eight = summonStats(c, 'fiend', 'demon', 8)!;
     expect([six.ac, six.hp]).toEqual([18, 50]);
@@ -66,6 +66,13 @@ describe('summoned creatures', () => {
     const hom = summonStats(c, 'homunculus-servant', undefined, 3)!;
     expect([hom.ac, hom.hp, hom.actions.length]).toEqual([13, 20, 1]);
     expect(hom.actions[0].damage).toBe('1d6 + 3 Force');
+  });
+
+  it('Summon Astral Entity (Psion UA): a Psionic Spirit, Crystal gets +2 AC', () => {
+    const crystal = summonStats(c, 'astral-entity', 'crystal', 4)!;
+    expect([crystal.ac, crystal.hp]).toEqual([17, 50]);
+    expect(crystal.actions.find((a) => a.name === 'Crystal Strike')?.damage).toBe('1d10 + 7 Piercing');
+    expect(summonStats(c, 'astral-entity', 'ghostly', 3)!.speed.fly).toBe(30);
   });
 
   it('leaves when Concentration on its spell ends', () => {

@@ -582,6 +582,7 @@ const tr: Strings = {
     hint: 'Eğitimli olduğun bir aletle zar atmak için dokun. Uygun bir becerin [skill] de varsa Avantajla [Advantage] atarsın.',
     crafts: 'Üretim [Craft]: {{list}}',
     craftItem: '{{name}} ({{gp}} GP, {{days}} gün)',
+    homunculi: 'Günler Deryan’s Helpful Homunculi yardımıyla gösteriliyor (büyü sürdükçe sürenin yarısı).',
     craftRule: 'Üretim [Crafting]: malzeme fiyatın yarısı tutar, fiyatın her 10 GP’si bir gün (8 saat) çalışma ister; eğitimli yardımcılar günleri paylaşır.',
   },
   basicActions: {

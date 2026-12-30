@@ -576,6 +576,7 @@ const en = {
     hint: 'Tap to roll a check with a tool you are trained with. If a skill you have also applies, you roll with Advantage.',
     crafts: 'Craft: {{list}}',
     craftItem: '{{name}} ({{gp}} GP, {{days}} d)',
+    homunculi: 'Days shown with Deryan’s Helpful Homunculi helping (half the time while the spell lasts).',
     craftRule: 'Crafting: materials cost half the price, and each 10 GP of the price takes a day (8 hours) of work; trained helpers share the days.',
   },
   basicActions: {
