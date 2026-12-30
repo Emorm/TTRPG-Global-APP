@@ -41,6 +41,7 @@
   "scripts": {
     "start": "expo start",
     "test": "vitest run",
+    "test:stability": "vitest run --mode stability src/rules/__tests__/stability.test.ts",
     "typecheck": "tsc --noEmit",
     "android": "expo start --android",
     "ios": "expo start --ios",

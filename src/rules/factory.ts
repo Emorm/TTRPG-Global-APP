@@ -95,6 +95,22 @@ const LIST_FIELDS = new Set(['conditions', 'slotsUsed', 'spells', 'attacks', 'fe
 const BUILD_DEFAULTS = { version: 1, bgBonus: {}, method: 'standard', base: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }, classes: [], hpMode: 'fixed', choices: {}, equipment: {} };
 
 /**
+ * Picks saved under features that later moved: Fighters and Barbarians had extra "Weapon Mastery"
+ * features at levels 4, 10 and 16; their picks now belong to the level 1 choice (which grows).
+ */
+export function migrateChoices(choices: Record<string, string[]>): Record<string, string[]> {
+  const out = { ...choices };
+  for (const [key, picks] of Object.entries(choices)) {
+    const m = /^c:([\w-]+)\/weapon-mastery-\d+\/mastery$/.exec(key);
+    if (!m || !Array.isArray(picks)) continue;
+    const main = `c:${m[1]}/weapon-mastery/mastery`;
+    out[main] = [...new Set([...(out[main] ?? []), ...picks])];
+    delete out[key];
+  }
+  return out;
+}
+
+/**
  * Fill in fields added after a character was saved, so old saves keep working.
  * Call on everything read from storage.
  */
@@ -103,7 +119,7 @@ export function normalizeCharacter(stored: Partial<Character> & Pick<Character, 
   const raw = Object.fromEntries(Object.entries(stored).filter(([k, v]) => v !== null && (!LIST_FIELDS.has(k) || Array.isArray(v)))) as typeof stored;
   const className = raw.className ?? DEFAULTS.className;
   const abilities = { ...DEFAULTS.abilities, ...raw.abilities };
-  const build = raw.build && typeof raw.build === 'object' ? { ...BUILD_DEFAULTS, ...raw.build, choices: { ...raw.build.choices }, bgBonus: { ...raw.build.bgBonus }, equipment: { ...raw.build.equipment } } : undefined;
+  const build = raw.build && typeof raw.build === 'object' ? { ...BUILD_DEFAULTS, ...raw.build, choices: migrateChoices({ ...raw.build.choices }), bgBonus: { ...raw.build.bgBonus }, equipment: { ...raw.build.equipment } } : undefined;
   return {
     ...DEFAULTS,
     savingThrows: classSaves(className),
