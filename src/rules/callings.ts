@@ -51,6 +51,7 @@ export const CALLINGS: CallingDef[] = [
   { id: 'conjure-woodland-beings', spells: ['conjure-woodland-beings-2014'], level: 4, types: ['fey'], mode: 'table', tableMax: 2, multiplyAt: [6, 8] },
   { id: 'conjure-animals', spells: ['conjure-animals-2014'], level: 3, types: ['beast'], mode: 'table', tableMax: 2, multiplyAt: [5, 7, 9] },
   { id: 'animate-dead', spells: ['animate-dead', 'animate-dead-2014'], level: 3, types: ['undead'], ids: ['skeleton', 'zombie'], mode: 'count', count: 1, countPerSlot: 2 },
+  { id: 'sticks-to-snakes', spells: ['sticks-to-snakes'], level: 4, types: ['beast'], ids: ['venomous-snake'], mode: 'count', count: 4, countPerSlot: 2 },
   { id: 'danse-macabre', spells: ['danse-macabre'], level: 5, types: ['undead'], ids: ['skeleton', 'zombie'], mode: 'count', count: 5, countPerSlot: 2 },
   {
     id: 'create-undead',

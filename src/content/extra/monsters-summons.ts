@@ -941,4 +941,12 @@ export const SUMMON_MONSTERS: BeastDef[] = [
       { name: 'Talons', toHit: 5, damage: '2d4 + 3 Piercing', text: 'Melee, reach 5 ft. A Humanoid dropped to 0 HP by it is killed outright.' },
     ],
   },
+  {
+    // Sticks to Snakes turns sticks into these.
+    id: 'venomous-snake', name: 'Venomous Snake', source: 'mm2024', size: 'tiny', type: 'Beast', cr: 0.125,
+    ac: 12, hp: 5, hitDice: '2d4', speed: { walk: 30, swim: 30 },
+    abilities: { str: 2, dex: 15, con: 11, int: 1, wis: 10, cha: 3 },
+    senses: 'Blindsight 10 ft., Passive Perception 10', languages: 'None', habitats: ['desert', 'grassland', 'swamp', 'forest'],
+    actions: [{ name: 'Bite', toHit: 4, damage: '1d4 + 2 Piercing', text: 'Melee, reach 5 ft. Plus 1d6 Poison damage.' }],
+  },
 ];

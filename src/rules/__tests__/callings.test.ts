@@ -17,10 +17,17 @@ const lib: Record<string, BeastDef> = Object.fromEntries(
     beast('skeleton', 'Undead', 0.25),
     beast('zombie', 'Undead', 0.25),
     beast('ghoul', 'Undead', 1),
+    beast('venomous-snake', 'Beast', 0.125),
   ].map((b) => [b.id, b]),
 );
 
 describe('spells that call creatures from a list', () => {
+  it('Sticks to Snakes: four Venomous Snakes, two more per slot level above 4', () => {
+    const def = callingForSpell('sticks-to-snakes')!;
+    expect(callingChoices(def, 4, lib).map((x) => x.beast.id)).toEqual(['venomous-snake']);
+    expect([callingCount(def, 0.125, 4), callingCount(def, 0.125, 6)]).toEqual([4, 8]);
+  });
+
   it('Summon Greater Demon: one demon, CR 5 rising with the slot', () => {
     const def = callingForSpell('summon-greater-demon')!;
     expect(callingMaxCr(def, 4)).toBe(5);

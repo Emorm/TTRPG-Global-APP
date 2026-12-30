@@ -36,7 +36,13 @@ export interface Build {
   hpMode: HpMode;
   /** Every pick, keyed by choice path (see resolve.ts). */
   choices: Record<string, string[]>;
-  equipment: { classPick?: EquipmentPick; backgroundPick?: EquipmentPick; applied?: boolean };
+  equipment: {
+    classPick?: EquipmentPick;
+    backgroundPick?: EquipmentPick;
+    applied?: boolean;
+    /** Starting above level 1 with the extra gold the GM allows: the gold already rolled. */
+    higherGold?: number;
+  };
   /**
    * Optional class features. `enabled` undefined = not decided yet (the builder sets it from the
    * campaign's rules). `declined` = ids of optional features the player turned off one by one.

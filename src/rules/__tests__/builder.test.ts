@@ -837,3 +837,14 @@ describe('other versions of spells and feats', () => {
     expect(prepared.notes['shield-of-faith']).toBeUndefined();
   });
 });
+
+describe('starting above level 1 (2024)', () => {
+  it('extra gold and magic items by level', async () => {
+    const { higherLevelStart, rollHigherGold } = await import('../builder');
+    expect(higherLevelStart(1)).toBeUndefined();
+    expect(higherLevelStart(3)).toMatchObject({ gold: 0, items: { common: 1 } });
+    expect(rollHigherGold(5, () => 0)).toBe(525);
+    expect(rollHigherGold(12, () => 0.99)).toBe(7500);
+    expect(higherLevelStart(20)?.items).toEqual({ common: 2, uncommon: 4, rare: 3, veryRare: 1 });
+  });
+});

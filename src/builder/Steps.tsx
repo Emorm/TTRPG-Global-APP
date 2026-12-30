@@ -35,6 +35,8 @@ import {
   STANDARD_ARRAY,
   stepOfChoice,
   baseClassId,
+  higherLevelStart,
+  rollHigherGold,
   subclassesOf,
   type BuildProblem,
   type Build,
@@ -537,9 +539,31 @@ export function EquipmentStep({ build, lib, update }: StepProps) {
     { key: 'classPick' as const, name: cls ? loc(cls, language) : undefined, eq: cls?.equipment },
     { key: 'backgroundPick' as const, name: bg ? loc(bg, language) : undefined, eq: bg?.equipment },
   ];
+  const level = build.classes.reduce((n, c) => n + c.level, 0);
+  const higher = higherLevelStart(level);
   return (
     <>
       <T kind="muted">{t('builder.equipmentNote')}</T>
+      {higher ? (
+        <Card title={t('builder.higherTitle', { level })}>
+          <T kind="muted">{t('builder.higherHint')}</T>
+          {higher.gold || higher.perRoll ? (
+            <SwitchRow
+              label={build.equipment.higherGold ? t('builder.higherGoldRolled', { gold: build.equipment.higherGold }) : t('builder.higherGold', { gold: higher.gold, per: higher.perRoll })}
+              value={!!build.equipment.higherGold}
+              onChange={(on) => update({ ...build, equipment: { ...build.equipment, higherGold: on ? rollHigherGold(level) : undefined } })}
+            />
+          ) : null}
+          <T>
+            {t('builder.higherItems', {
+              items: (['common', 'uncommon', 'rare', 'veryRare'] as const)
+                .filter((r) => higher.items[r])
+                .map((r) => `${higher.items[r]} × ${t(`items.rarities.${r}`)}`)
+                .join(', '),
+            })}
+          </T>
+        </Card>
+      ) : null}
       {sources.map(({ key, name, eq }) =>
         eq && name ? (
           <Card key={key} title={t('builder.equipmentFrom', { name })}>

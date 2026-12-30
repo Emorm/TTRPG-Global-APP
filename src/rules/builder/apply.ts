@@ -268,12 +268,31 @@ export function startingEquipment(build: Build, lib: Library): { items: Item[]; 
   return { items, gold };
 }
 
+/**
+ * Starting above level 1 (2024 Player's Handbook guide; the GM decides): extra gold on top of the
+ * normal starting equipment, and magic items of these rarities for the GM to pick.
+ */
+export function higherLevelStart(level: number): { gold: number; perRoll: number; items: { common: number; uncommon: number; rare: number; veryRare: number } } | undefined {
+  if (level >= 17) return { gold: 20000, perRoll: 250, items: { common: 2, uncommon: 4, rare: 3, veryRare: 1 } };
+  if (level >= 11) return { gold: 5000, perRoll: 250, items: { common: 2, uncommon: 3, rare: 1, veryRare: 0 } };
+  if (level >= 5) return { gold: 500, perRoll: 25, items: { common: 1, uncommon: 1, rare: 0, veryRare: 0 } };
+  if (level >= 2) return { gold: 0, perRoll: 0, items: { common: 1, uncommon: 0, rare: 0, veryRare: 0 } };
+  return undefined;
+}
+
+/** Roll the extra gold: the table's gold plus 1d10 × its multiplier. */
+export function rollHigherGold(level: number, rng: () => number = Math.random): number {
+  const s = higherLevelStart(level);
+  if (!s) return 0;
+  return s.gold + (s.perRoll ? (Math.floor(rng() * 10) + 1) * s.perRoll : 0);
+}
+
 /** Add the starting equipment once, then re-apply the build (AC and attacks depend on it). */
 export function applyStartingEquipment(ch: Character, build: Build, lib: Library): Character {
   if (build.equipment.applied) return applyBuild(ch, build, lib);
   const { items, gold } = startingEquipment(build, lib);
   const nextBuild: Build = { ...build, equipment: { ...build.equipment, applied: true } };
-  const withItems: Character = { ...ch, inventory: [...ch.inventory, ...items], currency: { ...ch.currency, gp: ch.currency.gp + gold } };
+  const withItems: Character = { ...ch, inventory: [...ch.inventory, ...items], currency: { ...ch.currency, gp: ch.currency.gp + gold + (build.equipment.higherGold ?? 0) } };
   return applyBuild(withItems, nextBuild, lib);
 }
 
