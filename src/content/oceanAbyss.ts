@@ -3,20 +3,22 @@
  * (Swim Speed, breathing, Gorging); those use the book's suggested values and the GM can change them
  * in the content editor.
  */
+import { OCEAN_ABYSS_GODS } from './oceanAbyssGods';
 import type { ContentPack } from './types';
 
 export const OCEAN_ABYSS: ContentPack = {
   id: 'oceanAbyss',
   name: 'Ocean Abyss',
-  version: 4,
+  version: 5,
   setting: 'oceanAbyss',
-  credit: 'Ocean Abyss homebrew species and table rules',
+  credit: 'Ocean Abyss homebrew species, the gods and table rules',
   classes: [],
   subclasses: [],
   backgrounds: [],
   feats: [],
   spells: [],
   items: [],
+  lore: OCEAN_ABYSS_GODS,
   species: [
     {
       id: 'naga',
