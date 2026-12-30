@@ -342,6 +342,8 @@ export interface Attack {
   advantage?: boolean;
   /** How its damage dice roll: Great Weapon Fighting, Savage Attacker. Set on rows made from weapons. */
   rolls?: DamageRollRules;
+  /** A Weapon Mastery the character can use with it (2024), with its save DC and Graze damage. */
+  mastery?: { kind: 'cleave' | 'graze' | 'nick' | 'push' | 'sap' | 'slow' | 'topple' | 'vex'; dc: number; graze: number };
 }
 
 export interface DamageRollRules {

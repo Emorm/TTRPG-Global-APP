@@ -533,6 +533,16 @@ const tr: Strings = {
     crit: 'Doğal 20!',
     fumble: 'Doğal 1',
   },
+  mastery: {
+    graze: 'Sıyırma [Graze]: ıskalasan da hedef silahın türünden {{graze}} hasar alır.',
+    cleave: 'Yarma [Cleave]: ilk hedefin 5 fit yakınında ve erişimindeki başka bir yaratığa bu silahla bir saldırı daha yapabilirsin (turda bir kez; hasarına yetenek değiştiricisi eklenmez, negatifse eklenir).',
+    push: 'İtme [Push]: Büyük [Large] ya da daha küçük hedefi 10 fite kadar düz bir çizgide senden uzağa itebilirsin.',
+    sap: 'Zayıflatma [Sap]: hedef bir sonraki turun başlamadan yapacağı ilk saldırı zarında Dezavantajlı [Disadvantage] olur.',
+    slow: 'Yavaşlatma [Slow]: hedefin Hızı [Speed] senin bir sonraki turun başlayana kadar 10 fit düşer (kendisiyle toplanmaz).',
+    topple: 'Devirme [Topple]: hedef Kondisyon [Constitution] kurtarma zarı atar (DC {{dc}}), başarısız olursa Yere Serilir [Prone].',
+    vex: 'Sinirlendirme [Vex]: bir sonraki turunun sonuna kadar bu hedefe yapacağın bir sonraki saldırıda Avantajın [Advantage] olur.',
+    nick: 'Çentik [Nick]: Hafif [Light] özelliğinin ek saldırısı Bonus Eylem [Bonus Action] yerine Saldırı eylemine [Attack action] dahildir (turda bir kez).',
+  },
   conditionNotes: {
     grappledAttack: 'Tutulmuş [Grappled]: hedef seni tutan yaratık değilse Dezavantaj [Disadvantage].',
     blindedCheck: 'Kör [Blinded]: görme gerektiren bir zar otomatik başarısız olur.',

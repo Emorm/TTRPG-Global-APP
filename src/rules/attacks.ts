@@ -468,6 +468,19 @@ export function turnCandidates(c: Character, section: TurnSection): TurnItem[] {
 export const resetTurnLayout = (c: Character): Character => ({ ...c, turnLayout: undefined, updatedAt: Date.now() });
 
 /** Whether an attack roll hits a target's AC: a natural 20 always hits (Critical Hit), a natural 1 always misses. */
+/**
+ * What a Weapon Mastery does after an attack roll (2024), as a message key and its numbers: Graze
+ * on a miss; Cleave, Push, Sap, Slow, Topple and Vex on a hit. Nick changes the Light extra attack
+ * itself (see the attack row).
+ */
+export function masteryAfterRoll(attack: Attack, outcome: 'crit' | 'hit' | 'miss'): { key: string; dc?: number; graze?: number } | undefined {
+  const m = attack.mastery;
+  if (!m || m.kind === 'nick') return undefined;
+  if (outcome === 'miss') return m.kind === 'graze' && m.graze > 0 ? { key: 'graze', graze: m.graze } : undefined;
+  if (m.kind === 'graze') return undefined;
+  return { key: m.kind, dc: m.dc };
+}
+
 export function attackOutcome(total: number, natural: number | undefined, ac: number): 'crit' | 'hit' | 'miss' {
   if (natural === 20) return 'crit';
   if (natural === 1) return 'miss';

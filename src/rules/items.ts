@@ -415,7 +415,11 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     if (!proficient) warnings.push({ type: 'weaponUntrained', item: r.item.name });
     const magic = r.active ? (r.effects?.bonus ?? 0) : 0;
     const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
-    const notes = [...w.properties, masteries.has(baseName.toLowerCase()) ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : ''].filter(Boolean).join(', ');
+    const mastered = masteries.has(baseName.toLowerCase());
+    const notes = [...w.properties, mastered ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : ''].filter(Boolean).join(', ');
+    // Weapon Mastery (2024): saves use DC 8 + the attack's ability modifier + PB; Graze deals the
+    // ability modifier on a miss (never more, never below 0).
+    const mastery: Attack['mastery'] = mastered ? { kind: w.mastery, dc: 8 + mod + pb, graze: Math.max(0, mod) } : undefined;
     const [weaponDie, ...type] = w.damage.split(' ');
     const dice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(weaponDie) ? c.unarmed!.die! : weaponDie;
     const dmg = mod + magic + dmgMods.flat;
@@ -431,6 +435,8 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     // The extra attack with a second Light weapon (a Bonus Action): no ability modifier unless it is negative
     // or you have Two-Weapon Fighting.
     const lightHeld = held.filter((x) => x.weapon!.properties.includes('Light') && !x.weapon!.ranged);
+    // Nick: with a mastered Nick weapon the extra attack is part of the Attack action (once per turn).
+    const nick = lightHeld.slice(0, 2).some((x) => x.weapon!.mastery === 'nick' && masteries.has(((x.base ?? x.def)?.name ?? x.item.name).toLowerCase()));
     if (w.properties.includes('Light') && !w.ranged && lightHeld.length >= 2 && lightHeld[1] === r) {
       const offFlat = (rules?.twoWeapon || mod < 0 ? mod : 0) + magic + dmgMods.flat;
       out.push({
@@ -439,9 +445,10 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
         damage: `${dice}${offFlat ? formatModifier(offFlat) : ''}${extra(dmgMods)} ${type.join(' ')}`.trim(),
         range,
-        notes: rules?.twoWeapon ? 'Light: extra attack (Bonus Action), Two-Weapon Fighting' : 'Light: extra attack (Bonus Action)',
+        notes: `${nick ? 'Light: extra attack (Nick: part of the Attack action, once per turn)' : 'Light: extra attack (Bonus Action)'}${rules?.twoWeapon ? ', Two-Weapon Fighting' : ''}`,
         advantage: atk.advantage || undefined,
         rolls: rowRolls,
+        mastery,
       });
     }
     out.push({
@@ -453,6 +460,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       notes,
       advantage: atk.advantage || undefined,
       rolls: rowRolls,
+      mastery,
     });
   }
 

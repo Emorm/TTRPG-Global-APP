@@ -4,6 +4,7 @@ import { SRD_ARMOR_ITEMS, SRD_WEAPON_ITEMS } from '../../content/srd/items';
 import type { ItemDef } from '../../content/types';
 import { spellSaveDC } from '../abilities';
 import { newCharacter } from '../factory';
+import { masteryAfterRoll } from '../attacks';
 import { applyItems, baseItemOptions, findItemDef, itemFromDef, stripItems, summarizeItems, unversioned } from '../items';
 import { initiativeBonus, saveBonus } from '../proficiency';
 import type { Character, Item } from '../types';
@@ -220,5 +221,23 @@ describe('unversioned', () => {
     expect(unversioned('elf-2014')).toBe('elf');
     expect(unversioned('cleric (2014)')).toBe('cleric');
     expect(unversioned('fighter')).toBe('fighter');
+  });
+});
+
+describe('Weapon Mastery (2024)', () => {
+  it('a mastered weapon row knows its save DC and Graze damage; Topple asks for a save on a hit', () => {
+    const c = applyItems(hero({ inventory: [worn('longsword')] }), lib);
+    const row = c.attacks.find((a) => a.name === 'Longsword')!;
+    // STR 16 (+3), PB 3 at level 5.
+    expect(row.mastery).toEqual({ kind: 'sap', dc: 14, graze: 3 });
+    expect(masteryAfterRoll(row, 'hit')).toEqual({ key: 'sap', dc: 14 });
+    expect(masteryAfterRoll(row, 'miss')).toBeUndefined();
+    expect(masteryAfterRoll({ ...row, mastery: { kind: 'graze', dc: 14, graze: 3 } }, 'miss')).toEqual({ key: 'graze', graze: 3 });
+  });
+
+  it('Nick makes the Light extra attack part of the Attack action', () => {
+    const c = applyItems(hero({ inventory: [worn('scimitar'), worn('dagger', { id: 'd2' })], training: { armor: [], weapons: ['simple', 'martial'], otherWeapons: '', tools: '', languages: '', masteries: ['Scimitar'] } }), lib);
+    const light = c.attacks.find((a) => a.id.endsWith(':light'))!;
+    expect(light.notes).toContain('Nick');
   });
 });

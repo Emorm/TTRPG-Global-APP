@@ -527,6 +527,16 @@ const en = {
     crit: 'Natural 20!',
     fumble: 'Natural 1',
   },
+  mastery: {
+    graze: 'Graze: on a miss the target still takes {{graze}} damage of the weapon’s type.',
+    cleave: 'Cleave: you can make one more attack with this weapon against a different creature within 5 feet of the first and within your reach (once per turn; add no ability modifier to its damage unless it is negative).',
+    push: 'Push: you can push a Large or smaller target up to 10 feet straight away from you.',
+    sap: 'Sap: the target has Disadvantage on its next attack roll before your next turn starts.',
+    slow: 'Slow: the target’s Speed drops by 10 feet until your next turn starts (it doesn’t add up with itself).',
+    topple: 'Topple: the target makes a Constitution save (DC {{dc}}) or falls Prone.',
+    vex: 'Vex: you have Advantage on your next attack roll against this target before your next turn ends.',
+    nick: 'Nick: the extra attack of the Light property is part of the Attack action instead of a Bonus Action (once per turn).',
+  },
   conditionNotes: {
     grappledAttack: 'Grappled: Disadvantage if the target isn’t the creature grappling you.',
     blindedCheck: 'Blinded: a check that needs sight fails.',

@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import type { TKey } from '@/i18n';
 
 import {
   ACTIVATIONS,
   addTurnItem,
   attackOutcome,
+  masteryAfterRoll,
   attackTest,
   currentSpeed,
   damageRoll,
@@ -295,6 +297,8 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
     if (target?.ac) {
       const out = attackOutcome(total, natural, target.ac);
       lines.push(t(`attacks.target.${out}`, { name: target.name || t('attacks.target.it'), ac: target.ac }));
+      const m = masteryAfterRoll(attack, out);
+      if (m) lines.push(t(`mastery.${m.key}` as TKey, { dc: m.dc ?? 0, graze: m.graze ?? 0 }));
     } else if (natural === 20) lines.push(t('attacks.crit'));
     else if (natural === 1) lines.push(t('attacks.natOne'));
     report(lines);
@@ -340,6 +344,7 @@ function AttackRow({ ctx, attack }: { ctx: SheetContext; attack: Attack }) {
       </View>
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs, paddingBottom: Space.xs }}>
+          {attack.mastery ? <T kind="muted">{t(`mastery.${attack.mastery.kind}`, { dc: attack.mastery.dc, graze: attack.mastery.graze })}</T> : null}
           <Row>
             {test ? <Button kind="secondary" label={t('attacks.advantage')} onPress={() => rollHit('advantage')} /> : null}
             {test ? <Button kind="secondary" label={t('attacks.disadvantage')} onPress={() => rollHit('disadvantage')} /> : null}
