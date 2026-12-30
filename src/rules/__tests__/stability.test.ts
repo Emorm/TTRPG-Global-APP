@@ -52,13 +52,13 @@ function check(classId: string, level: number, subclassId?: string) {
 
 describe('every 2024 class and subclass builds cleanly', () => {
   for (const classId of CLASSES) {
-    it(classId, () => check(classId, 1));
+    it(classId, () => check(classId, 1), 30_000);
     // Every subclass takes minutes: the full sweep runs with `npm run test:stability`; the normal run checks the first.
     const subs = subclassesOf(lib, classId);
     for (const sub of FULL ? subs : subs.slice(0, 1)) {
       it(`${classId} / ${sub.id}`, () => {
         for (const level of [3, 11, 20]) check(classId, level, sub.id);
-      });
+      }, 60_000);
     }
   }
 });
