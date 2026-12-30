@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 
 import { useCharacter } from '@/data/hooks';
 import { usePrefs } from '@/data/prefs';
@@ -10,7 +11,7 @@ import { BackgroundTab } from '@/sheet/BackgroundTab';
 import { describeEvent, type RollLines, type SheetContext } from '@/sheet/context';
 import { FeaturesTab, NotesTab } from '@/sheet/FeaturesTab';
 import { InventoryTab } from '@/sheet/InventoryTab';
-import { SheetHeader } from '@/sheet/Header';
+import { DiceFab, SheetHeader } from '@/sheet/Header';
 import { DeathSaves } from '@/sheet/Overview';
 import type { Section } from '@/sheet/sections';
 import { SkillsTab } from '@/sheet/SkillsTab';
@@ -77,7 +78,7 @@ export default function CharacterSheet() {
   const dying = ch.hp.current === 0 && !isDead(ch);
 
   return (
-    <Screen overlay={toast} scrollKey={section} header={<SheetHeader ctx={ctx} section={section} onSection={setSection} toast={toast} />}>
+    <Screen overlay={<><DiceFab />{toast}</>} scrollKey={section} header={<SheetHeader ctx={ctx} section={section} onSection={setSection} toast={toast} />}>
       <Stack.Screen options={{ title: ch.name }} />
       {dying ? (
         <Card>
@@ -94,6 +95,8 @@ export default function CharacterSheet() {
       {section === 'training' ? <TrainingSection ctx={ctx} /> : null}
       {section === 'background' ? <BackgroundTab ctx={ctx} /> : null}
       {section === 'notes' ? <NotesTab ctx={ctx} /> : null}
+      {/* Room under the last card so the dice button doesn't cover it. */}
+      <View style={{ height: 56 }} />
     </Screen>
   );
 }

@@ -425,6 +425,27 @@ function Vital({
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
 
+/** A round dice button floating over the sheet: opens the dice tray from any section. */
+export function DiceFab() {
+  const { t } = useI18n();
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('diceTray.title')}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.fab, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}>
+        <Text style={{ fontSize: 26 }}>🎲</Text>
+      </Pressable>
+      <Panel visible={open} title={t('diceTray.title')} onClose={() => setOpen(false)}>
+        <DiceTray />
+      </Panel>
+    </>
+  );
+}
+
 /** Pick any mix of dice and a modifier, then roll them together. Keeps the last few rolls. */
 function DiceTray() {
   const { t } = useI18n();
@@ -497,6 +518,7 @@ const styles = StyleSheet.create({
   vital: { minHeight: 60, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, paddingHorizontal: 2, paddingVertical: Space.xs, alignItems: 'center', justifyContent: 'center' },
   vitalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   vitalLabel: { fontSize: 10, fontWeight: '700', textAlign: 'center', lineHeight: 12 },
+  fab: { position: 'absolute', right: Space.lg, bottom: Space.xl, width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
   die: { width: 60, height: 56, borderRadius: Radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   result: { borderWidth: 1, borderRadius: Radius.md, padding: Space.md, gap: Space.xs },
 });
