@@ -1825,7 +1825,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'rare',
     attunement: { spellcaster: true },
     charges: WAND7,
-    spells: [{ id: 'fireball', cost: 1, level: 3 }],
+    spells: [{ id: 'fireball', cost: 1, level: 3, maxCost: 7 }],
     text: 'As an action, spend 1 or more charges to cast Fireball (save DC 15): 1 charge for 3rd level, +1 level per extra charge. Spending the last charge means a d20 roll; on a 1 it crumbles to ash.',
   },
   {
@@ -1836,7 +1836,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'rare',
     attunement: { spellcaster: true },
     charges: WAND7,
-    spells: [{ id: 'lightning-bolt', cost: 1, level: 3 }],
+    spells: [{ id: 'lightning-bolt', cost: 1, level: 3, maxCost: 7 }],
     text: 'As an action, spend 1 or more charges to cast Lightning Bolt (save DC 15): 1 charge for 3rd level, +1 level per extra charge. Spending the last charge means a d20 roll; on a 1 it crumbles to ash.',
   },
   {
@@ -1856,7 +1856,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'wand',
     rarity: 'uncommon',
     charges: WAND7,
-    spells: [{ id: 'magic-missile', cost: 1, level: 1 }],
+    spells: [{ id: 'magic-missile', cost: 1, level: 1, maxCost: 7 }],
     text: 'As an action, spend 1 or more charges to cast Magic Missile: 1 charge for 1st level, +1 level per extra charge. Spending the last charge means a d20 roll; on a 1 it crumbles to ash.',
   },
   {

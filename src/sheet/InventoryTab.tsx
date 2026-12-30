@@ -34,11 +34,12 @@ import {
   wealthInGp,
   type Coin,
   type Item,
+  type ItemSpell,
   type ItemKind,
   type ItemWarning,
 } from '@/rules';
 import { offSources, type Library } from '@/rules/builder';
-import { Button, Card, Chip, Field, NumberField, Row, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
+import { Button, Card, Chip, Field, NumberField, Row, Stepper, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { Hint } from '@/ui/Hint';
@@ -207,8 +208,8 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
   const spells = itemSpells(lib, item);
   const active = spells.length > 0 && itemActive(lib, ch, item.id);
   const sLevel = scrollLevel(item);
-  const castSpell = (spellId: string, name: string) => {
-    const res = castFromItem(ch, lib, item.id, spellId);
+  const castSpell = (spellId: string, name: string, spend?: number) => {
+    const res = castFromItem(ch, lib, item.id, spellId, true, Math.random, spend);
     if (!res) return;
     const lines: string[] = [];
     if (res.check) lines.push(t(res.check.success ? 'items.scrollCheckPassed' : 'items.scrollCheckFailed', { total: res.check.total, dc: res.check.dc }));
@@ -217,7 +218,7 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
       report(lines);
       return;
     }
-    lines.push(t('items.castFrom', { name, item: item.name }));
+    lines.push(t('items.castFromLevel', { name, item: item.name, level: res.level }));
     for (const e of res.events) lines.push(e.type === 'concentrationEnded' ? t('spells.concentrationEndedOn', { name: e.name }) : t('effects.started', { name: e.name }));
     save(res.character);
     report(lines);
@@ -268,17 +269,7 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
             <View style={{ gap: Space.xs }}>
               <T kind="label">{t('items.castsSpells')}</T>
               {spells.map((s) => (
-                <Row key={s.spellId} style={{ flexWrap: 'nowrap' }}>
-                  <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '700' }}>{s.name}</T>
-                    <T kind="muted">
-                      {[s.cost ? t('items.spellCost', { cost: s.cost }) : s.left ? t('items.spellDaily') : t('items.spellUsed'), s.def?.castingTime, s.def?.duration, s.def?.concentration ? t('effects.concentration') : '']
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </T>
-                  </View>
-                  <Button label={t('spells.cast')} disabled={!(active || s.scroll) || s.left < 1 || (s.scroll && !!s.def && !readScroll(ch, s.def).readable)} onPress={() => castSpell(s.spellId, s.name)} />
-                </Row>
+                <ItemSpellRow key={s.spellId} ctx={ctx} spell={s} canCast={(active || !!s.scroll) && s.left >= 1 && !(s.scroll && !!s.def && !readScroll(ch, s.def).readable)} onCast={(spend) => castSpell(s.spellId, s.name, spend)} />
               ))}
               {!active && sLevel === undefined ? <T kind="muted">{t('items.castNeedsActive')}</T> : null}
             </View>
@@ -322,6 +313,36 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
           <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: item.name }), t('common.delete'), t('common.cancel'), () => save(removeItem(ch, item.id)))} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * A spell an item casts: tap the name to read what the spell does; items whose spell grows with extra
+ * charges (Wand of Fireballs) pick how many to spend.
+ */
+function ItemSpellRow({ ctx, spell: s, canCast, onCast }: { ctx: SheetContext; spell: ItemSpell; canCast: boolean; onCast: (spend: number) => void }) {
+  const { t, language } = ctx;
+  const [open, setOpen] = useState(false);
+  const [spend, setSpend] = useState(s.cost);
+  const most = Math.min(s.maxCost, s.charges ?? s.maxCost);
+  const pay = Math.max(s.cost, Math.min(spend, most));
+  const level = Math.min(9, s.level + (pay - s.cost));
+  return (
+    <View style={{ gap: Space.xs }}>
+      <Row style={{ flexWrap: 'nowrap' }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+          <T style={{ fontWeight: '700' }}>{`${s.name} ⓘ`}</T>
+          <T kind="muted">
+            {[s.cost ? t('items.spellCost', { cost: pay }) : s.left ? t('items.spellDaily') : t('items.spellUsed'), s.level ? t('items.spellAtLevel', { level }) : t('spells.cantrips'), s.def?.castingTime, s.def?.duration, s.def?.concentration ? t('effects.concentration') : '']
+              .filter(Boolean)
+              .join(' · ')}
+          </T>
+        </Pressable>
+        <Button label={t('spells.cast')} disabled={!canCast || (s.charges !== undefined && s.charges < pay)} onPress={() => onCast(pay)} />
+      </Row>
+      {s.maxCost > s.cost && most > s.cost ? <Stepper label={t('items.chargesToSpend')} value={pay} min={s.cost} max={most} onChange={setSpend} /> : null}
+      {open && s.def ? <T>{locText(s.def, language)}</T> : null}
     </View>
   );
 }

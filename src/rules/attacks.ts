@@ -235,6 +235,12 @@ export interface ItemSpell {
   cost: number;
   /** Casts left now. */
   left: number;
+  /** The spell's level at the base cost. */
+  level: number;
+  /** Most charges one cast may take (each extra one raises the level by 1); equals `cost` when fixed. */
+  maxCost: number;
+  /** Charges left on the item (undefined without charges). */
+  charges?: number;
   /** A Spell Scroll: casting uses it up. */
   scroll?: boolean;
 }
@@ -244,7 +250,7 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
   const def = findItemDef(lib, item);
   if (scrollLevel(item) !== undefined) {
     const sd = item.scrollSpellId ? lib.spells[item.scrollSpellId] : undefined;
-    return sd ? [{ spellId: sd.id, name: sd.name, def: sd, cost: 0, left: item.quantity > 0 ? 1 : 0, scroll: true }] : [];
+    return sd ? [{ spellId: sd.id, name: sd.name, def: sd, cost: 0, left: item.quantity > 0 ? 1 : 0, scroll: true, level: scrollLevel(item) ?? sd.level, maxCost: 0 }] : [];
   }
   if (!def?.spells?.length) return [];
   const charges = def.charges ? Math.max(0, def.charges.max - (item.chargesUsed ?? 0)) : undefined;
@@ -252,7 +258,7 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
     const sd = lib.spells[s.id];
     const cost = def.charges ? (s.cost ?? 1) : 0;
     const left = charges !== undefined ? Math.floor(charges / Math.max(1, cost)) : (item.spellsUsed?.[s.id] ?? 0) > 0 ? 0 : 1;
-    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost, left };
+    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost, left, level: s.level ?? sd?.level ?? 0, maxCost: Math.max(cost, s.maxCost ?? cost), charges };
   });
 }
 
@@ -277,13 +283,16 @@ export function castFromItem(
   spellId: string,
   withEffect = true,
   rng: Rng = Math.random,
-): { character: Character; events: ItemCastEvent[]; check?: ScrollCheckResult } | undefined {
+  /** Charges to spend (Wand of Fireballs: more charges, higher level); defaults to the base cost. */
+  spend?: number,
+): { character: Character; events: ItemCastEvent[]; check?: ScrollCheckResult; level: number } | undefined {
   const item = c.inventory.find((i) => i.id === itemId);
   if (!item) return undefined;
   const s = itemSpells(lib, item).find((x) => x.spellId === spellId);
   if (!s || s.left < 1) return undefined;
   let next: Character;
   let check: ScrollCheckResult | undefined;
+  let level = s.level;
   if (s.scroll) {
     // A scroll needs no equipping: you read it, and it turns to dust.
     if (!s.def) return undefined;
@@ -292,28 +301,31 @@ export function castFromItem(
     next = consumeScroll(c, itemId);
     if (reading.check) {
       check = { ...rollScrollCheck(reading.check, rng), dc: reading.check.dc };
-      if (!check.success) return { character: next, events: [], check };
+      if (!check.success) return { character: next, events: [], check, level: s.level };
     }
   } else {
     if (!itemActive(lib, c, itemId)) return undefined;
-    const used: Item = s.cost ? { ...item, chargesUsed: (item.chargesUsed ?? 0) + s.cost } : { ...item, spellsUsed: { ...item.spellsUsed, [spellId]: 1 } };
+    const paid = s.cost ? Math.min(s.maxCost, Math.max(s.cost, spend ?? s.cost)) : 0;
+    if (paid && (s.charges ?? 0) < paid) return undefined;
+    level = Math.min(9, s.level + (paid - s.cost));
+    const used: Item = s.cost ? { ...item, chargesUsed: (item.chargesUsed ?? 0) + paid } : { ...item, spellsUsed: { ...item.spellsUsed, [spellId]: 1 } };
     next = { ...c, inventory: c.inventory.map((i) => (i.id === itemId ? used : i)), updatedAt: Date.now() };
   }
   const events: ItemCastEvent[] = [];
   const key = `item:${itemId}:${spellId}`;
   if (s.def?.concentration) {
     if (c.concentration && c.concentration.spellId !== key) events.push({ type: 'concentrationEnded', name: c.concentration.name });
-    next = { ...next, concentration: { spellId: key, name: s.name } };
+    next = { ...next, concentration: { spellId: key, name: s.name, level } };
   }
   if (withEffect) {
     const asSpell: Spell = { id: key, name: s.name, spellId: s.def?.id, level: s.def?.level ?? 0, prepared: true, notes: '', concentration: s.def?.concentration };
-    const e = spellEffect(next, asSpell);
+    const e = spellEffect(next, asSpell, level);
     if (e) {
       next = startEffect(next, e);
       events.push({ type: 'effectStarted', name: s.name });
     }
   }
-  return { character: next, events, check };
+  return { character: next, events, check, level };
 }
 
 /** A Long Rest brings back the once-a-day spells of items without charges. */

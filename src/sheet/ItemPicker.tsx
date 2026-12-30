@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { loc } from '@/builder/labels';
+import { loc, locText } from '@/builder/labels';
+import { useI18n } from '@/i18n';
 import { bookName } from '@/content/sources';
 import type { ItemCategory, ItemDef } from '@/content/types';
 import type { TKey } from '@/i18n';
@@ -42,6 +43,9 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
   const [group, setGroup] = useState<Group>('all');
   const [limit, setLimit] = useState(PAGE);
   const [pending, setPending] = useState<ItemDef>();
+  const { language } = useI18n();
+  // The item about to be added, shown first so a stray tap adds nothing (and you can read it).
+  const [preview, setPreview] = useState<{ def: ItemDef; base?: ItemDef }>();
   const top = useRevealOnMount();
 
   const all = useMemo(() => Object.values(lib.items).filter((d) => !disabledSources.includes(d.source)).sort((a, b) => a.name.localeCompare(b.name)), [lib, disabledSources]);
@@ -51,13 +55,31 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
     return !q || d.name.toLowerCase().includes(q) || (d.tr?.name ?? '').toLowerCase().includes(q);
   });
 
+  if (preview) {
+    const { def, base } = preview;
+    return (
+      <Card title={t('items.addTitle', { name: base ? `${def.name} (${base.name})` : def.name })}>
+        <T kind="muted">{`${itemSubtitle(t, def)} · ${bookName(lib.packs, def.source, 'item', !!def.rarity)}`}</T>
+        {def.text ? <T>{locText(def, language)}</T> : null}
+        {base?.weapon ? <T kind="muted">{[base.weapon.damage, ...base.weapon.properties].join(', ')}</T> : null}
+        <Row>
+          <Button label={t('items.addConfirm')} onPress={() => onDone(itemFromDef(def, base))} />
+          <Button kind="secondary" label={t('items.back')} onPress={() => setPreview(undefined)} />
+        </Row>
+      </Card>
+    );
+  }
+
   if (pending) {
     const options = baseItemOptions(lib, pending);
     return (
       <Card title={t('items.pickBase', { name: pending.name })}>
         <Row>
           {options.map((b) => (
-            <Chip key={b.id} label={b.name} selected={false} onPress={() => onDone({ ...itemFromDef(pending, b) })} />
+            <Chip key={b.id} label={b.name} selected={false} onPress={() => {
+                setPreview({ def: pending, base: b });
+                setPending(undefined);
+              }} />
           ))}
         </Row>
         <Button kind="secondary" label={t('common.cancel')} onPress={() => setPending(undefined)} />
@@ -88,7 +110,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
           onPress={() => {
             const bases = d.baseItem ? baseItemOptions(lib, d) : [];
             if (bases.length > 1) setPending(d);
-            else onDone(itemFromDef(d, bases[0]));
+            else setPreview({ def: d, base: bases[0] });
           }}
           style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.sm, borderRadius: Radius.md, backgroundColor: pressed ? c.surfaceAlt : 'transparent' })}>
           <T style={{ fontWeight: '600' }}>{loc(d, 'en')}</T>
