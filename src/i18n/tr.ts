@@ -579,6 +579,9 @@ const tr: Strings = {
     hint: 'Ne yaptığını görmek için birine dokun. Turunda bir eylem yaparsın.',
     grappleDc: 'Tutma / İtme [Grapple / Shove] DC’n: {{dc}} (hedef STR ya da DEX kurtarma zarını seçer).',
     escape: 'Tutulmaktan kurtulma [Escape] (eylem): tutanın DC’sine karşı STR [Athletics] ya da DEX [Acrobatics] zarı.',
+    improvisedName: 'Doğaçlama silah [Improvised weapon]',
+    improvised: 'Silah olmayan bir şeyle vur (ya da 20/60 feet fırlat): isabet {{bonus}} (Yeterlilik Bonusu [Proficiency Bonus] yok), hasar {{damage}}, türünü GM seçer. Gerçek bir silaha benziyorsa o silahı kullan.',
+    rollToHit: 'İsabet zarı at',
   },
   conditionNotes: {
     grappledAttack: 'Tutulmuş [Grappled]: hedef seni tutan yaratık değilse Dezavantaj [Disadvantage].',

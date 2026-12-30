@@ -515,6 +515,17 @@ export function grappleDc(c: Pick<Character, 'abilities' | 'level'>): number {
   return 8 + abilityModifier(c.abilities.str) + proficiencyBonus(c.level);
 }
 
+/**
+ * An improvised weapon (2024): 1d4 damage, STR to hit and damage, no Proficiency Bonus; thrown
+ * 20/60 feet. Something close to a real weapon is used as that weapon instead.
+ */
+export function improvisedAttack(c: Pick<Character, 'abilities'>): Pick<Attack, 'bonus' | 'damage' | 'range'> {
+  const str = abilityModifier(c.abilities.str);
+  return { bonus: formatMod(str), damage: `1d4${str ? formatMod(str) : ''}`, range: '5 ft / 20/60 ft' };
+}
+
+const formatMod = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+
 export function attackOutcome(total: number, natural: number | undefined, ac: number): 'crit' | 'hit' | 'miss' {
   if (natural === 20) return 'crit';
   if (natural === 1) return 'miss';

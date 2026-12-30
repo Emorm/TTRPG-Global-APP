@@ -573,6 +573,9 @@ const en = {
     hint: 'Tap one to see what it does. On your turn you take one action.',
     grappleDc: 'Your Grapple / Shove DC: {{dc}} (the target picks a STR or DEX save).',
     escape: 'Escape a grapple (action): a STR (Athletics) or DEX (Acrobatics) check against the grappler’s DC.',
+    improvisedName: 'Improvised weapon',
+    improvised: 'Hit with (or throw, 20/60 feet) something that is not a weapon: {{bonus}} to hit (no Proficiency Bonus), {{damage}} damage of a type the GM picks. If it is close to a real weapon, use that weapon instead.',
+    rollToHit: 'Roll to hit',
   },
   conditionNotes: {
     grappledAttack: 'Grappled: Disadvantage if the target isn’t the creature grappling you.',

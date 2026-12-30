@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BUILT_IN_PACKS } from '../../content';
-import { attackTest, castFromItem, damageRoll, itemSpells, parseAttackBonus } from '../attacks';
+import { attackTest, castFromItem, damageRoll, improvisedAttack, itemSpells, parseAttackBonus } from '../attacks';
 import { buildLibrary } from '../builder';
 import { newCharacter } from '../factory';
 import { itemFromDef } from '../items';
@@ -88,5 +88,13 @@ describe('my turn at a glance', () => {
     expect(attackOutcome(15, 12, 15)).toBe('hit');
     expect(attackOutcome(25, 1, 15)).toBe('miss');
     expect(attackOutcome(5, 20, 15)).toBe('crit');
+  });
+});
+
+describe('improvised weapons (2024)', () => {
+  it('1d4 + STR, STR to hit without the Proficiency Bonus', () => {
+    const c = newCharacter({ name: 'I' });
+    expect(improvisedAttack({ abilities: { ...c.abilities, str: 16 } })).toMatchObject({ bonus: '+3', damage: '1d4+3' });
+    expect(improvisedAttack({ abilities: { ...c.abilities, str: 8 } })).toMatchObject({ bonus: '-1', damage: '1d4-1' });
   });
 });
