@@ -8,6 +8,7 @@ import {
   canAttune,
   castFromItem,
   chargesLeft,
+  equipConflict,
   itemActive,
   itemSpells,
   itemUse,
@@ -295,7 +296,23 @@ function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib: Libra
             </T>
             <Button kind="secondary" label="+" style={{ minWidth: 44 }} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity + 1 }))} />
           </Row>
-          <SwitchRow label={t('inventory.equipped')} value={item.equipped} onChange={(equipped) => save(upsertItem(ch, { ...item, equipped }))} />
+          <SwitchRow
+            label={t('inventory.equipped')}
+            value={item.equipped}
+            onChange={(equipped) => {
+              // One suit of armor and one Shield at a time: offer to take the other one off first.
+              const clash = equipped ? equipConflict(ch, lib, item.id) : undefined;
+              if (!clash) return save(upsertItem(ch, { ...item, equipped }));
+              confirmThen(
+                t('inventory.equipClashTitle'),
+                t(clash.kind === 'shield' ? 'inventory.equipClashShield' : 'inventory.equipClashArmor', { other: clash.other.name, name: item.name }),
+                t('inventory.swap'),
+                t('common.cancel'),
+                () => save(upsertItem(upsertItem(ch, { ...clash.other, equipped: false }), { ...item, equipped: true })),
+                false,
+              );
+            }}
+          />
           {item.requiresAttunement ? (
             <SwitchRow
               label={`${t('inventory.attuned')} (${attunedCount(ch)}/${MAX_ATTUNED})`}

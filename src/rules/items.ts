@@ -103,6 +103,20 @@ export interface ResolvedItem {
   effects?: ItemEffects;
 }
 
+/**
+ * Why an item can't be equipped now: you wear one suit of armor and carry one Shield at a time, so the
+ * other must come off first. Returns that item, or undefined when it can be equipped.
+ */
+export function equipConflict(c: Pick<Character, 'inventory'>, lib: ItemLib, itemId: string): { kind: 'armor' | 'shield'; other: Item } | undefined {
+  const all = resolveItems(c, lib);
+  const me = all.find((r) => r.item.id === itemId);
+  const cat = me?.armor?.category;
+  if (!me || !cat) return undefined;
+  const kind = cat === 'shield' ? 'shield' : 'armor';
+  const other = all.find((r) => r !== me && r.item.equipped && r.armor && (r.armor.category === 'shield') === (kind === 'shield'));
+  return other ? { kind, other: other.item } : undefined;
+}
+
 export function resolveItems(c: Pick<Character, 'inventory'>, lib: ItemLib): ResolvedItem[] {
   return c.inventory.map((item) => {
     const def = findItemDef(lib, item);

@@ -508,6 +508,10 @@ const tr: Strings = {
     edit: 'Özelliği düzenle',
   },
   inventory: {
+    equipClashTitle: 'Önce diğerini çıkar',
+    equipClashArmor: '{{other}} giyiyorsun. Yalnızca bir zırh giyebilirsin: onu çıkarıp {{name}} giyilsin mi?',
+    equipClashShield: '{{other}} taşıyorsun. Yalnızca bir Kalkan [Shield] kullanabilirsin: onu bırakıp {{name}} alınsın mı?',
+    swap: 'Değiştir',
     empty: 'Henüz taşınan bir şey yok.',
     add: 'Eşya ekle',
     name: 'Eşya adı',

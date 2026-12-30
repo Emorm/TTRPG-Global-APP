@@ -502,6 +502,10 @@ const en = {
     edit: 'Edit feature',
   },
   inventory: {
+    equipClashTitle: 'Take the other one off first',
+    equipClashArmor: 'You are wearing {{other}}. You can wear only one suit of armor: take it off and put on {{name}}?',
+    equipClashShield: 'You are carrying {{other}}. You can use only one Shield: put it away and take up {{name}}?',
+    swap: 'Swap',
     empty: 'Nothing carried yet.',
     add: 'Add item',
     name: 'Item name',

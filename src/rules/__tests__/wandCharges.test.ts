@@ -4,7 +4,7 @@ import { BUILT_IN_PACKS } from '../../content';
 import { castFromItem, itemSpells } from '../attacks';
 import { buildLibrary } from '../builder';
 import { newCharacter } from '../factory';
-import { itemFromDef } from '../items';
+import { equipConflict, itemFromDef } from '../items';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 
@@ -22,4 +22,15 @@ describe('wands that spend extra charges', () => {
   it('never more than the most it allows', () => {
     expect(castFromItem(c, lib, 'w', 'fireball', false, Math.random, 6)!.character.inventory[0].chargesUsed).toBe(3);
   });
+});
+
+describe('one armor and one Shield at a time', () => {
+  const mail = { ...itemFromDef(lib.items['chain-mail']), id: 'mail', equipped: true };
+  const plate = { ...itemFromDef(lib.items['plate-armor']), id: 'plate' };
+  const shield = { ...itemFromDef(lib.items.shield), id: 'sh' };
+  const c = { ...newCharacter({ name: 'A' }), inventory: [mail, plate, shield] };
+  it('plate over chain mail asks to take the mail off', () => {
+    expect(equipConflict(c, lib, 'plate')).toMatchObject({ kind: 'armor', other: { id: 'mail' } });
+  });
+  it('a Shield with armor is fine', () => expect(equipConflict(c, lib, 'sh')).toBeUndefined());
 });
