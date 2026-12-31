@@ -5,7 +5,7 @@
  * cooking: Chef's treats.
  */
 import type { ItemDef } from '../content/types';
-import { proficiencyBonus } from './abilities';
+import { pbOf } from './abilities';
 import { newId } from './factory';
 import { COIN_VALUE_CP } from './inventory';
 import { itemFromDef } from './items';
@@ -98,7 +98,7 @@ export function cancelCraft(c: Character, projectId: string): Character {
 /** Chef: bake treats (after an hour of work or a Long Rest), as many as your Proficiency Bonus. */
 export const CHEF_TREAT_ID = 'chefs-treat';
 export function bakeTreats(c: Character, name: string): Character {
-  const count = proficiencyBonus(c.level);
+  const count = pbOf(c);
   const have = c.inventory.find((i) => i.itemId === CHEF_TREAT_ID);
   const inventory = have
     ? c.inventory.map((i) => (i === have ? { ...i, quantity: i.quantity + count } : i))

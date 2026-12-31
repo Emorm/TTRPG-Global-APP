@@ -3,7 +3,7 @@
  * items) and active effects (Mage Armor, Bless, Rage…). Each number on the sheet adds the ones that
  * apply to it and can show them one by one.
  */
-import { abilityModifier, proficiencyBonus } from './abilities';
+import { abilityModifier, pbOf } from './abilities';
 import type { Ability, Character, Modifier, ModTarget, Skill, SourcedModifier, VsKey } from './types';
 
 /** Every modifier working right now, each with the name it comes from. */
@@ -16,13 +16,13 @@ export function activeMods(c: Character): SourcedModifier[] {
 }
 
 /** What a modifier is worth for this character: a number, or dice ('1d4') rolled with the test. */
-export function modValue(c: Pick<Character, 'abilities' | 'level'>, m: Modifier): number | string {
+export function modValue(c: Pick<Character, 'abilities' | 'level' | 'itemEffects'>, m: Modifier): number | string {
   const v = m.value;
   let n: number;
   if (typeof v === 'number') n = v;
-  else if (v === 'pb') n = proficiencyBonus(c.level);
-  else if (v === 'halfPb') n = Math.floor(proficiencyBonus(c.level) / 2);
-  else if (v === 'halfPbUp') n = Math.ceil(proficiencyBonus(c.level) / 2);
+  else if (v === 'pb') n = pbOf(c);
+  else if (v === 'halfPb') n = Math.floor(pbOf(c) / 2);
+  else if (v === 'halfPbUp') n = Math.ceil(pbOf(c) / 2);
   else if (v.startsWith('mod:')) n = abilityModifier(c.abilities[v.slice(4) as Ability]);
   else return v;
   return m.min !== undefined ? Math.max(m.min, n) : n;

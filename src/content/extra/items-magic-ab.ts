@@ -359,7 +359,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'veryRare',
     attunement: ASHEN(25),
     slot: 'ring',
-    effects: { spellAttack: 3, spellDc: 3, notes: ['Spell damage dice: treat 1s as 2s'] },
+    effects: { spellMinDie: { damage: 2 }, spellAttack: 3, spellDc: 3, notes: ['Spell damage dice: treat 1s as 2s'] },
     text: 'While worn, you get +3 to spell attack rolls and your spell save DC, and any 1 on a damage die of your spells counts as a 2.',
   },
   {
@@ -370,7 +370,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: ASHEN(50),
     slot: 'ring',
-    effects: { spellAttack: 3, spellDc: 3, castingScore: { bonus: 2, max: 30 }, notes: ['Spell damage dice: treat 1s as 2s', '+3 to one damage roll of each spell'] },
+    effects: { spellMinDie: { damage: 2 }, spellDamage: { flat: 3 }, spellAttack: 3, spellDc: 3, castingScore: { bonus: 2, max: 30 }, notes: ['Spell damage dice: treat 1s as 2s', '+3 to one damage roll of each spell'] },
     text: 'Made for Charisma, Intelligence or Wisdom. Has the Unmatched band\'s benefits (+3 spell attack and DC, spell damage 1s count as 2s); in addition, that spellcasting ability score rises by 2 (max 30) and you add +3 to one damage roll of each spell you cast.',
   },
   {
@@ -403,7 +403,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'veryRare',
     attunement: ASHEN(25),
     slot: 'ring',
-    effects: { setScore: { str: 21 }, notes: ['+1 damage with melee weapon attacks', 'Melee weapon damage dice: treat 1s as 2s'] },
+    effects: { weaponMinDie: { melee: 2 }, setScore: { str: 21 }, notes: ['+1 damage with melee weapon attacks', 'Melee weapon damage dice: treat 1s as 2s'] },
     text: 'Gives +1 to melee weapon damage, your Strength is 21 while you wear it (unless already higher), and any 1 on a melee weapon damage die counts as a 2.',
   },
   {
@@ -414,7 +414,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: ASHEN(50),
     slot: 'ring',
-    effects: { setScore: { str: 25 }, notes: ['+1 damage with melee weapon attacks', 'Melee weapon damage dice: treat 1s as 2s'] },
+    effects: { weaponMinDie: { melee: 2 }, setScore: { str: 25 }, notes: ['+1 damage with melee weapon attacks', 'Melee weapon damage dice: treat 1s as 2s'] },
     text: 'Gives +1 to melee weapon damage, 1s on melee weapon damage dice count as 2s, and your Strength is 25 while you wear it (unless already 25 or more).',
   },
   {
@@ -458,7 +458,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: ASHEN(50),
     slot: 'ring',
-    effects: { notes: ['Ranged attacks ignore Three-Quarters Cover', '+2 damage with ranged weapons', 'No Disadvantage at long range', 'Ranged weapon maximum range doubled', 'Ranged weapon damage dice: treat 1s and 2s as 3s'] },
+    effects: { weaponMinDie: { ranged: 3 }, notes: ['Ranged attacks ignore Three-Quarters Cover', '+2 damage with ranged weapons', 'No Disadvantage at long range', 'Ranged weapon maximum range doubled', 'Ranged weapon damage dice: treat 1s and 2s as 3s'] },
     text: 'Has all the lower Vengeance bands\' benefits, and any 1 or 2 on a ranged weapon\'s damage die counts as a 3.',
   },
   {
@@ -469,7 +469,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'uncommon',
     attunement: ASHEN(3),
     slot: 'ring',
-    effects: { notes: ['Healing dice: treat 1s as 2s'] },
+    effects: { spellMinDie: { heal: 2 }, notes: ['Healing dice: treat 1s as 2s'] },
     text: 'An eye-shaped band with a turquoise stone. While worn, any 1 you roll on a die to restore Hit Points counts as a 2.',
   },
   {
@@ -480,7 +480,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: ASHEN(10),
     slot: 'ring',
-    effects: { notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half'] },
+    effects: { spellMinDie: { heal: 2 }, notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half'] },
     text: 'As the Ashen Band of Wisdom, and when something you create heals one creature, another creature within 30 feet of it regains half as many Hit Points (rounded down).',
   },
   {
@@ -491,7 +491,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'veryRare',
     attunement: ASHEN(25),
     slot: 'ring',
-    effects: { notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half', 'Touch spells without attack rolls can reach 30 ft.'] },
+    effects: { spellMinDie: { heal: 2 }, notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half', 'Touch spells without attack rolls can reach 30 ft.'] },
     text: 'As the Greater band, and a spell you cast with a range of Touch that needs no attack roll can instead have a range of 30 feet.',
   },
   {
@@ -502,7 +502,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: ASHEN(50),
     slot: 'ring',
-    effects: { notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half', 'Touch spells without attack rolls can reach 30 ft.'], castingScore: { bonus: 2, max: 30 } },
+    effects: { spellMinDie: { heal: 2 }, notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half', 'Touch spells without attack rolls can reach 30 ft.'], castingScore: { bonus: 2, max: 30 } },
     text: 'Made for Charisma, Intelligence or Wisdom. Has all the lower Wisdom bands\' benefits, and that spellcasting ability score rises by 2 (max 30).',
   },
   {
@@ -526,11 +526,12 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     effects: {
       bonus: 3,
       darkvision: 60,
+      darkvisionPlus: 60,
       scoreBonus: { con: 2 },
       scoreMax: 20,
       immunities: ['poison'],
       resistances: ['fire'],
-      notes: ["Proficiency with Brewer's Supplies, Mason's Tools and Smith's Tools", 'Darkvision +60 ft. if you already have it'],
+      notes: ['Extra 1d8 Force on ranged hits (2d8 against Giants)', "Proficiency with Brewer's Supplies, Mason's Tools and Smith's Tools"],
     },
     text: 'Legendary battleaxe of the dwarf kings. +3 to attack and damage; a natural 20 deals an extra 20 Slashing damage. It can be thrown (20/60 ft.), deals an extra 1d8 Force damage on a ranged hit (2d8 against Giants), and returns to your hand. Attuned: Darkvision 60 ft. (or +60 ft.), Constitution +2 (max 20), proficiency with Brewer\'s Supplies, Mason\'s Tools and Smith\'s Tools, Immunity to Poison and Resistance to Fire damage. Objects it hits take maximum damage. Once per dawn, a Magic action summons an obedient Earth Elemental for up to 24 hours. Once every 3 days, touching it to dwarven stonework casts Teleport (no mishap if the destination is underground). Random properties: 2 minor and 1 major beneficial, 2 minor detrimental. It can be destroyed only by 50 years in the Earthheart Forge.',
   },
@@ -720,7 +721,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['battleaxe', 'greataxe', 'halberd'] },
-    effects: { bonus: 1, notes: ['Hit Point maximum +1 per level'] },
+    effects: { hpPerLevel: 1, bonus: 1, notes: ['Hit Point maximum +1 per level'] },
     text: '+1 to attack and damage, and while attuned your Hit Point maximum rises by 1 per level. Curse: attuning curses you; you won\'t let the axe out of reach and have Disadvantage with other weapons. Whenever another creature damages you while you have it, pass a DC 15 Wisdom save or go berserk: each turn you must move toward and Attack the nearest creature you can see or hear (random if tied), switching to the next nearest when it falls or vanishes. It ends when you start a turn with no creature you can see or hear within 60 feet.',
   },
   {
@@ -865,7 +866,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'boots',
-    effects: { notes: ['Speed at least 30 ft.; not slowed by heavy loads or Heavy Armor', 'Once per turn: jump 30 ft. for 10 ft. of movement'] },
+    effects: { minSpeed: 30, notes: ['Speed at least 30 ft.; not slowed by heavy loads or Heavy Armor', 'Once per turn: jump 30 ft. for 10 ft. of movement'] },
     text: 'While worn, your Speed is at least 30 feet and is not lowered by carrying too much or by Heavy Armor. Once on each of your turns you can jump up to 30 feet for only 10 feet of movement.',
   },
   {

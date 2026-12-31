@@ -14,7 +14,7 @@ import {
   exhaustionSpeedPenalty,
   formatModifier,
   passiveScore,
-  proficiencyBonus,
+  pbOf,
   WEAPON_TRAINING,
   type Condition,
   type DamageType,
@@ -229,7 +229,7 @@ export function TrainingSection({ ctx }: { ctx: SheetContext }) {
 
   return (
     <Card title={t('layout.trainingLong')}>
-      <Line label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} onPress={() => explain('proficiency')} />
+      <Line label={t('sheet.proficiency')} value={formatModifier(pbOf(ch))} onPress={() => explain('proficiency')} />
       {rows.map(([label, value, onPress]) => (
         <Pressable key={label} accessibilityRole="button" disabled={!onPress} onPress={onPress} style={{ gap: 2, minHeight: 44, justifyContent: 'center' }}>
           <T kind="label">{`${label}${onPress ? ' ›' : ''}`}</T>

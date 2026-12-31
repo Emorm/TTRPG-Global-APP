@@ -7,8 +7,8 @@
  * added in `itemEffects`, so stripItems can take them off again before anything is recomputed.
  */
 import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
-import { abilityModifier, formatModifier, proficiencyBonus, spellcastingAbility } from './abilities';
-import { amalgamate, customItemName } from './amalgam';
+import { abilityModifier, formatModifier, pbOf, spellcastingAbility } from './abilities';
+import { amalgamate, customItemName, mergeEffects } from './amalgam';
 import type { Library } from './builder/library';
 import { newId } from './factory';
 import { gorgingInfo } from './gorging';
@@ -178,7 +178,33 @@ export function equipConflict(c: Pick<Character, 'inventory'>, lib: ItemLib, ite
   return other ? { kind, other: other.item } : undefined;
 }
 
-export function resolveItems(c: Pick<Character, 'inventory'>, lib: ItemLib): ResolvedItem[] {
+/** The character has one of these classes (any version: 'monk' counts 'monk-2014'). */
+export function hasClass(c: Pick<Character, 'classes' | 'className'>, classes: string[]): boolean {
+  const raw = [...(c.classes ?? []).map((x) => x.classId), c.className.trim().toLowerCase()];
+  return raw.some((id) => classes.includes(id) || classes.includes(unversioned(id)));
+}
+
+/** The character is one of these species (any version). */
+function isSpecies(c: Partial<Pick<Character, 'species' | 'build'>>, species: string[]): boolean {
+  const raw = [c.build?.speciesId, c.species?.trim().toLowerCase()].filter(Boolean) as string[];
+  return raw.some((id) => species.includes(id) || species.includes(unversioned(id)) || species.some((s) => id.startsWith(`${s}-`)));
+}
+
+/**
+ * An item's effects as they work now: plus its switchable effects while switched on, and its species
+ * effects for the right species. A switched-on "+N" adds to the item's own (Bloodrage Greataxe: +2).
+ */
+export function liveEffects(e: ItemEffects | undefined, on: boolean | undefined, who: Partial<Pick<Character, 'species' | 'build'>> = {}): ItemEffects | undefined {
+  if (!e) return e;
+  const extra = [on && e.toggle ? e.toggle.effects : undefined, e.speciesEffects && isSpecies(who, e.speciesEffects.species) ? e.speciesEffects.effects : undefined].filter((x): x is ItemEffects => !!x);
+  if (!extra.length) return e;
+  const out = mergeEffects([e, ...extra])!;
+  const bonus = [e, ...extra].reduce((n, x) => n + (x.bonus ?? 0), 0);
+  if (bonus) out.bonus = bonus;
+  return out;
+}
+
+export function resolveItems(c: Pick<Character, 'inventory'> & Partial<Pick<Character, 'species' | 'build'>>, lib: ItemLib): ResolvedItem[] {
   return c.inventory.map((item) => {
     const def = findItemDef(lib, item);
     const base = item.baseItemId ? lib.items[item.baseItemId] : undefined;
@@ -187,7 +213,7 @@ export function resolveItems(c: Pick<Character, 'inventory'>, lib: ItemLib): Res
     // also only while worn or held. A Luckstone in your pocket needs no slot. The rest work while equipped.
     const worn = !!(def?.slot || def?.armor || def?.weapon || def?.baseItem || base);
     const active = needsAttunement ? item.attuned && (item.equipped || !worn) : item.equipped;
-    return { item, def, base, weapon: def?.weapon ?? base?.weapon, armor: def?.armor ?? base?.armor, active, effects: def?.effects };
+    return { item, def, base, weapon: def?.weapon ?? base?.weapon, armor: def?.armor ?? base?.armor, active, effects: liveEffects(def?.effects, item.switchedOn, c) };
   });
 }
 
@@ -255,6 +281,18 @@ export interface ItemSummary {
   /** Item bonuses that work now, and what is worn (for modifiers with conditions). */
   mods: SourcedModifier[];
   armor?: 'light' | 'medium' | 'heavy';
+  /** Added to the Proficiency Bonus. */
+  pb: number;
+  /** HP maximum added per character level (Berserker Axe). */
+  hpPerLevel: number;
+  /** Walking Speed is at least this (Boots of Striding and Springing). */
+  minSpeed?: number;
+  deathSaveMin?: number;
+  hitDiceDouble: boolean;
+  featureDc: NonNullable<ItemEffectsApplied['featureDc']>;
+  spellDamage: NonNullable<ItemEffectsApplied['spellDamage']>;
+  spellMinDie?: ItemEffectsApplied['spellMinDie'];
+  healUpcast?: ItemEffectsApplied['healUpcast'];
 }
 
 /** A class or species id without its version: 'cleric-2014' and 'ranger-revised-ua2014' count as 'cleric' and 'ranger'. */
@@ -312,6 +350,13 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       const set = r.effects?.setScore?.[a];
       if (set && set > v) v = set;
     }
+    // A bonus while worn with other items (Hammer of Thunderbolts with a Belt of Giant Strength).
+    for (const r of active) {
+      const p = r.effects?.paired;
+      if (p?.ability !== a || !p.bonus) continue;
+      const has = (id: string) => active.some((x) => x !== r && !!x.def && (x.def.id === id || x.def.id.startsWith(`${id}-`)));
+      if (p.all ? p.items.every(has) : p.items.some(has)) v = Math.min(v + p.bonus, Math.max(v, p.max));
+    }
     // Effects switched on (a Potion of Giant Strength, Naga Gorging) change the score after items.
     for (const e of c.effects ?? []) {
       const set = e.setScores?.[a];
@@ -343,7 +388,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       warnings.push({ type: 'armorUntrained', item: body.item.name, category: a.category });
       untrainedArmor = body.item.name;
     }
-    if (a.strength && abilities.str < a.strength && !body.def?.effects?.noStrength) {
+    if (a.strength && abilities.str < a.strength && !body.def?.effects?.noStrength && !active.some((r) => r.effects?.minSpeed)) {
       warnings.push({ type: 'strength', item: body.item.name, need: a.strength });
       speed -= 10;
     }
@@ -356,7 +401,9 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   // Bonuses from items, features and active effects that need to know what is worn (AC, Speed, weapons).
   const itemMods: SourcedModifier[] = active.flatMap((r) => [...(r.effects?.mods ?? []), ...[...noteMods(r.effects?.notes), ...textMods(r.def?.text)].filter((m, i, all) => !r.effects?.mods?.some((x) => x.target === m.target && x.vs === m.vs) && all.findIndex((x) => x.target === m.target && x.vs === m.vs && x.skill === m.skill && String(x.ability) === String(m.ability) && x.advantage === m.advantage) === i)].map((m) => ({ ...m, label: m.label ?? r.item.name })));
   const armorKind = body ? (body.armor!.category as 'light' | 'medium' | 'heavy') : undefined;
-  const withMods: Character = { ...c, abilities, itemEffects: { ...EMPTY, mods: itemMods, armor: armorKind, shield: !!shield, untrainedArmor } };
+  const pb = active.reduce((n, r) => n + (r.effects?.pb ?? 0), 0);
+  const unarmedItems = active.flatMap((r) => (r.effects?.unarmed ? [{ ...r.effects.unarmed, label: r.item.name }] : []));
+  const withMods: Character = { ...c, abilities, itemEffects: { ...EMPTY, mods: itemMods, armor: armorKind, shield: !!shield, untrainedArmor, pb: pb || undefined } };
   const effects = c.effects ?? [];
   if (shield && !shieldCounts) warnings.push({ type: 'shieldUntrained', item: shield.item.name });
 
@@ -397,7 +444,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
           { kind: 'unarmored', value: f.base ?? 10 },
           ...(f.noDex ? [] : [{ kind: 'dex' as const, value: dex }]),
           ...f.abilities.map((a): AcPart => ({ kind: 'ability', value: abilityModifier(abilities[a]), ability: a })),
-          ...(f.pb ? [{ kind: 'pb' as const, value: proficiencyBonus(c.level) }] : []),
+          ...(f.pb ? [{ kind: 'pb' as const, value: pbOf(c) }] : []),
         ]);
       }
       acParts.push(...options.reduce((best, o) => (total(o) > total(best) ? o : best)));
@@ -440,7 +487,14 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   }
 
   // ---- Other effects ----
-  const sum = (k: 'saves' | 'spellAttack' | 'spellDc' | 'initiative' | 'speed') => active.reduce((n, r) => n + (r.effects?.[k] ?? 0), 0);
+  const sum = (k: 'saves' | 'spellAttack' | 'spellDc' | 'initiative' | 'speed' | 'hpPerLevel' | 'healUpcast') =>
+    active.reduce((n, r) => {
+      const e = r.effects;
+      // Spell bonuses for some classes' spells only (Rod of the Pact Keeper: Warlock spells).
+      if ((k === 'spellAttack' || k === 'spellDc') && e?.spellClasses?.length && !hasClass(c, e.spellClasses)) return n;
+      return n + (e?.[k] ?? 0);
+    }, 0);
+  const best = (k: 'minSpeed' | 'deathSaveMin') => Math.max(0, ...active.map((r) => r.effects?.[k] ?? 0)) || undefined;
   const collect = <T extends string>(k: 'resistances' | 'immunities' | 'vulnerabilities' | 'conditionImmunities') => [...new Set(active.flatMap((r) => (r.effects?.[k] ?? []) as T[]))];
   const chosen: DamageType[] = [];
   for (const r of active) {
@@ -452,7 +506,12 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
       if (pick && (!e.chooseResistance.length || e.chooseResistance.includes(pick))) chosen.push(pick);
       else warnings.push({ type: 'choiceMissing', item: name });
     }
-    if (e.darkvision) senses.push(`Darkvision ${e.darkvision} ft (${name})`);
+    if (e.spellDamage?.chooseType && !e.spellDamage.chooseType.includes(r.item.choice as DamageType)) warnings.push({ type: 'choiceMissing', item: name });
+    // Goggles of Night: Darkvision 60 ft, or 60 ft farther when you already have it (from yourself or another item).
+    if (e.darkvisionPlus) {
+      const have = Math.max(0, ...[c.senses, ...senses].flatMap((s) => [...s.matchAll(/Darkvision (\d+)/gi)].map((m) => Number(m[1]))));
+      senses.push(`Darkvision ${have ? have + e.darkvisionPlus : (e.darkvision ?? e.darkvisionPlus)} ft (${name})`);
+    } else if (e.darkvision) senses.push(`Darkvision ${e.darkvision} ft (${name})`);
     for (const k of ['fly', 'swim', 'climb'] as const) {
       const v = e[k];
       if (v) senses.push(`${k[0].toUpperCase()}${k.slice(1)} Speed ${v === 'walk' ? 'equal to Speed' : `${v} ft`} (${name})`);
@@ -488,16 +547,38 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     untrainedArmor,
     stealthArmor: stealthDisadvantage ? body?.item.name : undefined,
     exhaustionImmune: active.some((r) => r.effects?.exhaustionImmunity),
-    attacks: weaponAttacksFor(withMods, items, abilities, warnings),
+    attacks: weaponAttacksFor(withMods, items, abilities, warnings, unarmedItems),
     warnings,
     mods: itemMods,
     armor: armorKind,
+    pb,
+    hpPerLevel: sum('hpPerLevel'),
+    minSpeed: best('minSpeed'),
+    deathSaveMin: best('deathSaveMin'),
+    hitDiceDouble: active.some((r) => r.effects?.hitDiceDouble),
+    featureDc: active.flatMap((r) => (r.effects?.featureDc ? [{ ...r.effects.featureDc, label: r.item.name }] : [])),
+    // Imbued Wood Focus: the owner picks the wood, and with it the damage type.
+    spellDamage: active.flatMap((r) => {
+      const d = r.effects?.spellDamage;
+      if (!d) return [];
+      const { chooseType, ...rest } = d;
+      if (!chooseType) return [{ ...rest, label: r.item.name }];
+      const pick = r.item.choice as DamageType | undefined;
+      return pick && chooseType.includes(pick) ? [{ ...rest, types: [pick], label: r.item.name }] : [];
+    }),
+    spellMinDie: (() => {
+      const all = active.flatMap((x) => (x.effects?.spellMinDie ? [{ ...x.effects.spellMinDie, label: x.item.name }] : []));
+      if (!all.length) return undefined;
+      const top = (k: 'damage' | 'heal') => Math.max(0, ...all.map((x) => x[k] ?? 0)) || undefined;
+      return { damage: top('damage'), heal: top('heal'), label: all.map((x) => x.label).join(', ') };
+    })(),
+    healUpcast: sum('healUpcast') ? { levels: sum('healUpcast'), label: active.filter((r) => r.effects?.healUpcast).map((r) => r.item.name).join(', ') } : undefined,
   };
 }
 
 /** Attack rows for equipped weapons: proficiency, finesse, magic bonus and Mastery included. */
-function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: AbilityScores, warnings: ItemWarning[]): Attack[] {
-  const pb = proficiencyBonus(c.level);
+function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: AbilityScores, warnings: ItemWarning[], unarmedItems: { die: string; type?: DamageType; label: string }[] = []): Attack[] {
+  const pb = pbOf(c);
   const str = abilityModifier(abilities.str);
   const dex = abilityModifier(abilities.dex);
   const other = c.training.otherWeapons.toLowerCase();
@@ -554,25 +635,34 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     // Weapon Mastery (2024): saves use DC 8 + the attack's ability modifier + PB; Graze deals the
     // ability modifier on a miss (never more, never below 0).
     const mastery: Attack['mastery'] = mastered ? { kind: w.mastery, dc: 8 + mod + pb, graze: Math.max(0, mod) } : undefined;
-    // A magic weapon's extra damage of another type ("Extra 1d6 Cold on a hit"), rolled with this weapon only.
-    const typed = r.active ? weaponExtras(r.effects?.notes) : [];
-    const extraTyped = typed.length ? typed : undefined;
     const [weaponDie, ...baseType] = w.damage.split(' ');
     const dt = r.item.pact?.damageType ?? (r.active ? r.effects?.damageType : undefined);
     const type = dt ? [dt[0].toUpperCase() + dt.slice(1)] : baseType;
+    // A magic weapon's extra damage ("Extra 1d6 Cold on a hit"; without a type it is the weapon's own),
+    // rolled with this weapon only. Riders "on ranged hits" go on a thrown row of their own.
+    const riders = r.active ? weaponExtras(r.effects?.notes).map((x) => ({ ...x, type: x.type || type.join(' ') })) : [];
+    const typed = riders.filter((x) => !x.ranged || (w.ranged && !thrown)).map(({ dice: d, type: ty }) => ({ dice: d, type: ty }));
+    // A melee weapon with a rider on ranged hits can be thrown (Dwarven Thrower gains Thrown 20/60 ft).
+    const thrownOnly = !w.ranged ? riders.filter((x) => x.ranged).map(({ dice: d, type: ty }) => ({ dice: d, type: ty })) : [];
+    const extraTyped = typed.length ? typed : undefined;
     const dice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(weaponDie) ? c.unarmed!.die! : weaponDie;
-    const dmg = mod + magic + dmgMods.flat;
+    // Bloodshed Blade: an ability modifier (at least +1) added to this weapon's damage.
+    const abilityDamage = r.active && r.effects?.damageAbility ? Math.max(1, abilityModifier(abilities[r.effects.damageAbility])) : 0;
+    const dmg = mod + magic + dmgMods.flat + abilityDamage;
     const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
     // Great Weapon Fighting: a melee weapon held in two hands (Two-Handed, or Versatile with nothing else held).
     const rules = c.attackRules;
     // Versatile: a second row for both hands, when nothing else is held and no Shield is worn.
     const versatileDie = /^Versatile \(([^)]+)\)/.exec(w.properties.find((p) => p.startsWith('Versatile')) ?? '')?.[1];
     const freeHand = held.length === 1 && !items.some((x) => x.item.equipped && x.armor?.category === 'shield');
+    // Ashen Bands: melee or ranged weapon dice that roll lower count as this.
+    const itemMinDie = Math.max(0, ...items.filter((x) => x.active).map((x) => (w.ranged ? x.effects?.weaponMinDie?.ranged : x.effects?.weaponMinDie?.melee) ?? 0));
     const rollsFor = (twoHands: boolean): DamageRollRules | undefined => {
       const rolls: DamageRollRules = {
         ...(rules?.greatWeapon && twoHands && !w.ranged ? (rules.greatWeapon === 'reroll' ? { rerollLow: true } : { minDie: 3 }) : {}),
         ...(rules?.savage ? { twice: true } : {}),
       };
+      if (itemMinDie > (rolls.minDie ?? 0)) rolls.minDie = itemMinDie;
       return Object.keys(rolls).length ? rolls : undefined;
     };
     const rowRolls = rollsFor(twoHanded);
@@ -611,6 +701,22 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       mastery,
       extra: extraTyped,
     });
+    if (thrownOnly.length) {
+      const thrownRange = w.properties.find((p) => p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? '20/60 ft';
+      out.push({
+        id: `${WEAPON_ATTACK_PREFIX}${r.item.id}:thrown`,
+        name: `${r.item.name} (thrown)`,
+        bonus: `${formatModifier(mod + magic + (proficient ? pb : 0) + atk.flat)}${extra(atk)}`,
+        damage: `${damageText(dice, dmg)}${extra(dmgMods)} ${type.join(' ')}`.trim(),
+        range: thrownRange,
+        notes: `Thrown${notes ? `; ${notes}` : ''}`,
+        advantage: atk.advantage || undefined,
+        disadvantage: rowDisadvantage,
+        rolls: rowRolls,
+        mastery,
+        extra: [...typed, ...thrownOnly],
+      });
+    }
     if (versatileDie && freeHand) {
       const vDice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(versatileDie) ? c.unarmed!.die! : versatileDie;
       out.push({
@@ -636,7 +742,15 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const mod = ability === 'dex' ? dex : str;
     const always = ua?.die && (!ua.dex || martialArtsOk || !ua.monkWeapons) ? ua.die : undefined;
     const unarmored = martialArtsOk ? ua?.unarmoredDie : undefined;
-    const die = dieAvg(unarmored) > dieAvg(always) ? unarmored : always;
+    let die = dieAvg(unarmored) > dieAvg(always) ? unarmored : always;
+    // Items that give Unarmed Strikes a die (Demon Armor: 1d8 Slashing) count when that die is better.
+    let unarmedType = 'Bludgeoning';
+    for (const u of unarmedItems) {
+      if (dieAvg(u.die) > dieAvg(die)) {
+        die = u.die;
+        if (u.type) unarmedType = u.type[0].toUpperCase() + u.type.slice(1);
+      }
+    }
     const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: 'Unarmed Strike', oneHanded: false, properties: [] } };
     const atk = sumMods(c, 'attack', { ctx, ability });
     const dmgMods = sumMods(c, 'damage', { ctx, ability });
@@ -646,7 +760,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       id: `${WEAPON_ATTACK_PREFIX}unarmed`,
       name: 'Unarmed Strike',
       bonus: `${formatModifier(mod + pb + atk.flat)}${extra(atk)}`,
-      damage: `${die ? `${die}${flat ? formatModifier(flat) : ''}` : String(Math.max(1, 1 + flat))}${extra(dmgMods)} Bludgeoning`,
+      damage: `${die ? `${die}${flat ? formatModifier(flat) : ''}` : String(Math.max(1, 1 + flat))}${extra(dmgMods)} ${unarmedType}`,
       range: '5 ft',
       notes: '',
       advantage: atk.advantage || undefined,
@@ -680,11 +794,14 @@ export function damageText(dice: string, flat: number): string {
   return `${dice}${flat ? formatModifier(flat) : ''}`;
 }
 
-/** "Extra 1d6 Cold on a hit" / "Extra 2d8 Cold on melee hits with the hand" → dice and type. */
-export function weaponExtras(notes?: string[]): { dice: string; type: string }[] {
+/**
+ * "Extra 1d6 Cold on a hit" / "Extra 2d8 Cold on melee hits with the hand" / "Extra 2d6 on a hit" (the
+ * weapon's own type: type '') / "Extra 1d8 Force on ranged hits" (ranged: true) → dice and type.
+ */
+export function weaponExtras(notes?: string[]): { dice: string; type: string; ranged?: boolean }[] {
   return (notes ?? []).flatMap((n) => {
-    const m = /^Extra (\d+d\d+) ([A-Z][a-z]+) on (?:a|melee) hits?\b/.exec(n);
-    return m ? [{ dice: m[1], type: m[2] }] : [];
+    const m = /^Extra (\d+d\d+) (?:([A-Z][a-z]+) )?on (a|melee|ranged) hits?\b/.exec(n);
+    return m ? [{ dice: m[1], type: m[2] ?? '', ...(m[3] === 'ranged' ? { ranged: true } : {}) }] : [];
   });
 }
 
@@ -740,11 +857,13 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
   const baseAc = fixedAc ?? (s.ac !== undefined ? s.ac : c.armorClass);
   const itemAc = fixedAc !== undefined || s.ac !== undefined ? 0 : s.acBonus;
   const acDelta = form ? form.ac - baseAc : itemAc;
-  const speedDelta = form ? form.speed - c.speed : s.speed;
+  // Boots of Striding and Springing: Walking Speed at least 30 ft.
+  const speedDelta = form ? form.speed - c.speed : s.minSpeed && c.speed + s.speed < s.minSpeed ? s.minSpeed - c.speed : s.speed;
   // A higher CON from an item or effect (Amulet of Health, a potion) raises the HP maximum by the
   // modifier's change at every level, and current HP with it. A typed-over HP maximum stays as typed;
   // a Beast form keeps the character's own HP (2024).
-  const hpDelta = c.overrides?.stats?.maxHp !== undefined ? 0 : (abilityModifier(s.abilities.con) - abilityModifier(c.abilities.con)) * Math.max(1, c.level);
+  // Berserker Axe: +1 HP maximum per level.
+  const hpDelta = c.overrides?.stats?.maxHp !== undefined ? 0 : (abilityModifier(s.abilities.con) - abilityModifier(c.abilities.con) + s.hpPerLevel) * Math.max(1, c.level);
   const added = <T extends string>(have: T[], extra: T[]) => extra.filter((x) => !have.includes(x));
   const applied: ItemEffectsApplied = {
     ...EMPTY,
@@ -768,6 +887,13 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
     shield: s.shield || undefined,
     untrainedArmor: s.untrainedArmor,
     stealthArmor: s.stealthArmor,
+    pb: s.pb || undefined,
+    deathSaveMin: s.deathSaveMin,
+    hitDiceDouble: s.hitDiceDouble || undefined,
+    featureDc: s.featureDc.length ? s.featureDc : undefined,
+    spellDamage: s.spellDamage.length ? s.spellDamage : undefined,
+    spellMinDie: s.spellMinDie,
+    healUpcast: s.healUpcast,
     acParts: form ? [{ kind: 'form', value: form.ac, name: active!.name }] : fixedAc !== undefined ? [{ kind: 'fixed', value: fixedAc }] : s.acParts.length ? s.acParts : undefined,
   };
   const formAttacks: Attack[] = (form?.attacks ?? []).map((a, i) => ({

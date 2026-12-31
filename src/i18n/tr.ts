@@ -172,6 +172,7 @@ const tr: Strings = {
     failures: 'Başarısızlık',
     roll: 'Ölüm zarı at',
     stable: 'Stabil',
+    countsAs: 'Bir eşya {{natural}} sonucunu {{min}} sayar.',
   },
   shortRestModal: {
     title: 'Kısa Dinlenme',
@@ -253,6 +254,8 @@ const tr: Strings = {
     partBase: 'Taban',
     partAbility: 'Büyü yeteneği',
     partMax: 'maks. zar',
+    partSlotUp: '{{name}}: {{levels}} yuva [slot] seviyesi yüksekte yapılmış gibi',
+    partMinDie: '{{name}}: {{min}} altındaki zarlar {{min}} sayılır',
     blocked: {
       rage: 'Öfke [Rage] sırasında büyü yapamazsın.',
       wildShape: 'Vahşi Biçim [Wild Shape] sırasında büyü yapamazsın (18. seviyede Beast Spells izin verir).',
@@ -653,6 +656,9 @@ const tr: Strings = {
     scrollCheckPassed: 'Parşömen zarı: {{total}}, ZS [DC] {{dc}}, başarılı.',
     scrollCheckFailed: 'Parşömen zarı: {{total}}, ZS [DC] {{dc}}, başarısız. Büyü siliniyor ve parşömen harcandı.',
     resistanceType: 'Direnç [Resistance]',
+    spellDamageType: 'Şu türden büyü hasarına ekler',
+    toggle: 'Şu an açık: [{{label}}]',
+    toggleHint: 'Geçerli olduğu sürece açın; bonusları o zaman karakter kâğıdında sayılır.',
     effects: 'Eşya etkileri',
     groups: { all: 'Tümü', weapons: 'Silahlar', armor: 'Zırhlar', gear: 'Teçhizat', tools: 'Aletler', mounts: 'Binekler ve araçlar', magic: 'Büyülü eşyalar' },
     categories: {
@@ -676,7 +682,7 @@ const tr: Strings = {
       duplicate: '{{item}}: başka bir kopyası zaten çalışıyor; aynı eşyanın etkileri birikmez.',
       twoHandedShield: '{{item}} iki elli [Two-Handed]: Kalkanını [Shield] tutarken onunla saldıramazsın.',
     weaponUntrained: '{{item}}: silah eğitimi yok, saldırılarda Yeterlilik Bonusu [Proficiency Bonus] yok.',
-      choiceMissing: '{{item}}: Direnç [Resistance] için hasar türünü seç.',
+      choiceMissing: '{{item}}: çalışması için envanterde hasar türünü seç.',
     },
   },
   edit: {
@@ -728,6 +734,7 @@ const tr: Strings = {
     stabilized: 'Stabil: artık ölüm zarı gerekmiyor.',
     massiveDamage: 'Devasa hasar!',
     hitDieRolled: 'Can zarı: {{roll}} {{mod}}',
+    hitDieDoubled: 'bir eşya sayesinde iki katı',
     concentrationCheck: '{{spell}} üzerinde konsantrasyon: DC {{dc}} CON kurtarması yap.',
     concentrationLost: '{{spell}} üzerindeki konsantrasyon bitti (0 HP).',
   },
@@ -1060,6 +1067,9 @@ const tr: Strings = {
     called: '{{name}} × {{count}} sana katıldı (Eylemler sekmesinde Yoldaşlar’a bak).',
   },
   featureUse: {
+    saveDc: 'Kurtulma ZS [Save DC] {{dc}} = {{how}}',
+    saveDcChoice: 'izin verdiği yeteneklerden en iyisiyle',
+    saveDcSpell: 'büyü kurtulma ZS [spell save DC]',
     useSlotLevel: 'Kullan (büyü yuvası [spell slot], seviye {{level}}+)',
     usedSlotLevel: '{{name}}: {{level}}. seviye büyü yuvası [spell slot] harcandı.',
     amountOf: 'Harcanacak {{name}}',
@@ -1189,6 +1199,7 @@ const tr: Strings = {
     sectionsHint: '24 sayfanın hepsi ve iki boş büyü [spell] sayfası her zaman basılır; çift sayı (iki yüzlü baskı) için gerekirse bir boş not sayfası eklenir. Burada kapatılan sayfalar elle yazmak için boş basılır.',
     oa: {
       pool: 'Havuz [Pool]: {{max}} içinden {{left}} kaldı',
+      saveDc: 'Kurtulma ZS [Save DC] {{dc}}',
       cantrip: 'Cantrip',
       conditions: 'Durumlar [Conditions]',
       concentrating: '{{spell}} üzerine konsantrasyon [Concentration]',

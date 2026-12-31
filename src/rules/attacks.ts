@@ -7,7 +7,7 @@ import type { Library } from './builder/library';
 import { parseDice, rollDie, type D20Mode, type Rng } from './dice';
 import { spellEffect, startEffect } from './effects';
 import { findItemDef, FORM_ATTACK_PREFIX, resolveItems, WEAPON_ATTACK_PREFIX } from './items';
-import { abilityModifier, proficiencyBonus } from './abilities';
+import { abilityModifier, pbOf } from './abilities';
 import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell } from './types';
 import { sumMods } from './modifiers';
 import { featureCost } from './resources';
@@ -381,7 +381,7 @@ export function regainItemCharges(lib: SpellLib, inventory: Item[], on: 'short' 
  */
 export function featureRollExpression(c: Character, roll: NonNullable<Feature['roll']>): string {
   return roll.dice
-    .replace(/\{pb\}/g, String(proficiencyBonus(c.level)))
+    .replace(/\{pb\}/g, String(pbOf(c)))
     .replace(/([+-]?)\{mod:(\w+)\}(?=([+-]?))/g, (_, sign: string, a: string, next: string) => {
       const mod = abilityModifier(c.abilities[a as Ability] ?? 10);
       return sign || next ? `${sign}${mod}` : String(Math.max(1, mod));
@@ -551,7 +551,7 @@ export function masteryAfterRoll(attack: Attack, outcome: 'crit' | 'hit' | 'miss
 
 /** Unarmed Strike Grapple or Shove (2024): the target saves (STR or DEX, its choice) against 8 + STR mod + PB. */
 export function grappleDc(c: Pick<Character, 'abilities' | 'level'>): number {
-  return 8 + abilityModifier(c.abilities.str) + proficiencyBonus(c.level);
+  return 8 + abilityModifier(c.abilities.str) + pbOf(c);
 }
 
 /**

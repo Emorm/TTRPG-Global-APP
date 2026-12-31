@@ -71,7 +71,11 @@ const DRAGON_TOUCHED_FOCI: ItemDef[] = HOARD_STATES.map((s, i) => ({
   rarity: s.rarity,
   attunement: { spellcaster: true },
   ...(i === 2 ? { spells: [{ id: 'hold-monster' }, { id: 'raulothims-psychic-lance' }, { id: 'telepathic-bond' }, { id: 'legend-lore' }] } : {}),
-  effects: { notes: ['Advantage on Initiative rolls', 'Spellcasting focus'] },
+  effects: {
+    notes: ['Advantage on Initiative rolls', 'Spellcasting focus'],
+    // Stirring and higher, from a chromatic dragon's hoard: +1d6 to one damage roll of a slot spell.
+    ...(i > 0 ? { toggle: { label: 'Chromatic hoard', effects: { spellDamage: { dice: '1d6', types: ['acid', 'cold', 'fire', 'lightning', 'poison'], slotOnly: true } } } } : {}),
+  },
   text: `A scepter, orb, amulet, crystal or similar object decorated with draconic imagery. ${FOCUS_TEXT[i]}`,
 }));
 
@@ -104,7 +108,7 @@ const DRAGONHIDE_BELTS: ItemDef[] = [1, 2, 3].map((n) => ({
   rarity: PLUS_RARITY[n - 1],
   attunement: { classes: ['monk'] },
   slot: 'belt',
-  effects: { notes: [`+${n} to the save DCs of your ki features`] },
+  effects: { featureDc: { bonus: n, classes: ['monk'] }, notes: [`+${n} to the save DCs of your ki features`] },
   text: `While you wear it, the saving throw DCs of your ki features rise by ${n}. Once per dawn, as an action, you regain ki points equal to a roll of your Martial Arts die.`,
 }));
 
@@ -213,7 +217,7 @@ const DRAGON_MASKS: ItemDef[] = [
   rarity: 'legendary',
   attunement: true,
   slot: 'head',
-  effects: { resistances: [type as DamageType], mods: [{ target: 'ac', value: 'mod:cha', when: 'noArmor' }], notes: ['Unarmored: add CHA modifier to AC', 'Darkvision 60 ft (or +60 ft)', 'Legendary Resistance 1/day'] },
+  effects: { resistances: [type as DamageType], mods: [{ target: 'ac', value: 'mod:cha', when: 'noArmor' }], darkvision: 60, darkvisionPlus: 60, notes: ['Unarmored: add CHA modifier to AC', 'Legendary Resistance 1/day'] },
   text: `A mask that reshapes to fit its attuned wearer; its damage type is ${type}. ${DRAGON_MASK_SHARED} ${extra}`,
 }));
 
@@ -997,7 +1001,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'armor', options: ['plate-armor'] },
-    effects: { bonus: 1, notes: ['Understands and speaks Abyssal', 'Unarmed strikes: 1d8 Slashing, +1 to hit and damage'] },
+    effects: { unarmed: { die: '1d8', type: 'slashing' }, mods: [{ target: 'attack', value: 1, weapons: ['Unarmed Strike'] }, { target: 'damage', value: 1, weapons: ['Unarmed Strike'] }], bonus: 1, notes: ['Understands and speaks Abyssal', 'Unarmed strikes: 1d8 Slashing, +1 to hit and damage'] },
     text: "Plate armor: +1 AC, you understand and speak Abyssal, and its clawed gauntlets make your unarmed strikes magic weapons dealing 1d8 slashing with +1 to attack and damage. Cursed: you can't take it off unless Remove Curse is cast on you, and you have Disadvantage on attacks against demons and on saves against their spells and abilities.",
   },
   {
@@ -1058,7 +1062,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'veryRare',
     attunement: true,
-    effects: { notes: ['+1 to Strength saving throws', 'Darkvision 60 ft (or +30 ft)'] },
+    effects: { darkvision: 60, darkvisionPlus: 30, notes: ['+1 to Strength saving throws'] },
     text: 'A part of the Orrery of the Wanderer. While attuned: +1 to Strength saves and darkvision 60 ft (or +30 ft). Dimensional Cloak (once per dawn, Bonus Action): for 1 minute you have Advantage on Stealth checks to hide and attacks against you have Disadvantage. Fold Space (once per dawn): treat a space you see within 60 ft as adjacent until your turn ends, moving there without opportunity attacks or reaching into it. Away from the orrery its magic may misbehave.',
   },
   {
@@ -1307,7 +1311,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: { species: ['dwarf'] },
     baseItem: { kind: 'weapon', options: ['warhammer'] },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 1d8 on ranged hits (2d8 against a giant)'], bonus: 3 },
     text: '+3 to attack and damage rolls. It has the thrown property (20/60 ft) and flies back to your hand after a ranged attack. A thrown hit deals an extra 1d8 damage, or 2d8 against a giant.',
   },
   {
@@ -1728,6 +1732,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
+    effects: { toggle: { label: 'Ablaze', effects: { notes: ['Extra 2d6 Fire on a hit'] } } },
     text: 'As a Bonus Action, speak its command word to wreathe the blade in fire: it sheds bright light 40 ft and dim light 40 ft more, and hits deal an extra 2d6 fire damage. The flames last until you repeat the word as a Bonus Action or sheathe or drop it.',
   },
   {
@@ -2015,7 +2020,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'eyes',
-    effects: { darkvision: 60 },
+    effects: { darkvisionPlus: 60, darkvision: 60 },
     text: 'While wearing them you have darkvision out to 60 ft; if you already have darkvision, its range grows by 60 ft.',
   },
   {

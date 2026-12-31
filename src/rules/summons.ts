@@ -7,7 +7,7 @@
  * Numbers follow the spells' rules; descriptions are our own short summaries.
  */
 import type { BeastDef, CreatureSize, StatBlockEntry } from '../content/types';
-import { proficiencyBonus, spellAttackBonus, spellSaveDC } from './abilities';
+import { pbOf, spellAttackBonus, spellSaveDC } from './abilities';
 import type { Character } from './types';
 
 interface SummonAttack {
@@ -535,7 +535,7 @@ export function summonStats(c: Character, summonId: string, formId: string | und
   const count = Math.max(1, Math.floor(lvl / 2));
   const animate = s.scaling === 'animate';
   // Spellcasting modifier = save DC − 8 − Proficiency Bonus.
-  const mod = dc ? dc - 8 - proficiencyBonus(c.level) : 0;
+  const mod = dc ? dc - 8 - pbOf(c) : 0;
   const attacks: StatBlockEntry[] = form.attacks.map((a) => ({
     name: a.name,
     text: `${a.reach}${a.extra ? ` ${a.extra}` : ''}`,

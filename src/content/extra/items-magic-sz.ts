@@ -85,7 +85,7 @@ const MOON_SICKLES: ItemDef[] = PLUS.map((n) => ({
   rarity: PLUS_RARITY[n],
   attunement: { classes: ['druid', 'ranger'] },
   baseItem: { kind: 'weapon', options: ['sickle'] },
-  effects: { bonus: n, spellAttack: n, spellDc: n, healDice: '1d4' },
+  effects: { bonus: n, spellAttack: n, spellDc: n, spellClasses: ['druid', 'ranger'], healDice: '1d4' },
   text: `A silver-bladed sickle. Attack and damage rolls made with it get a +${n} bonus. While you hold it, the spell attack rolls and save DCs of your Druid and Ranger spells get a +${n} bonus, it can be your Spellcasting Focus for those spells, and a spell you cast that restores Hit Points restores 1d4 more.`,
 }));
 
@@ -255,7 +255,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon', options: ['longsword'] },
-    effects: { bonus: 1 },
+    effects: { toggle: { label: 'Under the night sky', effects: { notes: ['Extra 2d6 Necrotic on a hit'] } }, bonus: 1 },
     text: 'A +1 longsword that looks ordinary until it is under the night sky, when fur and fangs sprout from its guard and it deals an extra 2d6 Necrotic damage on a hit. It reverts at dawn or when taken indoors.',
   },
   {
@@ -554,7 +554,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     category: 'staff',
     rarity: 'legendary',
     attunement: { classes: ['cleric'] },
-    effects: { chooseResistance: ['necrotic', 'radiant'], notes: ['Anathema: Necrotic Resistance; Benediction: Radiant Resistance'] },
+    effects: { toggle: { label: 'Benediction form', effects: { healUpcast: 1 } }, chooseResistance: ['necrotic', 'radiant'], notes: ['Anathema: Necrotic Resistance; Benediction: Radiant Resistance'] },
     text: 'At dawn you can switch the staff between two forms. Anathema: Resistance to Necrotic damage, and when you cast a level 1–5 Necromancy spell with a slot while holding it, roll a d6; if it beats the spell\'s level, the slot is not spent. Benediction: Resistance to Radiant damage, and spells you cast that restore Hit Points work as if cast with a slot one level higher.',
   },
   {
@@ -934,7 +934,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'legendary',
     attunement: { classes: ['cleric', 'paladin'] },
     charges: { max: 7 },
-    effects: { spellAttack: 2 },
+    effects: { spellClasses: ['cleric', 'paladin'], spellAttack: 2 },
     text: 'A Fiend or Undead touching it takes 8d6 Radiant damage, again at the end of each turn it holds it. It works as a Holy Symbol and gives +2 to spell attack rolls while worn or held. As a Magic action, spend 1 charge to open a burning fissure under a creature on the ground within 120 feet: DC 20 Dexterity save (Fiends and Undead at Disadvantage); on a failure it falls in and is destroyed without a trace, on a success it takes 4d6 Psychic damage. It turns to golden light when the last charge is spent.',
   },
   {
@@ -954,7 +954,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     charges: { max: 6 },
-    effects: { spellAttack: 2 },
+    effects: { spellClasses: ['cleric', 'paladin'], spellAttack: 2 },
     text: 'Anything other than a Fiend or Undead touching it takes 8d6 Necrotic damage, again at the end of each turn it holds it. It works as a Holy Symbol and gives +2 to spell attack rolls while worn or held. As a Magic action, spend 1 charge to open a burning fissure under a creature on the ground within 120 feet: DC 20 Dexterity save (Celestials at Disadvantage); on a failure it falls in and is destroyed without a trace, on a success it takes 4d6 Psychic damage. It dissolves into slime when the last charge is spent.',
   },
   {
@@ -1203,6 +1203,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon' },
+    effects: { notes: ['Extra 2d6 on a hit'] },
     text: 'Deals an extra 2d6 damage of its normal type to any creature it hits.',
   },
   {

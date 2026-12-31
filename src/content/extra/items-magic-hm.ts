@@ -42,7 +42,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['maul', 'warhammer'] },
     charges: { max: 5, recharge: 'dawn', regain: '1d4 + 1' },
-    effects: { bonus: 1 },
+    effects: { paired: { items: ['belt-of-giant-strength', 'gauntlets-of-ogre-power'], ability: 'str', bonus: 4, max: 30 }, bonus: 1 },
     text: 'A +1 maul or warhammer with 5 charges (regains 1d4 + 1 at dawn). Spend 1 charge to throw it (range 20/60); on a hit it booms loudly enough to be heard 300 feet away, and the target and every other creature within 30 feet of it except you must pass a DC 17 Constitution save or be Stunned until the end of your next turn. It returns to your hand whether it hits or misses. If you are also attuned to and wearing a Belt of Giant Strength or Gauntlets of Ogre Power, that item\'s Strength score rises by 4 (max 30), and a natural 20 against a Giant forces a DC 17 Constitution save or the Giant dies.',
   },
   {
@@ -550,7 +550,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'legendary',
     attunement: true,
-    effects: { notes: ['+1 Proficiency Bonus'] },
+    effects: { pb: 1, notes: ['+1 Proficiency Bonus'] },
     text: `A pale green prism. While it orbits you, your Proficiency Bonus is 1 higher. ${IOUN_RULES}`,
   },
   {

@@ -14,6 +14,11 @@ export function proficiencyBonus(level: number): number {
   return 2 + Math.floor((clamped - 1) / 4);
 }
 
+/** The character's Proficiency Bonus: by level, plus what items add (Ioun Stone of Mastery: +1). */
+export function pbOf(c: Pick<Character, 'level' | 'itemEffects'>): number {
+  return proficiencyBonus(c.level) + (c.itemEffects?.pb ?? 0);
+}
+
 /** Default spellcasting ability per SRD class. Missing = not a spellcaster. */
 export const CLASS_SPELLCASTING: Record<string, Ability | undefined> = {
   bard: 'cha',
@@ -33,13 +38,13 @@ export function spellcastingAbility(c: Pick<Character, 'className' | 'spellcasti
 export function spellSaveDC(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return 8 + proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellDc ?? 0) + sumMods(c, 'spellDc').flat;
+  return 8 + pbOf(c) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellDc ?? 0) + sumMods(c, 'spellDc').flat;
 }
 
 export function spellAttackBonus(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return proficiencyBonus(c.level) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack').flat;
+  return pbOf(c) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack').flat;
 }
 
 /** One line of the spell save DC or spell attack bonus, for "how is this worked out". */
@@ -57,7 +62,7 @@ export function spellNumberParts(c: Character, which: 'dc' | 'attack'): SpellNum
   const other = sumMods(c, which === 'dc' ? 'spellDc' : 'spellAttack').flat;
   const parts: SpellNumberPart[] = [
     ...(which === 'dc' ? [{ kind: 'base' as const, value: 8 }] : []),
-    { kind: 'pb', value: proficiencyBonus(c.level) },
+    { kind: 'pb', value: pbOf(c) },
     { kind: 'ability', value: abilityModifier(c.abilities[ability]), ability },
   ];
   if (items) parts.push({ kind: 'items', value: items });

@@ -166,6 +166,7 @@ const en = {
     failures: 'Failures',
     roll: 'Roll death save',
     stable: 'Stable',
+    countsAs: 'An item turns the roll of {{natural}} into {{min}}.',
   },
   shortRestModal: {
     title: 'Short Rest',
@@ -247,6 +248,8 @@ const en = {
     partBase: 'Base',
     partAbility: 'Spell ability',
     partMax: 'max dice',
+    partSlotUp: '{{name}}: as if cast {{levels}} slot level higher',
+    partMinDie: '{{name}}: dice below {{min}} count as {{min}}',
     blocked: {
       rage: "You can't cast spells while raging.",
       wildShape: "You can't cast spells in Wild Shape (Beast Spells at level 18 allows it).",
@@ -647,6 +650,9 @@ const en = {
     scrollCheckPassed: 'Scroll check: {{total}} vs DC {{dc}}, success.',
     scrollCheckFailed: 'Scroll check: {{total}} vs DC {{dc}}, failed. The spell fades and the scroll is used up.',
     resistanceType: 'Resistance to',
+    spellDamageType: 'Adds to spell damage of',
+    toggle: 'On now: {{label}}',
+    toggleHint: 'Switch this on while it applies; its bonuses then count on the sheet.',
     effects: 'Item effects',
     groups: { all: 'All', weapons: 'Weapons', armor: 'Armor', gear: 'Gear', tools: 'Tools', mounts: 'Mounts & vehicles', magic: 'Magic items' },
     categories: {
@@ -670,7 +676,7 @@ const en = {
       duplicate: '{{item}}: another copy is already working; the same item’s effects don’t stack.',
       twoHandedShield: "{{item}} is two-handed: you can't attack with it while holding your Shield.",
     weaponUntrained: '{{item}}: no weapon training, so no Proficiency Bonus on attacks.',
-      choiceMissing: '{{item}}: pick its damage type to get the Resistance.',
+      choiceMissing: '{{item}}: pick its damage type in the inventory for it to work.',
     },
   },
   edit: {
@@ -722,6 +728,7 @@ const en = {
     stabilized: 'Stable: no more death saves needed.',
     massiveDamage: 'Massive damage!',
     hitDieRolled: 'Hit Die: {{roll}} {{mod}}',
+    hitDieDoubled: 'doubled by an item',
     concentrationCheck: 'Concentrating on {{spell}}: make a CON save, DC {{dc}}.',
     concentrationLost: 'Concentration on {{spell}} ends (0 HP).',
   },
@@ -1054,6 +1061,9 @@ const en = {
     called: '{{name}} × {{count}} joined you (see Companions on the Actions tab).',
   },
   featureUse: {
+    saveDc: 'Save DC {{dc}} = {{how}}',
+    saveDcChoice: 'using your best of the abilities it allows',
+    saveDcSpell: 'spell save DC',
     useSlotLevel: 'Use (spell slot, level {{level}}+)',
     usedSlotLevel: '{{name}}: spent a level {{level}} spell slot.',
     amountOf: '{{name}} to spend',
@@ -1183,6 +1193,7 @@ const en = {
     sectionsHint: 'All 24 pages always print, plus two empty spell pages, and one empty notes page when needed for an even count (double-sided). Pages switched off here print empty, to write on by hand.',
     oa: {
       pool: 'Pool: {{left}} of {{max}} left',
+      saveDc: 'Save DC {{dc}}',
       cantrip: 'Cantrip',
       conditions: 'Conditions',
       concentrating: 'Concentrating on {{spell}}',

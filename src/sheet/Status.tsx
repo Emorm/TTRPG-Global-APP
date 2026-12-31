@@ -158,7 +158,7 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
     const roll = rollDie(die);
     const r = spendHitDie(ch, roll, rules, die);
     if (!r) return;
-    const line = t('events.hitDieRolled', { roll, mod: formatModifier(abilityModifier(ch.abilities.con)) });
+    const line = `${t('events.hitDieRolled', { roll, mod: formatModifier(abilityModifier(ch.abilities.con)) })}${ch.itemEffects?.hitDiceDouble ? ` (×2, ${t('events.hitDieDoubled')})` : ''}`;
     setLog((l) => [...l, `${line} → ${r.character.hp.current} / ${r.character.hp.max}`]);
     apply(r);
   }

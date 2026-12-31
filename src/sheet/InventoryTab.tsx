@@ -323,6 +323,22 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
               </Row>
             </>
           ) : null}
+          {def?.effects?.spellDamage?.chooseType ? (
+            <>
+              <T kind="label">{t('items.spellDamageType')}</T>
+              <Row>
+                {def.effects.spellDamage.chooseType.map((dt) => (
+                  <Chip key={dt} label={t(`damageTypes.${dt}`)} selected={item.choice === dt} onPress={() => save(upsertItem(ch, { ...item, choice: dt }))} />
+                ))}
+              </Row>
+            </>
+          ) : null}
+          {def?.effects?.toggle ? (
+            <>
+              <SwitchRow label={t('items.toggle', { label: def.effects.toggle.label })} value={!!item.switchedOn} onChange={(on) => save(upsertItem(ch, { ...item, switchedOn: on || undefined }))} />
+              <T kind="muted">{t('items.toggleHint')}</T>
+            </>
+          ) : null}
           {charges !== undefined && def?.charges ? (
             <Row>
               <T style={{ flex: 1 }}>{t('items.charges', { left: charges, max: def.charges.max })}</T>

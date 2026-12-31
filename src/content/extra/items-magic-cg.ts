@@ -614,7 +614,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'armor' },
-    effects: { bonus: 1, notes: ['Knows Abyssal', 'Unarmed Strikes: 1d8 Slashing, +1 to hit and damage'] },
+    effects: { unarmed: { die: '1d8', type: 'slashing' }, mods: [{ target: 'attack', value: 1, weapons: ['Unarmed Strike'] }, { target: 'damage', value: 1, weapons: ['Unarmed Strike'] }], bonus: 1, notes: ['Knows Abyssal', 'Unarmed Strikes: 1d8 Slashing, +1 to hit and damage'] },
     text: "+1 AC and you know Abyssal. Its clawed gauntlets make your Unarmed Strikes deal 1d8 Slashing damage with +1 to attack and damage rolls. Cursed: once on, you can't take it off without Remove Curse or similar magic, and you have Disadvantage on attack rolls against demons and on saves against their spells and abilities.",
   },
   {
@@ -801,7 +801,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: { text: 'a Dwarf or a creature attuned to a Belt of Dwarvenkind' },
     baseItem: { kind: 'weapon', options: ['warhammer'] },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 1d8 Force on ranged hits (2d8 against a Giant)'], bonus: 3 },
     text: '+3 to attack and damage rolls, and it gains the Thrown property (20/60 ft). A ranged hit with it deals an extra 1d8 Force damage, or 2d8 against a Giant. It flies back to your hand right after each throw, hit or miss.',
   },
   {
@@ -1048,6 +1048,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['weapon:melee'] },
+    effects: { toggle: { label: 'Ablaze', effects: { notes: ['Extra 2d6 Fire on a hit'] } } },
     text: 'While holding it, take a Bonus Action and say its command word to set it ablaze: it sheds Bright Light 40 ft and Dim Light 40 ft more and deals an extra 2d6 Fire damage on a hit. The flames last until you repeat the command as a Bonus Action or drop, stow or sheathe it.',
   },
   {
@@ -1232,7 +1233,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'eyes',
-    effects: { darkvision: 60, notes: ['If you already have Darkvision, its range grows by 60 ft'] },
+    effects: { darkvisionPlus: 60, darkvision: 60 },
     text: 'While worn, you have Darkvision out to 60 ft; if you already have Darkvision, its range increases by 60 ft.',
   },
   {

@@ -12,6 +12,7 @@ import {
   ABILITIES,
   beastSpeeds,
   companionStats,
+  featureSaveDc,
   findItemDef,
   summonForSpell,
   summonStats,
@@ -22,7 +23,7 @@ import {
   isPortrait,
   pactSlots,
   passivePerception,
-  proficiencyBonus,
+  pbOf,
   saveBonus,
   skillBonus,
   spellAttackBonus,
@@ -229,8 +230,9 @@ function itemCards(ch: Character, items: Record<string, ItemDef> | undefined): O
   });
 }
 
-function feature(f: Feature): OAFeature {
+function feature(ch: Character, f: Feature): OAFeature {
   const u = f.uses;
+  const dc = featureSaveDc(ch, f);
   // The card has six circles: bigger pools and point pools are written into the text instead.
   const circles = !!u && !u.pool && u.max <= 6;
   const pool = u && !circles ? t('print.oa.pool', { left: u.max - u.used, max: u.max }) : '';
@@ -242,7 +244,7 @@ function feature(f: Feature): OAFeature {
     useAs: f.activation ? [USE_AS[f.activation]] : undefined,
     usesSpent: circles ? u.used : undefined,
     recharge: u ? [u.recharge === 'short' ? 'Short Rest' : 'Long Rest'] : undefined,
-    description: text([pool, body].filter(Boolean).join('\n')),
+    description: text([dc ? t('print.oa.saveDc', { dc: dc.dc }) : '', pool, body].filter(Boolean).join('\n')),
   };
 }
 
@@ -473,7 +475,7 @@ function levelsOn(cards: OASpell[]): string | undefined {
 
 /** The whole character in the sheet's own JSON shape. Empty values are left out. */
 export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {}, opts: OceanOptions = {}): OA {
-  const pb = proficiencyBonus(ch.level);
+  const pb = pbOf(ch);
   const classAndLevel = ch.classes && ch.classes.length > 1 ? ch.classes.map((c) => `${c.name} ${c.level}`).join(' / ') : `${ch.className} ${ch.level}`.trim();
   const subclass = ch.classes && ch.classes.length > 1 ? ch.classes.map((c) => c.subclass).filter(Boolean).join(' / ') : ch.subclass;
 
@@ -503,7 +505,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     .join('\n');
 
   const p = ch.profile;
-  const features = spreadCards('features', [...ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature), ...itemCards(ch, opts.items)], 0, opts.featureCards ?? 10);
+  const features = spreadCards('features', [...ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map((f) => feature(ch, f)), ...itemCards(ch, opts.items)], 0, opts.featureCards ?? 10);
 
   const spells = spellCards(ch, opts);
   const per = opts.spellCards ?? 12;

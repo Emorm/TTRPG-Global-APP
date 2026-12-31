@@ -49,7 +49,7 @@ const pactKeeper = [1, 2, 3].map((n): ItemDef => ({
   category: 'rod',
   rarity: (['uncommon', 'rare', 'veryRare'] as const)[n - 1],
   attunement: { classes: ['warlock'] },
-  effects: { spellAttack: n, spellDc: n },
+  effects: { spellAttack: n, spellDc: n, spellClasses: ['warlock'] },
   text: `While you hold it, your warlock spell attack rolls and warlock spell save DCs get +${n}. Once per long rest you can use an action to regain one expended warlock spell slot.`,
 }));
 
@@ -60,7 +60,7 @@ const rhythmDrum = [1, 2, 3].map((n): ItemDef => ({
   category: 'wondrous',
   rarity: (['uncommon', 'rare', 'veryRare'] as const)[n - 1],
   attunement: { classes: ['bard'] },
-  effects: { spellAttack: n, spellDc: n },
+  effects: { spellAttack: n, spellDc: n, spellClasses: ['bard'] },
   text: `While you hold it, your bard spell attack rolls and bard spell save DCs get +${n}. Once per dawn you can play it as an action to regain one use of Bardic Inspiration.`,
 }));
 
@@ -187,7 +187,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['mace'] },
     charges: { max: 6, recharge: 'dawn', regain: '1d6' },
-    effects: { notes: ['Extra 4d4 Radiant on a hit'], bonus: 3 },
+    effects: { darkvision: 60, darkvisionPlus: 60, chooseResistance: ['acid', 'cold', 'fire', 'lightning', 'poison'], notes: ['Extra 4d4 Radiant on a hit'], bonus: 3 },
     text: 'A +3 mace whose hits deal an extra 4d4 radiant damage. If you are evil, attunement also gives: immunity to charmed and frightened plus immunity to one of acid, cold, fire, lightning or poison (chosen on attuning); 60-ft darkvision (or +60 ft); and 6 charges — on a hit spend 1 to force a DC 20 Constitution save or the target is blinded until the start of your next turn.',
   },
   {
@@ -364,7 +364,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     category: 'wondrous',
     rarity: 'veryRare',
     attunement: true,
-    effects: { scoreBonus: { wis: 2 }, scoreMax: 22, darkvision: 60, notes: ['Advantage on Wisdom checks to find hidden doors and paths', 'Darkvision +60 ft if you already have it'] },
+    effects: { darkvisionPlus: 60, scoreBonus: { wis: 2 }, scoreMax: 22, darkvision: 60, notes: ['Advantage on Wisdom checks to find hidden doors and paths'] },
     text: 'While it is on your person, your Wisdom and its maximum rise by 2, you gain 60-ft darkvision (or +60 ft), and you have advantage on Wisdom checks to find hidden doors and paths. Curse: attuning curses you; you won\'t part with it, nonmagical flames within 30 feet of you go out, and fire damage you deal is halved.',
   },
   {
@@ -520,7 +520,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'neck',
-    effects: { notes: ['Stabilise automatically when dying', 'Hit Dice spent heal double'] },
+    effects: { hitDiceDouble: true, notes: ['Stabilise automatically when dying', 'Hit Dice spent heal double'] },
     text: 'While wearing it, you stabilise whenever you are dying at the start of your turn, and whenever you roll a Hit Die to regain HP you regain twice the normal amount.',
   },
   {
@@ -1156,7 +1156,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'rare',
     attunement: { classes: ['bard'] },
     spells: [{ id: 'irresistible-dance' }],
-    effects: { spellDc: 2 },
+    effects: { spellClasses: ['bard'], spellDc: 2 },
     text: 'While you hold it, the save DC of your bard spells gets +2. Once per dawn you can cast Otto\'s Irresistible Dance from it as an action.',
   },
   ...rhythmDrum,
@@ -1705,7 +1705,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'cloak',
-    effects: { darkvision: 60, notes: ['Darkvision +60 ft if you already have it'] },
+    effects: { darkvisionPlus: 60, darkvision: 60 },
     text: 'While wearing it you gain 60-ft darkvision (or +60 ft). In dim light or darkness you can teleport up to 30 feet as a bonus action to another dim or dark spot you can see, and you have advantage on your next melee attack this turn. Once per dawn you can cast Antagonize (DC 15) from it.',
   },
   {

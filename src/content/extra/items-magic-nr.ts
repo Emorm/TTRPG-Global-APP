@@ -322,7 +322,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'neck',
-    effects: { notes: ['Death saves of 9 or lower can count as 10', 'Hit Point Dice heal double'] },
+    effects: { deathSaveMin: 10, hitDiceDouble: true, notes: ['Death saves of 9 or lower can count as 10', 'Hit Point Dice heal double'] },
     text: 'While you wear it, any Death Saving Throw roll of 9 or lower can be treated as a 10 (a success), and whenever you roll a Hit Point Die to heal, you regain twice the usual amount.',
   },
   {
@@ -1312,7 +1312,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: { classes: ['sorcerer', 'warlock', 'wizard'] },
     slot: 'body',
-    effects: { spellAttack: 1, spellDc: 1, notes: ['Spellcasting Focus', 'Treat 1s on spell damage dice as 2s'] },
+    effects: { spellMinDie: { damage: 2 }, spellAttack: 1, spellDc: 1, notes: ['Spellcasting Focus', 'Treat 1s on spell damage dice as 2s'] },
     text: 'A deep-red robe covered in strange symbols. While you wear it, your spell attack bonus and spell save DC each rise by 1, any 1 you roll on a spell\'s damage die can count as a 2, and you can use the robe as a Spellcasting Focus.',
   },
   {
@@ -1409,7 +1409,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'rod',
     rarity: 'uncommon',
     attunement: { classes: ['warlock'] },
-    effects: { spellAttack: 1, spellDc: 1 },
+    effects: { spellClasses: ['warlock'], spellAttack: 1, spellDc: 1 },
     text: 'While holding it, you gain +1 to spell attack rolls and to the save DCs of your Warlock spells. Once per Long Rest, you can take a Magic action while holding it to regain one spell slot.',
   },
   {
@@ -1419,7 +1419,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'rod',
     rarity: 'rare',
     attunement: { classes: ['warlock'] },
-    effects: { spellAttack: 2, spellDc: 2 },
+    effects: { spellClasses: ['warlock'], spellAttack: 2, spellDc: 2 },
     text: 'While holding it, you gain +2 to spell attack rolls and to the save DCs of your Warlock spells. Once per Long Rest, you can take a Magic action while holding it to regain one spell slot.',
   },
   {
@@ -1429,7 +1429,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'rod',
     rarity: 'veryRare',
     attunement: { classes: ['warlock'] },
-    effects: { spellAttack: 3, spellDc: 3 },
+    effects: { spellClasses: ['warlock'], spellAttack: 3, spellDc: 3 },
     text: 'While holding it, you gain +3 to spell attack rolls and to the save DCs of your Warlock spells. Once per Long Rest, you can take a Magic action while holding it to regain one spell slot.',
   },
   {

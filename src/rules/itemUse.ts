@@ -2,7 +2,7 @@
  * Using up an item: drinking a potion (healing, Giant Strength, Heroism…) or studying a Manual or
  * Tome (a permanent +2 to a score). Using spends one of the stack.
  */
-import { proficiencyBonus } from './abilities';
+import { pbOf } from './abilities';
 import { roll, type Rng } from './dice';
 import { startEffect, type EffectBody } from './effects';
 import { removeItem, upsertItem } from './inventory';
@@ -94,7 +94,7 @@ export function consumeItem(c: Character, item: Item, rules: RuleSet, rng?: Rng)
     ch = heal(ch, out.healed, rules).character;
   }
   if (use.temp) {
-    out.temp = use.temp === 'pb' ? proficiencyBonus(ch.level) : use.temp;
+    out.temp = use.temp === 'pb' ? pbOf(ch) : use.temp;
     ch = setTempHp(ch, Math.max(ch.hp.temp, out.temp)).character;
   }
   if (use.effect) {

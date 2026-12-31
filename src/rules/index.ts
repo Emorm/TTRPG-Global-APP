@@ -40,3 +40,4 @@ export * from './itemActivations';
 export * from './portrait';
 export * from './damageReactions';
 export * from './familyTree';
+export * from './featureDc';

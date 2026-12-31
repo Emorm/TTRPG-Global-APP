@@ -45,6 +45,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['warhammer'] },
     charges: { max: 3, recharge: 'dawn', regain: '1d3' },
+    effects: { toggle: { label: 'Standing in the rune circle', effects: { bonus: 3 } } },
     text: 'A warhammer with 3 charges (regains 1d3 at dawn). As a bonus action, spend 1 charge and strike the ground to draw a 15-foot-radius circle of glowing runes around the impact point. While you stand inside it, the hammer gets +3 to attack and damage rolls. The circle lasts 1 minute, until you make a new one, or until you dismiss it as a bonus action.',
   },
   {
@@ -56,7 +57,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     attunement: { text: 'a creature wearing a Belt of Giant Strength and Gauntlets of Ogre Power' },
     baseItem: { kind: 'weapon', options: ['maul'] },
     charges: { max: 5, recharge: 'dawn', regain: '1d4 + 1' },
-    effects: { bonus: 1 },
+    effects: { paired: { items: ['belt-of-giant-strength', 'gauntlets-of-ogre-power'], all: true, ability: 'str', bonus: 4, max: 30 }, bonus: 1 },
     text: 'A +1 maul. You can only attune while wearing a Belt of Giant Strength and Gauntlets of Ogre Power, and the bond breaks if you remove either. Attuned and holding it, your Strength rises by 4 (up to 30), and a natural 20 against a giant forces a DC 17 Constitution save or the giant dies. It has 5 charges (1d4 + 1 back at dawn): spend 1 to throw it (range 20/60); on a hit a thunderclap heard 300 feet away forces the target and every creature within 30 feet of it to pass a DC 17 Constitution save or be stunned until the end of your next turn.',
   },
   {
@@ -552,6 +553,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'common',
     attunement: true,
+    effects: { spellDamage: { flat: 1, chooseType: ['fire', 'radiant', 'acid', 'poison', 'lightning', 'thunder', 'necrotic', 'cold', 'force', 'psychic'] } },
     text: 'A rod, staff or wand of planar-touched wood that a spellcaster can use as a focus. When you cast a damaging spell through it, add 1 to one damage roll of the wood\'s type: Fernian ash fire, Irian rosewood radiant, Kythrian manchineel acid or poison, Lamannian oak lightning or thunder, Mabaran ebony necrotic, Risian pine cold, Shavarran birch force, Xorian wenge psychic.',
   },
   {
@@ -803,7 +805,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'legendary',
     attunement: true,
-    effects: { notes: ['+1 proficiency bonus'] },
+    effects: { pb: 1, notes: ['+1 proficiency bonus'] },
     text: `${IOUN_RULES} Mastery (pale green prism): your proficiency bonus rises by 1.`,
   },
   {
@@ -1761,7 +1763,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'uncommon',
     attunement: { classes: ['druid', 'ranger', 'druid-2014', 'ranger-2014'] },
     baseItem: { kind: 'weapon', options: ['sickle'] },
-    effects: { bonus: 1, spellAttack: 1, spellDc: 1, healDice: '1d4' },
+    effects: { spellClasses: ['druid', 'ranger'], bonus: 1, spellAttack: 1, spellDc: 1, healDice: '1d4' },
     text: 'A silver sickle: +1 to its attack and damage rolls and to the spell attack rolls and save DCs of your druid and ranger spells, and a focus for those spells. When you cast a healing spell while holding it, add 1d4 to the hit points restored.',
   },
   {
@@ -1772,7 +1774,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'rare',
     attunement: { classes: ['druid', 'ranger', 'druid-2014', 'ranger-2014'] },
     baseItem: { kind: 'weapon', options: ['sickle'] },
-    effects: { bonus: 2, spellAttack: 2, spellDc: 2, healDice: '1d4' },
+    effects: { spellClasses: ['druid', 'ranger'], bonus: 2, spellAttack: 2, spellDc: 2, healDice: '1d4' },
     text: 'A silver sickle: +2 to its attack and damage rolls and to the spell attack rolls and save DCs of your druid and ranger spells, and a focus for those spells. When you cast a healing spell while holding it, add 1d4 to the hit points restored.',
   },
   {
@@ -1783,7 +1785,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'veryRare',
     attunement: { classes: ['druid', 'ranger', 'druid-2014', 'ranger-2014'] },
     baseItem: { kind: 'weapon', options: ['sickle'] },
-    effects: { bonus: 3, spellAttack: 3, spellDc: 3, healDice: '1d4' },
+    effects: { spellClasses: ['druid', 'ranger'], bonus: 3, spellAttack: 3, spellDc: 3, healDice: '1d4' },
     text: 'A silver sickle: +3 to its attack and damage rolls and to the spell attack rolls and save DCs of your druid and ranger spells, and a focus for those spells. When you cast a healing spell while holding it, add 1d4 to the hit points restored.',
   },
   {

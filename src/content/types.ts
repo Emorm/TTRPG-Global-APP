@@ -660,6 +660,40 @@ export interface ItemEffects {
   makesAmmo?: { ammoId?: string; name: string; count: number | string; recharge?: 'dawn' | 'shortRest' | 'longRest'; vanish?: boolean };
   /** Other bonuses while the item works (Bracers of Archery: +2 damage with longbows and shortbows). */
   mods?: Modifier[];
+  /** Effects that work only while the owner switches them on (Flame Tongue's flames, a bonus while Bloodied). */
+  toggle?: { label: string; effects: ItemEffects };
+  /** `spellAttack` and `spellDc` count only for these classes' spells (Rod of the Pact Keeper: warlock). */
+  spellClasses?: string[];
+  /** Added to the character's spell damage: a flat bonus or dice, for some damage types, only with a slot. */
+  spellDamage?: { flat?: number; dice?: string; types?: DamageType[]; slotOnly?: boolean; chooseType?: DamageType[] };
+  /** Spell damage or healing dice that roll lower count as this (Ashen Bands: a 1 counts as 2). */
+  spellMinDie?: { damage?: number; heal?: number };
+  /** Weapon damage dice that roll lower count as this (Ashen Band of Might: melee 1s count as 2). */
+  weaponMinDie?: { melee?: number; ranged?: number };
+  /** Healing spells work as if cast with a slot this many levels higher (Staff of Light and Shadow). */
+  healUpcast?: number;
+  /** Added to the Proficiency Bonus (Ioun Stone of Mastery). */
+  pb?: number;
+  /** Hit Point maximum rises by this per character level (Berserker Axe). */
+  hpPerLevel?: number;
+  /** Walking Speed is at least this, whatever would slow it (Boots of Striding and Springing: 30). */
+  minSpeed?: number;
+  /** A Death Saving Throw roll lower than this counts as this (Periapt of Wound Closure: 10). */
+  deathSaveMin?: number;
+  /** Hit Point Dice spent to heal restore twice as much (Periapt of Wound Closure). */
+  hitDiceDouble?: boolean;
+  /** Added to the save DC of these classes' features (Dragonhide Belt: the Monk's Focus DC). */
+  featureDc?: { bonus: number; classes: string[] };
+  /** The weapon adds this ability's modifier (at least +1) to its own damage (Bloodshed Blade: CON). */
+  damageAbility?: Ability;
+  /** Unarmed Strikes roll this die, of this type if given (Demon Armor: 1d8 Slashing). */
+  unarmed?: { die: string; type?: DamageType };
+  /** A score bonus while one of these items (ids, or their start) is worn too (Hammer of Thunderbolts). */
+  paired?: { items: string[]; all?: boolean; ability: Ability; bonus: number; max: number };
+  /** More effects when the owner is one of these species (Axe of the Dwarvish Lords for a dwarf). */
+  speciesEffects?: { species: string[]; effects: ItemEffects };
+  /** Darkvision this much farther when you already have it; else `darkvision`, or this far (Goggles of Night: 60). */
+  darkvisionPlus?: number;
 }
 
 /** Who can attune: `true` = anyone; otherwise every listed limit must match. */

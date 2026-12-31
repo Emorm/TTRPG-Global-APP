@@ -101,7 +101,9 @@ export function withAmmo(a: Attack, ammoDef: ItemDef | undefined, extrasFromNote
   const e = ammoDef.effects;
   let out = withFlatBonus(a, e.bonus ?? 0);
   if (e.damageType) out = { ...out, damage: out.damage.replace(/\b(Piercing|Bludgeoning|Slashing)\b/i, e.damageType[0].toUpperCase() + e.damageType.slice(1)) };
-  const extra = extrasFromNotes(e.notes);
+  // A rider without a type deals the attack's own type.
+  const ownType = /([A-Z][a-z]+)\s*$/.exec(out.damage)?.[1] ?? '';
+  const extra = extrasFromNotes(e.notes).map((x) => ({ dice: x.dice, type: x.type || ownType }));
   if (extra.length) out = { ...out, extra: [...(out.extra ?? []), ...extra] };
   return out;
 }

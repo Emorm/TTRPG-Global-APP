@@ -12,10 +12,6 @@ const lib = buildLibrary(BUILT_IN_PACKS);
 
 /** Extra dice that are not on every hit: a charge, a switch, a once-a-day use, a kind of target or wielder. */
 const CONDITIONAL: Record<string, string> = {
-  'dwarven-thrower': 'ranged hits only',
-  'flame-tongue': 'switched on with a Bonus Action',
-  'flame-tongue-2014': 'switched on with a Bonus Action',
-  shadowfang: 'switched on',
   oathbow: 'sworn enemy only',
   'staff-of-thunder-and-lightning': 'once per dawn',
   'staff-of-thunder-and-lightning-2014': 'once per dawn',
@@ -44,7 +40,8 @@ it('every weapon with extra damage dice on each hit has them on its attack row',
     const dice = m[1] ?? m[3];
     // Riders only against some foes or after a choice are not every hit.
     if (/\b(against|to) (undead|fiends?|dragons?|giants?|celestials?|constructs?|aberrations?|elementals?|plants?|beasts?)\b[^.]*$/i.test(def.text.slice(0, def.text.indexOf(m[0]) + m[0].length + 30).split('.').slice(-2).join('.'))) continue;
-    if (!weaponExtras(def.effects?.notes).some((x) => x.dice === dice)) missing.push(`${def.id}: "${m[0]}"`);
+    // Riders that are switched on (Flame Tongue) or on ranged hits (Dwarven Thrower) count too.
+    if (!weaponExtras([...(def.effects?.notes ?? []), ...(def.effects?.toggle?.effects.notes ?? [])]).some((x) => x.dice === dice)) missing.push(`${def.id}: "${m[0]}"`);
   }
   expect(missing).toEqual([]);
 });

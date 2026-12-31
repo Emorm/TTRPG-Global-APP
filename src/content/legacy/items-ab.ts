@@ -140,7 +140,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     'all-purpose-tool',
     'All-Purpose Tool',
     ['uncommon', 'rare', 'veryRare'],
-    (n) => ({ spellAttack: n, spellDc: n }),
+    (n) => ({ spellAttack: n, spellDc: n, spellClasses: ['artificer'] }),
     (n) => `A screwdriver that, as an action, becomes any artisan's tool you choose; you are proficient with whatever it becomes. While holding it, +${n} to spell attack rolls and save DCs of your artificer spells. Once per dawn, as an action, pick a cantrip you don't know from any class list: for 8 hours you can cast it as an artificer cantrip.`,
   ),
   {
@@ -280,7 +280,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     'arcane-grimoire',
     'Arcane Grimoire',
     ['uncommon', 'rare', 'veryRare'],
-    (n) => ({ spellAttack: n, spellDc: n }),
+    (n) => ({ spellAttack: n, spellDc: n, spellClasses: ['wizard'] }),
     (n) => `A leather-bound book usable as a spellbook and, while held, as a focus for your wizard spells, giving +${n} to the spell attack rolls and save DCs of your wizard spells. When you use Arcane Recovery, you recover 1 extra level of spell slots.`,
   ),
   {
@@ -454,7 +454,11 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['battleaxe'] },
-    effects: { bonus: 3 },
+    effects: {
+      bonus: 3,
+      notes: ['Extra 1d8 on ranged hits (2d8 against a giant)'],
+      speciesEffects: { species: ['dwarf'], effects: { immunities: ['poison'], darkvision: 60, darkvisionPlus: 60, notes: ["Proficiency with smith's, brewer's and mason's tools"] } },
+    },
     spells: [{ id: 'conjure-elemental' }, { id: 'teleport' }],
     text: `The First King's +3 battleaxe, which also works as a Belt of Dwarvenkind, a Dwarven Thrower and a Sword of Sharpness. ${ARTIFACT_PROPS(2, 1, 2)} A dwarf attuned to it gains poison immunity, +60 feet of darkvision, and proficiency with smith's, brewer's and mason's tools. Once per dawn, cast Conjure Elemental (earth elemental only). Once every 3 days, touch it to dwarven stonework to cast Teleport, with no mishap for underground destinations. Curse: a non-dwarf who attunes slowly comes to look like a dwarf over seven days (no trait changes); Remove Curse or Greater Restoration reverses it. Destroyed only by fifty years in the Earthheart Forge.`,
   },
@@ -726,7 +730,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: [...AXES, 'halberd'] },
-    effects: { bonus: 1, notes: ['Hit Point maximum +1 per level'] },
+    effects: { hpPerLevel: 1, bonus: 1, notes: ['Hit Point maximum +1 per level'] },
     text: '+1 axe; while attuned your HP maximum rises by 1 per level. Curse: attuning curses you; you won\'t part with it and have Disadvantage with other weapons unless no foe you can see or hear is within 60 feet. When a hostile creature damages you, make a DC 15 Wisdom save or go berserk: each round you must use your action to attack the nearest creature with the axe (extra attacks go to the next nearest once the target falls; random among ties), until you start a turn with no creature you can see or hear within 60 feet.',
   },
   {
@@ -886,6 +890,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     category: 'weapon',
     rarity: 'uncommon',
     baseItem: { kind: 'weapon', options: ['greataxe'] },
+    effects: { toggle: { label: 'At half your HP or fewer', effects: { bonus: 2 } } },
     text: 'A magic greataxe that gives +2 to attack and damage rolls while you are at half your HP or fewer.',
   },
   {
@@ -906,6 +911,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
+    effects: { damageAbility: 'con' },
     text: 'A sword with a blood-rune carnelian. Add your Constitution modifier (minimum +1) to its damage rolls. Once per dawn, when you attack with it (even after rolling), spend and roll one Hit Die and add it to the attack roll; on a hit you can spend and roll any number of Hit Dice and add them to the damage.',
   },
   ...plusN(
@@ -913,7 +919,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     'bloodwell-vial',
     'Bloodwell Vial',
     ['uncommon', 'rare', 'veryRare'],
-    (n) => ({ spellAttack: n, spellDc: n }),
+    (n) => ({ spellAttack: n, spellDc: n, spellClasses: ['sorcerer'] }),
     (n) => `A sealed vial holding drops of your blood (it turns to ash if attunement ends). It is a spellcasting focus while worn or held and gives +${n} to the spell attack rolls and save DCs of your sorcerer spells. Once per dawn, when you roll Hit Dice to heal while carrying it, you regain 5 Sorcery Points.`,
   ),
   {
@@ -1035,7 +1041,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'boots',
-    effects: { notes: ['Walking speed at least 30 ft., not reduced by encumbrance or heavy armor', 'Jump distance tripled'] },
+    effects: { minSpeed: 30, notes: ['Walking speed at least 30 ft., not reduced by encumbrance or heavy armor', 'Jump distance tripled'] },
     text: 'While worn, your walking speed is 30 feet unless already higher, and encumbrance or heavy armor doesn\'t slow you. You jump three times as far as normal, but no farther than your remaining movement.',
   },
   {

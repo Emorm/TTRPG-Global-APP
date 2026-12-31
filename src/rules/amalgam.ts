@@ -8,13 +8,15 @@
  */
 import { RARITIES, type ItemDef, type ItemEffects } from '../content/types';
 
-const SUMMED = ['ac', 'saves', 'spellAttack', 'spellDc', 'initiative', 'speed'] as const;
-const BEST = ['bonus', 'darkvision', 'baseAc', 'scoreMax'] as const;
-const LISTS = ['resistances', 'immunities', 'vulnerabilities', 'conditionImmunities', 'chooseResistance', 'notes', 'mods'] as const;
-const FLAGS = ['exhaustionImmunity', 'noStrength', 'noStealthPenalty', 'noAmmo'] as const;
+const SUMMED = ['ac', 'saves', 'spellAttack', 'spellDc', 'initiative', 'speed', 'pb', 'hpPerLevel', 'healUpcast'] as const;
+const BEST = ['bonus', 'darkvision', 'baseAc', 'scoreMax', 'minSpeed', 'deathSaveMin', 'darkvisionPlus'] as const;
+const LISTS = ['resistances', 'immunities', 'vulnerabilities', 'conditionImmunities', 'chooseResistance', 'notes', 'mods', 'spellClasses'] as const;
+const FLAGS = ['exhaustionImmunity', 'noStrength', 'noStealthPenalty', 'noAmmo', 'hitDiceDouble'] as const;
+/** One part decides these: the first part that has one. */
+const FIRST = ['acWhen', 'castingScore', 'damageType', 'makesAmmo', 'toggle', 'spellDamage', 'spellMinDie', 'weaponMinDie', 'featureDc', 'damageAbility', 'unarmed', 'paired', 'speciesEffects'] as const;
 const MOVES = ['fly', 'swim', 'climb'] as const;
 
-function mergeEffects(all: ItemEffects[]): ItemEffects | undefined {
+export function mergeEffects(all: ItemEffects[]): ItemEffects | undefined {
   if (!all.length) return undefined;
   const out: ItemEffects = {};
   const o = out as Record<string, unknown>;
@@ -35,18 +37,18 @@ function mergeEffects(all: ItemEffects[]): ItemEffects | undefined {
     const vals = all.map((e) => e[k]).filter((v) => v !== undefined);
     if (vals.length) o[k] = vals.includes('walk') ? 'walk' : Math.max(...(vals as number[]));
   }
-  const acWhen = all.find((e) => e.acWhen)?.acWhen;
-  if (acWhen) out.acWhen = acWhen;
-  const castingScore = all.find((e) => e.castingScore)?.castingScore;
-  if (castingScore) out.castingScore = castingScore;
   // One part decides these (a +1 Energy Bow still deals Force damage and makes its own arrows).
-  const damageType = all.find((e) => e.damageType)?.damageType;
-  if (damageType) out.damageType = damageType;
-  const makesAmmo = all.find((e) => e.makesAmmo)?.makesAmmo;
-  if (makesAmmo) out.makesAmmo = makesAmmo;
+  for (const k of FIRST) {
+    const v = all.find((e) => e[k] !== undefined)?.[k];
+    if (v !== undefined) o[k] = v;
+  }
   // Extra healing dice add up (two parts that each add 1d4: '1d4+1d4').
   const healDice = all.map((e) => e.healDice).filter(Boolean);
   if (healDice.length) out.healDice = healDice.join('+');
+  // A resistance of the owner's choice: an empty list (any type) on one part leaves every type open.
+  if (all.some((e) => e.chooseResistance && !e.chooseResistance.length)) out.chooseResistance = [];
+  // A part whose spell bonus works for every class keeps the merged bonus open to every class.
+  if (all.some((e) => (e.spellAttack || e.spellDc) && !e.spellClasses)) delete out.spellClasses;
   for (const k of ['setScore', 'scoreBonus'] as const) {
     const merged: Record<string, number> = {};
     for (const e of all)

@@ -1,5 +1,5 @@
 import type { ItemDef } from '../content/types';
-import { proficiencyBonus } from './abilities';
+import { pbOf } from './abilities';
 import { abilityCheck, type D20TestInfo } from './proficiency';
 import type { Ability, Character } from './types';
 
@@ -61,5 +61,5 @@ export function craftItem(name: string, items: ItemDef[]): ItemDef | undefined {
 /** A tool check (2024): an ability check that adds your Proficiency Bonus for a tool you are trained with. */
 export function toolCheck(c: Character, ability: Ability): D20TestInfo {
   const base = abilityCheck(c, ability);
-  return { ...base, modifier: base.modifier + proficiencyBonus(c.level) };
+  return { ...base, modifier: base.modifier + pbOf(c) };
 }

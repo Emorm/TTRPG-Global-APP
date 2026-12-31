@@ -1,5 +1,5 @@
 /** Skills, saving throws and the numbers derived from them. */
-import { abilityModifier, proficiencyBonus } from './abilities';
+import { abilityModifier, pbOf } from './abilities';
 import type { D20Mode } from './dice';
 import { sumMods, type ModSum, type Reminder } from './modifiers';
 import { exhaustionD20Penalty } from './vitals';
@@ -112,7 +112,7 @@ export function autoFailsSave(c: Character, ability: Ability): Condition | undef
 
 export function skillProficiency(c: Character, skill: Skill): number {
   const level = c.skills[skill] ?? 0;
-  return level * proficiencyBonus(c.level);
+  return level * pbOf(c);
 }
 
 /** Modifiers for a skill check (and for checks of its ability), e.g. Ring of Candor, Jack of All Trades. */
@@ -130,7 +130,7 @@ export function saveMods(c: Character, ability: Ability) {
 }
 
 export function saveBonus(c: Character, ability: Ability): number {
-  return abilityModifier(c.abilities[ability]) + (c.savingThrows.includes(ability) ? proficiencyBonus(c.level) : 0) + (c.itemEffects?.saves ?? 0) + saveMods(c, ability).flat;
+  return abilityModifier(c.abilities[ability]) + (c.savingThrows.includes(ability) ? pbOf(c) : 0) + (c.itemEffects?.saves ?? 0) + saveMods(c, ability).flat;
 }
 
 export function abilityCheck(c: Character, ability: Ability): D20TestInfo {

@@ -40,6 +40,18 @@ export interface SpellNumbers {
   times: number;
   /** Healing you get yourself as well (Blessed Healer). */
   selfHeal?: { amount: number; label: string };
+  /** Dice that roll lower count as this (Ashen Bands: 1s count as 2s), and the item that does it. */
+  minDie?: number;
+  minDieLabel?: string;
+  /** Cast as if with a slot this many levels higher (Staff of Light and Shadow), and the item that does it. */
+  slotUp?: { levels: number; label: string };
+}
+
+/** The average of one die of `sides` faces when rolls below `min` count as `min`. */
+function dieAverage(sides: number, min = 0): number {
+  let total = 0;
+  for (let f = 1; f <= sides; f++) total += Math.max(f, min);
+  return total / sides;
 }
 
 const TYPE_WORD = new RegExp(`\\b(${DAMAGE_TYPES.join('|')})\\b`, 'i');
@@ -190,6 +202,9 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     let flat = base.flat;
     let times = base.times ?? 1;
     const parts: NumberPart[] = [];
+    // Staff of Light and Shadow (Benediction): healing spells work as if cast with a higher slot.
+    const raise = c.itemEffects?.healUpcast;
+    const slot = base.kind !== 'damage' && raise && withSlot && spell.level > 0 ? Math.min(9, slotLevel + raise.levels) : slotLevel;
     // Other dice added on top: an upcast die unlike the spell's own (Ice Knife's Cold d6), Moon Sickle's 1d4.
     const extraDice: { count: number; sides: number }[] = [];
     if (spell.level === 0 && count > 0) {
@@ -197,12 +212,12 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
       count = d.count;
       sides = d.sides;
       times = d.times;
-    } else if (slotLevel > spell.level && base.times && /(one|1) more (dart|sphere|ray|beam)/i.test(spell.upcast ?? '')) {
-      times += slotLevel - spell.level;
-    } else if (slotLevel > spell.level) {
+    } else if (slot > spell.level && base.times && /(one|1) more (dart|sphere|ray|beam)/i.test(spell.upcast ?? '')) {
+      times += slot - spell.level;
+    } else if (slot > spell.level) {
       const step = upcastStep(spell.upcast, base.kind);
       if (step) {
-        const above = Math.floor((slotLevel - spell.level) / step.per);
+        const above = Math.floor((slot - spell.level) / step.per);
         if (step.count && above && (step.sides === sides || count === 0)) {
           count += step.count * above;
           sides = sides || step.sides;
@@ -222,7 +237,7 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     for (const b of c.spellBonuses ?? []) {
       if (base.kind === 'heal' && b.heal) {
         if (b.heal.slotOnly && !withSlot) continue;
-        const amount = (b.heal.flat ?? 0) + (b.heal.perSlotLevel ?? 0) * slotLevel;
+        const amount = (b.heal.flat ?? 0) + (b.heal.perSlotLevel ?? 0) * slot;
         if (b.heal.self) {
           if (amount) selfHeal = { amount, label: b.label };
           continue;
@@ -253,16 +268,33 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
         parts.push({ label: h.label, value: h.dice });
       }
     }
+    // Items that add to spell damage (Imbued Wood Focus: +1 of its type; Dragon-Touched Focus: +1d6 with a slot).
+    if (base.kind === 'damage') {
+      for (const d of c.itemEffects?.spellDamage ?? []) {
+        if (d.slotOnly && !withSlot) continue;
+        if (d.types?.length && (!base.type || !d.types.includes(base.type))) continue;
+        if (d.flat) {
+          flat += d.flat;
+          parts.push({ label: d.label, value: d.flat });
+        }
+        const found = d.dice ? [...d.dice.matchAll(/(\d+)d(\d+)/g)] : [];
+        for (const m of found) extraDice.push({ count: +m[1], sides: +m[2] });
+        if (found.length) parts.push({ label: d.label, value: d.dice! });
+      }
+    }
+    // Ashen Bands: low dice count as more (a 1 counts as 2).
+    const md = c.itemEffects?.spellMinDie;
+    const minDie = (base.kind === 'damage' ? md?.damage : md?.heal) || undefined;
     const all = [{ count, sides }, ...extraDice].filter((x) => x.count);
-    const diceMin = all.reduce((n, x) => n + x.count, 0);
+    const diceMin = all.reduce((n, x) => n + x.count * Math.min(x.sides, minDie ?? 1), 0);
     const diceMax = all.reduce((n, x) => n + x.count * x.sides, 0);
-    const diceAvg = all.reduce((n, x) => n + (x.count * (x.sides + 1)) / 2, 0);
+    const diceAvg = all.reduce((n, x) => n + x.count * dieAverage(x.sides, minDie), 0);
     const min = maxDice ? diceMax + flat : diceMin + flat;
     const max = diceMax + flat;
     const average = Math.floor(maxDice ? max : diceAvg + flat);
     const diceText = all.map((x) => `${x.count}d${x.sides}`).join(' + ');
     const formula = maxDice ? `${max}` : diceText ? (flat ? `${diceText} ${flat > 0 ? '+' : '−'} ${Math.abs(flat)}` : diceText) : `${flat}`;
-    out.push({ kind: base.kind, dice: { count, sides }, ...(extraDice.length ? { extraDice } : {}), flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal });
+    out.push({ kind: base.kind, dice: { count, sides }, ...(extraDice.length ? { extraDice } : {}), ...(minDie ? { minDie, minDieLabel: md!.label } : {}), ...(slot !== slotLevel ? { slotUp: { levels: slot - slotLevel, label: raise!.label } } : {}), flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal });
   }
   return out;
 }
@@ -279,8 +311,11 @@ export function rollNumbersDetailed(n: SpellNumbers, rng: Rng = Math.random): Nu
     const all = [n.dice, ...(n.extraDice ?? [])].filter((x) => x.count);
     if (n.maxDice || !all.length) return { total: n.max, dice: [] };
     const r = roll(all.map((x) => `${x.count}d${x.sides}`).join('+'), rng);
-    const dice = r.terms.flatMap((x) => x.kept.map((i) => x.rolls[i]));
-    return { total: r.total + n.flat, dice };
+    const rolled = r.terms.flatMap((x) => x.kept.map((i) => x.rolls[i]));
+    if (!n.minDie) return { total: r.total + n.flat, dice: rolled };
+    // Low dice count as the minimum (each die shown as it counts).
+    const dice = rolled.map((d) => Math.max(d, n.minDie!));
+    return { total: dice.reduce((a, b) => a + b, 0) + n.flat, dice };
   });
 }
 

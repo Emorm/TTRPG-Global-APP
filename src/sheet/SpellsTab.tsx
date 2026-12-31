@@ -132,12 +132,14 @@ function partLabel(t: TFn, label: string): string {
 }
 
 function partsText(t: TFn, n: SpellNumbers): string {
-  return n.parts
-    .map((p) => {
+  return [
+    ...(n.slotUp ? [t('spells.partSlotUp', { name: n.slotUp.label, levels: n.slotUp.levels })] : []),
+    ...n.parts.map((p) => {
       const value = p.value === 'max' ? t('spells.partMax') : typeof p.value === 'number' && p.label !== 'base' ? formatModifier(p.value) : String(p.value);
       return `${partLabel(t, p.label)} ${value}`;
-    })
-    .join(' · ');
+    }),
+    ...(n.minDie ? [t('spells.partMinDie', { name: n.minDieLabel ?? '', min: n.minDie })] : []),
+  ].join(' · ');
 }
 
 /** How one rolled total was made: each die, then every bonus by name (Disciple of Life +3…). */

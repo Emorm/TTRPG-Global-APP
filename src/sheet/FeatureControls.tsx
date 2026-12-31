@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { castOptions, costAmount, costMax, featureCost, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { castOptions, costAmount, costMax, featureCost, featureSaveDc, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -85,9 +85,17 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
     }
   };
   const dicePool = uses?.pool === 'dice' && !!feature.roll;
+  // The save DC its text describes, worked out (Dragonhide Belt included).
+  const dc = featureSaveDc(ch, feature);
+  const dcHow = dc
+    ? dc.parts
+        .map((p) => (p.kind === 'base' ? '8' : p.kind === 'pb' ? `${t('sheet.proficiency')} ${p.value}` : p.kind === 'ability' ? `${t(`abilities.${p.ability!}`)} ${p.value}` : p.kind === 'spell' ? `${t('featureUse.saveDcSpell')} ${p.value}` : `${p.label} ${p.value}`))
+        .join(' + ') + (dc.choice ? ` (${t('featureUse.saveDcChoice')})` : '')
+    : '';
 
   return (
     <View style={{ gap: Space.xs }}>
+      {dc ? <T kind="muted">{t('featureUse.saveDc', { dc: dc.dc, how: dcHow })}</T> : null}
       {isPactOfTheBlade(feature.name) ? <PactWeaponControl ctx={ctx} /> : null}
       {cost ? <T kind="muted">{t('featureUse.costLine', { amount: cost.amount, name: cost.owner.name, left: costLeft, max: cost.owner.uses?.max ?? 0 })}</T> : null}
       {pool && uses ? (

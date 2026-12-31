@@ -17,7 +17,7 @@ import {
   heal,
   isDead,
   isDying,
-  proficiencyBonus,
+  pbOf,
   naturalD20,
   rollD20,
   setTempHp,
@@ -47,7 +47,7 @@ export function QuickStats({ ctx }: { ctx: SheetContext }) {
     <View style={{ gap: Space.xs }}>
       <Row style={{ gap: Space.sm }}>
         <StatTile label={t('sheet.speed')} value={t('sheet.speedValue', { speed: currentSpeed(ch) })} accessibilityHint={hint} onPress={() => explain({ title: t('sheet.speed'), text: t('glossary.speedText') })} />
-        <StatTile label={t('sheet.proficiency')} value={formatModifier(proficiencyBonus(ch.level))} accessibilityHint={hint} onPress={() => explain('proficiency')} />
+        <StatTile label={t('sheet.proficiency')} value={formatModifier(pbOf(ch))} accessibilityHint={hint} onPress={() => explain('proficiency')} />
         {dc !== undefined ? <StatTile label={t('sheet.spellSaveDC')} value={String(dc)} accessibilityHint={hint} onPress={() => setSpellNumber('dc')} /> : null}
         {atk !== undefined ? <StatTile label={t('sheet.spellAttack')} value={formatModifier(atk)} accessibilityHint={hint} onPress={() => setSpellNumber('attack')} /> : null}
       </Row>
@@ -165,7 +165,9 @@ export function DeathSaves({ ctx }: { ctx: SheetContext }) {
             const r = rollD20(mods.flat, adv ? 'advantage' : 'normal', undefined, mods.dice);
             const natural = naturalD20(r) ?? r.total;
             const head = natural === 20 || natural === 1 ? t('sheet.rollResultNatural', { label: t('deathSaves.title'), total: r.total, natural }) : t('sheet.rollResult', { label: t('deathSaves.title'), total: r.total });
-            apply(deathSave(ch, natural, rules, r.total), [head, d20Detail(t, r, adv ? 'advantage' : 'normal', mods.flat)]);
+            const min = ch.itemEffects?.deathSaveMin;
+            const raised = min && natural < min ? [t('deathSaves.countsAs', { natural, min })] : [];
+            apply(deathSave(ch, natural, rules, r.total), [head, d20Detail(t, r, adv ? 'advantage' : 'normal', mods.flat), ...raised]);
           }}
         />
       )}

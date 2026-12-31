@@ -191,6 +191,12 @@ export function setTempHp(c: Character, amount: number): VitalsResult {
 /** `natural` is the d20; `total` adds bonuses and penalties (10 or more succeeds). */
 export function deathSave(c: Character, natural: number, rules: RuleSet, total = natural): VitalsResult {
   if (!isDying(c)) return { character: c, events: [] };
+  // Periapt of Wound Closure: a roll of 9 or lower counts as a 10.
+  const min = c.itemEffects?.deathSaveMin;
+  if (min && natural < min) {
+    total += min - natural;
+    natural = min;
+  }
   if (natural === 20) return heal(c, 1, rules);
   if (natural !== 1 && total >= 10) {
     const successes = c.deathSaves.successes + 1;
@@ -223,7 +229,10 @@ export function spendHitDie(c: Character, dieRoll: number, rules: RuleSet, die?:
   if (hitDiceAvailable(c) === 0 || isDead(c)) return undefined;
   const pools = hitDicePools(c);
   const pool = pools.find((p) => p.die === die && p.spent < p.count) ?? pools.find((p) => p.spent < p.count)!;
-  const amount = Math.max(1, dieRoll + abilityModifier(c.abilities.con));
+  // Ashen Band of Wisdom: a low die rolled to restore Hit Points counts as more (a 1 counts as 2).
+  // Periapt of Wound Closure: Hit Dice heal twice as much.
+  const healMin = c.itemEffects?.spellMinDie?.heal ?? 0;
+  const amount = Math.max(1, Math.max(dieRoll, healMin) + abilityModifier(c.abilities.con)) * (c.itemEffects?.hitDiceDouble ? 2 : 1);
   const nextPools = c.hitDice.pools?.length ? pools.map((p) => (p === pool ? { ...p, spent: p.spent + 1 } : p)) : undefined;
   const spent = { ...c, hitDice: { ...c.hitDice, spent: c.hitDice.spent + 1, pools: nextPools } };
   return heal(spent, amount, rules);

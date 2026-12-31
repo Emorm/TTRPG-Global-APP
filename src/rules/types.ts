@@ -496,6 +496,8 @@ export interface Item {
   scrollSpellId?: string;
   /** The owner's pick for the item, e.g. the damage type of a Ring of Resistance. */
   choice?: string;
+  /** Its switchable effects are on (Flame Tongue's flames, a bonus while Bloodied). */
+  switchedOn?: boolean;
   /**
    * Pact of the Blade: this is the Warlock's pact weapon (proficient, CHA may be used, damage type
    * may change). `conjured` weapons vanish when the pact moves to another weapon.
@@ -545,6 +547,20 @@ export interface ItemEffectsApplied {
   stealthArmor?: string;
   /** How Armor Class was worked out, part by part (tap AC on the sheet). */
   acParts?: AcPart[];
+  /** Added to the Proficiency Bonus (Ioun Stone of Mastery). */
+  pb?: number;
+  /** A Death Saving Throw roll lower than this counts as this (Periapt of Wound Closure: 10). */
+  deathSaveMin?: number;
+  /** Hit Point Dice spent to heal restore twice as much. */
+  hitDiceDouble?: boolean;
+  /** Bonuses to the save DC of some classes' features (Dragonhide Belt), with the item's name. */
+  featureDc?: { bonus: number; classes: string[]; label: string }[];
+  /** Spell damage added by items (Imbued Wood Focus: +1 Fire), with the item's name. */
+  spellDamage?: { flat?: number; dice?: string; types?: DamageType[]; slotOnly?: boolean; label: string }[];
+  /** Spell dice that roll lower count as this, for damage and for healing (Ashen Bands). */
+  spellMinDie?: { damage?: number; heal?: number; label: string };
+  /** Healing spells work as if cast this many slot levels higher (Staff of Light and Shadow). */
+  healUpcast?: { levels: number; label: string };
 }
 
 /** One line of the Armor Class breakdown. `name` is an item, feature or spell; `ability` an ability used. */
