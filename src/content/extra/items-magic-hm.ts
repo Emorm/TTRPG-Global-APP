@@ -696,7 +696,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['dagger', 'rapier', 'scimitar', 'shortsword', 'whip'] },
-    effects: { bonus: 1 },
+    effects: { notes: ['Extra 2d4 Necrotic on a hit'], bonus: 1 },
     text: 'A thin black +1 finesse blade favoured by Thayan assassins. A hit deals an extra 2d4 Necrotic damage and stops the target regaining Hit Points until the end of its next turn. A creature it drops to 0 Hit Points dies outright and can be brought back only by Resurrection or True Resurrection.',
   },
   {
@@ -758,6 +758,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'weapon',
     rarity: 'veryRare',
     baseItem: { kind: 'weapon', options: ['club'] },
+    effects: { notes: ['Extra 2d8 Thunder on a hit'] },
     text: 'A sturdy lute you can swing as a magic Club that deals an extra 2d8 Thunder damage on a hit. A Bard who sings or hums while attacking with it can use Charisma instead of Strength for the attack roll.',
   },
   {

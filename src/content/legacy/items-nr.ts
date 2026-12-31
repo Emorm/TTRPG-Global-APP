@@ -187,7 +187,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['mace'] },
     charges: { max: 6, recharge: 'dawn', regain: '1d6' },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 4d4 Radiant on a hit'], bonus: 3 },
     text: 'A +3 mace whose hits deal an extra 4d4 radiant damage. If you are evil, attunement also gives: immunity to charmed and frightened plus immunity to one of acid, cold, fire, lightning or poison (chosen on attuning); 60-ft darkvision (or +60 ft); and 6 charges — on a hit spend 1 to force a DC 20 Constitution save or the target is blinded until the start of your next turn.',
   },
   {
@@ -343,7 +343,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     attunement: { spellcaster: true },
     weight: 8,
     charges: { max: 3, recharge: 'dawn', regain: 'all' },
-    effects: { notes: ['Spellcasting focus', '+2 to Constitution saves to keep concentration', 'See normally in magical and nonmagical darkness to 120 ft'] },
+    effects: { mods: [{ target: 'concentration', value: 2 }], notes: ['Spellcasting focus', '+2 to Constitution saves to keep concentration', 'See normally in magical and nonmagical darkness to 120 ft'] },
     text: 'A crystal-veined stone orb you can use as a spellcasting focus. When you cast a spell while holding it, you can spend up to 3 charges to skip costly material components worth up to 300 gp per charge. You also gain +2 on Constitution saves to maintain concentration and can see normally in any darkness out to 120 feet.',
   },
   {
@@ -418,6 +418,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
       { id: 'plane-shift', cost: 5 },
       { id: 'teleportation-circle', cost: 3 },
     ],
+    effects: { ac: 1 },
     text: 'A 2-foot clockwork orrery powered by six components (Chronolometer, Dimensional Loop, Far Gear, Rotor of Return, Timepiece of Travel, Wheel of Stars), each attunable on its own. With or without them it gives +1 AC while within 30 feet of you and slowly turns your alignment chaotic neutral, driving you to explore dangerous planes. With all six installed it has 7 charges: touching it, cast Contact Other Plane (3), Demiplane (6), Gate (7), Plane Shift (5) or Teleportation Circle (3), save DC 17. Random properties: 2 minor beneficial, 1 major beneficial, 1 major detrimental.',
   },
   {
@@ -1134,6 +1135,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     category: 'weapon',
     rarity: 'legendary',
     baseItem: { kind: 'weapon', options: ['dagger'] },
+    effects: { notes: ['Extra 3d12 Necrotic on melee hits'] },
     text: 'Melee hits with this dagger deal an extra 3d12 necrotic damage. A creature it reduces to 0 HP dies and can be restored only by a deity or by True Resurrection cast with a tablet of reawakening.',
   },
   {
@@ -1739,7 +1741,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     category: 'wondrous',
     rarity: 'veryRare',
     attunement: true,
-    effects: { notes: ['+1 to Constitution saves', 'Perfect recall of the last 30 days'] },
+    effects: { mods: [{ target: 'save', value: 1, ability: 'con' }], notes: ['+1 to Constitution saves', 'Perfect recall of the last 30 days'] },
     text: 'A component of the Orrery of the Wanderer. You gain +1 to Constitution saving throws and perfect recall of the last 30 days. Once per dawn, name a generic mundane item worth 50 gp or less to make one appear for 10 minutes. As an action you can set a return point; once per dawn, while within 500 feet of it, teleport there as a bonus action. Outside the orrery its magic may misbehave.',
   },
   {
@@ -1793,7 +1795,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon' },
-    effects: { swim: 'walk', notes: ['Breathe water'] },
+    effects: { swim: 'walk', notes: ['Extra 2d6 Psychic on a hit', 'Breathe water'] },
     text: `While it is on your person you breathe water and swim at your walking speed. Its hits deal an extra 2d6 psychic damage. On a natural 1 with it, make a DC 20 Charisma save. ${RUIDIUM_CORRUPTION} If all ruidium is destroyed it becomes a +2 weapon.`,
   },
   {

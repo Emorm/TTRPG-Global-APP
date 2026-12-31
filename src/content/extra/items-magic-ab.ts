@@ -259,6 +259,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'armor', options: ['armor:light', 'armor:medium', 'armor:heavy'] },
+    effects: { chooseResistance: ['bludgeoning', 'piercing', 'slashing'] },
     text: 'Gives Resistance to one of Bludgeoning, Piercing or Slashing (DM\'s pick). Curse (revealed by Identify or by attuning): attuning curses you until Remove Curse or similar magic, even if you take the armor off. While cursed, you are Vulnerable to the other two of those three types.',
   },
   {
@@ -280,7 +281,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'artifact',
     attunement: { classes: ['paladin'] },
     baseItem: { kind: 'weapon', options: ['greatsword'] },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 1d10 Fire on a hit (3d10 against Undead)'], bonus: 3 },
     text: 'Sentient holy greatsword. +3 to attack and damage rolls and an extra 1d10 Fire damage on a hit (3d10 against Undead). It is in its True State or Corrupted State, switching after legendary heroism or wickedness. Corrupted: dropping a creature to 0 HP gives you 20 Temporary HP. True: when you drop a creature to 0 HP, its body can burst into ash and each creature you choose in a 10-foot Emanation must pass a DC 18 Constitution save or be Blinded until the end of its next turn. Sentient (INT 14, WIS 17, CHA 17; Lawful Good or Lawful Evil by state), telepathic, speaks Common and Dwarven, hearing and 120-ft. Darkvision. Has 1 minor and 1 major beneficial and 1 minor detrimental random property. Only Magni Bronzebeard can destroy it, on the Great Anvil of Ironforge.',
   },
   // Ashen Bands (Icecrown Citadel): four tiers each, by Ashen Verdict Renown.
@@ -370,7 +371,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     attunement: ASHEN(50),
     slot: 'ring',
     effects: { spellAttack: 3, spellDc: 3, castingScore: { bonus: 2, max: 30 }, notes: ['Spell damage dice: treat 1s as 2s', '+3 to one damage roll of each spell'] },
-    text: 'Made for Charisma, Intelligence or Wisdom. Has the Unmatched band\'s benefits (+3 spell attack and DC, spell damage 1s count as 2s); in addition, that spellcasting ability score rises by 2 (max 30) and you add +3 to one damage roll of each spell you cast. The +2 to the score is not counted automatically: add it in the editor.',
+    text: 'Made for Charisma, Intelligence or Wisdom. Has the Unmatched band\'s benefits (+3 spell attack and DC, spell damage 1s count as 2s); in addition, that spellcasting ability score rises by 2 (max 30) and you add +3 to one damage roll of each spell you cast.',
   },
   {
     id: 'ashen-band-of-might',
@@ -502,7 +503,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     attunement: ASHEN(50),
     slot: 'ring',
     effects: { notes: ['Healing dice: treat 1s as 2s', 'Single-target healing also heals a second creature within 30 ft. for half', 'Touch spells without attack rolls can reach 30 ft.'], castingScore: { bonus: 2, max: 30 } },
-    text: 'Made for Charisma, Intelligence or Wisdom. Has all the lower Wisdom bands\' benefits, and that spellcasting ability score rises by 2 (max 30). The +2 is not counted automatically: add it in the editor.',
+    text: 'Made for Charisma, Intelligence or Wisdom. Has all the lower Wisdom bands\' benefits, and that spellcasting ability score rises by 2 (max 30).',
   },
   {
     id: 'avianas-feather',
@@ -753,7 +754,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longsword'] },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 2d6 Poison on a hit'], bonus: 3 },
     text: '+3 to attack and damage. Each creature it hits takes an extra 2d6 Poison damage and is Poisoned until the start of your next turn.',
   },
   {

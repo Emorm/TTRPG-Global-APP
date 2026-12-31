@@ -11,7 +11,7 @@ import { RARITIES, type ItemDef, type ItemEffects } from '../content/types';
 const SUMMED = ['ac', 'saves', 'spellAttack', 'spellDc', 'initiative', 'speed'] as const;
 const BEST = ['bonus', 'darkvision', 'baseAc', 'scoreMax'] as const;
 const LISTS = ['resistances', 'immunities', 'vulnerabilities', 'conditionImmunities', 'chooseResistance', 'notes', 'mods'] as const;
-const FLAGS = ['exhaustionImmunity', 'noStrength', 'noStealthPenalty'] as const;
+const FLAGS = ['exhaustionImmunity', 'noStrength', 'noStealthPenalty', 'noAmmo'] as const;
 const MOVES = ['fly', 'swim', 'climb'] as const;
 
 function mergeEffects(all: ItemEffects[]): ItemEffects | undefined {
@@ -39,6 +39,14 @@ function mergeEffects(all: ItemEffects[]): ItemEffects | undefined {
   if (acWhen) out.acWhen = acWhen;
   const castingScore = all.find((e) => e.castingScore)?.castingScore;
   if (castingScore) out.castingScore = castingScore;
+  // One part decides these (a +1 Energy Bow still deals Force damage and makes its own arrows).
+  const damageType = all.find((e) => e.damageType)?.damageType;
+  if (damageType) out.damageType = damageType;
+  const makesAmmo = all.find((e) => e.makesAmmo)?.makesAmmo;
+  if (makesAmmo) out.makesAmmo = makesAmmo;
+  // Extra healing dice add up (two parts that each add 1d4: '1d4+1d4').
+  const healDice = all.map((e) => e.healDice).filter(Boolean);
+  if (healDice.length) out.healDice = healDice.join('+');
   for (const k of ['setScore', 'scoreBonus'] as const) {
     const merged: Record<string, number> = {};
     for (const e of all)

@@ -617,6 +617,8 @@ export interface ItemEffects {
   /** Bonus to spell attack rolls and to your spell save DC. */
   spellAttack?: number;
   spellDc?: number;
+  /** Dice added to the Hit Points a healing spell restores while the item is held (Moon Sickle: '1d4'). */
+  healDice?: string;
   initiative?: number;
   /** The score becomes this unless it is already higher (Gauntlets of Ogre Power: STR 19). */
   setScore?: Partial<Record<Ability, number>>;

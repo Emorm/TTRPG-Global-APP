@@ -517,10 +517,14 @@ export interface Item {
 export interface ItemEffectsApplied {
   abilities: Partial<Record<Ability, number>>;
   ac: number;
+  /** HP max (and current HP) added because items or effects changed the CON modifier. */
+  hp?: number;
   speed: number;
   saves: number;
   spellAttack: number;
   spellDc: number;
+  /** Dice items add to healing spells (Moon Sickle: 1d4), with the item's name. */
+  healDice?: { dice: string; label: string }[];
   initiative: number;
   resistances: DamageType[];
   immunities: DamageType[];

@@ -235,6 +235,7 @@ export interface ItemSummary {
   saves: number;
   spellAttack: number;
   spellDc: number;
+  healDice: { dice: string; label: string }[];
   initiative: number;
   resistances: DamageType[];
   immunities: DamageType[];
@@ -474,6 +475,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     saves: sum('saves'),
     spellAttack: sum('spellAttack'),
     spellDc: sum('spellDc'),
+    healDice: active.flatMap((r) => (r.effects?.healDice ? [{ dice: r.effects.healDice, label: r.item.name }] : [])),
     initiative: sum('initiative'),
     // Petrified: Resistance to all damage.
     resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => e.resistances ?? []), ...(c.conditions?.includes('petrified') ? DAMAGE_TYPES : [])])],
@@ -705,6 +707,7 @@ export function stripItems(c: Character): Character {
     ...c,
     abilities,
     armorClass: c.armorClass - e.ac,
+    hp: e.hp ? { ...c.hp, max: c.hp.max - e.hp, current: c.hp.current - e.hp } : c.hp,
     speed: c.speed - e.speed,
     senses,
     defenses: {
@@ -738,15 +741,21 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
   const itemAc = fixedAc !== undefined || s.ac !== undefined ? 0 : s.acBonus;
   const acDelta = form ? form.ac - baseAc : itemAc;
   const speedDelta = form ? form.speed - c.speed : s.speed;
+  // A higher CON from an item or effect (Amulet of Health, a potion) raises the HP maximum by the
+  // modifier's change at every level, and current HP with it. A typed-over HP maximum stays as typed;
+  // a Beast form keeps the character's own HP (2024).
+  const hpDelta = c.overrides?.stats?.maxHp !== undefined ? 0 : (abilityModifier(s.abilities.con) - abilityModifier(c.abilities.con)) * Math.max(1, c.level);
   const added = <T extends string>(have: T[], extra: T[]) => extra.filter((x) => !have.includes(x));
   const applied: ItemEffectsApplied = {
     ...EMPTY,
     abilities,
     ac: acDelta,
+    hp: hpDelta || undefined,
     speed: speedDelta,
     saves: s.saves,
     spellAttack: s.spellAttack,
     spellDc: s.spellDc,
+    healDice: s.healDice.length ? s.healDice : undefined,
     initiative: s.initiative,
     resistances: added(c.defenses.resistances, s.resistances),
     immunities: added(c.defenses.immunities, s.immunities),
@@ -773,6 +782,8 @@ export function applyItems(ch: Character, lib: ItemLib): Character {
     ...c,
     abilities: finalAbilities,
     armorClass: baseAc + acDelta,
+    // Putting the item on at 0 HP does not bring a dying character up.
+    hp: hpDelta ? { ...c.hp, max: c.hp.max + hpDelta, current: c.hp.current <= 0 && !ch.itemEffects?.hp ? Math.max(0, c.hp.current) : Math.max(0, Math.min(c.hp.max + hpDelta, c.hp.current + hpDelta)) } : c.hp,
     shield: c.acRules ? s.shield : c.shield,
     speed: c.speed + speedDelta,
     senses: c.senses + applied.senses,

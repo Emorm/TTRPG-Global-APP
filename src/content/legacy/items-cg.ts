@@ -213,7 +213,7 @@ const DRAGON_MASKS: ItemDef[] = [
   rarity: 'legendary',
   attunement: true,
   slot: 'head',
-  effects: { resistances: [type as DamageType], notes: ['Unarmored: add CHA modifier to AC', 'Darkvision 60 ft (or +60 ft)', 'Legendary Resistance 1/day'] },
+  effects: { resistances: [type as DamageType], mods: [{ target: 'ac', value: 'mod:cha', when: 'noArmor' }], notes: ['Unarmored: add CHA modifier to AC', 'Darkvision 60 ft (or +60 ft)', 'Legendary Resistance 1/day'] },
   text: `A mask that reshapes to fit its attuned wearer; its damage type is ${type}. ${DRAGON_MASK_SHARED} ${extra}`,
 }));
 
@@ -413,6 +413,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     consumable: true,
+    effects: { chooseResistance: ['acid', 'lightning', 'poison', 'fire', 'cold'] },
     text: 'A magic rose of one color: black (acid), blue (lightning), green (poison), red (fire) or white (cold). Held by the stem, it gives you resistance to its damage type; if more than 10 damage of that type would still get through from one source, the rose disintegrates and you take none. As an action you can blow its petals into a 20-ft cone: DC 15 Constitution save, 3d10 damage of its type, half on a success; the rose is destroyed.',
   },
   {
@@ -731,6 +732,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
     charges: { max: 3, recharge: 'dawn', regain: '1d3' },
+    effects: { notes: ['Extra 1d8 Radiant on a hit'] },
     text: 'A sword made from a crystal dragon\'s horn. Hits deal an extra 1d8 radiant damage. It has 3 charges (1d3 back at dawn): when you hit a creature, spend 1 to regain hit points equal to that radiant damage. As a Bonus Action it sheds bright light 30 ft (and 30 ft dim), dim light 10 ft, or none.',
   },
   ...CRYSTAL_BALLS_2014,
@@ -972,7 +974,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['trident'] },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 2d10 Cold on a hit'], bonus: 3 },
     spells: [{ id: 'dominate-monster' }, { id: 'true-polymorph' }],
     text: "Thassa's two-pronged trident: +3 to attack and damage and an extra 2d10 cold damage on a hit. For Thassa's worshipers, piety 10+ gives water breathing and a 60-ft swimming speed, 25+ a minor beneficial property, 50+ a major one; others suffer a minor and a major detrimental property. Each once per dusk: stir or calm the sea within 1 mile for 1 hour; cast Dominate Monster (DC 18) on a beast or monstrosity with a swim speed; cast True Polymorph (DC 18) turning a creature into one with a swim speed.",
   },
@@ -1046,7 +1048,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'rare',
     attunement: { classes: ['cleric', 'paladin'] },
     baseItem: { kind: 'weapon', options: ['flail'] },
-    effects: { notes: ['Holy symbol'] },
+    effects: { notes: ['Extra 1d8 Radiant on a hit', 'Holy symbol'] },
     text: 'A perforated flail that counts as your holy symbol. Hits deal an extra 1d8 radiant damage. Once per dawn, as a Bonus Action, it puffs incense out to 10 ft for 1 minute; you and every creature in it regain 1d4 hit points at the start of each of your turns.',
   },
   {
@@ -1176,7 +1178,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon', options: ['dagger'] },
-    effects: { bonus: 1 },
+    effects: { notes: ['Extra 1d6 Acid on a hit'], bonus: 1 },
     text: "A dagger made from a dragon's fang: +1 to attack and damage and an extra 1d6 acid damage on a hit. Against enemies of the Cult of the Dragon the bonus becomes +2 and the acid 2d6.",
   },
   {
@@ -1216,7 +1218,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['trident'] },
-    effects: { bonus: 1, resistances: ['cold'], notes: ['Speaks Aquan'] },
+    effects: { bonus: 1, resistances: ['cold'], notes: ['Extra 1d8 Cold on a hit', 'Speaks Aquan'] },
     text: "A barnacled trident holding a spark of Olhydra: +1 to attack and damage and an extra 1d8 cold damage on a hit. While holding it you speak Aquan, resist cold damage, and once per dawn can cast Dominate Monster (DC 17) on a water elemental. At a water node you can use it to make a water Devastation Orb (once per dawn). It makes its wielder greedy, and after 24 hours of attunement barnacles grow on their skin.",
   },
   {
@@ -1316,7 +1318,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['whip'] },
-    effects: { bonus: 2 },
+    effects: { notes: ['Extra 1d6 Psychic on a hit'], bonus: 2 },
     text: "A living whip of muscle with a stinger, bonded into your arm (you can sheathe it inside or draw it out as a Bonus Action). +2 to attack and damage and an extra 1d6 psychic damage on a hit, but attacks against aberrations with it have Disadvantage. On a 20, the target is stunned until the end of its next turn. Symbiotic: you can't remove it or end attunement yourself; a curse-ending spell detaches it.",
   },
 
@@ -1627,6 +1629,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['dagger'] },
+    effects: { notes: ['Extra 1d6 Force on a hit'] },
     text: "Battered pruning shears that work as a magic dagger. Hits deal an extra 1d6 force damage. Once per dawn, when you hit a creature, you can cut its fate: until it finishes a long rest, attacks against it are critical hits on 19–20.",
   },
   ...FATE_DEALERS_DECKS,
@@ -1793,7 +1796,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
-    effects: { resistances: ['fire'] },
+    effects: { notes: ['Extra 1d6 Cold on a hit'], resistances: ['fire'] },
     text: 'Hits deal an extra 1d6 cold damage, and while you hold it you resist fire damage. In freezing temperatures it sheds bright light 10 ft and dim light 10 ft more. Once per hour, when you draw it, you can put out every nonmagical flame within 30 ft.',
   },
   {
@@ -1929,7 +1932,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: BOWS },
-    effects: { bonus: 1 },
+    effects: { notes: ['Extra 1d6 Radiant on a hit'], bonus: 1 },
     text: '+1 to attack and damage, and ranged hits deal an extra 1d6 radiant damage. With no ammunition loaded, it makes its own magic arrow that vanishes after it hits or misses. Once per dawn, as a Bonus Action, become semi-incorporeal until your next turn starts, resisting bludgeoning, piercing and slashing damage.',
   },
   {
@@ -1984,7 +1987,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'gloves',
-    effects: { notes: ['+5 to Dexterity (Sleight of Hand) checks and to checks to pick locks'] },
+    effects: { mods: [{ target: 'check', value: 5, skill: 'sleightOfHand' }], notes: ['+5 to Dexterity (Sleight of Hand) checks and to checks to pick locks'] },
     text: 'These gloves are invisible while worn. You get +5 to Dexterity (Sleight of Hand) checks and to Dexterity checks made to pick locks.',
   },
   {

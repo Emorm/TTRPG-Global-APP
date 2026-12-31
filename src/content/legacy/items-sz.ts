@@ -63,7 +63,7 @@ const WRAPS: ItemDef[] = [1, 2, 3].map((n) => ({
   category: 'wondrous',
   rarity: PLUS_RARITY[n - 1],
   slot: 'gloves',
-  effects: { notes: [`+${n} to attack and damage rolls with unarmed strikes`] },
+  effects: { mods: [{ target: 'attack', value: n, weapons: ['Unarmed Strike'] }, { target: 'damage', value: n, weapons: ['Unarmed Strike'] }], notes: [`+${n} to attack and damage rolls with unarmed strikes`] },
   text: `Cloth wraps: while you wear them, your unarmed strikes count as magical for overcoming resistance and immunity and get +${n} to attack and damage rolls.`,
 }));
 
@@ -386,6 +386,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon', options: ['longsword'] },
+    effects: { notes: ['Extra 1d10 Poison on a hit'] },
     text: 'A single-edged longsword carved from a giant serpent\'s fang; the hilt reshapes itself to any wielder\'s grip. It deals an extra 1d10 poison damage on a hit.',
   },
   {
@@ -768,6 +769,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     baseItem: QSTAFF,
     charges: { max: 10, recharge: 'dusk', regain: '1d6 + 4' },
     spells: [{ id: 'spider-climb', cost: 1 }, { id: 'web', cost: 2 }],
+    effects: { notes: ['Extra 1d6 Poison on a hit'] },
     text: 'A quarterstaff topped with a spider; weapon attacks with it deal an extra 1d6 poison damage. Spend charges to cast Spider Climb (1) or Web (2, save DC 15). Spending the last charge means a d20 roll; on a 1 it crumbles to dust.',
   },
   {
@@ -1249,7 +1251,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'rare',
     attunement: { classes: cls('cleric', 'druid', 'wizard') },
     baseItem: QSTAFF,
-    effects: { bonus: 1 },
+    effects: { notes: ['Extra 1d8 Fire on a hit'], bonus: 1 },
     text: '+1 quarterstaff veined with sunstone; its hits deal an extra 1d8 fire damage. It is a spellcasting focus. Once per dawn, when you cast a spell with a slot that deals fire or radiant damage, you can reroll up to your proficiency bonus in damage dice (keeping the new rolls). As a bonus action it glows with sunlight (bright 15 feet, dim 15 more) until you end it with another bonus action.',
   },
   {
@@ -1293,7 +1295,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longsword'] },
-    effects: { bonus: 3 },
+    effects: { mods: [{ target: 'initiative', value: '1d10' }], bonus: 3 },
     spells: [{ id: 'call-lightning' }, { id: 'divine-word' }, { id: 'finger-of-death' }],
     text: `Kas the Bloody-Handed's sentient longsword (chaotic evil, INT 15, WIS 13, CHA 16, hearing and darkvision 120 feet, telepathy; Common). +3; critical hit on 19–20; extra 2d10 slashing against undead. If not bathed in blood within 1 minute of being drawn, its wielder makes a DC 15 Charisma save: success means 3d6 psychic damage, failure means domination (as Dominate Monster) until it gets blood. ${ARTIFACT_PROPS(1, 1, 1, 1)} Spirit of Kas: while on you, add a d10 to initiative, and when you attack with it you can shift some or all of its bonus to your AC until your next turn. Once per dawn each, cast Call Lightning, Divine Word or Finger of Death (DC 18). It hungers to ruin Vecna and anyone touched by his Eye or Hand.`,
   },
@@ -1399,6 +1401,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     attunement: { text: 'a creature of good alignment' },
     slot: 'neck',
     charges: { max: 7 },
+    effects: { spellAttack: 2 },
     text: 'Touching it deals 6d6 radiant damage to a neutral creature or 8d6 to an evil one, again each time it ends its turn holding or carrying it. A good cleric or paladin can use it as a holy symbol with +2 to spell attack rolls while wearing or holding it. As an action, spend 1 charge and pick a creature you can see on the ground within 120 feet: if it is evil, a flaming fissure opens and it makes a DC 20 Dexterity save or falls in and is destroyed without trace. It dissolves into golden light when the last charge is spent.',
   },
   {
@@ -1419,6 +1422,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     attunement: { text: 'a creature of evil alignment' },
     slot: 'neck',
     charges: { max: 6 },
+    effects: { spellAttack: 2 },
     text: 'Touching it deals 6d6 necrotic damage to a neutral creature or 8d6 to a good one, again each time it ends its turn holding or carrying it. An evil cleric or paladin can use it as a holy symbol with +2 to spell attack rolls while wearing or holding it. As an action, spend 1 charge and pick a creature you can see on the ground within 120 feet: if it is good, a flaming fissure opens and it makes a DC 20 Dexterity save or falls in and is destroyed without trace. It melts into foul slime when the last charge is spent.',
   },
   {
@@ -1573,6 +1577,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     spells: [{ id: 'longstrider' }, { id: 'teleport' }],
+    effects: { mods: [{ target: 'save', value: 1, ability: 'dex' }] },
     text: `While attuned you get +1 to Dexterity saves, always know where north is, and can cast Longstrider on yourself at will. Once per dawn, name a place within 10 miles known to some creature within 10 miles of it, and a voice only you hear guides you by the safest direct route (it knows terrain, not monsters, traps or locks). Once per dawn, as an action, cast Teleport. ${ORRERY}`,
   },
   {
@@ -1583,7 +1588,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['dagger'] },
-    effects: { bonus: 2, resistances: ['fire'] },
+    effects: { notes: ['Extra 2d6 Fire on a hit'], bonus: 2, resistances: ['fire'] },
     text: 'A flint dagger holding a spark of Imix. +2, and hits deal an extra 2d6 fire damage. While holding it you speak Ignan, resist fire, and once per dawn can cast Dominate Monster (DC 17) on a fire elemental. Inside a fire node it can perform a ritual to create a devastation orb of fire (once per dawn). Flaw while attuned: you act rashly, without weighing the risks.',
   },
   {
@@ -1864,6 +1869,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     name: 'Wand of Orcus (2014)',
     source: 'dmg2014',
     category: 'wand',
+    baseItem: { kind: 'weapon', options: ['mace'] },
     rarity: 'artifact',
     attunement: true,
     charges: { max: 7, recharge: 'dawn', regain: '1d4 + 3' },
@@ -1875,7 +1881,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
       { id: 'power-word-kill', cost: 4 },
       { id: 'speak-with-dead', cost: 1 },
     ],
-    effects: { ac: 3 },
+    effects: { bonus: 3, notes: ['Extra 2d12 Necrotic on a hit'], ac: 3 },
     text: `Orcus's skull-topped bone wand (sentient chaotic evil, INT 16, WIS 12, CHA 16, hearing and darkvision 120 feet, telepathy; Abyssal, Common). Anyone but Orcus who tries to attune makes a DC 17 Constitution save: success deals 10d6 necrotic damage, failure kills and raises them as a zombie. Attuned, it is a +3 mace with an extra 2d12 necrotic damage, and you get +3 AC while holding it. ${ARTIFACT_PROPS(2, 1, 2, 1)} As an action, spend charges to cast (DC 18) Animate Dead (1), Blight (2), Circle of Death (3), Finger of Death (3), Power Word Kill (4) or Speak with Dead (1). Once per dawn, as an action, call up skeletons and zombies totalling up to 500 hit points within 300 feet; they obey you until destroyed or the next dawn. It feigns loyalty while serving Orcus's goals.`,
   },
   {
@@ -2112,6 +2118,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     spells: [{ id: 'dancing-lights' }, { id: 'guidance' }, { id: 'message' }, { id: 'fly' }, { id: 'levitate' }],
+    effects: { mods: [{ target: 'save', value: 1, ability: 'wis' }] },
     text: `While attuned you get +1 to Wisdom saves and can cast Dancing Lights, Guidance or Message as an action. Once per dawn, as a reaction when a creature you can see within 60 feet makes an attack, save or check, it rolls a d10 and you add or subtract the result. Once per dawn, as an action, cast Fly on yourself or Levitate (DC 15). ${ORRERY}`,
   },
   {
@@ -2170,7 +2177,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['spear'] },
-    effects: { bonus: 2, resistances: ['lightning'] },
+    effects: { notes: ['Extra 1d6 Lightning on a hit'], bonus: 2, resistances: ['lightning'] },
     text: 'A silver spear holding a spark of Yan-C-Bin. +2, it has the finesse property, and hits deal an extra 1d6 lightning damage. While holding it you speak Auran, resist lightning, and once per dawn can cast Dominate Monster (DC 17) on an air elemental. Inside an air node it can perform a ritual to create a devastation orb of air (once per dawn). Flaw while attuned: you break vows and plans; duty and honor mean nothing to you.',
   },
   {
@@ -2220,11 +2227,12 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     name: 'Witchlight Vane',
     source: 'wbtw2014',
     category: 'wondrous',
+    baseItem: { kind: 'weapon', options: ['mace'] },
     rarity: 'legendary',
     attunement: { text: 'Mister Light or his chosen successor' },
     weight: 3,
     spells: [{ id: 'dancing-lights' }, { id: 'polymorph' }, { id: 'ray-of-frost' }],
-    effects: { vulnerabilities: ['lightning'], conditionImmunities: ['blinded', 'deafened', 'petrified', 'stunned'] },
+    effects: { bonus: 3, notes: ['Extra 1d8 Radiant on a hit'], vulnerabilities: ['lightning'], conditionImmunities: ['blinded', 'deafened', 'petrified', 'stunned'] },
     text: 'A butterfly-topped rod. Attuned, you can wield it as a +3 mace dealing an extra 1d8 radiant damage. Inside the Witchlight Carnival it senses moods, and as an action pinpoints the happiest creature there. Its holder is vulnerable to lightning; its attuned creature can\'t be blinded, deafened, petrified or stunned and can cast Dancing Lights, Polymorph or Ray of Frost as an action without components, using Charisma (after Polymorph, roll d8: on 3 or 8 it can\'t cast Polymorph again until dawn). Sentient (chaotic good, INT 11, WIS 14, CHA 14, sight and hearing 30 feet, emotions); it wants everyone at the carnival to have fun.',
   },
   {

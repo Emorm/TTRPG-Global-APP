@@ -23,6 +23,8 @@ export interface NumberPart {
 export interface SpellNumbers {
   kind: 'heal' | 'damage' | 'temp';
   dice: { count: number; sides: number };
+  /** Other dice added on top (Moon Sickle: 1d4 more healing). */
+  extraDice?: { count: number; sides: number }[];
   /** Everything added to the dice. */
   flat: number;
   /** Dice count as their maximum (Supreme Healing). */
@@ -143,15 +145,24 @@ function cantripDice(base: Base, upcast: string | undefined, charLevel: number):
 }
 
 /** Extra dice/flat per slot level above the spell's own: "+2d8 healing for each slot level above 1", "+10 per level". */
-function upcastStep(upcast: string | undefined, kind: 'heal' | 'damage' | 'temp'): { count: number; sides: number; flat: number } | undefined {
-  if (!upcast || !/(each|per)\s+(spell\s+)?slot level/i.test(upcast)) return undefined;
+export function upcastStep(upcast: string | undefined, kind: 'heal' | 'damage' | 'temp'): { count: number; sides: number; flat: number; per: number } | undefined {
+  if (!upcast || !/(each|per|every(\s+two)?)\s+(spell\s+)?slot levels?/i.test(upcast)) return undefined;
+  // "+1d6 damage for every two slot levels above 2": the dice come once per two levels.
+  const per = /every\s+two\s+(spell\s+)?slot levels?/i.test(upcast) ? 2 : 1;
   const word = kind !== 'damage' ? /(heal|hit points|hp)/i : /(damage|[A-Z][a-z]+ damage)/;
   const healText = /heal|hit points|\bhp\b|temporary/i;
-  // "+2d8 healing for each slot level", "Damage rises by 1d8 for each slot level".
-  const dice = /(?:\+|\bby)\s*(\d+)d(\d+)\s*([^,.;]*)/.exec(upcast);
-  if (dice && (kind !== 'damage' ? healText.test(dice[3]) || (healText.test(upcast) && !/damage/i.test(upcast)) : !healText.test(dice[3]))) return { count: +dice[1], sides: +dice[2], flat: 0 };
+  // "Damage and healing each rise by 1d6", "+1d12 to the damage and healing": one step for both.
+  const both = /damage (and|or) heal|heal(ing)? (and|or) damage/i.test(upcast);
+  // Otherwise each part names what it raises: "+1d8 damage and +1d4 healing for each slot level".
+  const clauses = upcast.split(/\band\b|[,;]/i);
+  for (const clause of both ? [upcast] : clauses) {
+    const dice = /(\d+)d(\d+)/.exec(clause);
+    if (!dice) continue;
+    const isHeal = healText.test(clause) || (!/damage/i.test(upcast) && healText.test(upcast));
+    if (both || (kind === 'damage' ? !isHeal : isHeal)) return { count: +dice[1], sides: +dice[2], flat: 0, per };
+  }
   const flat = /\+\s*(\d+)(?!d)\s*([^,.;]*)/.exec(upcast);
-  if (flat && (word.test(flat[2]) || word.test(upcast))) return { count: 0, sides: 0, flat: +flat[1] };
+  if (flat && (word.test(flat[2]) || word.test(upcast))) return { count: 0, sides: 0, flat: +flat[1], per };
   return undefined;
 }
 
@@ -179,6 +190,8 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     let flat = base.flat;
     let times = base.times ?? 1;
     const parts: NumberPart[] = [];
+    // Other dice added on top: an upcast die unlike the spell's own (Ice Knife's Cold d6), Moon Sickle's 1d4.
+    const extraDice: { count: number; sides: number }[] = [];
     if (spell.level === 0 && count > 0) {
       const d = cantripDice(base, spell.upcast, c.level);
       count = d.count;
@@ -189,15 +202,16 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     } else if (slotLevel > spell.level) {
       const step = upcastStep(spell.upcast, base.kind);
       if (step) {
-        const above = slotLevel - spell.level;
-        if (step.count && (step.sides === sides || count === 0)) {
+        const above = Math.floor((slotLevel - spell.level) / step.per);
+        if (step.count && above && (step.sides === sides || count === 0)) {
           count += step.count * above;
           sides = sides || step.sides;
-        }
+        } else if (step.count && above) extraDice.push({ count: step.count * above, sides: step.sides });
         flat += step.flat * above;
       }
     }
     if (count) parts.push({ label: 'dice', value: `${count}d${sides}` });
+    for (const x of extraDice) parts.push({ label: 'dice', value: `${x.count}d${x.sides}` });
     if (base.flat || flat !== base.flat) parts.push({ label: 'base', value: flat });
     if (base.addsMod && mod) {
       flat += mod;
@@ -230,14 +244,25 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
         }
       }
     }
-    const diceMin = count;
-    const diceMax = count * sides;
-    const diceAvg = (count * (sides + 1)) / 2;
+    // Items that add dice to healing spells (Moon Sickle: 1d4).
+    if (base.kind === 'heal') {
+      for (const h of c.itemEffects?.healDice ?? []) {
+        const found = [...h.dice.matchAll(/(\d+)d(\d+)/g)];
+        if (!found.length) continue;
+        for (const m of found) extraDice.push({ count: +m[1], sides: +m[2] });
+        parts.push({ label: h.label, value: h.dice });
+      }
+    }
+    const all = [{ count, sides }, ...extraDice].filter((x) => x.count);
+    const diceMin = all.reduce((n, x) => n + x.count, 0);
+    const diceMax = all.reduce((n, x) => n + x.count * x.sides, 0);
+    const diceAvg = all.reduce((n, x) => n + (x.count * (x.sides + 1)) / 2, 0);
     const min = maxDice ? diceMax + flat : diceMin + flat;
     const max = diceMax + flat;
     const average = Math.floor(maxDice ? max : diceAvg + flat);
-    const formula = maxDice ? `${max}` : count ? (flat ? `${count}d${sides} ${flat > 0 ? '+' : '−'} ${Math.abs(flat)}` : `${count}d${sides}`) : `${flat}`;
-    out.push({ kind: base.kind, dice: { count, sides }, flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal });
+    const diceText = all.map((x) => `${x.count}d${x.sides}`).join(' + ');
+    const formula = maxDice ? `${max}` : diceText ? (flat ? `${diceText} ${flat > 0 ? '+' : '−'} ${Math.abs(flat)}` : diceText) : `${flat}`;
+    out.push({ kind: base.kind, dice: { count, sides }, ...(extraDice.length ? { extraDice } : {}), flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal });
   }
   return out;
 }
@@ -251,8 +276,9 @@ export interface NumbersRoll {
 /** Roll the numbers with each die shown: one entry per beam/ray (maximised dice need no roll). */
 export function rollNumbersDetailed(n: SpellNumbers, rng: Rng = Math.random): NumbersRoll[] {
   return Array.from({ length: n.times }, () => {
-    if (n.maxDice || !n.dice.count) return { total: n.max, dice: [] };
-    const r = roll(`${n.dice.count}d${n.dice.sides}`, rng);
+    const all = [n.dice, ...(n.extraDice ?? [])].filter((x) => x.count);
+    if (n.maxDice || !all.length) return { total: n.max, dice: [] };
+    const r = roll(all.map((x) => `${x.count}d${x.sides}`).join('+'), rng);
     const dice = r.terms.flatMap((x) => x.kept.map((i) => x.rolls[i]));
     return { total: r.total + n.flat, dice };
   });

@@ -164,7 +164,8 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
   for (const s of res.grants.expertise) skills[s] = 2;
 
   // ---- HP: keep damage taken ----
-  const damage = Math.max(0, ch.hp.max - ch.hp.current);
+  // Measured on the stored numbers: items raise HP max and current HP alike, so the damage is the same.
+  const damage = Math.max(0, stored.hp.max - stored.hp.current);
   const ov = ch.overrides?.stats;
   // Aid and the like keep their raise through a rebuild.
   const maxHp = (ov?.maxHp ?? res.maxHp) + effectsMaxHp(ch.effects);

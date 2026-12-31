@@ -141,7 +141,7 @@ function partsText(t: TFn, n: SpellNumbers): string {
 /** How one rolled total was made: each die, then every bonus by name (Disciple of Life +3…). */
 function howText(t: TFn, n: SpellNumbers, r: NumbersRoll): string {
   const bits: string[] = [];
-  if (n.dice.count) bits.push(n.maxDice ? `${t('spells.partDice')} ${n.dice.count * n.dice.sides} (${t('spells.partMax')})` : `🎲 ${r.dice.join(' + ')}`);
+  if (n.dice.count || n.extraDice?.length) bits.push(n.maxDice ? `${t('spells.partDice')} ${n.max - n.flat} (${t('spells.partMax')})` : `🎲 ${r.dice.join(' + ')}`);
   for (const p of n.parts) {
     if (p.label === 'dice' || p.value === 'max' || typeof p.value !== 'number') continue;
     bits.push(`${partLabel(t, p.label)} ${p.label === 'base' ? String(p.value) : formatModifier(p.value)}`);

@@ -76,6 +76,19 @@ const WAR_MAGE_WANDS: ItemDef[] = PLUS.map((n) => ({
   text: `While you hold this wand, your spell attack rolls get a +${n} bonus and they ignore Half Cover.`,
 }));
 
+// Moon Sickle (2024 Dungeon Master's Guide), in our own words.
+const MOON_SICKLES: ItemDef[] = PLUS.map((n) => ({
+  id: `moon-sickle-plus-${n}`,
+  name: `Moon Sickle, +${n}`,
+  source: 'phb2024',
+  category: 'weapon',
+  rarity: PLUS_RARITY[n],
+  attunement: { classes: ['druid', 'ranger'] },
+  baseItem: { kind: 'weapon', options: ['sickle'] },
+  effects: { bonus: n, spellAttack: n, spellDc: n, healDice: '1d4' },
+  text: `A silver-bladed sickle. Attack and damage rolls made with it get a +${n} bonus. While you hold it, the spell attack rolls and save DCs of your Druid and Ranger spells get a +${n} bonus, it can be your Spellcasting Focus for those spells, and a spell you cast that restores Hit Points restores 1d4 more.`,
+}));
+
 const WRAPS: ItemDef[] = PLUS.map((n) => ({
   id: `wraps-of-unarmed-power-plus-${n}`,
   name: `Wraps of Unarmed Power, +${n}`,
@@ -253,7 +266,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['greataxe'] },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 1d12 Necrotic on melee hits'], bonus: 3 },
     text: 'A +3 greataxe, the final form of Shadow\'s Edge. Its melee hits deal an extra 1d12 Necrotic damage and give you that much Temporary Hit Points. A creature (not a Construct) it kills has its soul devoured (only Wish revives it) and you gain Temporary Hit Points equal to its Hit Point maximum. Chaos Bane: with at least 12 Temporary Hit Points, use a Bonus Action to spend them all; chosen creatures in a 15-foot Emanation make a DC 21 Constitution save, taking that much damage on a failure or half on a success, and you have Advantage on attacks and saves until the end of your next turn. It has 2 minor and 2 major beneficial and 2 minor and 2 major detrimental properties. Only fresh Old God blood can destroy it.',
   },
   {
@@ -264,7 +277,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['greatsword'] },
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 2d12 Force on a hit'], bonus: 3 },
     text: 'A +3 greatsword that deals an extra 2d12 Force damage on a hit. If Greatsword is one of your Weapon Mastery choices, you can apply both Graze and Sap with it. As a Magic action you can end your attunement and split it into Shalla\'tor and Ellemayne, two +3 longswords with Finesse and Light; holding both, a Magic action rejoins them and attunes you at once. It has 2 minor and 1 major beneficial properties. Burying the split blades at a World Tree\'s roots in the Emerald Dream dissolves them after a year.',
   },
   ...SHIELDS_PLUS,
@@ -541,7 +554,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     category: 'staff',
     rarity: 'legendary',
     attunement: { classes: ['cleric'] },
-    effects: { notes: ['Anathema: Necrotic Resistance; Benediction: Radiant Resistance'] },
+    effects: { chooseResistance: ['necrotic', 'radiant'], notes: ['Anathema: Necrotic Resistance; Benediction: Radiant Resistance'] },
     text: 'At dawn you can switch the staff between two forms. Anathema: Resistance to Necrotic damage, and when you cast a level 1–5 Necromancy spell with a slot while holding it, roll a d6; if it beats the spell\'s level, the slot is not spent. Benediction: Resistance to Radiant damage, and spells you cast that restore Hit Points work as if cast with a slot one level higher.',
   },
   {
@@ -783,7 +796,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['maul'] },
     spells: [{ id: 'incendiary-cloud' }],
-    effects: { bonus: 3 },
+    effects: { notes: ['Extra 1d10 Fire on a hit'], bonus: 3 },
     text: 'A +3 maul. A creature it hits takes an extra 1d10 Fire damage and starts burning, taking 1d10 Fire at the start of each of its turns instead of normal burning damage. As a Magic action, use each of these once per dawn: Boiling Point (water within 1 mile boils for 1 minute, 2d10 Fire to anyone entering or starting there), Embersmoke (cast Incendiary Cloud, DC 18), Eruption (10-foot-radius, 60-foot-high lava Cylinder within 120 feet; DC 18 Dexterity save, 9d10 Fire plus 9d10 Bludgeoning, half on success). It has 1 minor and 1 major beneficial and 1 minor and 1 major detrimental property. Laying it on Neptulon\'s altar beneath Vashj\'ir quenches it for good.',
   },
   {
@@ -847,7 +860,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longsword'] },
     spells: [{ id: 'call-lightning' }, { id: 'divine-word' }, { id: 'finger-of-death' }],
-    effects: { bonus: 3, resistances: ['necrotic'], notes: ['Add 1d10 to Initiative rolls'] },
+    effects: { mods: [{ target: 'initiative', value: '1d10' }], bonus: 3, resistances: ['necrotic'], notes: ['Add 1d10 to Initiative rolls'] },
     text: 'A +3 longsword that scores a Critical Hit on 19–20 and deals an extra 2d10 Slashing to Undead. If it tastes no blood within 1 minute of being drawn, its wielder makes a DC 15 Charisma save: 3d6 Psychic damage on a success, or domination by the sword until it gets blood. On your person, it lets you add 1d10 to Initiative, gives Necrotic Resistance, lets you move some or all of its attack bonus to your AC until your next turn when you attack with it, and casts Call Lightning, Divine Word and Finger of Death (DC 18) once each per dawn. It has 1 minor and 1 major beneficial and 1 minor and 1 major detrimental property. Sentient (Chaotic Evil; Int 15, Wis 13, Cha 16; telepathic, Common), it craves Vecna\'s ruin. Only a Wish from someone attuned to both the Eye and Hand of Vecna can unmake it.',
   },
   {
@@ -889,6 +902,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
+    effects: { notes: ['Extra 2d6 Necrotic on a hit'] },
     text: 'A hit deals an extra 2d6 Necrotic damage, and the target must pass a DC 15 Constitution save or be unable to regain Hit Points for 1 hour; it repeats the save at the end of each of its turns.',
   },
   {
@@ -1027,7 +1041,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['greatclub'] },
-    effects: { setScore: { str: 20 } },
+    effects: { notes: ['Extra 1d8 Thunder on a hit'], setScore: { str: 20 } },
     text: 'While attuned your Strength is 20 unless already higher. Hits deal an extra 1d8 Thunder damage to creatures and 3d8 to unattended objects. Clap of Thunder (Magic action): a 30-foot Cone where creatures pass a DC 15 Strength save or fall Prone and unattended objects take 3d8 Thunder. Earthquake (Magic action, once per dawn): a 50-foot-radius tremor; structures take 50 Bludgeoning, creatures on the ground pass a DC 20 Dexterity save or fall Prone (and a DC 20 Constitution save to keep Concentration), and you can open a 30-foot-deep, 10-foot-wide fissure that swallows creatures failing a DC 20 Dexterity save and any structures on it.',
   },
   {
@@ -1354,7 +1368,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
       { id: 'finger-of-death', cost: 3 },
       { id: 'power-word-kill', cost: 4 },
     ],
-    effects: { bonus: 3, ac: 3 },
+    effects: { notes: ['Extra 2d12 Necrotic on a hit'], bonus: 3, ac: 3 },
     text: 'Orcus\'s skull-topped wand destroys Holy Water within 10 feet. Anyone but Orcus who attunes makes a DC 17 Constitution save: 10d6 Necrotic damage on a success, death (a Humanoid rises as a Zombie) on a failure. It is a +3 mace dealing an extra 2d12 Necrotic damage, gives +3 AC while held, and casts its spells with charges (save DC 18; Orcus and his blessed followers pay 2 fewer). Once per dawn, a Magic action raises 15 Skeletons and 15 Zombies within 300 feet that serve you until the next dawn. It has 2 minor and 1 major beneficial and 2 minor and 1 major detrimental property. Sentient (Chaotic Evil; Int 16, Wis 12, Cha 16; telepathic, Abyssal and Common), it feigns loyalty while serving Orcus. Only the hero whose skull tops it, restored to life, can destroy it on the Positive Plane.',
   },
   {
@@ -1417,6 +1431,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     text: 'As a Magic action, spend 1–3 charges to spray spectral teeth in a 30-foot Cone: each creature makes a DC 15 Dexterity save, taking 1d8 Piercing damage per charge and being Poisoned until the start of your next turn on a failure, or half damage only on a success. Spending the last charge means a d20 roll; on a 1 it bursts into splinters.',
   },
   ...WAR_MAGE_WANDS,
+  ...MOON_SICKLES,
   {
     id: 'wand-of-web',
     name: 'Wand of Web',
