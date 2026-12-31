@@ -1,0 +1,167 @@
+/**
+ * Spell components on casting: the material item, a Component Pouch or a Spellcasting Focus of the
+ * spell's class; costly components need the item itself, worth enough, and consumed ones are used up;
+ * Verbal spells can't be cast while Silenced; a house rule turns the checks off. Also the focus in hand
+ * (pact weapon, attuned staff) and the catalogue items made from the spells' material texts.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { BUILT_IN_PACKS } from '../../content';
+import { PREMADES } from '../../content/premades';
+import { newCharacter, type Character, type Item, type Spell } from '..';
+import { applyStartingEquipment, buildLibrary, premadeBuild, refreshCharacter, spellFields } from '../builder';
+import { componentCheck, componentItemName, componentItems, componentProblems, focusAfterAttuning, materialNoun, spendComponents } from '../components';
+import { itemFromDef } from '../items';
+import { bondPactWeapon, conjurePactWeapon } from '../pactWeapon';
+
+const lib = buildLibrary(BUILT_IN_PACKS);
+
+function premade(id: string, level: number): Character {
+  const p = PREMADES.find((x) => x.id === id)!;
+  return refreshCharacter(applyStartingEquipment(newCharacter({ name: p.name, premade: p.id }), premadeBuild(p, lib, level), lib), lib);
+}
+const item = (id: string, extra: Partial<Item> = {}): Item => ({ ...itemFromDef(lib.items[id]!), ...extra });
+const spellOf = (id: string, classId?: string): Spell => ({ id, ...spellFields(lib.spells[id]!), spellId: id, classId, prepared: true }) as Spell;
+const check = (c: Character, id: string, classId?: string) => componentCheck(c, spellOf(id, classId), lib.spells[id], lib.items);
+const bare = (c: Character, items: Item[] = []): Character => ({ ...c, inventory: items, focusItemId: undefined });
+
+describe('the catalogue has every material component', () => {
+  it('names them in short, with the cost for costly ones', () => {
+    expect(componentItemName('a diamond worth 300+ GP, consumed')).toBe('Diamond (300 GP)');
+    expect(componentItemName('a tiny ball of bat guano and sulfur')).toBe('Bat guano and sulfur');
+    expect(materialNoun('air, a pebble, ash and water in a gold-inlaid vial worth 400+ GP')).toBe('gold-inlaid vial');
+    expect(materialNoun('clay, ash, and mandrake root, all of which the spell consumes, and a jewel-encrusted dagger worth at least 1,000 gp')).toBe('jewel-encrusted dagger');
+    expect(materialNoun('25 gp worth of powdered silver, which the spell consumes')).toBe('powdered silver');
+  });
+
+  it('every spell with a material component has its item (except coins and the weapon you carry)', () => {
+    const made = new Set(componentItems(Object.values(lib.spells)).map((d) => d.id));
+    expect(made.size).toBeGreaterThan(350);
+    expect(Object.values(lib.items).some((d) => d.category === 'component' && /bat guano and sulfur/i.test(d.name))).toBe(true);
+    expect(Object.values(lib.items).some((d) => d.category === 'component' && /^copper wire$/i.test(d.name))).toBe(true);
+    expect(lib.items['component-diamond-300-gp']?.cost).toBe(300);
+    expect(lib.items['component-diamond-300-gp']?.text).toMatch(/Revivify/);
+  });
+});
+
+describe('material components', () => {
+  it('every premade caster starts with something that covers a plain material component', () => {
+    for (const [id, spell] of [
+      ['wizard', 'mage-hand'],
+      ['cleric', 'bless'],
+      ['druid', 'goodberry'],
+      ['bard', 'faerie-fire'],
+      ['sorcerer', 'fireball'],
+      ['warlock', 'hex'],
+      ['paladin', 'shield-of-faith'],
+      ['ranger', 'goodberry'],
+      ['artificer', 'faerie-fire'],
+    ] as const) {
+      const c = premade(id, 5);
+      const m = check(c, spell, id).material;
+      if (m) expect(m.missing, `${id}: ${spell}`).toBe(false);
+    }
+  }, 30_000);
+
+  it('a plain one: the item, a pouch or a focus of the right class, else missing', () => {
+    const c = premade('wizard', 5);
+    expect(check(bare(c), 'fireball', 'wizard').material?.missing).toBe(true);
+    expect(componentProblems(check(bare(c), 'fireball', 'wizard'))).toEqual(['material']);
+    expect(check(bare(c, [item('component-pouch')]), 'fireball', 'wizard').material?.by?.kind).toBe('pouch');
+    expect(check(bare(c, [item('arcane-focus-orb')]), 'fireball', 'wizard').material?.by?.kind).toBe('focus');
+    // A holy symbol is no focus for Wizard spells.
+    expect(check(bare(c, [item('holy-symbol-amulet')]), 'fireball', 'wizard').material?.missing).toBe(true);
+    const guano = Object.values(lib.items).find((d) => d.category === 'component' && /bat guano/i.test(d.name))!;
+    expect(check(bare(c, [item(guano.id)]), 'fireball', 'wizard').material?.by?.kind).toBe('item');
+  });
+
+  it('Revivify needs a diamond worth 300+ GP and uses it up; a focus or pouch is not enough', () => {
+    const c = premade('cleric', 5);
+    expect(check(bare(c, [item('component-pouch'), item('holy-symbol-amulet')]), 'revivify', 'cleric').material?.missing).toBe(true);
+    // A cheaper diamond is not enough; a dearer one is.
+    expect(check(bare(c, [{ ...item('component-pouch'), id: 'd1', name: 'Diamond (100 GP)' }]), 'revivify', 'cleric').material?.missing).toBe(true);
+    const withDiamond = bare(c, [{ ...item('component-diamond-300-gp'), id: 'd', quantity: 2 }]);
+    const ok = check(withDiamond, 'revivify', 'cleric');
+    expect(ok.material?.missing).toBe(false);
+    expect(ok.material?.use).toEqual([{ itemId: 'd', name: 'Diamond (300 GP)', count: 1 }]);
+    expect(spendComponents(withDiamond, ok).inventory.find((i) => i.id === 'd')?.quantity).toBe(1);
+    // A hand-made "Diamond (500 GP)" counts too, and the last one is gone once used.
+    const own = bare(c, [{ ...item('component-pouch'), id: 'own', itemId: undefined, name: 'Diamond (500 GP)', quantity: 1 }]);
+    const used = spendComponents(own, check(own, 'revivify', 'cleric'));
+    expect(used.inventory.some((i) => i.id === 'own')).toBe(false);
+  });
+
+  it('costly but not consumed: Identify keeps its pearl', () => {
+    const c = bare(premade('wizard', 5), [{ ...item('component-pearl-100-gp'), id: 'p' }]);
+    const r = check(c, 'identify', 'wizard');
+    expect(r.material?.missing).toBe(false);
+    expect(r.material?.use).toBeUndefined();
+  });
+
+  it('several diamonds add up (True Resurrection, 25,000 GP)', () => {
+    const c = bare(premade('cleric', 17), [{ ...item('component-diamond-5-000-gp'), id: 'big', quantity: 5 }]);
+    const r = check(c, 'true-resurrection', 'cleric');
+    expect(r.material?.missing).toBe(false);
+    expect(r.material?.use?.[0].count).toBe(5);
+  });
+
+  it('Booming Blade needs a weapon worth a few coins: any weapon you carry', () => {
+    const c = premade('fighter', 5);
+    expect(check(bare(c, [item('longsword')]), 'booming-blade').material?.missing).toBe(false);
+    expect(check(bare(c), 'booming-blade').material?.missing).toBe(true);
+  });
+});
+
+describe('focuses from items and features', () => {
+  it('a Moon Sickle is a focus for Druid spells once attuned', () => {
+    const c = premade('druid', 5);
+    const sickle = item('moon-sickle-plus-1', { id: 'ms', requiresAttunement: true, attuned: false });
+    expect(check(bare(c, [sickle]), 'goodberry', 'druid').material?.missing).toBe(true);
+    const on = bare(c, [{ ...sickle, attuned: true }]);
+    expect(check(on, 'goodberry', 'druid').material?.by).toEqual({ kind: 'focus', name: sickle.name });
+    expect(check(on, 'fireball', 'wizard').material?.missing).toBe(true);
+    expect(focusAfterAttuning(on, 'ms', lib.items).focusItemId).toBe('ms');
+  });
+
+  it('the pact weapon is the Warlock’s focus, chosen as the focus in hand', () => {
+    const c = bare(premade('warlock', 5));
+    const conjured = conjurePactWeapon(c, lib.items['longsword']!);
+    expect(conjured.focusItemId).toBe(conjured.inventory[0].id);
+    expect(check(conjured, 'hex', 'warlock').material?.by?.kind).toBe('focus');
+    const bonded = bondPactWeapon(bare(c, [item('greatsword', { id: 'gs' })]), 'gs');
+    expect(bonded.focusItemId).toBe('gs');
+  });
+
+  it('the focus in hand is used first when several fit', () => {
+    const c = { ...bare(premade('wizard', 5), [item('arcane-focus-orb', { id: 'orb' }), item('arcane-focus-wand', { id: 'wand' })]), focusItemId: 'wand' };
+    expect(check(c, 'fireball', 'wizard').material?.by?.name).toBe(lib.items['arcane-focus-wand']!.name);
+  });
+
+  it('a feature that makes any weapon a focus', () => {
+    const c = bare(premade('fighter', 5), [item('longsword')]);
+    const f = { id: 'x', name: 'Weapon Bond Focus', source: 'test', description: 'You can use a Simple or Martial weapon as a Spellcasting Focus.' } as Character['features'][number];
+    expect(check(c, 'fireball').material?.missing).toBe(true);
+    expect(check({ ...c, features: [...c.features, f] }, 'fireball').material?.by?.kind).toBe('focus');
+  });
+});
+
+describe('verbal components, exemptions and the house rule', () => {
+  it('no Verbal spell while Silenced', () => {
+    const c = premade('wizard', 5);
+    const silenced = { ...c, effects: [...(c.effects ?? []), { id: 's', name: 'Silence' }] } as Character;
+    expect(check(silenced, 'fireball', 'wizard').silenced).toBe(true);
+    expect(componentProblems(check(silenced, 'fireball', 'wizard'))).toContain('silenced');
+  });
+
+  it('trait spells that need no material component', () => {
+    const c = bare(premade('wizard', 5));
+    const f = { id: 'y', name: 'Children of the Woods', source: 'test', description: 'You know Druidcraft (Wisdom). These trait spells need no material components.' } as Character['features'][number];
+    const spell = { ...spellOf('fireball'), from: 'Children of the Woods' };
+    expect(componentCheck({ ...c, features: [f] }, spell, lib.spells['fireball'], lib.items).exempt).toBe('feature');
+  });
+
+  it('the house rule skips every check', () => {
+    const c = bare(premade('cleric', 5));
+    expect(componentCheck(c, spellOf('revivify', 'cleric'), lib.spells['revivify'], lib.items, { skip: true })).toEqual({ exempt: 'rule' });
+  });
+});

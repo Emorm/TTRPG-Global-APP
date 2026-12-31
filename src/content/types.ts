@@ -567,7 +567,7 @@ export interface OptionalFeatureDef extends FeatureDef {
 
 export const ITEM_CATEGORIES = [
   'weapon', 'armor', 'shield', 'ammunition', 'gear', 'tool', 'focus', 'pack', 'clothing', 'container', 'light', 'food',
-  'mount', 'vehicle', 'tack', 'poison', 'trinket', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous',
+  'mount', 'vehicle', 'tack', 'poison', 'trinket', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'component',
 ] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 

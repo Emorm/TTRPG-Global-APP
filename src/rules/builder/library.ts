@@ -1,5 +1,6 @@
 /** All content the builder can use, merged from content packs (SRD, Ocean Abyss, the user's own). */
 import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, LoreDef, OptionalFeatureDef, SourceId, SpeciesDef, SpellDef, SubclassDef } from '../../content/types';
+import { componentItems } from '../components';
 
 export interface Library {
   packs: ContentPack[];
@@ -32,6 +33,8 @@ export function buildLibrary(packs: ContentPack[]): Library {
     for (const x of p.beasts ?? []) lib.beasts[x.id] = x;
     for (const x of p.lore ?? []) lib.lore[x.id] = x;
   }
+  // Every spell's material component as an item to buy and carry (Bat guano and sulfur, Diamond (300 GP)).
+  for (const x of componentItems(Object.values(lib.spells), Object.values(lib.items))) lib.items[x.id] ??= x;
   return lib;
 }
 

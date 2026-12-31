@@ -33,6 +33,7 @@ export * from './amalgam';
 export * from './resources';
 export * from './callings';
 export * from './spellCreatures';
+export * from './components';
 export * from './tags';
 export * from './bastions';
 export * from './pactWeapon';

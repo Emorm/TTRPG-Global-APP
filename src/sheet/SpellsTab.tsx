@@ -22,6 +22,8 @@ import {
   startEffect,
   castWays,
   castingBlocked,
+  componentCheck,
+  spendComponents,
   formatModifier,
   newId,
   ORIGINS,
@@ -544,6 +546,15 @@ function SpellDetails({
   const [showArea, setShowArea] = useState(false);
   const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
   const blocked = castingBlocked(ch, def?.components.m);
+  // Components: the material item, a pouch or a focus; a costly one used up; no Verbal spell while Silenced.
+  const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents }), [ch, spell, def, lib.items, ctx.rules.skipComponents]);
+  const [useUp, setUseUp] = useState(true);
+  const usedNames = (comps.material?.use ?? []).map((u) => (u.count > 1 ? `${u.name} ×${u.count}` : u.name)).join(', ');
+  const warnings = [
+    conflict ? t('spells.breaksConcentration', { name: conflict }) : '',
+    comps.silenced ? t('spells.silenced') : '',
+    comps.material?.missing ? t(comps.material.gp ? 'spells.materialMissingCostly' : 'spells.materialMissing', { text: comps.material.text }) : '',
+  ].filter(Boolean);
   const componentsLine = componentsText(def?.components ?? spell.components);
   const explainTerm = useExplain();
   const facts = [
@@ -581,6 +592,10 @@ function SpellDetails({
     }
     for (const e of res.events) if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
     let next = res.character;
+    if (useUp && comps.material?.use?.length) {
+      next = spendComponents(next, comps);
+      lines.push(t('spells.componentsUsed', { items: usedNames }));
+    }
     if (tempGained > next.hp.temp) {
       next = setTempHp(next, tempGained).character;
       lines.push(t('spells.tempGained', { amount: tempGained }));
@@ -694,9 +709,17 @@ function SpellDetails({
               {withSummon ? <CallingPicker calling={calling} slot={level} beasts={lib.beasts} value={callPick} onChange={setCallPick} /> : null}
             </>
           ) : null}
-          {confirm && conflict ? (
+          {comps.exempt === 'rule' && def?.components.m ? <T kind="muted">{t('spells.materialFree')}</T> : null}
+          {comps.exempt === 'feature' ? <T kind="muted">{t('spells.materialFeature', { name: spell.from ?? '' })}</T> : null}
+          {comps.material?.by ? <T kind="muted">{t('spells.materialBy', { name: comps.material.by.name })}</T> : null}
+          {comps.material?.use?.length ? <SwitchRow label={t('spells.useUpComponent', { items: usedNames })} value={useUp} onChange={setUseUp} /> : null}
+          {confirm && warnings.length ? (
             <View style={[styles.warn, { borderColor: c.danger }]}>
-              <T style={{ color: c.danger, fontWeight: '700' }}>{t('spells.breaksConcentration', { name: conflict })}</T>
+              {warnings.map((w) => (
+                <T key={w} style={{ color: c.danger, fontWeight: '700' }}>
+                  {w}
+                </T>
+              ))}
               <Row>
                 <Button kind="danger" label={t('spells.castAnyway')} onPress={cast} />
                 <Button kind="secondary" label={t('common.cancel')} onPress={() => setConfirm(false)} />
@@ -706,10 +729,16 @@ function SpellDetails({
             <Button
               label={`${t('spells.cast')}${ways.length === 1 && way ? ` · ${wayLabel(t, way)}` : ''}`}
               disabled={!usable || !!blocked}
-              onPress={() => (conflict ? setConfirm(true) : cast())}
+              onPress={() => (warnings.length ? setConfirm(true) : cast())}
             />
           )}
-          {conflict && !confirm ? <T style={{ color: c.danger }}>{t('spells.breaksConcentration', { name: conflict })}</T> : null}
+          {!confirm
+            ? warnings.map((w) => (
+                <T key={w} style={{ color: c.danger }}>
+                  {w}
+                </T>
+              ))
+            : null}
           {blocked ? <T style={{ color: c.danger }}>{t(`spells.blocked.${blocked}`)}</T> : null}
         </>
       )}

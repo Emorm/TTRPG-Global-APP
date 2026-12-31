@@ -1,0 +1,316 @@
+/**
+ * Spell components when casting (2024 rules): a Material component is covered by the item itself, by a
+ * Component Pouch, or by a Spellcasting Focus the spell's class can use; a component with a GP cost
+ * needs that very item, worth at least the cost, and a "consumed" one is used up. A Verbal component
+ * can't be spoken while Silenced. Pure functions; the sheet asks before casting without them.
+ *
+ * Also the catalogue's component items, made from the spells' own material texts (Bat guano and sulfur,
+ * Diamond (300 GP)), so every component can be bought and carried.
+ */
+import type { ItemDef, SpellDef } from '../content/types';
+import { materialOf } from './spellInfo';
+import type { Character, Feature, Item, Spell } from './types';
+
+// ---- The catalogue's component items ----
+
+const LEAD = /^(?:a|an|one|some|the|tiny|small|little|short|few|bit|pinch|drop|dash|piece|handful|scrap|sliver|chip|flake|sprinkling|sprinkle|dab|smear|tuft|length|strand|bead|lump|bunch|ball|sprig|speck|shaving|measure|quantity|amount|cube|square|vial|strip)(?:\s+of)?\s+/i;
+
+/** The material's cost in GP (SP and CP too: Booming Blade's weapon worth 1+ SP), and whether it is used up. */
+export function materialCost(text: string): { gp?: number; consumed: boolean } {
+  const m = /([\d,]+)\+?\s*(GP|SP|CP)\b/i.exec(text);
+  const per = m ? ({ gp: 1, sp: 0.1, cp: 0.01 } as Record<string, number>)[m[2].toLowerCase()] : 0;
+  return { gp: m ? Number(m[1].replace(/,/g, '')) * per : undefined, consumed: materialOf(text)?.consumed ?? false };
+}
+
+/** Materials that are no item of their own: coins, and a weapon or ammunition you already carry. */
+const NOT_AN_ITEM = /^(?:[\d,]+\s*(?:cp|sp|gp)\b|\d+\s+(?:copper|silver|gold|platinum) pieces?\b)|\b(?:coins?|weapons?|ammunition)\b/i;
+
+const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+/** What the component is, without articles, measures and "which the spell consumes". */
+function cleanMaterial(text: string): string {
+  let s = text
+    .replace(/^[\d,]+\s*gp worth of\s+/i, '')
+    .replace(/^for each (?:creature|corpse)[^,]*,\s*(?:you must provide\s+)?/i, '')
+    .replace(/\s*\((?:consumed|which the spell consumes)\)/gi, '')
+    // Drop "which the spell consumes" and "which you must place on your head…", keeping what follows.
+    .replace(/,?\s+(?:which|that|all of which|both of which|each of which)\s+(?:the spell\s+)?(?:consumes?\b|you must\b[^,]*|must\b[^,]*|is\b[^,]*|are\b[^,]*)/gi, '')
+    .replace(/,?\s*consumed\.?$/i, '')
+    .trim();
+  for (let i = 0; i < 4 && LEAD.test(s); i++) s = s.replace(LEAD, '');
+  return s.replace(/^(\w+), (\w+ rod)\b/i, '$1 $2').trim();
+}
+
+/** The material's main object, lower case: "diamond", "diamond dust", "gilded skull". */
+export function materialNoun(text: string): string {
+  const before = cleanMaterial(text).split(/\s+worth\b|\s+with a total value\b|\s+that costs\b/i)[0];
+  // What holds the rest is what costs the money: "air, a pebble, ash and water in a gold-inlaid vial".
+  const holder = /\b(?:in|inside|within)\s+(?:a|an)\s+([^,]+)$/i.exec(before);
+  // "clay, ash and mandrake root, …, and a jewel-encrusted dagger": the last thing named costs the money.
+  const last = /,\s*and\s+(?:a|an)\s+([^,]+)$/i.exec(before);
+  const s = (holder ? holder[1] : last ? last[1] : before.split(',')[0])
+    .replace(/^(?:for each (?:creature|corpse)[^,]*,\s*)/i, '');
+  return s.replace(LEAD, '').trim().toLowerCase();
+}
+
+const fmtGp = (n: number) => n.toLocaleString('en-US');
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+
+/** The catalogue item for a material text: "Diamond (300 GP)", "Bat guano and sulfur". */
+export function componentItemName(text: string): string {
+  const m = materialCost(text);
+  if (m.gp && m.gp >= 1) return `${cap(materialNoun(text))} (${fmtGp(m.gp)} GP)`;
+  const s = cleanMaterial(text);
+  const short = s.length > 64 ? `${s.slice(0, s.lastIndexOf(' ', 62))}…` : s;
+  return cap(short);
+}
+
+export const componentItemId = (text: string) => `component-${slug(componentItemName(text))}`;
+
+/**
+ * One catalogue item for each different material component the spells use, naming the spells. None for
+ * a thing the catalogue already has (`existing`: a Holy Symbol, a Quiver), so lookups by name still find it.
+ */
+export function componentItems(spells: SpellDef[], existing: ItemDef[] = []): ItemDef[] {
+  const base = (n: string) => n.replace(/\s*\(.*\)\s*$/, '').trim().toLowerCase();
+  const known = new Set(existing.flatMap((d) => [d.name.toLowerCase(), base(d.name)]));
+  const out = new Map<string, { def: ItemDef; spells: string[] }>();
+  for (const s of spells) {
+    const text = s.components.m;
+    if (!text) continue;
+    if (NOT_AN_ITEM.test(materialNoun(text))) continue;
+    const name = componentItemName(text);
+    if (known.has(name.toLowerCase()) || known.has(base(name))) continue;
+    const id = componentItemId(text);
+    const seen = out.get(id);
+    if (seen) {
+      if (!seen.spells.includes(s.name)) seen.spells.push(s.name);
+      continue;
+    }
+    const m = materialCost(text);
+    out.set(id, {
+      def: { id, name: componentItemName(text), source: s.source, category: 'component', cost: m.gp, weight: 0, consumable: m.consumed || undefined, text: cap(text) },
+      spells: [s.name],
+    });
+  }
+  return [...out.values()].map(({ def, spells: names }) => ({ ...def, text: `${def.text}. Material component for ${names.join(', ')}.` }));
+}
+
+// ---- Spellcasting focuses ----
+
+const CLASS_NAMES = ['artificer', 'bard', 'cleric', 'druid', 'fighter', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
+
+/** The focus kinds each class can use (Eldritch Knights and Arcane Tricksters an Arcane Focus). */
+const CLASS_FOCUS: Record<string, string[]> = {
+  artificer: ['tool'],
+  bard: ['instrument'],
+  cleric: ['holy'],
+  paladin: ['holy'],
+  druid: ['druidic'],
+  ranger: ['druidic'],
+  sorcerer: ['arcane'],
+  warlock: ['arcane'],
+  wizard: ['arcane'],
+  fighter: ['arcane'],
+  rogue: ['arcane'],
+};
+
+const KIND_WORDS: [RegExp, string][] = [
+  [/druidic focus/i, 'druidic'],
+  [/holy symbol/i, 'holy'],
+  [/arcane focus/i, 'arcane'],
+  [/musical instrument|instrument/i, 'instrument'],
+  [/thieves|tinker|artisan|tools?\b/i, 'tool'],
+];
+
+/** Classes a focus text names ("A Druid or Ranger can use it", "for your Warlock spells"); none = all. */
+function classesIn(text: string): string[] {
+  const t = text.toLowerCase();
+  return CLASS_NAMES.filter((c) => new RegExp(`\\b${c}s?\\b`).test(t));
+}
+
+/** The classes whose spells may be cast through this item, or undefined if it is no focus. */
+export function focusClasses(item: Item, def: ItemDef | undefined): string[] | undefined {
+  if (item.quantity <= 0) return undefined;
+  if (item.pact) return ['warlock'];
+  const text = def?.text ?? item.notes ?? '';
+  if (def?.category === 'focus') {
+    const named = classesIn(text);
+    if (named.length) return named;
+    const kind = KIND_WORDS.find(([re]) => re.test(def.name))?.[1];
+    return kind ? Object.keys(CLASS_FOCUS).filter((c) => CLASS_FOCUS[c].includes(kind)) : CLASS_NAMES;
+  }
+  if (def?.category === 'tool') {
+    if (/musical instrument/i.test(text)) return ['bard'];
+    if (/thieves|tinker|artisan/i.test(`${def.name} ${text}`)) return ['artificer'];
+    return undefined;
+  }
+  // A magic item that says so (Moon Sickle, Wand of the War Mage, Rod of the Pact Keeper); attuned if it needs it.
+  if (def && /spellcasting focus/i.test(text)) {
+    if (item.requiresAttunement && !item.attuned) return undefined;
+    const sentence = text.split(/(?<=\.)\s/).find((x) => /spellcasting focus/i.test(x)) ?? text;
+    const named = classesIn(sentence);
+    return named.length ? named : CLASS_NAMES;
+  }
+  // Hand-made items: an orb, wand, staff, holy symbol and the like.
+  if (!def && /\b(focus|holy symbol|orb|wand|staff|rod|amulet|emblem|reliquary|totem|mistletoe)\b/i.test(item.name)) {
+    const kind = KIND_WORDS.slice(0, 3).find(([re]) => re.test(item.name))?.[1];
+    return kind ? Object.keys(CLASS_FOCUS).filter((c) => CLASS_FOCUS[c].includes(kind)) : CLASS_NAMES;
+  }
+  return undefined;
+}
+
+/** What features let a character use as a focus: any weapon or shield, or an object they always have. */
+export function featureFoci(features: Feature[]): { weapon: Feature[]; granted: Feature[] } {
+  const weapon: Feature[] = [];
+  const granted: Feature[] = [];
+  for (const f of features) {
+    const sentences = (f.description ?? '').split(/(?<=[.;])\s/).filter((s) => /spellcasting focus/i.test(s));
+    for (const s of sentences) {
+      if (/\byou cast \w+ spells using\b/i.test(s)) continue; // the class's own Spellcasting line
+      if (/\b(weapons?|shields?|blade)\b/i.test(s)) weapon.push(f);
+      else if (/\b(you (have|get|own|make|gain)|your patron gives|the book|your spellbook|spellbook|deck of cards|card deck|playing cards|star (chart|map)|vessel|stone|pot)\b/i.test(s)) granted.push(f);
+    }
+  }
+  return { weapon: [...new Set(weapon)], granted: [...new Set(granted)] };
+}
+
+/** Choose the focus in hand (undefined = none chosen). */
+export function setFocus(c: Character, itemId: string | undefined): Character {
+  return { ...c, focusItemId: itemId, updatedAt: Date.now() };
+}
+
+/** Attuning to a magic item that is a Spellcasting Focus (a staff, Moon Sickle) makes it the focus in hand. */
+export function focusAfterAttuning(c: Character, itemId: string, items: Record<string, ItemDef>): Character {
+  const item = c.inventory.find((i) => i.id === itemId);
+  if (!item?.attuned || !item.itemId) return c;
+  return focusClasses(item, items[item.itemId]) ? setFocus(c, itemId) : c;
+}
+
+// ---- Checking a spell ----
+
+export interface ComponentCheck {
+  /** The table skips component checks (house rule), or a feature casts it without material components. */
+  exempt?: 'rule' | 'feature';
+  /** Verbal component but Silenced (Silence, gagged). */
+  silenced?: boolean;
+  material?: {
+    text: string;
+    gp?: number;
+    consumed: boolean;
+    /** What covers it: the item itself, a pouch, a focus or a feature. */
+    by?: { kind: 'item' | 'pouch' | 'focus' | 'feature'; name: string };
+    /** Inventory items the cast uses up (consumed components with a cost). */
+    use?: { itemId: string; name: string; count: number }[];
+    missing: boolean;
+  };
+}
+
+const GEMS = /\b(diamond|ruby|sapphire|emerald|pearl|opal|onyx|jacinth|agate|jade|moonstone|amethyst|topaz|garnet|bloodstone|jet|peridot|tourmaline|zircon|aquamarine|chrysoberyl|spinel|gem|jewel|crystal)s?\b/i;
+
+/** An item's value in GP: "(500 GP)" in its name, else the catalogue price. */
+export function itemValue(item: Item, def: ItemDef | undefined): number {
+  const m = /\(([\d,]+)\s*GP\)/i.exec(item.name);
+  return m ? Number(m[1].replace(/,/g, '')) : (def?.cost ?? 0);
+}
+
+const nounOf = (name: string) =>
+  name
+    .replace(/\s*\(.*\)\s*$/, '')
+    .trim()
+    .toLowerCase();
+
+/** The material's object fits this item: Diamond for "diamond dust", any gem for "a gem worth 50 GP". */
+function sameThing(material: string, item: string): boolean {
+  if (!item) return false;
+  if (material.includes(item) || (item.includes(material) && material.length > 3)) return true;
+  return /\b(gem|jewel|crystal)s?\b/.test(material) && GEMS.test(item);
+}
+
+/** Can `spell` be cast now as far as its components go? `items` is the content library's. */
+export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean } = {}): ComponentCheck {
+  if (opts.skip) return { exempt: 'rule' };
+  const comp = def?.components;
+  const out: ComponentCheck = {};
+  const verbal = comp ? comp.v : !!spell.components?.v;
+  if (verbal && (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name))) out.silenced = true;
+  const text = comp?.m;
+  if (!text) return out;
+  const mat = materialCost(text);
+  // A feature that casts it without material components (trait spells, Scion of the Outer Planes).
+  const source = spell.from ? c.features.find((f) => f.name === spell.from) : undefined;
+  if (source && /\b(no|without)\b[^.]{0,30}\bmaterial components?\b/i.test(source.description ?? '')) return { ...out, exempt: 'feature' };
+  const inv = (c.inventory ?? []).filter((i) => i.quantity > 0);
+  const defOf = (i: Item) => (i.itemId ? items[i.itemId] : undefined);
+  const exactId = componentItemId(text);
+  const result: NonNullable<ComponentCheck['material']> = { text, gp: mat.gp, consumed: mat.consumed, missing: false };
+
+  if (mat.gp) {
+    // A component with a cost: the item itself, worth enough (several diamonds may add up).
+    const noun = materialNoun(text);
+    // A weapon or ammunition worth a few coins (Booming Blade): any one you carry.
+    const kindFits = (i: Item) => {
+      const d = defOf(i) ?? (i.baseItemId ? items[i.baseItemId] : undefined);
+      return (/\bweapon/.test(noun) && (!!d?.weapon || !!i.pact)) || (/\bammunition/.test(noun) && d?.category === 'ammunition');
+    };
+    const fits = inv.filter((i) => i.itemId === exactId || kindFits(i) || sameThing(noun, nounOf(i.name)));
+    // A hand-made item with no price is worth what the catalogue's item of that name costs (a Holy Symbol: 5 GP).
+    const price = (i: Item) => {
+      const own = itemValue(i, defOf(i));
+      if (own > 0 || i.itemId) return own;
+      const n = nounOf(i.name);
+      return Object.values(items).find((d) => d.category !== 'component' && (d.cost ?? 0) > 0 && nounOf(d.name) === n)?.cost ?? 0;
+    };
+    let need = mat.gp;
+    const use: { itemId: string; name: string; count: number }[] = [];
+    for (const i of fits.sort((a, b) => price(b) - price(a))) {
+      const each = i.itemId === exactId || kindFits(i) ? Math.max(price(i), mat.gp) : price(i);
+      if (each <= 0) continue;
+      const count = Math.min(i.quantity, Math.ceil(need / each));
+      use.push({ itemId: i.id, name: i.name, count });
+      need -= count * each;
+      if (need <= 0) break;
+    }
+    if (need > 0) return { ...out, material: { ...result, missing: true } };
+    return { ...out, material: { ...result, by: { kind: 'item', name: use.map((u) => u.name).join(', ') }, use: mat.consumed ? use : undefined } };
+  }
+
+  // No cost: the item itself, a Component Pouch, or a focus the spell's class can use.
+  const own = inv.find((i) => i.itemId === exactId);
+  if (own) return { ...out, material: { ...result, by: { kind: 'item', name: own.name } } };
+  const pouch = inv.find((i) => /component pouch/i.test(i.name) || i.itemId === 'component-pouch');
+  if (pouch) return { ...out, material: { ...result, by: { kind: 'pouch', name: pouch.name } } };
+  const classes = spell.classId ? [spell.classId] : (c.classes ?? []).map((x) => x.classId);
+  // The focus in hand first; another one that fits the spell's class if it doesn't (no rule limits how many you own).
+  const byHand = [...inv].sort((a, b) => Number(b.id === c.focusItemId) - Number(a.id === c.focusItemId));
+  const focus = byHand.find((i) => focusClasses(i, defOf(i))?.some((k) => classes.includes(k)));
+  if (focus) return { ...out, material: { ...result, by: { kind: 'focus', name: focus.name } } };
+  const foci = featureFoci(c.features);
+  const weapon = foci.weapon.length ? inv.find((i) => !!i.pact || !!defOf(i)?.weapon || defOf(i)?.category === 'shield' || (!!i.baseItemId && !!items[i.baseItemId]?.weapon)) : undefined;
+  if (weapon) return { ...out, material: { ...result, by: { kind: 'focus', name: weapon.name } } };
+  if (foci.granted.length) return { ...out, material: { ...result, by: { kind: 'feature', name: foci.granted[0].name } } };
+  return { ...out, material: { ...result, missing: true } };
+}
+
+/** The problems to show before casting (none = cast freely). */
+export function componentProblems(check: ComponentCheck): ('silenced' | 'material')[] {
+  return [...(check.silenced ? (['silenced'] as const) : []), ...(check.material?.missing ? (['material'] as const) : [])];
+}
+
+/** Use up the consumed components the check found. */
+export function spendComponents(c: Character, check: ComponentCheck): Character {
+  const use = check.material?.use;
+  if (!use?.length) return c;
+  const inventory = (c.inventory ?? [])
+    .map((i) => {
+      const u = use.find((x) => x.itemId === i.id);
+      return u ? { ...i, quantity: i.quantity - u.count } : i;
+    })
+    .filter((i) => i.quantity > 0 || !use.some((x) => x.itemId === i.id));
+  return { ...c, inventory, updatedAt: Date.now() };
+}

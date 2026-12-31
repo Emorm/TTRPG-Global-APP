@@ -36,14 +36,15 @@ export function endPact(c: Character): Character {
 export function conjurePactWeapon(c: Character, def: ItemDef, damageType?: DamageType): Character {
   const base = endPact(c);
   const item: Item = { ...itemFromDef(def), name: `${def.name} (pact weapon)`, equipped: true, weight: 0, pact: { conjured: true, damageType } };
-  return { ...base, inventory: [...base.inventory, item] };
+  // The pact weapon is a Spellcasting Focus for Warlock spells: it becomes the focus in hand.
+  return { ...base, inventory: [...base.inventory, item], focusItemId: item.id };
 }
 
 /** Bond with a weapon you carry (it becomes your pact weapon and is equipped). */
 export function bondPactWeapon(c: Character, itemId: string, damageType?: DamageType): Character {
   const base = endPact(c);
   if (!base.inventory.some((i) => i.id === itemId)) return c;
-  return { ...base, inventory: base.inventory.map((i) => (i.id === itemId ? { ...i, equipped: true, pact: { damageType } } : i)) };
+  return { ...base, inventory: base.inventory.map((i) => (i.id === itemId ? { ...i, equipped: true, pact: { damageType } } : i)), focusItemId: itemId };
 }
 
 /** Change the pact weapon's damage type (undefined = its own). */

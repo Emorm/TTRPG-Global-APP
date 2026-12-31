@@ -263,6 +263,14 @@ const tr: Strings = {
     },
     breaksConcentration: 'Bunu yapmak {{name}} üzerindeki Konsantrasyonunu (Concentration) bitirir.',
     castAnyway: 'Yine de yap',
+    materialBy: 'Maddi bileşen [Material]: {{name}}',
+    materialFeature: 'Maddi bileşen gerekmez ({{name}})',
+    materialFree: 'Maddi bileşenler denetlenmiyor (ev kuralı)',
+    materialMissing: 'Eksik maddi bileşen [Material]: {{text}}. Eşyanın kendisi, bir Bileşen Kesesi [Component Pouch] ya da sınıfının kullanabildiği bir Büyü Odağı [Spellcasting Focus] gerekir (değeri olan bileşen eşyanın kendisini ister).',
+    materialMissingCostly: 'Eksik maddi bileşen [Material]: {{text}}. Değeri olan bir bileşen, envanterinde yeterince değerli eşyanın kendisini ister.',
+    silenced: 'Susturuldun [Silenced]: Sözlü [Verbal] bileşenli bir büyü yapılamaz.',
+    useUpComponent: '{{items}} harcansın',
+    componentsUsed: 'Harcandı: {{items}}',
     castDone: '{{name}} yapıldı ({{how}}).',
     rolledTemp: 'Geçici HP [Temporary HP]: {{rolls}}',
     tempHp: '{{formula}} Geçici HP [Temporary HP]',
@@ -581,6 +589,7 @@ const tr: Strings = {
     equipped: 'Kuşanılmış',
     requiresAttunement: 'Uyum (Attunement) gerekir',
     attuned: 'Uyumlu',
+    focusInHand: 'Eldeki büyü odağı [Spellcasting Focus] (Maddi bileşenlerde önce bu kullanılır)',
     attunedCount: 'Uyumlu {{count}} / 3',
     cannotAttune: 'En fazla 3 eşyayla uyumlu olabilirsin.',
     overDrag: 'Taşıma kapasitenin [carrying capacity] üstündesin: bu yükü yalnızca sürükleyip itebilirsin ({{max}} lb’a kadar) ve bunu yaparken Hızın [Speed] 5 feet olur.',
@@ -662,7 +671,7 @@ const tr: Strings = {
     effects: 'Eşya etkileri',
     groups: { all: 'Tümü', weapons: 'Silahlar', armor: 'Zırhlar', gear: 'Teçhizat', tools: 'Aletler', mounts: 'Binekler ve araçlar', magic: 'Büyülü eşyalar' },
     categories: {
-      weapon: 'Silah [Weapon]', armor: 'Zırh [Armor]', shield: 'Kalkan [Shield]', ammunition: 'Mühimmat [Ammunition]', gear: 'Macera teçhizatı [Adventuring Gear]', tool: 'Alet [Tool]', focus: 'Büyü odağı [Spellcasting Focus]',
+      weapon: 'Silah [Weapon]', armor: 'Zırh [Armor]', shield: 'Kalkan [Shield]', ammunition: 'Mühimmat [Ammunition]', gear: 'Macera teçhizatı [Adventuring Gear]', tool: 'Alet [Tool]', focus: 'Büyü odağı [Spellcasting Focus]', component: 'Büyü bileşeni [Spell Component]',
       pack: 'Teçhizat paketi [Equipment Pack]', clothing: 'Giysi', container: 'Kap', light: 'Işık kaynağı', food: 'Yiyecek ve içecek', mount: 'Binek [Mount]', vehicle: 'Araç [Vehicle]',
       tack: 'Koşum takımı [Tack and Harness]', poison: 'Zehir [Poison]', trinket: 'Biblo [Trinket]', potion: 'İksir [Potion]', scroll: 'Parşömen [Scroll]', ring: 'Yüzük [Ring]', rod: 'Asa [Rod]', staff: 'Değnek [Staff]', wand: 'Çubuk [Wand]', wondrous: 'Harikulade eşya [Wondrous Item]',
     },
@@ -962,6 +971,10 @@ const tr: Strings = {
     oceanAbyss: {
       name: 'Ocean Abyss masa kuralları',
       description: 'Uzun Dinlenme yalnızca Sığınakta veya Düzgün Kampta, Erzak, 0 HP’den kalkınca Bitkinlik, kıyamet saatleri.',
+    },
+    skipComponents: {
+      name: 'Ev kuralı: bileşen denetimi yok',
+      description: 'Kurallara göre Maddi bileşenli [Material] bir büyü o eşyayı, bir Bileşen Kesesi [Component Pouch] ya da bir Büyü Odağı [Spellcasting Focus] ister; değerli olanı eşyanın kendisini ister (büyü tüketiyorsa harcanır); Sözlü [Verbal] bileşenli büyü Susturulmuşken [Silenced] yapılamaz. Bu açıkken sayfa denetlemez.',
     },
     wildShapeTemp: {
       name: 'Ev kuralı: Vahşi Biçim [Wild Shape] Geçici HP’si formla biter',

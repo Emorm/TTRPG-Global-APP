@@ -257,6 +257,14 @@ const en = {
     },
     breaksConcentration: 'Casting this ends your Concentration on {{name}}.',
     castAnyway: 'Cast anyway',
+    materialBy: 'Material component: {{name}}',
+    materialFeature: 'No material component needed ({{name}})',
+    materialFree: 'Material components are not checked (house rule)',
+    materialMissing: 'Missing material component: {{text}}. You need the item, a Component Pouch or a Spellcasting Focus your class can use (a component with a cost needs the item itself).',
+    materialMissingCostly: 'Missing material component: {{text}}. A component with a cost needs the item itself in your inventory, worth enough.',
+    silenced: 'You are Silenced: a spell with a Verbal component can’t be cast.',
+    useUpComponent: 'Use up {{items}}',
+    componentsUsed: 'Used up: {{items}}',
     castDone: '{{name}} cast ({{how}}).',
     concentrateOn: 'Concentrate on it',
     concentrateYes: 'Lasts its full duration while you keep Concentration; ends any other Concentration.',
@@ -575,6 +583,7 @@ const en = {
     equipped: 'Equipped',
     requiresAttunement: 'Requires Attunement',
     attuned: 'Attuned',
+    focusInHand: 'Spellcasting focus in hand (used first for Material components)',
     attunedCount: 'Attuned {{count}} / 3',
     cannotAttune: 'You can be attuned to at most 3 items.',
     carried: 'Carried {{weight}} / {{capacity}} lb',
@@ -656,7 +665,7 @@ const en = {
     effects: 'Item effects',
     groups: { all: 'All', weapons: 'Weapons', armor: 'Armor', gear: 'Gear', tools: 'Tools', mounts: 'Mounts & vehicles', magic: 'Magic items' },
     categories: {
-      weapon: 'Weapon', armor: 'Armor', shield: 'Shield', ammunition: 'Ammunition', gear: 'Adventuring gear', tool: 'Tool', focus: 'Spellcasting focus',
+      weapon: 'Weapon', armor: 'Armor', shield: 'Shield', ammunition: 'Ammunition', gear: 'Adventuring gear', tool: 'Tool', focus: 'Spellcasting focus', component: 'Spell component',
       pack: 'Equipment pack', clothing: 'Clothing', container: 'Container', light: 'Light source', food: 'Food & drink', mount: 'Mount', vehicle: 'Vehicle',
       tack: 'Tack & harness', poison: 'Poison', trinket: 'Trinket', potion: 'Potion', scroll: 'Scroll', ring: 'Ring', rod: 'Rod', staff: 'Staff', wand: 'Wand', wondrous: 'Wondrous item',
     },
@@ -956,6 +965,10 @@ const en = {
     oceanAbyss: {
       name: 'Ocean Abyss table rules',
       description: 'Long Rests only in a Haven or Proper Camp, Supplies, Exhaustion when revived from 0 HP, doom clocks.',
+    },
+    skipComponents: {
+      name: 'House rule: no component checks',
+      description: 'By the rules a spell with a Material component needs the item, a Component Pouch or a Spellcasting Focus, a costly one needs the item itself (and uses it up if the spell says so), and a Verbal one can’t be cast while Silenced. With this on, the sheet stops checking.',
     },
     wildShapeTemp: {
       name: 'House rule: Wild Shape Temporary HP end with the form',

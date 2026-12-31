@@ -22,13 +22,15 @@ export interface RuleSet {
   optionalFeatures: boolean;
   /** House rule: Wild Shape's Temporary Hit Points end when the form does (by the rules they stay). */
   wildShapeTempHpEnds: boolean;
+  /** House rule: casting doesn't check Material and Verbal components. */
+  skipComponents: boolean;
 }
 
 export interface RuleModule {
   id: string;
   /** i18n keys for the module's name and description. */
-  nameKey: 'modules.core.name' | 'modules.oceanAbyss.name' | 'modules.wildShapeTemp.name';
-  descriptionKey: 'modules.core.description' | 'modules.oceanAbyss.description' | 'modules.wildShapeTemp.description';
+  nameKey: 'modules.core.name' | 'modules.oceanAbyss.name' | 'modules.wildShapeTemp.name' | 'modules.skipComponents.name';
+  descriptionKey: 'modules.core.description' | 'modules.oceanAbyss.description' | 'modules.wildShapeTemp.description' | 'modules.skipComponents.description';
   /** Always on; cannot be switched off. */
   locked?: boolean;
   /**
@@ -53,6 +55,7 @@ export const CORE_2024: RuleModule = {
     doomClock: false,
     optionalFeatures: false,
     wildShapeTempHpEnds: false,
+    skipComponents: false,
   },
 };
 
@@ -77,7 +80,15 @@ export const WILD_SHAPE_TEMP_ENDS: RuleModule = {
   settings: { wildShapeTempHpEnds: true },
 };
 
-export const ALL_MODULES: RuleModule[] = [CORE_2024, OCEAN_ABYSS, WILD_SHAPE_TEMP_ENDS];
+export const SKIP_COMPONENTS: RuleModule = {
+  id: 'skip-components',
+  kind: 'option',
+  nameKey: 'modules.skipComponents.name',
+  descriptionKey: 'modules.skipComponents.description',
+  settings: { skipComponents: true },
+};
+
+export const ALL_MODULES: RuleModule[] = [CORE_2024, OCEAN_ABYSS, WILD_SHAPE_TEMP_ENDS, SKIP_COMPONENTS];
 
 /** Single optional rules (see RuleModule.kind). */
 export const RULE_OPTIONS = ALL_MODULES.filter((m) => m.kind === 'option');

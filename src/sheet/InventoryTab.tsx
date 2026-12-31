@@ -44,6 +44,9 @@ import {
   newId,
   removeItem,
   toggleAttunement,
+  focusAfterAttuning,
+  focusClasses,
+  setFocus,
   upsertItem,
   wealthInGp,
   type Coin,
@@ -445,9 +448,13 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
                   return;
                 }
                 const next = toggleAttunement(ch, item.id);
-                if (next) save(next);
+                // A magic focus you attune to (a staff, a Moon Sickle) becomes the focus in hand.
+                if (next) save(focusAfterAttuning(next, item.id, lib.items));
               }}
             />
+          ) : null}
+          {focusClasses(item, def) ? (
+            <SwitchRow label={t('inventory.focusInHand')} value={ch.focusItemId === item.id} onChange={(on) => save(setFocus(ch, on ? item.id : undefined))} />
           ) : null}
           <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: item.name }), t('common.delete'), t('common.cancel'), () => save(removeItem(ch, item.id)))} />
         </View>
