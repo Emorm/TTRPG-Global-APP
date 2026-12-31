@@ -69,6 +69,9 @@ describe('features that spend another feature', () => {
     expect(spendFeature(empty, aid)).toBeUndefined();
     // Its dice grow with the level.
     expect(feature(make(build('druid', 10, 'land')), "Land's Aid").roll?.dice).toBe('3d6');
+    // The same use also heals one creature: a second roll that grows with it.
+    expect(feature(make(build('druid', 10, 'land')), "Land's Aid").roll?.also).toMatchObject({ dice: '3d6', kind: 'heal' });
+    expect(feature(make(build('druid', 14, 'land')), "Land's Aid").roll?.also?.dice).toBe('4d6');
   });
 
   it('reads Focus and Channel Divinity costs from the text', () => {

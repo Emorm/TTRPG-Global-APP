@@ -5,7 +5,7 @@
  * browser the sheet's script then loads the same JSON and refits the text itself.
  * Pure TypeScript, unit tested.
  */
-import { OCEAN_SPELL_CARD_BOXES, type OceanBox } from './boxes';
+import { OCEAN_FEATURE_CARD_BOXES, OCEAN_SPELL_CARD_BOXES, type OceanBox } from './boxes';
 import type { OceanAbyssCharacter } from './types';
 
 /** The sheet's sections (data-section on each page). */
@@ -17,13 +17,32 @@ export interface FillOptions {
   fill?: OceanSection[];
   /** Spell cards on each later spell page (8–18): the sheet's 12, or 10 or 8 bigger ones. */
   spellCards?: SpellCards;
+  /** Feature cards on each feature page (3–6): the sheet's 10, or 8 or 6 bigger ones. */
+  featureCards?: FeatureCards;
 }
 
 /** Spell cards on pages 8–18: the sheet has 12 in six rows; 10 and 8 are the same grid with fewer, taller rows. */
 export type SpellCards = 12 | 10 | 8;
 export const SPELL_CARD_CHOICES: SpellCards[] = [12, 10, 8];
+/** Feature cards on pages 3–6: the sheet has 10 in five rows; 8 and 6 are the same grid with fewer, taller rows. */
+export type FeatureCards = 10 | 8 | 6;
+export const FEATURE_CARD_CHOICES: FeatureCards[] = [10, 8, 6];
+
+/** How many cards each card page holds. */
+export interface CardLayout {
+  spells: SpellCards;
+  features: FeatureCards;
+}
+
 const FIRST_SPELL_CARDS = 8;
 const SPELL_PAGES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+const FEATURE_PAGES = [3, 4, 5, 6];
+
+/** The card pages: which list, the sheet's own count, the card's opening tag and where the page's cards start. */
+const CARD_PAGES = {
+  spells: { pages: SPELL_PAGES, sheet: 12, open: /<div class="card s6">/g, first: (n: number, per: number) => FIRST_SPELL_CARDS + (n - 8) * per },
+  features: { pages: FEATURE_PAGES, sheet: 10, open: /<div class="card">/g, first: (n: number, per: number) => (n - 3) * per },
+} as const;
 
 /** Empty spell pages always printed after the spells, to write more spells on by hand. */
 const SPARE_SPELL_PAGES = 2;
@@ -40,32 +59,40 @@ interface Repeat {
   capacity: number;
   also?: { list: string; span: number };
 }
-function repeats(cards: SpellCards): Repeat[] {
-  const spells = SPELL_PAGES.length * cards;
+function repeats(layout: CardLayout): Repeat[] {
+  const spells = SPELL_PAGES.length * layout.spells;
+  const features = FEATURE_PAGES.length * layout.features;
   return [
-    { list: 'features', pages: [3, 4, 5, 6], span: 40, capacity: 40 },
+    { list: 'features', pages: FEATURE_PAGES, span: features, capacity: features },
     { list: 'spells', pages: SPELL_PAGES, span: spells, capacity: FIRST_SPELL_CARDS + spells, also: { list: 'spellPageLevels', span: SPELL_PAGES.length } },
     { list: 'companions', pages: [19], span: 2, capacity: 2 },
     { list: 'wildShape.forms', pages: [20], span: 3, capacity: 3 },
+    { list: 'notes', pages: [21, 22, 23], span: 3, capacity: 3 },
   ];
 }
 
 /**
- * A later spell page with `cards` cards instead of 12: the last cards are taken off, the grid gets fewer
- * rows (so each card is taller, with more lines for its text), and the cards are numbered on from page 8.
+ * A card page (features 3–6, spells 8–18) with fewer cards than the sheet's: the last cards are taken off,
+ * the grid gets fewer rows (so each card is taller, with more lines for its text), and the cards are
+ * numbered on from the section's first page.
  */
-export function spellPageLayout(page: string, n: number, cards: SpellCards): string {
-  if (cards === 12 || !SPELL_PAGES.includes(n)) return page;
-  const starts = [...page.matchAll(/<div class="card s6">/g)].map((m) => m.index);
-  // The grid closes right before the footer: the cards run from the first card to there.
-  const end = page.lastIndexOf('</div>', page.indexOf('\n<div class="foot">'));
-  if (starts.length !== 12 || end < 0) return page;
-  const kept = page.slice(0, starts[cards]) + page.slice(end);
-  const from = FIRST_SPELL_CARDS + (n - 8) * 12;
-  const to = FIRST_SPELL_CARDS + (n - 8) * cards;
-  return kept
-    .replace('grid-template-rows:repeat(6,1fr)', `grid-template-rows:repeat(${cards / 2},1fr)`)
-    .replace(/data-field="spells\[(\d+)\]/g, (_, i: string) => `data-field="spells[${Number(i) - from + to}]`);
+export function cardPageLayout(page: string, n: number, layout: CardLayout): string {
+  for (const list of ['spells', 'features'] as const) {
+    const c = CARD_PAGES[list];
+    const per = layout[list];
+    if (per === c.sheet || !(c.pages as readonly number[]).includes(n)) continue;
+    const starts = [...page.matchAll(c.open)].map((m) => m.index);
+    // The grid closes right before the footer: the cards run from the first card to there.
+    const end = page.lastIndexOf('</div>', page.indexOf('\n<div class="foot">'));
+    if (starts.length !== c.sheet || end < 0) return page;
+    const kept = page.slice(0, starts[per]) + page.slice(end);
+    const from = c.first(n, c.sheet);
+    const to = c.first(n, per);
+    const rows = `grid-template-rows:repeat(${per / 2},1fr)`;
+    const grid = list === 'spells' ? kept.replace('grid-template-rows:repeat(6,1fr)', rows) : kept.replace('<div class="cards f10">', `<div class="cards f10" style="${rows}">`);
+    return grid.replace(new RegExp(`data-field="${list}\\[(\\d+)\\]`, 'g'), (_, i: string) => `data-field="${list}[${Number(i) - from + to}]`);
+  }
+  return page;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -148,11 +175,13 @@ function splitPages(html: string): { head: string; pages: { n: number; section: 
  * A field's box; a field on a repeated page has the same box as on the sheet's own page, and a card on a
  * 10- or 8-card spell page has the box measured for that layout.
  */
-function boxFor(boxes: Record<string, OceanBox>, path: string, cards: SpellCards): OceanBox | undefined {
-  const card = cards !== 12 ? /^spells\[(\d+)\]\.(.+)$/.exec(path) : null;
-  if (card && Number(card[1]) >= FIRST_SPELL_CARDS) return OCEAN_SPELL_CARD_BOXES[cards as 10 | 8][card[2]];
+function boxFor(boxes: Record<string, OceanBox>, path: string, layout: CardLayout): OceanBox | undefined {
+  const spell = layout.spells !== 12 ? /^spells\[(\d+)\]\.(.+)$/.exec(path) : null;
+  if (spell && Number(spell[1]) >= FIRST_SPELL_CARDS) return OCEAN_SPELL_CARD_BOXES[layout.spells as 10 | 8][spell[2]];
+  const feature = layout.features !== 10 ? /^features\[(\d+)\]\.(.+)$/.exec(path) : null;
+  if (feature) return OCEAN_FEATURE_CARD_BOXES[layout.features as 8 | 6][feature[2]];
   if (boxes[path]) return boxes[path];
-  for (const r of repeats(cards)) {
+  for (const r of repeats(layout)) {
     const m = new RegExp(`^${r.list.replace('.', '\\.')}\\[(\\d+)\\]`).exec(path);
     if (!m) continue;
     let i = Number(m[1]);
@@ -163,7 +192,7 @@ function boxFor(boxes: Record<string, OceanBox>, path: string, cards: SpellCards
 }
 
 /** Write every value into one page; reports whether anything was written. */
-function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string, OceanBox>, cards: SpellCards): { html: string; filled: boolean } {
+function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string, OceanBox>, layout: CardLayout): { html: string; filled: boolean } {
   let filled = false;
   const out = page.replace(/<(\w+)((?:\s[^>]*?)?)\sdata-field="([^"]+)"([^>]*)>/g, (tag, name: string, before: string, path: string, after: string) => {
     const attrs = `${before} data-field="${path}"${after}`;
@@ -178,14 +207,14 @@ function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string,
         if (value === undefined || value === null || value === '') return tag;
         filled = true;
         const s = String(value);
-        const fs = fitText(s, boxFor(boxes, path, cards));
+        const fs = fitText(s, boxFor(boxes, path, layout));
         return `${tag}<span class="oa-v"${fs ? ` style="font-size:${round(fs)}px"` : ''}>${esc(s)}</span>`;
       }
       case 'lines': {
         if (value === undefined || value === null || value === '') return tag;
         filled = true;
         const s = Array.isArray(value) ? value.join('\n') : String(value);
-        const f = fitLines(s, boxFor(boxes, path, cards));
+        const f = fitLines(s, boxFor(boxes, path, layout));
         return `${tag}<div class="oa-lt" style="line-height:${round(f.lineHeight)}px;font-size:${round(f.fontSize)}px;padding-top:${round(f.padTop)}px">${esc(s)}</div>`;
       }
       case 'image': {
@@ -229,16 +258,16 @@ const listLength = (data: OceanAbyssCharacter, list: string) => {
  * and the character is also placed where the sheet's script looks for it (oa-character).
  */
 export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefined, boxes: Record<string, OceanBox>, opts: FillOptions = {}): string {
-  const cards = opts.spellCards ?? 12;
+  const layout: CardLayout = { spells: opts.spellCards ?? 12, features: opts.featureCards ?? 10 };
   const split = splitPages(html);
   const { head, tail } = split;
-  const pages = split.pages.map((p) => ({ ...p, html: spellPageLayout(p.html, p.n, cards) }));
+  const pages = split.pages.map((p) => ({ ...p, html: cardPageLayout(p.html, p.n, layout) }));
   const fill = new Set<string>(opts.fill ?? OCEAN_SECTIONS);
 
   // Lists longer than the sheet: print their pages again with the card numbers moved on.
   let all = pages.map((p) => ({ ...p, copy: 0 }));
   if (data) {
-    for (const r of repeats(cards)) {
+    for (const r of repeats(layout)) {
       const extra = listLength(data, r.list) - r.capacity;
       if (extra <= 0) continue;
       const copies = Math.ceil(extra / r.span);
@@ -261,7 +290,7 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
   const kept = all
     .map((p) => {
       if (!data || !fill.has(p.section)) return { ...p, html: p.copy ? '' : p.html };
-      const { html: out, filled } = fillPage(p.html, data, boxes, cards);
+      const { html: out, filled } = fillPage(p.html, data, boxes, layout);
       return { ...p, html: !filled && p.copy ? '' : out };
     })
     .filter((p) => p.html);
@@ -274,7 +303,7 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
   // An even number of pages, so it prints double-sided: one more empty notes page when needed.
   if (printed.length % 2) {
     const notes = pages.find((p) => p.n === SPARE_PAGE);
-    if (notes) printed.splice(printed.length - 1, 0, numberCopy(empty(notes.html), 1));
+    if (notes) printed.splice(printed.length - 1, 0, numberCopy(empty(notes.html), kept.filter((p) => p.n === SPARE_PAGE).length));
   }
   const body = printed.join('');
 

@@ -318,11 +318,12 @@ export function atLevel(table: string, classLevel: number): string {
 
 /** Put a class table column and the class level into a feature's roll. */
 function fillRoll(r: FeatureRoll, cls: ClassDef | undefined, classLevel: number): FeatureRoll {
-  const dice = r.dice
-    .replace(/\{at:([^}]+)\}/g, (_, table: string) => atLevel(table, classLevel))
-    .replace(/\{level\}/g, String(classLevel))
-    .replace(/\{col:([\w-]+)\}/g, (_, id: string) => String(cls?.columns?.find((x) => x.id === id)?.values[classLevel - 1] ?? 0));
-  return { ...r, dice };
+  const fill = (dice: string) =>
+    dice
+      .replace(/\{at:([^}]+)\}/g, (_, table: string) => atLevel(table, classLevel))
+      .replace(/\{level\}/g, String(classLevel))
+      .replace(/\{col:([\w-]+)\}/g, (_, id: string) => String(cls?.columns?.find((x) => x.id === id)?.values[classLevel - 1] ?? 0));
+  return { ...r, dice: fill(r.dice), ...(r.also ? { also: { ...r.also, dice: fill(r.also.dice) } } : {}) };
 }
 
 /** Average of a die like '1d8' (for picking the bigger Unarmed Strike die). */

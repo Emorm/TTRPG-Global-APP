@@ -251,7 +251,7 @@ export const circleOfTheLand: SubclassDef = {
       name: "Land's Aid",
       level: 3,
       activation: 'action',
-      roll: { dice: '{at:3=2d6,10=3d6,14=4d6}', kind: 'damage', label: 'Necrotic' },
+      roll: { dice: '{at:3=2d6,10=3d6,14=4d6}', kind: 'damage', label: 'Necrotic', also: { dice: '{at:3=2d6,10=3d6,14=4d6}', kind: 'heal', label: 'Hit Points for one creature you choose' } },
       text: 'As a Magic action, expend a Wild Shape use and choose a point within 60 feet. Each creature of your choice in a 10-foot-radius Sphere there makes a Constitution save against your spell save DC, taking 2d6 Necrotic damage on a failure or half on a success; one creature of your choice in the area regains 2d6 Hit Points. Both become 3d6 at level 10 and 4d6 at level 14.',
     },
     {

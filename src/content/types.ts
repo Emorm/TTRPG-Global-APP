@@ -329,6 +329,8 @@ export interface FeatureRoll {
   label?: string;
   /** Damage added to a weapon hit (Sneak Attack, Psionic Strike); see OnHit. */
   onHit?: OnHit;
+  /** A second roll made with the same use (Land's Aid: the damage and the healing). */
+  also?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string };
 }
 
 export interface StartingItem {

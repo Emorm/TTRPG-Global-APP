@@ -10,7 +10,7 @@ import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
 import { printHtmlOnWeb } from '@/print/webPrint';
 import { classListSpells } from '@/print/classSpells';
-import { buildSheetHtml, defaultPrintOptions, PAGE_SIZE, presetOptions, PRINT_PRESETS, PRINT_SECTIONS, SPELL_CARD_CHOICES, type PrintOptions, type PrintPreset, type PrintSection } from '@/print/sheet';
+import { buildSheetHtml, defaultPrintOptions, PAGE_SIZE, presetOptions, PRINT_PRESETS, PRINT_SECTIONS, FEATURE_CARD_CHOICES, SPELL_CARD_CHOICES, statBlocks, type PrintOptions, type PrintPreset, type PrintSection } from '@/print/sheet';
 import { isPortrait, type Character } from '@/rules';
 import { Button, Card, Chip, Row, Screen, SwitchRow, T } from '@/ui/kit';
 
@@ -115,6 +115,17 @@ function PrintForm({ ch }: { ch: Character }) {
         </Card>
       )}
 
+      {(opts.mode === 'blank' || opts.sections.features) && (
+        <Card title={t('print.featureCards')}>
+          <Row>
+            {FEATURE_CARD_CHOICES.map((n) => (
+              <Chip key={n} label={t(n === 10 ? 'print.spellCardsSheet' : 'print.spellCardsN', { n })} selected={(opts.featureCards ?? 10) === n} onPress={() => set({ featureCards: n })} />
+            ))}
+          </Row>
+          <T kind="muted">{t('print.featureCardsHint')}</T>
+        </Card>
+      )}
+
       {(opts.mode === 'blank' || opts.sections.spells) && (
         <Card title={t('print.spellCards')}>
           <Row>
@@ -123,6 +134,13 @@ function PrintForm({ ch }: { ch: Character }) {
             ))}
           </Row>
           <T kind="muted">{t('print.spellCardsHint')}</T>
+        </Card>
+      )}
+
+      {opts.mode === 'filled' && opts.sections.notes && statBlocks(ch).length > 0 && (
+        <Card title={t('print.statBlocksTitle')}>
+          <SwitchRow label={t('print.statBlocks')} value={!!opts.statBlocks} onChange={(on) => set({ statBlocks: on })} />
+          <T kind="muted">{t('print.statBlocksHint')}</T>
         </Card>
       )}
 

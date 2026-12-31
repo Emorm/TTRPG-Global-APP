@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { newCharacter, newId, type Character } from '../../rules';
-import { buildSheetHtml, defaultPrintOptions, isExtraSpell, isKeyFeature, presetOptions, PRINT_SECTIONS, wildShapeUses, type PrintOptions } from '../sheet';
+import { buildSheetHtml, defaultPrintOptions, isExtraSpell, isKeyFeature, presetOptions, PRINT_SECTIONS, statBlocks, wildShapeUses, type PrintOptions } from '../sheet';
 
 function cleric(): Character {
   const ch = newCharacter({ name: 'Luna <Test>', className: 'cleric', species: 'Human', level: 6, abilities: { str: 19, dex: 14, con: 14, int: 8, wis: 20, cha: 10 } });
@@ -296,5 +296,71 @@ describe('spell cards per page', () => {
     // Extras (Sacred Flame) on page 7, page 8 left for more, the class spells from card 16 (page 9).
     expect(eight).toMatch(/data-field="spells\[16\]\.name" data-type="text"><span class="oa-v"[^>]*>(Bless|Spell 0)</);
     expect(eight.match(/<div class="page"/g)!.length % 2).toBe(0);
+  });
+});
+
+describe('feature cards per page', () => {
+  const pageOf = (html: string, n: number) => {
+    const at = html.indexOf(`<div class="page" data-page="${n}"`);
+    return html.slice(at, html.indexOf('<div class="page"', at + 10));
+  };
+  const featureIndexes = (page: string) => [...new Set([...page.matchAll(/data-field="features\[(\d+)\]/g)].map((m) => Number(m[1])))];
+
+  it.each([10, 8, 6] as const)('%i cards: pages 3–6 hold that many, numbered on from page 3', (n) => {
+    const html = buildSheetHtml(undefined, { ...defaultPrintOptions(cleric()), mode: 'blank', featureCards: n });
+    for (const p of [3, 4, 5, 6]) {
+      expect(pageOf(html, p).match(/<div class="card"/g)?.length).toBe(n);
+      expect(featureIndexes(pageOf(html, p))).toEqual(Array.from({ length: n }, (_, i) => (p - 3) * n + i));
+    }
+    if (n !== 10) expect(pageOf(html, 3)).toContain(`grid-template-rows:repeat(${n / 2},1fr)`);
+  });
+
+  it('with 6 cards a page, many features spread over extra copies of page 6 and every one is written', () => {
+    const c = cleric();
+    const features = Array.from({ length: 30 }, (_, i) => ({ id: newId(), name: `Feature ${i}`, source: 'Test', level: 1, text: `Text of feature ${i}.` }));
+    const ch = { ...c, features: [...c.features, ...features] } as Character;
+    const html = buildSheetHtml(ch, { ...defaultPrintOptions(ch), sections: all(true), featureCards: 6 });
+    for (let i = 0; i < 30; i++) expect(html).toContain(`>Feature ${i}<`);
+    expect(html.match(/<div class="page"/g)!.length % 2).toBe(0);
+  });
+});
+
+describe('stat blocks on the notes pages', () => {
+  const withSpell = (spellId: string, name: string, level: number) => {
+    const c = cleric();
+    return { ...c, spells: [...c.spells, { id: newId(), spellId, name, level, prepared: true, origin: 'class' as const }] } as Character;
+  };
+
+  it('Battle Familiar prints a stat block for each form when switched on', () => {
+    const ch = withSpell('battle-familiar', 'Battle Familiar', 2);
+    const blocks = statBlocks(ch);
+    expect(blocks.length).toBeGreaterThanOrEqual(3);
+    expect(defaultPrintOptions(ch).statBlocks).toBe(true);
+    const html = buildSheetHtml(ch, { ...defaultPrintOptions(ch), sections: all(true) });
+    expect(html).toContain('Stat blocks');
+    expect(html).toContain('Battle Familiar: ');
+    // Stat blocks add Notes pages; the total stays even (an empty Notes page evens it out).
+    expect(html.match(/<div class="page"/g)!.length % 2).toBe(0);
+    for (let extra = 1; extra <= 6; extra++) {
+      const more = { ...ch, spells: [...ch.spells, ...['summon-undead', 'summon-fey', 'summon-construct', 'summon-elemental', 'summon-fiend', 'summon-dragon'].slice(0, extra).map((s) => ({ id: newId(), spellId: s, name: s, level: 5, prepared: true, origin: 'class' as const }))] } as Character;
+      expect(buildSheetHtml(more, { ...defaultPrintOptions(more), sections: all(true) }).match(/<div class="page"/g)!.length % 2).toBe(0);
+    }
+    const off = buildSheetHtml(ch, { ...defaultPrintOptions(ch), sections: all(true), statBlocks: false });
+    expect(off).not.toContain('Battle Familiar: ');
+  });
+
+  it('a character without summons has the switch off and no stat-block pages', () => {
+    const ch = cleric();
+    expect(statBlocks(ch)).toEqual([]);
+    expect(defaultPrintOptions(ch).statBlocks).toBe(false);
+  });
+
+  it('summon stat blocks use the level the spell is cast at', () => {
+    const blocks = statBlocks(withSpell('summon-undead', 'Summon Undead', 5)).join('\n');
+    expect(blocks).toContain('level 5 spell');
+    // AC 11 + 5, HP 30 + 10 × 2 for Ghostly.
+    expect(blocks).toMatch(/AC 16/);
+    expect(blocks).toMatch(/HP 50/);
+    expect(blocks).not.toContain('..');
   });
 });

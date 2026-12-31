@@ -24,7 +24,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '10 feet', components: { v: true, s: true, m: 'a diamond worth 25+ GP' },
     duration: '1 hour', concentration: false, ritual: false,
     attackOrSave: 'Melee attack', effect: 'Summon (Rend 1d8+3+level Force)',
-    text: 'Summon a Medium Celestial, Fey or Fiend in animal shape (Brute, Flyer or Stalker) that rolls its own Initiative and fights for you; it vanishes at 0 HP, when you die or when the spell ends, and recasting replaces it. Alternatively, empower your Find Familiar familiar with the battle statistics and Temporary HP equal to the stat block HP; the spell then ends when those are gone.',
+    text: 'Summon a Medium Celestial, Fey or Fiend in animal shape (Brute, Flyer or Stalker) that rolls its own Initiative and fights for you; it vanishes at 0 HP, when you die or when the spell ends, and recasting replaces it. Alternatively, empower your Find Familiar familiar with the battle statistics and Temporary HP equal to the stat block HP; it keeps its own creature type, alignment, HP, Hit Dice and Find Familiar features, and the spell ends when those Temporary HP are gone. It turns back to normal when the spell ends.',
     upcast: 'Use the slot level as the spell level in the stat block (+5 HP per level above 2, more Rend attacks and damage).',
   },
   {
@@ -43,7 +43,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a sliver of glass' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     effect: '4d4 Slashing',
-    text: 'Fill a 5-foot Cube with whirling daggers; a creature takes 4d4 Slashing damage (no save, once per turn) when the Cube moves into its space, it enters the Cube or it ends its turn there. On later turns a Magic action teleports the Cube up to 30 feet.',
+    text: 'Fill a 5-foot Cube with whirling daggers; each creature in it when you cast takes 4d4 Slashing damage (no save), and so does a creature (once per turn) when the Cube moves into its space, it enters the Cube or it ends its turn there. On later turns a Magic action teleports the Cube up to 30 feet.',
     upcast: 'Damage rises by 2d4 for each slot level above 2.',
   },
   {
@@ -53,7 +53,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '30 feet', components: { v: true, s: true },
     duration: '8 hours', concentration: false, ritual: false,
     effect: 'Utility',
-    text: "Create a set of Artisan's Tools of your choice that you are proficient with; things you make with them remain after they vanish. The spell ends early if you cast it again or the tools are more than 10 feet from you.",
+    text: "Create a set of Artisan's Tools of your choice; you are proficient with them while they last, and things you make with them remain after they vanish. The spell ends early if you cast it again or the tools are more than 10 feet from you.",
     upcast: 'With a level 3 slot, you count as two characters for nonmagical crafting time.',
   },
   {
@@ -72,7 +72,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'an ornamental braid' },
     duration: '8 hours', concentration: false, ritual: false,
     attackOrSave: 'DEX save', effect: '2d4 Piercing',
-    text: 'Plant up to four nonmagical arrows or bolts in your space; when a creature you did not exempt first comes within 30 feet on a turn or ends its turn there, one flies at it, dealing 2d4 Piercing damage on a failed DEX save. Each piece is used up either way, and the spell ends when none remain.',
+    text: 'Plant up to four nonmagical arrows or bolts in your space; when a creature you did not exempt first comes within 30 feet on a turn or ends its turn there, one flies at it, dealing 2d4 Piercing damage on a failed DEX save. Each piece is used up either way, the planted pieces cannot be pulled up, and the spell ends when none remain.',
     upcast: 'Two more pieces of ammunition for each slot level above 2.',
   },
   {
@@ -82,7 +82,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'WIS save', effect: 'Charmed',
-    text: 'A creature you can see (non-Humanoids auto-succeed) is Charmed on a failed WIS save and must use its action before moving to make a melee attack against a creature you choose. It repeats the save at the end of each of its turns, and you must take the Magic action each turn to keep control or the spell ends.',
+    text: 'A creature you can see (non-Humanoids auto-succeed) is Charmed on a failed WIS save and must use its action before moving to make a melee attack against a creature you choose (it acts normally if you choose none or none is in reach). It repeats the save at the end of each of its turns, and you must take the Magic action each turn to keep control or the spell ends.',
   },
   {
     id: 'curse-of-agony', name: 'Curse of Agony', source: 'wow', level: 2, school: 'necromancy',
@@ -270,7 +270,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a feather, tuft of fur and fish tail in a gilded acorn worth 200+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     attackOrSave: 'Melee attack', effect: 'Summon (Rend 1d8+4+level Piercing)',
-    text: 'Summon a Bestial Spirit (Air, Land or Water) that acts right after you and obeys your spoken commands, dodging if given none. It vanishes at 0 HP or when the spell ends.',
+    text: 'Summon a Bestial Spirit (Air, Land or Water) that acts right after you and obeys your spoken commands, dodging if given none. AC 11 + the spell level; HP 20 (Air) or 30 (Land, Water) + 5 per spell level above 2; it makes Rend attacks equal to half the spell level; Air has Flyby, Land Pack Tactics, Water breathes water. It vanishes at 0 HP or when the spell ends.',
     upcast: 'Use the slot level as the spell level in the stat block.',
   },
   {
@@ -307,8 +307,8 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a withered vine twisted into a loop' },
     duration: 'Instantaneous', concentration: false, ritual: false,
     attackOrSave: 'CON save', effect: '3d6 Necrotic + heal',
-    text: 'Creatures you choose in a 10-foot-radius Sphere take 3d6 Necrotic damage on a failed CON save, half on a success. Then one creature you choose there can spend a Hit Point Die and regain that much HP plus your spellcasting ability modifier.',
-    upcast: 'Damage rises by 1d6 and one more Hit Die can be spent for each slot level above 2.',
+    text: 'Creatures you choose in a 10-foot-radius Sphere take 3d6 Necrotic damage on a failed CON save, half on a success. Then one creature you choose there can spend a Hit Point Die and regain that much HP plus your spellcasting ability modifier. Nonmagical plants in the area wither.',
+    upcast: 'Damage rises by 1d6 and one more Hit Die can be spent for each slot level above 2; the modifier is still added only once.',
   },
 
   // ───────────────────────────── Level 3 ─────────────────────────────
@@ -368,7 +368,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
     attackOrSave: 'CON save', effect: '3d6 Thunder',
-    text: 'A 10-foot Emanation of thunder surrounds you; a creature you did not exempt makes a CON save (once per turn) when the area reaches it or it enters or ends its turn there, taking 3d6 Thunder damage and becoming Deafened on a failure, or half damage on a success. You also have Resistance to Thunder damage, and ranged attacks against you have Disadvantage.',
+    text: 'A 10-foot Emanation of thunder surrounds you; a creature you did not exempt makes a CON save (once per turn) when the area reaches it or it enters or ends its turn there, taking 3d6 Thunder damage and becoming Deafened until the start of your next turn on a failure, or half damage on a success. You also have Resistance to Thunder damage, and ranged attacks against you have Disadvantage.',
     upcast: 'Damage rises by 1d6 for each slot level above 3.',
   },
   {
@@ -388,7 +388,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: 'Up to 10 minutes', concentration: true, ritual: false,
     effect: 'Obscure, Fire Resistance',
-    text: 'Cold fog fills a 10-foot Emanation that moves with you; it is Lightly Obscured for everyone except creatures you choose, who also impose Disadvantage on ranged attacks against targets inside. Creatures in the fog have Resistance to Fire damage.',
+    text: 'Cold fog fills a 10-foot Emanation that moves with you; for everyone except the creatures you choose it is Lightly Obscured, and their ranged attacks against targets inside have Disadvantage. Creatures in the fog have Resistance to Fire damage.',
     upcast: 'The Emanation grows by 10 feet for each slot level above 3.',
   },
   {
@@ -503,7 +503,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '150 feet', components: { v: true, s: true, m: 'a pickled tentacle' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '2d6 Cold + 2d6 Acid',
-    text: 'Open a 20-foot-radius Sphere of unlit void that is Difficult Terrain and Blinds creatures fully inside. A creature starting its turn there takes 2d6 Cold damage, and one ending its turn there takes 2d6 Acid damage unless it succeeds on a DEX save.',
+    text: 'Open a 20-foot-radius Sphere of void that no light, magical or not, can brighten; it is Difficult Terrain and Blinds creatures fully inside. A creature starting its turn there takes 2d6 Cold damage, and one ending its turn there takes 2d6 Acid damage unless it succeeds on a DEX save.',
     upcast: 'The Cold or Acid damage (your choice) rises by 1d6 for each slot level above 3.',
   },
   {
@@ -571,7 +571,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '3d8 Fire',
-    text: 'Hellfire fills a 20-foot-radius, 40-foot-high Cylinder: creatures in it, entering it or ending a turn there take 3d8 Fire damage on a failed DEX save (half on a success, once per turn). Your spell attacks against creatures inside have Advantage and deal an extra 1d6 Necrotic, and a Magic action moves the Cylinder up to 60 feet.',
+    text: 'Hellfire fills a 20-foot-radius, 40-foot-high Cylinder: creatures in it, entering it, ending a turn there or whose space it moves into take 3d8 Fire damage on a failed DEX save (half on a success, once per turn). Your spell attacks against creatures inside have Advantage and deal an extra 1d6 Necrotic, and a Magic action moves the Cylinder up to 60 feet.',
     upcast: 'Fire damage rises by 1d8 for each slot level above 3.',
   },
   {
@@ -619,7 +619,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gilded flower worth 300+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     attackOrSave: 'Melee attack', effect: 'Summon (Fey Blade 2d6+3+level Force)',
-    text: 'Summon a Fey Spirit (Fuming, Mirthful or Tricksy) that acts right after you and obeys your spoken commands, dodging if given none. It can teleport 30 feet as a Bonus Action with a mood-based bonus, and vanishes at 0 HP or when the spell ends.',
+    text: 'Summon a Fey Spirit (Fuming, Mirthful or Tricksy) that acts right after you and obeys your spoken commands, dodging if given none. AC 12 + the spell level; HP 30 + 10 per spell level above 3; immune to Charmed; it makes Fey Blade attacks equal to half the spell level. It can teleport 30 feet as a Bonus Action with a mood-based bonus, and vanishes at 0 HP or when the spell ends.',
     upcast: 'Use the slot level as the spell level in the stat block.',
   },
   {
@@ -629,7 +629,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gilded skull worth 300+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     attackOrSave: 'Spell attack', effect: 'Summon (Undead Spirit)',
-    text: 'Summon an Undead Spirit (Ghostly, Putrid or Skeletal) that acts right after you and obeys your spoken commands, dodging if given none. It vanishes at 0 HP or when the spell ends.',
+    text: 'Summon an Undead Spirit (Ghostly, Putrid or Skeletal) that acts right after you and obeys your spoken commands, dodging if given none. AC 11 + the spell level; HP 30 (Ghostly, Putrid) or 20 (Skeletal) + 10 per spell level above 3; attacks equal to half the spell level: Ghostly touch 1d8 + 3 + level Necrotic and Frightened, Putrid claw 1d6 + 3 + level Slashing (Paralyzes a Poisoned target), Skeletal bolt 2d4 + 3 + level Necrotic at 150 feet. It vanishes at 0 HP or when the spell ends.',
     upcast: 'Use the slot level as the spell level in the stat block.',
   },
   {

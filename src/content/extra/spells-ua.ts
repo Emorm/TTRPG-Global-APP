@@ -35,7 +35,7 @@ export const UA_SPELLS: SpellDef[] = [
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
     effect: '2d8 Necrotic, -10 ft Speed',
-    text: "Until the end of your turn you can move through creatures' spaces as Difficult Terrain without provoking Opportunity Attacks (ending in one returns you to your last free space). Each creature whose space you enter is coated until the end of your next turn: -10 feet Speed and 2d8 Necrotic damage at the start of its turn.",
+    text: "Until the end of your turn you can move through creatures' spaces as Difficult Terrain without provoking Opportunity Attacks (ending in one returns you to your last free space). Each creature whose space you enter (once per turn) is coated until the end of your next turn: -10 feet Speed and 2d8 Necrotic damage at the start of its turn.",
     upcast: 'Your Speed rises by 10 feet during the spell per slot level above 2.',
   },
   {
@@ -65,7 +65,7 @@ export const UA_SPELLS: SpellDef[] = [
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a vial of rare ink worth 50+ GP' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'CON save', effect: '3d8 Cold, Blinded',
-    text: 'A 10-foot-radius void above you pours unlit magical Darkness into a 10-foot-radius, 40-foot-tall Cylinder of Difficult Terrain until your next turn. Creatures there (when it appears, on entering or ending a turn, once per turn) make a CON save or take 3d8 Cold damage and are Blinded until the end of their next turn. As a Magic action, move the void up to 20 feet and pour again.',
+    text: 'A 10-foot-radius void above you pours magical Darkness that no light can brighten into a 10-foot-radius, 40-foot-tall Cylinder of Difficult Terrain until your next turn. Creatures there (when it appears, on entering or ending a turn, once per turn) make a CON save or take 3d8 Cold damage and are Blinded until the end of their next turn. As a Magic action, move the void up to 20 feet and pour again.',
     upcast: '+1d8 damage per slot level above 3.',
   },
   {
@@ -94,7 +94,7 @@ export const UA_SPELLS: SpellDef[] = [
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a gem or crystal worth 300+ GP' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     effect: 'Summon',
-    text: 'Summon a Crystal, Ectoplasmic or Ghostly psionic spirit (Medium Aberration, AC 11 + spell level, +2 for Crystal; 40 HP + 10 per level above 3; Psychic immunity; telepathy 60 ft) that acts right after you and obeys your commands. It makes attacks equal to half the spell level: Crystal Strike (melee, 1d10 + 3 + level Piercing, can halve a melee hit and teleport 30 ft), Ectoplasmic Splash (30 ft, 1d6 + 3 + level Psychic, slows nearby creatures) or Ephemeral Ray (120 ft, 1d8 + 3 + level Psychic); Ghostly ones fly 30 ft and the non-Crystal kinds pass through creatures and objects.',
+    text: 'Summon a Crystal, Ectoplasmic or Ghostly psionic spirit (Medium Aberration, AC 11 + spell level, +2 for Crystal; 40 HP + 10 per level above 3; Psychic immunity; telepathy 60 ft) that acts right after you and obeys your commands. It makes attacks equal to half the spell level: Crystal Strike (melee, 1d10 + 3 + level Piercing, can halve a melee hit and teleport 30 ft), Ectoplasmic Splash (30 ft, 1d6 + 3 + level Psychic, slows nearby creatures) or Ephemeral Ray (120 ft, 1d8 + 3 + level Psychic); Ghostly ones fly 30 ft and the non-Crystal kinds pass through creatures and objects (ending a turn inside one shunts it out with 1d10 Force per 5 feet moved); all have Darkvision 60 ft.',
     upcast: "Use the slot's level as the spell's level in the stat block.",
   },
   {
@@ -125,7 +125,7 @@ export const UA_SPELLS: SpellDef[] = [
     castingTime: 'Action', range: '120 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
     attackOrSave: 'INT save', effect: '7d6 Psychic, Incapacitated',
-    text: "Target a creature you can see, or speak a creature's true name to target it unseen if it is in range. It makes an INT save, taking 7d6 Psychic damage and becoming Incapacitated until your next turn on a failure, or half damage on a success.",
+    text: "Target a creature you can see, or speak a creature's real name (not a title or nickname) to target it unseen if it is in range. It makes an INT save, taking 7d6 Psychic damage and becoming Incapacitated until your next turn on a failure, or half damage on a success.",
     upcast: '+1d6 damage per slot level above 4.',
   },
   // ───────────────────────────── Level 6 ─────────────────────────────

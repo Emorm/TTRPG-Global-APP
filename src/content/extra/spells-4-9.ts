@@ -87,7 +87,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'soot and a dried eel' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'WIS save', effect: '5d6 Psychic, −1d6 saves',
-    text: 'A 20-foot-radius Sphere of magical Darkness drifts 10 feet away from you each turn until a strong wind disperses it. A creature caught in it, entering it or ending its turn there (once per turn) makes a WIS save: 5d6 Psychic and −1d6 to saves until the end of its next turn on a failure, half damage on a success. As a Circle spell (5+ helpers, three black pearls) it reaches 1 mile and lasts until dispelled.',
+    text: 'A 20-foot-radius Sphere of magical Darkness drifts 10 feet away from you each turn until a strong wind disperses it. A creature caught in it, entering it or ending its turn there (once per turn) makes a WIS save: 5d6 Psychic and −1d6 to saves until the end of its next turn on a failure, half damage on a success. As a Circle spell (5+ helpers who each spend a level 3+ slot, three black pearls that are used up) it reaches 1 mile, needs no Concentration and lasts until dispelled, ending if any of them joins another Circle Doomtide.',
   },
   {
     id: 'emberstorm', name: 'Emberstorm', source: 'wow', level: 4, school: 'evocation',
@@ -96,7 +96,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
     attackOrSave: 'CON save', effect: '6d8 Fire + burning',
-    text: 'Embers fill a 20-foot-radius Sphere: each creature makes a CON save, taking 6d8 Fire damage on a failure or half on a success. Creatures and unattended flammable objects there catch fire, taking 1d8 Fire at the start of each of their turns until put out.',
+    text: 'Embers fill a 20-foot-radius Sphere: each creature makes a CON save, taking 6d8 Fire damage on a failure or half on a success. Creatures and unattended flammable objects there catch fire, taking 1d8 Fire at the start of each of their turns until put out (this replaces normal burning damage).',
     upcast: 'Damage rises by 1d8 per slot level above 4.',
   },
   {
@@ -125,7 +125,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'Melee attack', effect: '4d8 Bludgeoning + pull 30 ft',
-    text: 'A vine sprouts and you make a melee spell attack against a creature within 30 feet of it: 4d8 Bludgeoning, pulled up to 30 feet toward the vine and, if Huge or smaller, Grappled (escape DC = your spell DC). You can repeat the attack as a Bonus Action on later turns; it holds one creature at a time.',
+    text: 'A vine sprouts and you make a melee spell attack against a creature within 30 feet of it: 4d8 Bludgeoning, pulled up to 30 feet toward the vine and, if Huge or smaller, Grappled (escape DC = your spell DC). You can repeat the attack as a Bonus Action on later turns; it holds one creature at a time, and you can make it let go (no action).',
     upcast: 'The vine can grapple one more creature per slot level above 4.',
   },
   {
@@ -155,7 +155,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'CON save', effect: '4d10 Radiant',
-    text: 'A 20-foot-radius, 20-foot-high Cylinder of spellfire: creatures caught, entering or ending a turn there (once per turn) make a CON save, taking 4d10 Radiant or half on a success. A creature inside that casts a spell must pass a CON save or the spell fizzles (slot not spent); you can exempt creatures. As a Circle spell it grows larger and lasts hours.',
+    text: 'A 20-foot-radius, 20-foot-high Cylinder of spellfire that fills itself with Bright Light: creatures caught, entering or ending a turn there (once per turn) make a CON save, taking 4d10 Radiant or half on a success. A creature inside that casts a spell must pass a CON save or the spell fizzles (slot not spent); you can exempt creatures. As a Circle spell (a blue star sapphire worth 25,000+ GP, used up; helpers each spend a level 3+ slot) the range becomes 1 mile, it needs no Concentration and it grows with the helpers: 1–3 a 40-foot Cylinder for 1 hour, 4–6 60 feet for 8 hours, 7+ 100 feet for 24 hours.',
     upcast: 'Damage rises by 1d10 per slot level above 4.',
   },
   {
@@ -184,7 +184,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: '90 feet', components: { v: true, s: true, m: 'a small piece of bark and several snake scales' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'CHA save (holder)', effect: 'Up to 4 Venomous Snakes',
-    text: 'Up to four nonmagical wooden objects no longer than a Quarterstaff become Venomous Snakes (a holder can resist with a CHA save). They act after you and obey Bonus Action commands within 500 feet; at 0 HP a snake reverts and extra damage carries to the object.',
+    text: 'Up to four nonmagical wooden objects no longer than a Quarterstaff become Venomous Snakes (a holder can resist with a CHA save). They act after you and obey Bonus Action commands within 500 feet; at 0 HP a snake reverts and extra damage carries to the object. A snake given no command takes the Dodge action.',
     upcast: 'Target two more objects per slot level above 4.',
   },
   {
@@ -431,7 +431,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a pearl worth 100+ GP' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '2d6 chosen type + Prone',
-    text: 'Choose Acid, Cold, Fire, Lightning or Thunder: you gain Resistance to it and a 30-foot Fly Speed with hover. On casting and at the start of each later turn, creatures you choose in a 15-foot Emanation make a DEX save, taking 2d6 of that type and falling Prone on a failure, or half on a success. As a Circle spell it lasts 10 minutes and can include more creatures.',
+    text: 'Choose Acid, Cold, Fire, Lightning or Thunder: you gain Resistance to it and a 30-foot Fly Speed with hover. On casting and at the start of each later turn, creatures you choose in a 15-foot Emanation make a DEX save, taking 2d6 damage of a type you pick from the same list (a separate choice) and falling Prone on a failure, or half on a success. As a Circle spell (each helper spends a level 2+ slot) it takes 1 minute to cast, lasts up to 10 minutes and affects one more creature per helper, up to 9.',
   },
   {
     id: 'spatial-displacement', name: 'Spatial Displacement', source: 'oceanAbyss', level: 5, school: 'conjuration',
@@ -450,7 +450,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: 'Self', components: { v: true, s: true, m: 'a black lantern' },
     duration: '10 minutes', concentration: false, ritual: false,
     attackOrSave: 'CON save', effect: '4d8+mod Necrotic',
-    text: 'A lantern sheds Dim Light 60 feet and collects a soul fragment when an enemy dies in it (max = your spellcasting modifier). As a Bonus Action spend one: 4d8 + mod Necrotic to a creature within 60 feet (CON save for half), heal an Undead 4d8 + mod, or impose Disadvantage on attacks against a creature until your next turn.',
+    text: 'A lantern sheds Dim Light 60 feet and collects a soul fragment when an enemy dies in it (max = your spellcasting modifier). As a Bonus Action spend one: 4d8 + mod Necrotic to a creature within 60 feet (CON save for half), heal an Undead 4d8 + mod, or impose Disadvantage on attacks against a creature until your next turn. Unspent fragments are lost when the spell ends.',
   },
   {
     id: 'steel-wind-strike', name: 'Steel Wind Strike', source: 'phb2024', level: 5, school: 'conjuration',
@@ -553,7 +553,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: 'Self', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
     effect: 'Fire Immunity; 3d8 Fire aura',
-    text: 'You blaze with light, gaining Immunity to Fire and Advantage on spell attack rolls. At the end of each of your turns, creatures you choose within 5 feet take 3d8 Fire damage.',
+    text: 'You blaze, shedding Bright Light in a 20-foot radius and Dim Light 10 feet beyond, and gain Immunity to Fire and Advantage on spell attack rolls. At the end of each of your turns, creatures you choose within 5 feet take 3d8 Fire damage.',
   },
   {
     id: 'dirge', name: 'Dirge', source: 'faerun', level: 6, school: 'enchantment',
@@ -561,8 +561,8 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     classes: ['bard', 'cleric'],
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
-    attackOrSave: 'CON save', effect: '3d10 Necrotic + Prone + Exhaustion',
-    text: "Creatures you don't exempt in a 60-foot Emanation can't regain HP. When the aura reaches one or it enters or ends its turn there (once per turn), it makes a CON save: 3d10 Necrotic, Prone and 1 Exhaustion on a failure, or half damage and halved Speed on a success. A Long Rest doesn't help while it has this Exhaustion.",
+    attackOrSave: 'CON save', effect: '3d10 Necrotic + Prone',
+    text: "Creatures you don't exempt in a 60-foot Emanation can't regain HP. When the aura reaches one or it enters or ends its turn there (once per turn), it makes a CON save: 3d10 Necrotic and Prone on a failure, or half damage and halved Speed on a success. As a Circle spell (2+ helpers, each spending a level 4+ slot, or the spell fails) it lasts up to 10 minutes, and a failed save also gives 1 Exhaustion level; while it has those levels, a Long Rest restores no lost HP and removes no Exhaustion.",
   },
   {
     id: 'elminsters-effulgent-spheres', name: "Elminster's Effulgent Spheres", source: 'faerun', level: 6, school: 'evocation',
@@ -610,7 +610,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: '5 feet', components: { v: true, s: true, m: 'a gilded ladle worth 500+ GP' },
     duration: '10 minutes', concentration: false, ritual: false,
     effect: 'Potions = mod',
-    text: 'A fixed cauldron appears holding copies of a Common or Uncommon potion you choose; you or an ally can draw one as a Bonus Action. It holds potions equal to your spellcasting modifier (min 1), and they vanish when the spell ends.',
+    text: 'A fixed cauldron appears holding copies of a Common or Uncommon potion you choose; you or an ally can draw one as a Bonus Action. It holds potions equal to your spellcasting modifier (min 1). When the last one is drawn, or the spell ends, the cauldron and anything left in it vanish; potions already drawn last until you cast the spell again.',
   },
   {
     id: 'tranquility', name: 'Tranquility', source: 'wow', level: 6, school: 'abjuration',
@@ -666,8 +666,8 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: '1 minute', concentration: false, ritual: false,
-    attackOrSave: 'CON save', effect: '6d8 Force + crippling pain',
-    text: 'A creature takes 6d8 Force; if it has 100 HP or fewer it is also Charmed, with Speed at most 10 feet, Disadvantage on D20 Tests except CON saves, and a CON save to cast any spell. It repeats the CON save at the end of each turn to end the effect.',
+    attackOrSave: 'No save (CON ends it)', effect: '6d8 Force + crippling pain',
+    text: 'A creature takes 6d8 Force with no save; if it has 100 HP or fewer it is also Charmed, with Speed at most 10 feet, Disadvantage on D20 Tests except CON saves, and a CON save to cast any spell (on a failure the spell is lost but the slot is not spent). It repeats the CON save at the end of each turn to end the Charmed effect.',
   },
   {
     id: 'reweave-fate', name: 'Reweave Fate', source: 'arcanaUnleashed', level: 7, school: 'divination',
@@ -694,7 +694,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: 'Self (60 feet)', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'CHA save', effect: 'Charmed; 4d8 Psychic',
-    text: "A creature within 60 feet makes a CHA save or is Charmed and Incapacitated, walking straight toward you each turn and taking 4d8 Psychic if it ends its turn within 5 feet of you; it re-saves before entering harmful areas. On later turns a Magic action lets you target another creature.",
+    text: "A creature within 60 feet makes a CHA save or is Charmed and Incapacitated, walking straight toward you each turn and taking 4d8 Psychic if it ends its turn within 5 feet of you; it re-saves before entering harmful areas, and its walk toward you still provokes Opportunity Attacks. On later turns a Magic action lets you target another creature, but not one that already succeeded on a save against this casting.",
     upcast: 'Damage rises by 1d8 per slot level above 7.',
   },
   {
@@ -734,7 +734,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: '120 feet', components: { v: false, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'WIS / INT save', effect: '6d6 chosen type',
-    text: 'An invulnerable Huge shadow dragon appears; enemies that see it make a WIS save or drop what they hold and are Frightened. As a Bonus Action move it 60 feet and breathe a 60-foot Cone (INT save, 6d6 Acid, Cold, Fire, Lightning, Necrotic or Poison, half on a success). A Study action and INT (Investigation) against your DC reveals the illusion and grants Advantage on these saves.',
+    text: 'An invulnerable Huge shadow dragon appears; enemies that see it make a WIS save or drop what they hold and are Frightened; a Frightened creature repeats the save only when it ends its turn unable to see the dragon. When you create it, pick its breath type: Acid, Cold, Fire, Lightning, Necrotic or Poison. As a Bonus Action move it 60 feet and breathe a 60-foot Cone (INT save, 6d6 of that type, half on a success). A Study action and INT (Investigation) against your DC reveals the illusion and grants Advantage on these saves.',
   },
   {
     id: 'iron-body', name: 'Iron Body', source: 'arcanaUnleashed', level: 8, school: 'transmutation',
@@ -743,7 +743,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true, m: 'diamond dust worth 250+ GP, which the spell consumes' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     effect: 'Resistances + immunities',
-    text: "A willing creature becomes living metal: Resistance to Bludgeoning, Fire, Piercing and Slashing, Immunity to Poison damage and the Paralyzed, Petrified and Poisoned conditions, and its Exhaustion can't increase.",
+    text: "A willing creature becomes living metal: Resistance to Bludgeoning, Fire, Piercing and Slashing, Immunity to Poison damage and the Paralyzed, Petrified and Poisoned conditions (any of those it already has end), and its Exhaustion can't increase.",
   },
   {
     id: 'lightning-ring', name: 'Lightning Ring', source: 'arcanaUnleashed', level: 8, school: 'evocation',
@@ -779,7 +779,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Bonus Action', range: 'Self', components: { v: true, s: true },
     duration: '1 minute', concentration: false, ritual: false,
     effect: '+2 AC, +1d8 healing, +1 DC',
-    text: "You become Large with an unreducible 10-foot Speed that ignores Difficult Terrain, +2 AC, 10 Temporary HP and Immunity to Paralyzed and Restrained. Slotted healing spells heal each target an extra 1d8, and your Druid spells gain +1 save DC and Advantage on attack rolls.",
+    text: "You become Large with an unreducible 10-foot Speed that ignores Difficult Terrain, +2 AC, 10 Temporary HP and Immunity to Paralyzed and Restrained. Slotted healing spells heal each target an extra 1d8, your Druid spells gain +1 save DC and Advantage on attack rolls, and you can't be shape-shifted against your will.",
   },
 
   // ───────────────────────────── Level 9 ─────────────────────────────
@@ -835,7 +835,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: 'Self (30-foot emanation)', components: { v: true, s: true, m: 'a caterpillar cocoon' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     attackOrSave: 'WIS save', effect: 'Turn into CR 0 Beast',
-    text: "Creatures you choose in a 30-foot Emanation (Beasts, Giants, Humanoids or Monstrosities only) make a WIS save or become the same CR 0 Beast, such as a Goat. Each keeps its HP, personality and type, gains Temporary HP equal to the Beast's HP, and reverts when those run out; it can't speak or cast spells.",
+    text: "Creatures you choose in a 30-foot Emanation (Beasts, Giants, Humanoids or Monstrosities only) make a WIS save or become the same CR 0 Beast, such as a Goat. Its game statistics become the Beast's, but it keeps its HP, Hit Point Dice, alignment, personality and type, gains Temporary HP equal to the Beast's HP, and reverts when those run out; it can't speak or cast spells, and its gear melds into the new form.",
   },
   {
     id: 'vision-of-elapsing-eons', name: 'Vision of Elapsing Eons', source: 'arcanaUnleashed', level: 9, school: 'illusion',

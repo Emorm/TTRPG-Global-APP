@@ -7,3 +7,6 @@ export const OCEAN_BOXES: Record<string, OceanBox> = {"identity.name":["t",258,2
 
 /** Boxes of one card on a 10- or 8-card spell page (by field: name, description…), measured like the rest. */
 export const OCEAN_SPELL_CARD_BOXES: Record<10 | 8, Record<string, OceanBox>> = {10:{"name":["t",269,18,11.5,1,4.6],"level":["t",30,18,11.5,1,4.6],"castingTime":["t",87,13,11.5,1,4.6],"range":["t",87,13,11.5,1,4.6],"duration":["t",87,13,11.5,1,4.6],"attackOrSave":["t",49,13,11.5,1,4.6],"effect":["t",166,13,11.5,1,4.6],"description":["l",345,92,null,16.6,1.3],"upcast":["t",134,13,11.5,1,4.6]},8:{"name":["t",269,18,11.5,1,4.6],"level":["t",30,18,11.5,1,4.6],"castingTime":["t",87,13,11.5,1,4.6],"range":["t",87,13,11.5,1,4.6],"duration":["t",87,13,11.5,1,4.6],"attackOrSave":["t",49,13,11.5,1,4.6],"effect":["t",166,13,11.5,1,4.6],"description":["l",345,143,null,16.6,1.3],"upcast":["t",134,13,11.5,1,4.6]}};
+
+/** Boxes of one card on an 8- or 6-card feature page (by field), measured like the rest. */
+export const OCEAN_FEATURE_CARD_BOXES: Record<8 | 6, Record<string, OceanBox>> = {8:{"name":["t",218,16,11.5,1,4.6],"level":["t",34,16,11.5,1,4.6],"description":["l",345,127,null,22.7,1.8]},6:{"name":["t",218,16,11.5,1,4.6],"level":["t",34,16,11.5,1,4.6],"description":["l",345,212,null,22.7,1.8]}};

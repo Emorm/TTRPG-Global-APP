@@ -13,6 +13,8 @@ import {
   beastSpeeds,
   companionStats,
   findItemDef,
+  summonForSpell,
+  summonStats,
   currentSize,
   formatCr,
   formatModifier,
@@ -38,8 +40,8 @@ import {
   type Skill,
   type Spell,
 } from '../../rules';
-import { OCEAN_BOXES, OCEAN_SPELL_CARD_BOXES } from './boxes';
-import type { SpellCards } from './fill';
+import { OCEAN_BOXES, OCEAN_FEATURE_CARD_BOXES, OCEAN_SPELL_CARD_BOXES } from './boxes';
+import type { FeatureCards, SpellCards } from './fill';
 import type { OceanAbyssCharacter } from './types';
 
 type OA = OceanAbyssCharacter;
@@ -63,6 +65,10 @@ export interface OceanOptions {
   classes?: Record<string, ClassDef>;
   /** Spell cards on each later spell page: the sheet's 12, or 10 or 8 taller ones. */
   spellCards?: SpellCards;
+  /** Feature cards on each feature page: the sheet's 10, or 8 or 6 taller ones. */
+  featureCards?: FeatureCards;
+  /** Write the stat blocks of summoning spells (Battle Familiar, Summon Beast…) on the notes pages. */
+  statBlocks?: boolean;
   /** Leave the portrait box empty. */
   noPortrait?: boolean;
   /** The content library's items: magic items get a card with their full text and charges. */
@@ -118,9 +124,10 @@ const READABLE = 8;
 const GLYPH = 0.54;
 
 /** The ruled box of card `i` of a list; repeated pages have the same boxes as the sheet's own. */
-function cardBox(list: 'spells' | 'features', i: number, per: SpellCards): [number, number] {
-  if (list === 'spells' && per !== 12 && i >= FIRST_SPELL_CARDS) {
-    const b = OCEAN_SPELL_CARD_BOXES[per].description;
+function cardBox(list: 'spells' | 'features', i: number, per: number): [number, number] {
+  const layout = list === 'spells' ? (per !== 12 && i >= FIRST_SPELL_CARDS ? OCEAN_SPELL_CARD_BOXES[per as 10 | 8] : undefined) : per !== 10 ? OCEAN_FEATURE_CARD_BOXES[per as 8 | 6] : undefined;
+  if (layout) {
+    const b = layout.description;
     return b && b[0] === 'l' ? [b[1], b[2]] : [345, 58];
   }
   const [cap, span] = list === 'spells' ? [140, 132] : [40, 40];
@@ -131,9 +138,9 @@ function cardBox(list: 'spells' | 'features', i: number, per: SpellCards): [numb
 }
 
 /** As much of the text as fits the box at a readable size (at a word break), and the rest. */
-export function splitCardText(s: string, [w, h]: [number, number]): [string, string] {
+export function splitCardText(s: string, [w, h]: [number, number], lineHeight = READABLE * 1.2): [string, string] {
   const perLine = Math.max(1, Math.floor(w / (GLYPH * READABLE)));
-  const maxRows = Math.max(1, Math.floor(h / (READABLE * 1.2)));
+  const maxRows = Math.max(1, Math.floor(h / lineHeight));
   const rows = (x: string) => x.split('\n').reduce((n, para) => n + Math.max(1, Math.ceil(para.length / perLine)), 0);
   // One row is kept for the "…" that says the text goes on.
   if (rows(s) <= maxRows) return [s, ''];
@@ -155,7 +162,7 @@ function upcastToText(c: OASpell): OASpell {
 }
 
 /** Cards placed from card `start` on; a text too long for its card goes on in "(continued)" cards. */
-function spreadCards<C extends { name?: string; level?: string; description?: string }>(list: 'spells' | 'features', cards: C[], start: number, per: SpellCards = 12): C[] {
+function spreadCards<C extends { name?: string; level?: string; description?: string }>(list: 'spells' | 'features', cards: C[], start: number, per: number = list === 'spells' ? 12 : 10): C[] {
   const out: C[] = [];
   for (const c of cards) {
     let card = c;
@@ -238,6 +245,11 @@ function feature(f: Feature): OAFeature {
   };
 }
 
+/** One roll and at most a damage type: "1d10 Fire", "2d8 + mod", "Heals 1d4", "3d6+mod Psychic damage". */
+export function isPlainRoll(effect: string): boolean {
+  return /^\s*(heals?\s+|heal\s+)?\d*d\d+\s*(\+\s*(\d+|mod))?\s*([A-Za-z]+\.?)?\s*(damage|healing)?\s*$/i.test(effect) && !/^\s*\d*d\d+.*\b(prone|push|burn|blinded|stunned|poisoned)\b/i.test(effect);
+}
+
 function spell(ch: Character, s: Spell, opts: OceanOptions): OASpell {
   const how = spellCasting(ch, s);
   const free = how.mode === 'free' ? how.free : undefined;
@@ -249,16 +261,20 @@ function spell(ch: Character, s: Spell, opts: OceanOptions): OASpell {
         : free
           ? t('spells.freeUses', { left: free.max - free.used, max: free.max, rest: free.recharge === 'short' ? t('print.sr') : t('print.lr') })
           : '';
-  const note = [res, s.from ? t('spells.fromSource', { source: s.from }) : '', rulesText(s.notes, 'en', t)].filter(Boolean).join('\n');
   const nums = spellNumbers(ch, s);
-  const effect = nums.length
-    ? nums
-        .map((n) => {
-          const formula = n.times > 1 ? `${n.times} × ${n.formula}` : n.formula;
-          return n.kind === 'heal' ? t('spells.heals', { formula }) : n.type ? t('spells.dealsTyped', { formula, type: t(`damageTypes.${n.type}`) }) : t('spells.deals', { formula });
-        })
-        .join(' / ')
-    : s.effect;
+  const computed = nums
+    .map((n) => {
+      const formula = n.times > 1 ? `${n.times} × ${n.formula}` : n.formula;
+      return n.kind === 'heal' ? t('spells.heals', { formula }) : n.type ? t('spells.dealsTyped', { formula, type: t(`damageTypes.${n.type}`) }) : t('spells.deals', { formula });
+    })
+    .join(' / ');
+  // Worked-out numbers replace the effect only when it is one plain roll ("1d10 Fire", "2d8 + mod"); a
+  // richer effect ("3d10 Necrotic + Prone", "1d8 Slashing + 1d8 Fire") is printed as written, with the
+  // worked-out numbers in the text, so nothing it says is lost.
+  const simple = !s.effect || isPlainRoll(s.effect);
+  const effect = computed && simple ? computed : s.effect;
+  const now = computed && !simple ? t('print.oa.now', { numbers: computed }) : '';
+  const note = [res, s.from ? t('spells.fromSource', { source: s.from }) : '', now, rulesText(s.notes, 'en', t)].filter(Boolean).join('\n');
   return {
     name: s.name,
     level: String(s.level),
@@ -310,6 +326,76 @@ function companion(ch: Character, comp: Companion, beasts: Record<string, BeastD
   };
 }
 
+const signed = (n: number) => (n >= 0 ? `+${n}` : String(n));
+
+/** One stat block as text: the creature a summoning spell calls, at the spell's own level. */
+function statBlockText(b: BeastDef, title: string, upcast: string | undefined): string {
+  const scores = ABILITIES.map((a) => `${a.toUpperCase()} ${b.abilities[a]} (${signed(abilityModifier(b.abilities[a]))})`).join('  ');
+  const entry = (e: { name: string; text: string; toHit?: number; damage?: string }) =>
+    `${e.name}${e.toHit !== undefined || e.damage ? ` (${[e.toHit !== undefined ? signed(e.toHit) : '', e.damage ?? ''].filter(Boolean).join(', ')})` : ''}. ${/[.!?)]$/.test(e.text.trim()) ? e.text.trim() : `${e.text.trim()}.`}`;
+  const part = (label: string, list: { name: string; text: string }[] | undefined) => (list?.length ? `${label}: ${list.map(entry).join(' ')}` : '');
+  return [
+    `${title}`,
+    `${t(`wildShape.sizes.${b.size}`)} ${b.type}. AC ${b.ac}, HP ${b.hp}, Speed ${beastSpeeds(b).replace(/\.$/, '')}.`,
+    scores,
+    [b.skills ? `Skills ${b.skills}` : '', b.senses ? `Senses ${b.senses}` : '', b.languages ? `Languages ${b.languages}` : ''].filter(Boolean).join('; '),
+    part('Traits', b.traits),
+    part('Actions', b.actions),
+    part('Bonus Actions', b.bonusActions),
+    part('Reactions', b.reactions),
+    upcast ? `Higher levels: ${upcast}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** The stat blocks of the character's summoning spells, one per form, at each spell's own level. */
+export function statBlocks(ch: Character): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const s of ch.spells) {
+    const def = summonForSpell(s.spellId ?? s.id);
+    if (!def || seen.has(def.id)) continue;
+    seen.add(def.id);
+    for (const form of def.forms) {
+      const b = summonStats(ch, def.id, form.id, s.level || def.baseLevel);
+      if (b) out.push(statBlockText(b, `${s.name}${def.forms.length > 1 ? `: ${form.name}` : ''} (level ${s.level || def.baseLevel} spell)`, s.upcast));
+    }
+  }
+  return out;
+}
+
+/** Texts packed onto notes pages: as many whole blocks as fit a page, a long one going on to the next. */
+function packNotes(blocks: string[]): string[] {
+  const b = OCEAN_BOXES['notes[0].text'];
+  const box: [number, number] = b && b[0] === 'l' ? [b[1], b[2] - b[5]] : [716, 987];
+  // Written on the page's own ruled lines, one text line to each, never squeezed between them.
+  const pitch = b && b[0] === 'l' ? b[4] : 23.4;
+  const split = (s: string) => splitCardText(s, box, pitch);
+  const pages: string[] = [];
+  let page = '';
+  for (const block of blocks) {
+    const joined = page ? `${page}\n\n${block}` : block;
+    if (!split(joined)[1]) {
+      page = joined;
+      continue;
+    }
+    if (page) pages.push(page);
+    let rest = block;
+    for (;;) {
+      const [now, more] = split(rest);
+      if (!more) {
+        page = now;
+        break;
+      }
+      pages.push(now);
+      rest = more;
+    }
+  }
+  if (page) pages.push(page);
+  return pages;
+}
+
 /** How each kind of companion takes orders in a fight, in short. */
 const COMMANDS: Partial<Record<Companion['kind'], string>> = {
   primal: 'Acts on your turn. Moves and reacts on its own, but only Dodges unless you use a Bonus Action to command it (or give up one of your attacks).',
@@ -323,6 +409,14 @@ function preparedMax(ch: Character, classes: Record<string, ClassDef> | undefine
   if (!classes) return undefined;
   const counts = (ch.classes ?? []).map((c) => classes[c.classId]?.spellcasting?.prepared?.[c.level - 1] ?? 0).filter((n) => n > 0);
   return counts.length ? counts.join(' + ') : undefined;
+}
+
+/** The player's notes, then (if asked) the stat blocks of its summoning spells. */
+function notesPages(ch: Character, opts: OceanOptions): OA['notes'] {
+  const own = ch.notes ? [{ text: ch.notes }] : [];
+  const blocks = opts.statBlocks ? packNotes(statBlocks(ch)).map((text) => ({ session: t('print.oa.statBlocks'), text })) : [];
+  const all = [...own, ...blocks];
+  return all.length ? all : undefined;
 }
 
 /** What the character can do on a turn, from its own notes or else from its attacks, features and spells. */
@@ -408,7 +502,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     .join('\n');
 
   const p = ch.profile;
-  const features = spreadCards('features', [...ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature), ...itemCards(ch, opts.items)], 0);
+  const features = spreadCards('features', [...ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature), ...itemCards(ch, opts.items)], 0, opts.featureCards ?? 10);
 
   const spells = spellCards(ch, opts);
   const per = opts.spellCards ?? 12;
@@ -522,7 +616,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
             forms: formCards.map(beastForm),
           }
         : undefined,
-    notes: ch.notes ? [{ text: ch.notes }] : undefined,
+    notes: notesPages(ch, opts),
     equipment: { armorWorn: armor ? armor.name : undefined, items: text([...gear.filter((i) => i !== armor), ...moreMagic, ...moreConsumables].map(itemLine).join('\n')) },
     magicItems: magic.slice(0, 5).map((i) => ({ attuned: i.attuned || undefined, name: itemLine(i) })),
     consumables: moreConsumables.length || consumables.length ? consumables.slice(0, 5).map((i) => ({ name: itemLine(i) })) : undefined,
