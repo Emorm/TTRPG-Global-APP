@@ -498,6 +498,8 @@ export interface Item {
   scrollSpellId?: string;
   /** The owner's pick for the item, e.g. the damage type of a Ring of Resistance. */
   choice?: string;
+  /** Held in a hand right now (weapons; a Shield counts while equipped): for spells that need a free hand. */
+  inHand?: boolean;
   /** Its switchable effects are on (Flame Tongue's flames, a bonus while Bloodied). */
   switchedOn?: boolean;
   /**

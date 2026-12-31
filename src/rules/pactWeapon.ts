@@ -35,7 +35,7 @@ export function endPact(c: Character): Character {
 /** Conjure a weapon in your hand (equipped), ending any earlier bond. */
 export function conjurePactWeapon(c: Character, def: ItemDef, damageType?: DamageType): Character {
   const base = endPact(c);
-  const item: Item = { ...itemFromDef(def), name: `${def.name} (pact weapon)`, equipped: true, weight: 0, pact: { conjured: true, damageType } };
+  const item: Item = { ...itemFromDef(def), name: `${def.name} (pact weapon)`, equipped: true, inHand: true, weight: 0, pact: { conjured: true, damageType } };
   // The pact weapon is a Spellcasting Focus for Warlock spells: it becomes the focus in hand.
   return { ...base, inventory: [...base.inventory, item], focusItemId: item.id };
 }
@@ -44,7 +44,7 @@ export function conjurePactWeapon(c: Character, def: ItemDef, damageType?: Damag
 export function bondPactWeapon(c: Character, itemId: string, damageType?: DamageType): Character {
   const base = endPact(c);
   if (!base.inventory.some((i) => i.id === itemId)) return c;
-  return { ...base, inventory: base.inventory.map((i) => (i.id === itemId ? { ...i, equipped: true, pact: { damageType } } : i)), focusItemId: itemId };
+  return { ...base, inventory: base.inventory.map((i) => (i.id === itemId ? { ...i, equipped: true, inHand: true, pact: { damageType } } : i)), focusItemId: itemId };
 }
 
 /** Change the pact weapon's damage type (undefined = its own). */

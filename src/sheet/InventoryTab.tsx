@@ -453,6 +453,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
               }}
             />
           ) : null}
+          {def?.weapon || item.pact ? <SwitchRow label={t('inventory.inHand')} value={!!item.inHand} onChange={(inHand) => save(upsertItem(ch, { ...item, inHand }))} /> : null}
           {focusClasses(item, def) ? (
             <SwitchRow label={t('inventory.focusInHand')} value={ch.focusItemId === item.id} onChange={(on) => save(setFocus(ch, on ? item.id : undefined))} />
           ) : null}

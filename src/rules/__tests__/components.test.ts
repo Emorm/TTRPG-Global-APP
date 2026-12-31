@@ -246,3 +246,48 @@ describe('Summon Aberration', () => {
     expect(check(bare(c, [own]), 'summon-aberration', 'wizard').material?.missing).toBe(false);
   });
 });
+
+describe('a free hand', () => {
+  const sword = () => item('longsword', { id: 'sw', equipped: true, inHand: true });
+  const shield = () => item('shield', { id: 'sh', equipped: true });
+  it('sword and shield: no Somatic spell, unless War Caster; a focus in hand does', () => {
+    const c = premade('cleric', 5);
+    const full = bare(c, [sword(), shield(), item('component-pouch')]);
+    expect(check(full, 'cure-wounds', 'cleric').handsFull).toEqual([sword().name, shield().name]);
+    expect(componentProblems(check(full, 'cure-wounds', 'cleric'))).toContain('hands');
+    const wc = { ...full, features: [...full.features, { id: 'wc', name: 'War Caster', source: 'feat', description: '' } as Character['features'][number]] };
+    expect(check(wc, 'cure-wounds', 'cleric').handsFull).toBeUndefined();
+    // A Holy Symbol emblem on the Shield is a focus in hand.
+    const emblem = { ...item('component-pouch'), id: 'em', itemId: undefined, name: 'Holy Symbol (Emblem)' };
+    expect(check(bare(c, [sword(), shield(), emblem]), 'cure-wounds', 'cleric').handsFull).toBeUndefined();
+  });
+
+  it('a hand free, or a Verbal-only spell, is fine', () => {
+    const c = premade('cleric', 5);
+    expect(check(bare(c, [sword(), item('component-pouch')]), 'cure-wounds', 'cleric').handsFull).toBeUndefined();
+    expect(check(bare(c, [sword(), shield()]), 'healing-word', 'cleric').handsFull).toBeUndefined();
+  });
+
+  it('a Two-Handed weapon fills both hands; War Caster still needs a hand for a costly component', () => {
+    const c = premade('cleric', 5);
+    const great = item('greatsword', { id: 'gs', equipped: true, inHand: true });
+    expect(check(bare(c, [great, item('component-pouch')]), 'cure-wounds', 'cleric').handsFull).toEqual([great.name]);
+    const wc = { ...bare(c, [great, { ...item('component-diamond-300-gp'), id: 'd' }]), features: [{ id: 'wc', name: 'War Caster', source: 'feat', description: '' } as Character['features'][number]] };
+    expect(check(wc, 'revivify', 'cleric').handsFull).toEqual([great.name]);
+  });
+
+  it('equipped is not in hand: no default character starts with its hands full', () => {
+    for (const p of PREMADES) {
+      const c = premade(p.id, 5);
+      const full = c.spells.filter((s) => componentCheck(c, s, s.spellId ? lib.spells[s.spellId] : undefined, lib.items).handsFull);
+      expect(full.map((s) => `${p.id}: ${s.name}`)).toEqual([]);
+    }
+    const c = premade('cleric', 5);
+    expect(check(bare(c, [item('longsword', { id: 'sw', equipped: true }), shield(), item('component-pouch')]), 'cure-wounds', 'cleric').handsFull).toBeUndefined();
+  }, 60_000);
+
+  it('a Warlock’s pact weapon is the focus in hand', () => {
+    const c = conjurePactWeapon(bare(premade('warlock', 5), [shield()]), lib.items['longsword']!);
+    expect(check(c, 'hex', 'warlock').handsFull).toBeUndefined();
+  });
+});

@@ -555,6 +555,7 @@ function SpellDetails({
   const warnings = [
     conflict ? t('spells.breaksConcentration', { name: conflict }) : '',
     comps.silenced ? t('spells.silenced') : '',
+    comps.handsFull ? t('spells.handsFull', { items: comps.handsFull.join(', ') }) : '',
     comps.material?.missing ? t(comps.material.gp ? 'spells.materialMissingCostly' : 'spells.materialMissing', { text: comps.material.text }) : '',
   ].filter(Boolean);
   const componentsLine = componentsText(def?.components ?? spell.components);

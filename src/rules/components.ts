@@ -203,6 +203,8 @@ export interface ComponentCheck {
   exempt?: 'rule' | 'feature';
   /** Verbal component but Silenced (Silence, gagged). */
   silenced?: boolean;
+  /** Both hands are full (these equipped items) and the spell needs one for its Somatic or Material part. */
+  handsFull?: string[];
   material?: {
     text: string;
     gp?: number;
@@ -249,6 +251,44 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
   const verbal = comp ? comp.v : !!spell.components?.v;
   if (verbal && (c.conditions.includes('silenced') || (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name)))) out.silenced = true;
   const text = comp?.m;
+  const res = materialPart(c, spell, def, items, opts, out, text);
+  const hands = handsFull(c, items, verbal, comp ? comp.s : !!spell.components?.s, res);
+  return hands ? { ...res, handsFull: hands } : res;
+}
+
+/**
+ * Hands (2024): a Somatic component needs a hand to gesture, a Material one a free hand to reach it
+ * (the same hand will do). Equipped weapons and shields fill hands (Two-Handed weapons both). A focus
+ * held in one of them (a pact weapon, a staff, a Holy Symbol borne on the Shield) frees that hand for
+ * the gestures and for a material it replaces; War Caster lets you gesture with your hands full, but a
+ * costly component still needs a hand to reach it.
+ */
+function handsFull(c: Character, items: Record<string, ItemDef>, _verbal: boolean, somatic: boolean, res: ComponentCheck): string[] | undefined {
+  const m = res.material;
+  if (!somatic && !m) return undefined;
+  const defOf = (i: Item) => (i.itemId ? items[i.itemId] : undefined) ?? (i.baseItemId ? items[i.baseItemId] : undefined);
+  // In hand: an equipped Shield (strapped on), weapons marked "in hand", and the focus in hand.
+  const held = (c.inventory ?? []).filter(
+    (i) => i.quantity > 0 && ((i.equipped && defOf(i)?.category === 'shield') || (i.inHand && (!!defOf(i)?.weapon || !!i.pact)) || i.id === c.focusItemId),
+  );
+  const used = held.reduce((n, i) => n + (defOf(i)?.weapon?.properties.some((p) => /^two-handed/i.test(p)) ? 2 : 1), 0);
+  if (used < 2) return undefined;
+  const emblem = (c.inventory ?? []).some((i) => i.quantity > 0 && /holy symbol.*emblem|emblem.*holy symbol/i.test(i.name));
+  // A focus in hand: the item that covered the material, a pact weapon, a weapon a feature makes a focus, or the Shield with an emblem.
+  const focusInHand =
+    (m?.by?.kind === 'focus' && held.some((i) => i.name === m.by!.name)) ||
+    held.some((i) => !!i.pact || (i.id === c.focusItemId && !!focusClasses(i, defOf(i)))) ||
+    (featureFoci(c.features).weapon.length > 0 && held.length > 0) ||
+    (emblem && held.some((i) => defOf(i)?.category === 'shield'));
+  // A feature-made weapon focus only counts for a weapon in hand.
+  const warCaster = c.features.some((f) => /^war caster\b/i.test(f.name));
+  const somaticOk = !somatic || warCaster || focusInHand;
+  // A material the focus replaces is fine with the focus hand; anything else needs a hand to reach it.
+  const materialOk = !m || m.missing || (focusInHand && !m.gp) || m.by?.kind === 'feature';
+  return somaticOk && materialOk ? undefined : held.map((i) => i.name);
+}
+
+function materialPart(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { pick?: string }, out: ComponentCheck, text: string | undefined): ComponentCheck {
   if (!text) return out;
   const mat = materialCost(text);
   // A feature that casts it without material components (trait spells, Scion of the Outer Planes).
@@ -313,8 +353,8 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
 }
 
 /** The problems to show before casting (none = cast freely). */
-export function componentProblems(check: ComponentCheck): ('silenced' | 'material')[] {
-  return [...(check.silenced ? (['silenced'] as const) : []), ...(check.material?.missing ? (['material'] as const) : [])];
+export function componentProblems(check: ComponentCheck): ('silenced' | 'material' | 'hands')[] {
+  return [...(check.silenced ? (['silenced'] as const) : []), ...(check.material?.missing ? (['material'] as const) : []), ...(check.handsFull ? (['hands'] as const) : [])];
 }
 
 /** Use up the consumed components the check found. */
