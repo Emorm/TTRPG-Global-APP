@@ -11,6 +11,7 @@ export * from './modules';
 export * from './proficiency';
 export * from './spellcasting';
 export * from './spellMath';
+export * from './spellArea';
 export * from './wildShape';
 export * from './companions';
 export * from './types';

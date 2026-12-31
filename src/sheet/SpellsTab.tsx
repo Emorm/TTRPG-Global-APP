@@ -39,6 +39,7 @@ import {
   spellcastingAbility,
   spellNumbers,
   spellSaveDC,
+  spellArea,
   spellNumberParts,
   spellSlots,
   type CastWay,
@@ -63,6 +64,7 @@ import { Hint } from '@/ui/Hint';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
+import { SpellAreaGrid } from './SpellAreaGrid';
 import { SlotRecoveryCard } from './SlotRecovery';
 import { CallingPicker, type CallingPick } from './CallingPicker';
 
@@ -535,6 +537,9 @@ function SpellDetails({
   // Spells that call creatures from a list (Summon Greater Demon, Conjure Animals 2014).
   const calling = summon ? undefined : callingForSpell(spell.spellId);
   const [callPick, setCallPick] = useState<CallingPick>({ count: 1 });
+  // The area on a battle map (Burning Hands' Cone, Holy Nova's Emanation), shown on request.
+  const area = useMemo(() => spellArea(spell.range, spell.notes, spell.effect), [spell.range, spell.notes, spell.effect]);
+  const [showArea, setShowArea] = useState(false);
   const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
   const blocked = castingBlocked(ch, def?.components.m);
   const componentsLine = componentsText(def?.components ?? spell.components);
@@ -637,6 +642,8 @@ function SpellDetails({
       {numbers.length === 0 && spell.effect ? <RulesText text={spell.effect} /> : null}
       {spell.upcast ? <RulesText kind="muted" text={`${t('spells.upcast')}: ${rulesText(spell.upcast, ctx.language, t)}`} /> : null}
       {spell.notes ? <RulesText kind="muted" text={rulesText(spell.notes, ctx.language, t)} /> : null}
+      {area ? <Button kind="secondary" label={showArea ? t('area.hide') : `▦ ${t('area.show')}`} onPress={() => setShowArea(!showArea)} /> : null}
+      {area && showArea ? <SpellAreaGrid ctx={ctx} area={area} /> : null}
 
       {howFree ? (
         <Row style={{ justifyContent: 'space-between' }}>
