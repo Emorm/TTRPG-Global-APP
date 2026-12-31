@@ -1125,7 +1125,7 @@ const en = {
     button: 'Print',
     title: 'Print or share',
     intro: "Fills in the table's own 24-page Ocean Abyss sheet (A4) and makes a PDF of it. Print it, save it or send it.",
-    sectionsHint: 'All 24 pages always print, plus one empty notes page when needed for an even count (double-sided). Pages switched off here print empty, to write on by hand.',
+    sectionsHint: 'All 24 pages always print, plus two empty spell pages, and one empty notes page when needed for an even count (double-sided). Pages switched off here print empty, to write on by hand.',
     oa: {
       pool: 'Pool: {{left}} of {{max}} left',
       cantrip: 'Cantrip',
@@ -1166,11 +1166,11 @@ const en = {
     presetHint: {
       full: 'Every page, with the spell list.',
       spells: 'The whole sheet prints empty, to fill in by hand; only the spell pages are filled. Cantrips and extra spells fill the first two spell pages; class spells start on the third, with every spell of your class lists. Prepared boxes, save DC and attack are left empty. Wild Shapes and companions are filled too.',
-      spellsKey: 'Like Spells only, but your features you use or roll (Land’s Aid, Channel Divinity…) are filled in as well.',
+      spellsKey: 'Like Spells only, but your key features are filled in as well: what you use or roll (Land’s Aid, Channel Divinity…) and what you start with at level 1 (Darkvision, species traits, your Origin feat).',
     },
     layout: 'Layout',
     keyFeaturesOnly: 'Only key features',
-    keyFeaturesOnlyHint: 'Features with uses, dice, an action to take or a long text',
+    keyFeaturesOnlyHint: 'Features with uses, dice, an action to take or a long text, plus your level 1 features, species traits, background and feats',
     extrasFirst: 'Cantrips and extra spells first',
     extrasFirstHint: 'Spells from feats, species, items and invocations get their own page with room for more',
     blankPrepared: 'Leave Prepared boxes empty',

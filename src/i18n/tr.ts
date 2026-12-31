@@ -1131,7 +1131,7 @@ const tr: Strings = {
     button: 'Yazdır',
     title: 'Yazdır ya da paylaş',
     intro: 'Masanın kendi 24 sayfalık Ocean Abyss karakter kağıdını (A4) doldurur ve PDF yapar. Yazdırabilir, kaydedebilir ya da gönderebilirsin.',
-    sectionsHint: '24 sayfanın hepsi her zaman basılır; çift sayı (iki yüzlü baskı) için gerekirse bir boş not sayfası eklenir. Burada kapatılan sayfalar elle yazmak için boş basılır.',
+    sectionsHint: '24 sayfanın hepsi ve iki boş büyü [spell] sayfası her zaman basılır; çift sayı (iki yüzlü baskı) için gerekirse bir boş not sayfası eklenir. Burada kapatılan sayfalar elle yazmak için boş basılır.',
     oa: {
       pool: 'Havuz [Pool]: {{max}} içinden {{left}} kaldı',
       cantrip: 'Cantrip',
@@ -1172,11 +1172,11 @@ const tr: Strings = {
     presetHint: {
       full: 'Bütün sayfalar ve büyü listesi.',
       spells: 'Bütün kâğıt elle doldurmak için boş basılır; yalnızca büyü sayfaları dolu gelir. Cantrip ve ek büyüler ilk iki büyü sayfasını doldurur; sınıf büyüleri üçüncüden başlar ve sınıf listendeki her büyü yer alır. Hazır kutuları, kurtarma DC’si ve saldırı boş kalır. Vahşi Şekiller [Wild Shape] ve yoldaşlar da doldurulur.',
-      spellsKey: 'Sadece büyüler gibi, ama kullandığın ya da zar attığın özellikler (Land’s Aid, Channel Divinity…) da doldurulur.',
+      spellsKey: 'Sadece büyüler gibi, ama temel özelliklerin de doldurulur: kullandığın ya da zar attığın özellikler (Land’s Aid, Channel Divinity…) ve 1. seviyede başladıkların (Darkvision, tür [species] özellikleri, Origin feat).',
     },
     layout: 'Düzen',
     keyFeaturesOnly: 'Sadece önemli özellikler',
-    keyFeaturesOnlyHint: 'Kullanım hakkı, zarı, eylemi ya da uzun metni olan özellikler',
+    keyFeaturesOnlyHint: 'Kullanım hakkı, zarı, eylemi ya da uzun metni olan özellikler; ayrıca 1. seviye özelliklerin, tür [species] özellikleri, geçmiş [background] ve feat’ler',
     extrasFirst: 'Önce cantrip ve ek büyüler',
     extrasFirstHint: 'Feat, tür [species], eşya ve invocation büyüleri yer bırakılmış kendi sayfasına gelir',
     blankPrepared: 'Hazır kutularını boş bırak',

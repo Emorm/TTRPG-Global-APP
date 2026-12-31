@@ -17,9 +17,12 @@ export interface FillOptions {
   fill?: OceanSection[];
 }
 
+/** Empty spell pages always printed after the spells, to write more spells on by hand. */
+const SPARE_SPELL_PAGES = 2;
+const SPELL_PAGE = 18;
+
 /** The empty notes page added when the page count is odd, so the sheet prints double-sided. */
 const SPARE_PAGE = 23;
-const NOTES_PER_PAGE = 3;
 
 /** Pages printed again, with the card numbers moved on, when a list is longer than the sheet holds. */
 const REPEAT: { list: string; pages: number[]; span: number; also?: { list: string; span: number } }[] = [
@@ -50,9 +53,10 @@ export function getPath(obj: unknown, path: string): unknown {
   return o;
 }
 
-/** Average glyph width of the sheet's handwriting font (Source Sans 3, semibold), in ems. */
-const GLYPH = 0.5;
+/** Average glyph width of the sheet's handwriting font (Source Sans 3, semibold), in ems, a little wide so text is never cut off. */
+const GLYPH = 0.54;
 const MIN_FONT = 6.5;
+const READABLE_FONT = 8;
 
 /** Font size (px) that fits one line of text into a box, like the sheet's own fit(). */
 export function fitText(value: string, box: OceanBox | undefined): number | undefined {
@@ -79,9 +83,13 @@ export function fitLines(value: string, box: OceanBox | undefined): { lineHeight
   };
   let fontSize = Math.min(pitch * 0.58, 12.5);
   let lineHeight = pitch;
-  while (!rows(fontSize, lineHeight) && fontSize > MIN_FONT) fontSize -= 0.5;
-  // Still too long at the smallest size: close up the lines rather than cut the text off.
-  while (!rows(fontSize, lineHeight) && lineHeight > fontSize * 1.15) lineHeight = Math.max(fontSize * 1.15, lineHeight - 0.5);
+  // Smaller letters on the ruled lines down to a readable size; then closer lines; only then smaller still.
+  while (!rows(fontSize, lineHeight) && fontSize > READABLE_FONT) fontSize -= 0.5;
+  while (!rows(fontSize, lineHeight) && lineHeight > fontSize * 1.2) lineHeight = Math.max(fontSize * 1.2, lineHeight - 0.5);
+  while (!rows(fontSize, lineHeight) && fontSize > MIN_FONT) {
+    fontSize -= 0.5;
+    lineHeight = fontSize * 1.2;
+  }
   return { lineHeight, fontSize, padTop: lineHeight === pitch ? padTop : 0 };
 }
 
@@ -101,6 +109,19 @@ function splitPages(html: string): { head: string; pages: { n: number; section: 
   return { head: html.slice(0, starts[0]), pages, tail: html.slice(end) };
 }
 
+/** A field's box; a field on a repeated page has the same box as on the sheet's own page. */
+function boxFor(boxes: Record<string, OceanBox>, path: string): OceanBox | undefined {
+  if (boxes[path]) return boxes[path];
+  for (const r of REPEAT) {
+    const m = new RegExp(`^${r.list.replace('.', '\\.')}\\[(\\d+)\\]`).exec(path);
+    if (!m) continue;
+    let i = Number(m[1]);
+    while (i >= CAPACITY[r.list]) i -= r.span;
+    return boxes[`${r.list}[${i}]${path.slice(m[0].length)}`];
+  }
+  return undefined;
+}
+
 /** Write every value into one page; reports whether anything was written. */
 function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string, OceanBox>): { html: string; filled: boolean } {
   let filled = false;
@@ -117,14 +138,14 @@ function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string,
         if (value === undefined || value === null || value === '') return tag;
         filled = true;
         const s = String(value);
-        const fs = fitText(s, boxes[path]);
+        const fs = fitText(s, boxFor(boxes, path));
         return `${tag}<span class="oa-v"${fs ? ` style="font-size:${round(fs)}px"` : ''}>${esc(s)}</span>`;
       }
       case 'lines': {
         if (value === undefined || value === null || value === '') return tag;
         filled = true;
         const s = Array.isArray(value) ? value.join('\n') : String(value);
-        const f = fitLines(s, boxes[path]);
+        const f = fitLines(s, boxFor(boxes, path));
         return `${tag}<div class="oa-lt" style="line-height:${round(f.lineHeight)}px;font-size:${round(f.fontSize)}px;padding-top:${round(f.padTop)}px">${esc(s)}</div>`;
       }
       case 'image': {
@@ -151,6 +172,9 @@ function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string,
 
 const shift = (html: string, list: string, by: number) =>
   html.replace(new RegExp(`data-field="${list.replace('.', '\\.')}\\[(\\d+)\\]`, 'g'), (_, i: string) => `data-field="${list}[${Number(i) + by}]`);
+
+/** A page with its fields taken off, so nothing is ever written on it (not even by the sheet's own script). */
+const empty = (html: string) => html.replace(/\sdata-field="[^"]*"/g, '');
 
 /** Its footer: "Page 8 (2) · Spells", so every printed page has its own number. */
 const numberCopy = (html: string, k: number) => html.replace(/(<div class="foot">Page \d+)/, `$1 (${k + 1})`);
@@ -191,17 +215,23 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
   }
 
   // Every page of the sheet prints; a repeated page only when something is written on it.
-  const printed = all
+  const kept = all
     .map((p) => {
-      if (!data || !fill.has(p.section)) return p.copy ? '' : p.html;
+      if (!data || !fill.has(p.section)) return { ...p, html: p.copy ? '' : p.html };
       const { html: out, filled } = fillPage(p.html, data, boxes);
-      return !filled && p.copy ? '' : out;
+      return { ...p, html: !filled && p.copy ? '' : out };
     })
-    .filter(Boolean);
+    .filter((p) => p.html);
+  // Two more spell pages, empty, after the last spell page and numbered on from its printed copies.
+  const spellPage = pages.find((p) => p.n === SPELL_PAGE);
+  const lastSpell = kept.map((p) => p.section).lastIndexOf('spells') + 1;
+  const copies = kept.filter((p) => p.n === SPELL_PAGE).length;
+  const spare = spellPage ? Array.from({ length: SPARE_SPELL_PAGES }, (_, i) => numberCopy(empty(spellPage.html), copies + i)) : [];
+  const printed = [...kept.slice(0, lastSpell).map((p) => p.html), ...spare, ...kept.slice(lastSpell).map((p) => p.html)];
   // An even number of pages, so it prints double-sided: one more empty notes page when needed.
   if (printed.length % 2) {
-    const spare = pages.find((p) => p.n === SPARE_PAGE);
-    if (spare) printed.splice(printed.length - 1, 0, numberCopy(shift(spare.html, 'notes', NOTES_PER_PAGE * 100), 1));
+    const notes = pages.find((p) => p.n === SPARE_PAGE);
+    if (notes) printed.splice(printed.length - 1, 0, numberCopy(empty(notes.html), 1));
   }
   const body = printed.join('');
 

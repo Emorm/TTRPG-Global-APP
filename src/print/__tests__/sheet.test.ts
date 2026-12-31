@@ -51,9 +51,9 @@ describe('printable sheet', () => {
     expect(html).toContain('>16<');
   });
 
-  it('always prints all 24 pages, and an even number of pages', () => {
+  it('always prints all 24 pages and two more empty spell pages: 26 at least', () => {
     const pages = (html: string) => [...html.matchAll(/<div class="page" data-page="(\d+)"/g)].map((m) => Number(m[1]));
-    const sheet = Array.from({ length: 24 }, (_, i) => i + 1);
+    const sheet = [...Array.from({ length: 18 }, (_, i) => i + 1), 18, 18, 19, 20, 21, 22, 23, 24];
     // Switched-off sections print empty, to write on by hand.
     const spellsOnly = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: { ...all(false), spells: true } });
     expect(pages(spellsOnly)).toEqual(sheet);
@@ -65,11 +65,11 @@ describe('printable sheet', () => {
 
   it('adds an empty notes page when repeated pages make the count odd', () => {
     const c = cleric();
-    // 41 features: one more than pages 3–6 hold, so page 3 prints again (25 pages) and a notes page evens it.
+    // 41 features: one more than pages 3–6 hold, so page 3 prints again (27 pages) and a notes page evens it.
     const features = Array.from({ length: 41 }, (_, i) => ({ id: newId(), name: `Feat ${i}`, source: '', description: 'x' }));
     const html = buildSheetHtml({ ...c, features }, { ...defaultPrintOptions(c), sections: all(true), keyFeaturesOnly: false });
     const list = [...html.matchAll(/<div class="page" data-page="(\d+)"/g)].map((m) => Number(m[1]));
-    expect(list).toHaveLength(26);
+    expect(list).toHaveLength(28);
     expect(html).toContain('Page 3 (2)');
     expect(html).toContain('Page 23 (2)');
     expect(list.at(-1)).toBe(24);
@@ -162,6 +162,7 @@ describe('print presets', () => {
       features: [
         ...ch.features,
         { id: newId(), name: 'Tidal Sight', source: 'Human', description: 'You see in the dark.', origin: 'species', activation: 'always' },
+        { id: newId(), name: 'Calm Waters', source: 'Cleric 6', description: 'A quiet passive.', origin: 'subclass', activation: 'always', level: 6 },
       ],
       spells: [
         ...ch.spells,
@@ -194,11 +195,12 @@ describe('print presets', () => {
     expect(html).not.toContain('<span class="oa-v">Channel Divinity</span>');
   });
 
-  it('spells + key features keeps used features and drops plain passives', () => {
+  it('spells + key features keeps used features and what the character starts with, and drops later passives', () => {
     const ch = extras();
     const html = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch), 'spellsKey'));
     expect(html).toContain('<span class="oa-v">Channel Divinity</span>');
-    expect(html).not.toContain('Tidal Sight');
+    expect(html).toContain('<span class="oa-v">Tidal Sight</span>');
+    expect(html).not.toContain('Calm Waters');
   });
 
   it('full sheet turns every page on', () => {
@@ -212,6 +214,28 @@ describe('print presets', () => {
     expect(isExtraSpell({ id: 'a', name: 'Bless', level: 1, prepared: true, notes: '', origin: 'subclass' })).toBe(false);
     expect(isExtraSpell({ id: 'b', name: 'Hex', level: 1, prepared: true, notes: '', origin: 'feat' })).toBe(true);
     expect(isKeyFeature({ id: 'c', name: 'Keen Senses', source: '', description: 'Perception.' })).toBe(false);
+    expect(isKeyFeature({ id: 'c2', name: 'Keen Senses', source: '', description: 'Perception.', origin: 'species' })).toBe(true);
+    expect(isKeyFeature({ id: 'c3', name: 'Druidic', source: '', description: 'A secret language.', origin: 'class', level: 1 })).toBe(true);
     expect(isKeyFeature({ id: 'd', name: 'Rage', source: '', description: 'x', uses: { max: 2, used: 0, recharge: 'long' } })).toBe(true);
+  });
+});
+
+describe('long texts and spare pages', () => {
+  it('the two spare spell pages are empty and numbered on', () => {
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: all(true) });
+    expect(html).toContain('Page 18 (2)');
+    expect(html).toContain('Page 18 (3)');
+    const spare = html.slice(html.indexOf('Page 18 (2)'));
+    expect(spare.slice(0, spare.indexOf('data-page="19"'))).not.toContain('data-field');
+  });
+
+  it('a spell text too long for its card goes on to the next card', () => {
+    const c = cleric();
+    const long = Array.from({ length: 300 }, (_, i) => `Word${i}`).join(' ');
+    const ch = { ...c, spells: [{ id: newId(), name: 'Long Spell', level: 1, prepared: true, notes: long, origin: 'class' as const }] };
+    const html = buildSheetHtml(ch, { ...defaultPrintOptions(ch), sections: all(true), extrasFirst: false });
+    expect(html).toMatch(/data-field="spells\[1\]\.name" data-type="text"><span class="oa-v"[^>]*>Long Spell \(continued\)<\/span>/);
+    expect(html).toContain('Word299');
+    expect(html).toContain(' …</div>');
   });
 });

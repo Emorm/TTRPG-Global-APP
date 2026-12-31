@@ -36,6 +36,7 @@ import {
   type Skill,
   type Spell,
 } from '../../rules';
+import { OCEAN_BOXES } from './boxes';
 import type { OceanAbyssCharacter } from './types';
 
 type OA = OceanAbyssCharacter;
@@ -71,8 +72,14 @@ const SPELL_FROM: Record<Origin, NonNullable<OASpell['from']>[number]> = { class
 const USE_AS = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction', always: 'Always on' } as const;
 const COMPANION_SOURCE: Record<Companion['kind'], NonNullable<OACompanion['source']>[number]> = { familiar: 'Find Familiar', primal: 'Beast Master', steed: 'Find Steed', beast: 'Other', summon: 'Summon spell', other: 'Other' };
 
-/** A feature worth a card when paper is short: it is used, rolled or long enough to forget. */
+/**
+ * A feature worth a card when paper is short: it is used, rolled or long enough to forget, or it is one of
+ * the things a character starts with (level 1 features, species traits such as Darkvision, the background
+ * and the Origin feat).
+ */
 export function isKeyFeature(f: Feature): boolean {
+  if (f.origin === 'species' || f.origin === 'background' || f.origin === 'feat') return true;
+  if (f.level !== undefined && f.level <= 1 && f.origin !== 'item') return true;
   return !!f.uses || !!f.roll || (!!f.activation && f.activation !== 'always') || f.description.length >= 300;
 }
 
@@ -85,20 +92,84 @@ export function isExtraSpell(s: Spell): boolean {
 
 const bySpell = (a: Spell, b: Spell) => a.level - b.level || a.name.localeCompare(b.name);
 
-/**
- * The spells in card order. With `extrasFirst`, the extras get the first two spell pages (8 + 12 cards, room
- * to add more by hand) or as many whole pages as they need, and the class spells start on the next page;
- * `undefined` holds an empty card.
- */
-export function spellCardOrder(ch: Character, opts: OceanOptions = {}): (Spell | undefined)[] {
+/** With `extrasFirst`: the extras, and the rest. Otherwise everything is in `rest`. */
+function spellGroups(ch: Character, opts: OceanOptions): { extras: Spell[]; rest: Spell[] } {
   const own = [...ch.spells].sort(bySpell);
   const listed = opts.listSpells?.length ? [...own, ...opts.listSpells].sort(bySpell) : own;
-  if (!opts.extrasFirst) return listed;
-  const extras = own.filter(isExtraSpell);
-  const rest = listed.filter((s) => !isExtraSpell(s));
-  if (!extras.length) return rest;
-  const room = FIRST_SPELL_CARDS + Math.max(1, Math.ceil((extras.length - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) * SPELL_CARDS_PER_PAGE;
-  return [...extras, ...Array.from({ length: room - extras.length }, () => undefined), ...rest];
+  if (!opts.extrasFirst) return { extras: [], rest: listed };
+  return { extras: own.filter(isExtraSpell), rest: listed.filter((s) => !isExtraSpell(s)) };
+}
+
+/** Cards kept for the extras: the first two spell pages, or as many whole pages as they need. */
+const extrasRoom = (n: number) => FIRST_SPELL_CARDS + Math.max(1, Math.ceil((n - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) * SPELL_CARDS_PER_PAGE;
+
+/** The smallest comfortable size (px) for a card's text: longer text goes on to the next card. */
+const READABLE = 7;
+const GLYPH = 0.54;
+
+/** The ruled box of card `i` of a list; repeated pages have the same boxes as the sheet's own. */
+function cardBox(list: 'spells' | 'features', i: number): [number, number] {
+  const [cap, span] = list === 'spells' ? [140, 132] : [40, 40];
+  let k = i;
+  while (k >= cap) k -= span;
+  const b = OCEAN_BOXES[`${list}[${k}].description`];
+  return b && b[0] === 'l' ? [b[1], b[2]] : [345, 58];
+}
+
+/** As much of the text as fits the box at a readable size (at a word break), and the rest. */
+export function splitCardText(s: string, [w, h]: [number, number]): [string, string] {
+  const perLine = Math.max(1, Math.floor(w / (GLYPH * READABLE)));
+  const maxRows = Math.max(1, Math.floor(h / (READABLE * 1.2)));
+  const rows = (x: string) => x.split('\n').reduce((n, para) => n + Math.max(1, Math.ceil(para.length / perLine)), 0);
+  // One row is kept for the "…" that says the text goes on.
+  if (rows(s) <= maxRows) return [s, ''];
+  const words = s.split(/(?<=\s)/);
+  let head = '';
+  for (const word of words) {
+    if (rows(head + word) > maxRows - 1 && head) break;
+    head += word;
+  }
+  return [head.trimEnd(), s.slice(head.length).trimStart()];
+}
+
+/** The Upcast line holds one short line: a longer one goes at the end of the card's text instead. */
+function upcastToText(c: OASpell): OASpell {
+  const b = OCEAN_BOXES['spells[8].upcast'];
+  const room = b && b[0] === 't' ? b[1] - b[5] : 130;
+  if (!c.upcast || c.upcast.length * GLYPH * 6.5 <= room) return c;
+  return { ...c, upcast: 'See text', description: [c.description, `Upcast: ${c.upcast}`].filter(Boolean).join('\n') };
+}
+
+/** Cards placed from card `start` on; a text too long for its card goes on in "(continued)" cards. */
+function spreadCards<C extends { name?: string; level?: string; description?: string }>(list: 'spells' | 'features', cards: C[], start: number): C[] {
+  const out: C[] = [];
+  for (const c of cards) {
+    let card = c;
+    for (;;) {
+      const [now, rest] = card.description ? splitCardText(card.description, cardBox(list, start + out.length)) : ['', ''];
+      if (!rest) {
+        out.push(card);
+        break;
+      }
+      out.push({ ...card, description: `${now} …` });
+      card = { name: `${c.name} (continued)`, level: c.level, description: rest } as C;
+    }
+  }
+  return out;
+}
+
+/**
+ * The spell cards in order. With `extrasFirst`, the extras get the first two spell pages (8 + 12 cards, room
+ * to add more by hand) or as many whole pages as they need, and the class spells start on the next page.
+ * A text too long for one card goes on to the next.
+ */
+function spellCards(ch: Character, opts: OceanOptions): OASpell[] {
+  const { extras, rest } = spellGroups(ch, opts);
+  const map = (list: Spell[]) => list.map((s) => upcastToText(spell(ch, s, opts)));
+  if (!extras.length) return spreadCards('spells', map(rest), 0);
+  const first = spreadCards('spells', map(extras), 0);
+  const room = extrasRoom(first.length);
+  return [...first, ...Array.from({ length: room - first.length }, () => ({}) as OASpell), ...spreadCards('spells', map(rest), room)];
 }
 
 function feature(f: Feature): OAFeature {
@@ -212,8 +283,8 @@ function beastForm(b: BeastDef): OAForm {
 }
 
 /** The level range of the spells on one card page ("1–2", "3"), for the page's "Levels on this page" line. */
-function levelsOn(cards: (Spell | undefined)[]): string | undefined {
-  const levels = cards.filter((s): s is Spell => !!s).map((s) => s.level);
+function levelsOn(cards: OASpell[]): string | undefined {
+  const levels = cards.filter((s) => s.level !== undefined).map((s) => Number(s.level));
   if (!levels.length) return undefined;
   const lo = Math.min(...levels);
   const hi = Math.max(...levels);
@@ -253,11 +324,10 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     .join('\n');
 
   const p = ch.profile;
-  const features = ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature);
+  const features = spreadCards('features', ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature), 0);
 
-  const cards = spellCardOrder(ch, opts);
-  const spells = cards.map((s) => (s ? spell(ch, s, opts) : {}));
-  const pageLevels = Array.from({ length: Math.max(11, Math.ceil((cards.length - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) }, (_, i) => levelsOn(cards.slice(FIRST_SPELL_CARDS + i * SPELL_CARDS_PER_PAGE, FIRST_SPELL_CARDS + (i + 1) * SPELL_CARDS_PER_PAGE)));
+  const spells = spellCards(ch, opts);
+  const pageLevels = Array.from({ length: Math.max(11, Math.ceil((spells.length - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) }, (_, i) => levelsOn(spells.slice(FIRST_SPELL_CARDS + i * SPELL_CARDS_PER_PAGE, FIRST_SPELL_CARDS + (i + 1) * SPELL_CARDS_PER_PAGE)));
   const slots = spellSlots(ch);
   const pact = pactSlots(ch);
   const ability = spellcastingAbility(ch);
