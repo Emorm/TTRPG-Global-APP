@@ -205,6 +205,8 @@ export interface ComponentCheck {
   silenced?: boolean;
   /** Both hands are full (these equipped items) and the spell needs one for its Somatic or Material part. */
   handsFull?: string[];
+  /** The weapons filling those hands, which can be dropped (free) or stowed (the free object interaction). */
+  heldWeapons?: { id: string; name: string }[];
   material?: {
     text: string;
     gp?: number;
@@ -239,7 +241,11 @@ function sameThing(materialText: string, itemText: string): boolean {
   const material = materialText.replace(/-/g, ' ');
   const item = itemText.replace(/-/g, ' ');
   if (!item) return false;
-  if (material.includes(item) || (item.includes(material) && material.length > 3)) return true;
+  const one = (s: string) => s.replace(/\b(\w+?)s\b/g, '$1');
+  // A whole item may be ground or broken up for the spell (a diamond for "diamond dust"), never the other way:
+  // Revivify's diamond can't be powdered diamond.
+  if (one(material).includes(one(item))) return true;
+  if (one(item).includes(one(material)) && material.length > 3 && !/\b(dust|powder|powdered|shards?|fragments?|chips?|flakes?|crushed)\b/.test(item)) return true;
   return /\b(gem|jewel|crystal)s?\b/.test(material) && GEMS.test(item);
 }
 
@@ -253,7 +259,7 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
   const text = comp?.m;
   const res = materialPart(c, spell, def, items, opts, out, text);
   const hands = handsFull(c, items, verbal, comp ? comp.s : !!spell.components?.s, res);
-  return hands ? { ...res, handsFull: hands } : res;
+  return hands ? { ...res, handsFull: hands.names, heldWeapons: hands.weapons } : res;
 }
 
 /**
@@ -263,7 +269,7 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
  * the gestures and for a material it replaces; War Caster lets you gesture with your hands full, but a
  * costly component still needs a hand to reach it.
  */
-function handsFull(c: Character, items: Record<string, ItemDef>, _verbal: boolean, somatic: boolean, res: ComponentCheck): string[] | undefined {
+function handsFull(c: Character, items: Record<string, ItemDef>, _verbal: boolean, somatic: boolean, res: ComponentCheck): { names: string[]; weapons: { id: string; name: string }[] } | undefined {
   const m = res.material;
   if (!somatic && !m) return undefined;
   const defOf = (i: Item) => (i.itemId ? items[i.itemId] : undefined) ?? (i.baseItemId ? items[i.baseItemId] : undefined);
@@ -285,7 +291,8 @@ function handsFull(c: Character, items: Record<string, ItemDef>, _verbal: boolea
   const somaticOk = !somatic || warCaster || focusInHand;
   // A material the focus replaces is fine with the focus hand; anything else needs a hand to reach it.
   const materialOk = !m || m.missing || (focusInHand && !m.gp) || m.by?.kind === 'feature';
-  return somaticOk && materialOk ? undefined : held.map((i) => i.name);
+  if (somaticOk && materialOk) return undefined;
+  return { names: held.map((i) => i.name), weapons: held.filter((i) => i.inHand).map((i) => ({ id: i.id, name: i.name })) };
 }
 
 function materialPart(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { pick?: string }, out: ComponentCheck, text: string | undefined): ComponentCheck {

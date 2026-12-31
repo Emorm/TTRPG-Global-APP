@@ -722,6 +722,29 @@ function SpellDetails({
               ))}
             </Row>
           ) : null}
+          {comps.heldWeapons?.length ? (
+            <Row>
+              {comps.heldWeapons.flatMap((w) => [
+                <Chip
+                  key={`d${w.id}`}
+                  label={t('spells.dropItem', { name: w.name })}
+                  onPress={() => {
+                    const it = ch.inventory.find((i) => i.id === w.id);
+                    if (it) ctx.save({ ...ch, inventory: ch.inventory.map((i) => (i.id === w.id ? { ...i, inHand: false } : i)), updatedAt: Date.now() });
+                    ctx.report([t('spells.dropped', { name: w.name })]);
+                  }}
+                />,
+                <Chip
+                  key={`s${w.id}`}
+                  label={t('spells.stowItem', { name: w.name })}
+                  onPress={() => {
+                    ctx.save({ ...ch, inventory: ch.inventory.map((i) => (i.id === w.id ? { ...i, inHand: false } : i)), updatedAt: Date.now() });
+                    ctx.report([t('spells.stowed', { name: w.name })]);
+                  }}
+                />,
+              ])}
+            </Row>
+          ) : null}
           {comps.material?.use?.length ? <SwitchRow label={t('spells.useUpComponent', { items: usedNames })} value={useUp} onChange={setUseUp} /> : null}
           {confirm && warnings.length ? (
             <View style={[styles.warn, { borderColor: c.danger }]}>

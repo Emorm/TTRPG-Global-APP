@@ -2,7 +2,7 @@
   "expo": {
     "name": "TTRPG Global",
     "slug": "ttrpg-global",
-    "version": "1.7.2",
+    "version": "1.7.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ttrpgglobal",

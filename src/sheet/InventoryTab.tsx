@@ -48,7 +48,13 @@ import {
   focusClasses,
   setFocus,
   upsertItem,
+  addOrStack,
+  mergeStacks,
+  itemMatches,
+  itemTags,
+  ITEM_FILTERS,
   wealthInGp,
+  type ItemFilter,
   type Coin,
   type Item,
   type ItemSpell,
@@ -74,6 +80,14 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
   const c = useColors();
   const lib = useLibrary();
   const [adding, setAdding] = useState<'catalogue' | 'custom' | 'combine'>();
+  // Filters and search: a long inventory narrowed down to one kind of item (Components, Weapons…).
+  const [filter, setFilter] = useState<ItemFilter | undefined>(undefined);
+  const [query, setQuery] = useState('');
+  const defOf = (i: Item) => findItemDef(lib, i);
+  const counts = Object.fromEntries(ITEM_FILTERS.map((f) => [f, ch.inventory.filter((i) => itemMatches(i, defOf(i), f)).length])) as Record<ItemFilter, number>;
+  const narrowed = !!filter || !!query.trim();
+  const shown = narrowed ? ch.inventory.filter((i) => itemMatches(i, defOf(i), filter, query)) : [];
+  const merged = mergeStacks(ch);
   const weight = carriedWeight(ch, rules.supplies);
   const capacity = carryingCapacity(ch);
 
@@ -115,7 +129,8 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
           lib={lib}
           disabledSources={offSources(ch.build, lib)}
           onDone={(item) => {
-            if (item) ctx.save(upsertItem(ch, autoStore(ch, lib, item)));
+            // The same item again stacks onto the one carried (Diamond dust ×2), instead of a second row.
+            if (item) ctx.save(addOrStack(ch, autoStore(ch, lib, item)));
             setAdding(undefined);
           }}
         />
@@ -129,11 +144,29 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
 
       <Card>
         {ch.inventory.length === 0 ? <T kind="muted">{t('inventory.empty')}</T> : null}
-        {ch.inventory
-          .filter((item) => !item.containerId || !ch.inventory.some((x) => x.id === item.containerId))
-          .map((item) => (
-            <ItemTree key={item.id} ctx={ctx} item={item} lib={lib} depth={0} />
-          ))}
+        {ch.inventory.length > 0 ? (
+          <>
+            <Field label={t('inventory.search')} value={query} onChangeText={setQuery} />
+            <Row>
+              <Chip label={t('inventory.filters.all')} selected={!filter} onPress={() => setFilter(undefined)} />
+              {ITEM_FILTERS.filter((f) => counts[f] > 0).map((f) => (
+                <Chip key={f} label={`${t(`inventory.filters.${f}`)} (${counts[f]})`} selected={filter === f} onPress={() => setFilter(filter === f ? undefined : f)} />
+              ))}
+            </Row>
+            {merged !== ch ? <Button kind="secondary" label={t('inventory.mergeStacks')} onPress={() => ctx.save(merged)} /> : null}
+          </>
+        ) : null}
+        {narrowed ? (
+          shown.length ? (
+            shown.map((item) => <ItemRow key={item.id} ctx={ctx} item={item} lib={lib} />)
+          ) : (
+            <T kind="muted">{t('inventory.noMatch')}</T>
+          )
+        ) : (
+          ch.inventory
+            .filter((item) => !item.containerId || !ch.inventory.some((x) => x.id === item.containerId))
+            .map((item) => <ItemTree key={item.id} ctx={ctx} item={item} lib={lib} depth={0} />)
+        )}
       </Card>
     </>
   );
@@ -291,7 +324,17 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
   const full = spec ? overfull(ch, lib, item) : false;
   const homes = ch.inventory.filter((x) => x.id !== item.containerId && fitsIn(ch, lib, x, item));
   const holder = item.containerId ? ch.inventory.find((x) => x.id === item.containerId) : undefined;
-  const badges = [item.equipped ? t('inventory.equipped') : '', item.attuned ? t('inventory.attuned') : '', item.lostMagic ? t('items.lostMagic') : ''].filter(Boolean).join(' · ');
+  const badges = [
+    ...itemTags(item, def).filter((x) => x !== 'other').map((x) => t(`inventory.filters.${x}`)),
+    item.equipped ? t('inventory.equipped') : '',
+    item.inHand ? t('inventory.filters.inHand') : '',
+    item.attuned ? t('inventory.attuned') : '',
+    item.lostMagic ? t('items.lostMagic') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  // A Two-Handed weapon in hand while a Shield is on: it can be carried, not swung.
+  const twoHandedWithShield = !!item.inHand && !!def?.weapon?.properties.some((p) => /^two-handed/i.test(p)) && ch.inventory.some((x) => x.equipped && findItemDef(lib, x)?.category === 'shield');
 
   return (
     <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent' }}>
@@ -454,6 +497,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
             />
           ) : null}
           {def?.weapon || item.pact ? <SwitchRow label={t('inventory.inHand')} value={!!item.inHand} onChange={(inHand) => save(upsertItem(ch, { ...item, inHand }))} /> : null}
+          {twoHandedWithShield ? <T style={{ color: c.danger }}>{t('inventory.twoHandedShield')}</T> : null}
           {focusClasses(item, def) ? (
             <SwitchRow label={t('inventory.focusInHand')} value={ch.focusItemId === item.id} onChange={(on) => save(setFocus(ch, on ? item.id : undefined))} />
           ) : null}

@@ -291,3 +291,34 @@ describe('a free hand', () => {
     expect(check(c, 'hex', 'warlock').handsFull).toBeUndefined();
   });
 });
+
+describe('diamond and diamond dust', () => {
+  it('Revivify takes no powdered diamond or diamond dust; Greater Restoration takes a whole diamond', () => {
+    const c = premade('cleric', 9);
+    const dust = { ...item('component-diamond-dust-100-gp'), id: 'dust', quantity: 5 };
+    const powder = { ...item('component-pouch'), id: 'pw', itemId: undefined, name: 'Powdered diamond (1,000 GP)' };
+    expect(check(bare(c, [dust, powder]), 'revivify', 'cleric').material?.missing).toBe(true);
+    expect(check(bare(c, [{ ...item('component-diamond-300-gp'), id: 'd' }]), 'greater-restoration', 'cleric').material?.missing).toBe(false);
+  });
+
+  it('several piles of diamond dust add up', () => {
+    const c = premade('cleric', 9);
+    const small = { ...item('component-diamond-dust-25-gp'), id: 's', quantity: 2 };
+    const other = { ...item('component-pouch'), id: 'o', itemId: undefined, name: 'Diamond dust (50 GP)' };
+    const r = check(bare(c, [small, other]), 'greater-restoration', 'cleric');
+    expect(r.material?.missing).toBe(false);
+    expect(r.material?.use?.reduce((n, u) => n + u.count, 0)).toBe(3);
+  });
+});
+
+describe('dropping or stowing a weapon to free a hand', () => {
+  it('names the weapons in hand, and casting is fine once one is out of hand', () => {
+    const c = premade('cleric', 5);
+    const mace = item('mace', { id: 'm', equipped: true, inHand: true });
+    const full = bare(c, [mace, item('shield', { id: 'sh', equipped: true }), item('component-pouch')]);
+    const r = check(full, 'cure-wounds', 'cleric');
+    expect(r.heldWeapons).toEqual([{ id: 'm', name: mace.name }]);
+    const freed = { ...full, inventory: full.inventory.map((i) => (i.id === 'm' ? { ...i, inHand: false } : i)) };
+    expect(check(freed, 'cure-wounds', 'cleric').handsFull).toBeUndefined();
+  });
+});

@@ -78,3 +78,27 @@ export function toggleAttunement(c: Character, itemId: string): Character | unde
 export function changeCoin(c: Character, coin: Coin, delta: number): Character {
   return touch({ ...c, currency: { ...c.currency, [coin]: Math.max(0, c.currency[coin] + delta) } });
 }
+
+/** Items that stack: the same catalogue item with nothing of its own (no charges, attunement, pick or pact). */
+function stacks(a: Item, b: Item): boolean {
+  const plain = (i: Item) => !i.chargesUsed && !i.attuned && !i.requiresAttunement && !i.choice && !i.pact && !i.scrollSpellId && !i.parts && !i.lostMagic && !i.inHand;
+  return !!a.itemId && a.itemId === b.itemId && a.name === b.name && plain(a) && plain(b);
+}
+
+/** Add an item, or raise the count of the same one already carried (two Diamond dust stacks become one). */
+export function addOrStack(c: Character, item: Item): Character {
+  const same = c.inventory.find((i) => i.id !== item.id && stacks(i, item));
+  if (!same) return upsertItem(c, item);
+  return upsertItem(c, { ...same, quantity: same.quantity + item.quantity });
+}
+
+/** Merge rows of the same item into one (the first keeps its place). */
+export function mergeStacks(c: Character): Character {
+  const out: Item[] = [];
+  for (const i of c.inventory) {
+    const same = out.find((x) => stacks(x, i) && x.containerId === i.containerId);
+    if (same) same.quantity += i.quantity;
+    else out.push({ ...i });
+  }
+  return out.length === c.inventory.length ? c : touch({ ...c, inventory: out });
+}
