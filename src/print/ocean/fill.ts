@@ -19,6 +19,8 @@ export interface FillOptions {
   spellCards?: SpellCards;
   /** Feature cards on each feature page (3–6): the sheet's 10, or 8 or 6 bigger ones. */
   featureCards?: FeatureCards;
+  /** Fields written on their pages even when those pages' section is not filled (the portrait). */
+  always?: OceanAbyssCharacter;
 }
 
 /** Spell cards on pages 8–18: the sheet has 12 in six rows; 10 and 8 are the same grid with fewer, taller rows. */
@@ -47,6 +49,10 @@ const CARD_PAGES = {
 /** Empty spell pages always printed after the spells, to write more spells on by hand. */
 const SPARE_SPELL_PAGES = 2;
 const SPELL_PAGE = 18;
+
+/** With the tallest feature cards (6 a page), two empty feature pages follow the features, to write more on. */
+const SPARE_FEATURE_PAGES = 2;
+const FEATURE_PAGE = 6;
 
 /** The empty notes page added when the page count is odd, so the sheet prints double-sided. */
 const SPARE_PAGE = 23;
@@ -220,7 +226,10 @@ function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string,
       case 'image': {
         if (typeof value !== 'string' || !value) return tag;
         filled = true;
-        return `<${name}${attrs} style="background-image:url(&quot;${esc(value.replace(/"/g, '%22'))}&quot;)" data-src="${esc(value)}">`;
+        // A real <img> as well as the background: browsers leave background images out when printing
+        // unless "background graphics" is ticked, so the picture is drawn as an image.
+        const src = esc(value);
+        return `<${name}${attrs} style="position:relative;overflow:hidden;background-image:url(&quot;${esc(value.replace(/"/g, '%22'))}&quot;)" data-src="${src}"><img class="oa-img" alt="" src="${src}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`;
       }
       case 'bool':
         return value ? addClass('f') : tag;
@@ -289,7 +298,11 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
   // Every page of the sheet prints; a repeated page only when something is written on it.
   const kept = all
     .map((p) => {
-      if (!data || !fill.has(p.section)) return { ...p, html: p.copy ? '' : p.html };
+      if (!data || !fill.has(p.section)) {
+        if (p.copy) return { ...p, html: '' };
+        // A section printed empty still shows the always-written fields (the portrait).
+        return { ...p, html: opts.always ? fillPage(p.html, opts.always, boxes, layout).html : p.html };
+      }
       const { html: out, filled } = fillPage(p.html, data, boxes, layout);
       return { ...p, html: !filled && p.copy ? '' : out };
     })
@@ -299,7 +312,14 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
   const lastSpell = kept.map((p) => p.section).lastIndexOf('spells') + 1;
   const copies = kept.filter((p) => p.n === SPELL_PAGE).length;
   const spare = spellPage ? Array.from({ length: SPARE_SPELL_PAGES }, (_, i) => numberCopy(empty(spellPage.html), copies + i)) : [];
-  const printed = [...kept.slice(0, lastSpell).map((p) => p.html), ...spare, ...kept.slice(lastSpell).map((p) => p.html)];
+  // Two more feature pages, empty, after the last feature page, when the cards are the tallest (6 a page).
+  const featurePage = pages.find((p) => p.n === FEATURE_PAGE);
+  const lastFeature = kept.map((p) => p.section).lastIndexOf('featuresAndTraits') + 1;
+  const featureCopies = kept.filter((p) => p.n === FEATURE_PAGE).length;
+  const spareFeatures = featurePage && layout.features === 6 ? Array.from({ length: SPARE_FEATURE_PAGES }, (_, i) => numberCopy(empty(featurePage.html), featureCopies + i)) : [];
+  const keptHtml = kept.map((p) => p.html);
+  const after = (i: number, list: string[]) => (i > 0 ? list : []);
+  const printed = keptHtml.flatMap((h, i) => [h, ...(i === lastFeature - 1 ? after(lastFeature, spareFeatures) : []), ...(i === lastSpell - 1 ? after(lastSpell, spare) : [])]);
   // An even number of pages, so it prints double-sided: one more empty notes page when needed.
   if (printed.length % 2) {
     const notes = pages.find((p) => p.n === SPARE_PAGE);

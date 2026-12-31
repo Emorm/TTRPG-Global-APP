@@ -1209,7 +1209,7 @@ const en = {
     statBlocks: 'Write stat blocks on the notes pages',
     statBlocksHint: 'Creatures your spells call (Battle Familiar, Summon Beast…) get their full stat block, every form, after your own notes.',
     featureCards: 'Feature cards per page',
-    featureCardsHint: 'Pages 3–6 hold 10 feature cards as on the sheet. With 8 or 6, the same cards are taller, with more lines for each feature’s text.',
+    featureCardsHint: 'Pages 3–6 hold 10 feature cards as on the sheet. With 8 or 6, the same cards are taller, with more lines for each feature’s text. With 6, two empty feature pages follow, to write more features on.',
     spellCards: 'Spell cards per page',
     spellCardsSheet: '{{n}} (the sheet)',
     spellCardsN: '{{n}}, taller',

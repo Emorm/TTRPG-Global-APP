@@ -126,7 +126,14 @@ export function buildSheetHtml(
     ? toOceanAbyss(ch, beasts, { keyFeaturesOnly: opts.keyFeaturesOnly, extrasFirst: opts.extrasFirst, blankPrepared: opts.blankPrepared, blankNumbers: opts.blankNumbers, listSpells, items: lib.items, classes: lib.classes, noPortrait: opts.portrait === false, statBlocks: opts.statBlocks, spellCards: opts.spellCards, featureCards: opts.featureCards })
     : undefined;
   // All 24 pages always print; switched-off sections are left empty, to write on by hand.
-  const fill = PRINT_SECTIONS.filter((k) => opts.sections[k] && (!opts.fillOnly || opts.fillOnly.includes(k))).map((k) => SHEET_SECTION[k]);
-  const html = fillOceanSheet(OCEAN_SHEET_HTML, data, OCEAN_BOXES, { fill, spellCards: opts.spellCards, featureCards: opts.featureCards });
+  const fillOnly = opts.fillOnly;
+  // Stat blocks go on the Notes pages even when a preset leaves Notes empty (then without the player's own notes).
+  const blocksOnly = !!opts.statBlocks && opts.sections.notes && !!fillOnly && !fillOnly.includes('notes');
+  const fill = PRINT_SECTIONS.filter((k) => opts.sections[k] && (!fillOnly || fillOnly.includes(k) || (k === 'notes' && blocksOnly))).map((k) => SHEET_SECTION[k]);
+  // Stat block notes carry a session label; the player's own notes have none.
+  const pageData = data && blocksOnly ? { ...data, notes: data.notes?.filter((n) => n.session) } : data;
+  // The portrait prints in its boxes even on pages a preset leaves empty.
+  const always = pageData?.profile?.portrait ? ({ profile: { portrait: pageData.profile.portrait } } as typeof pageData) : undefined;
+  const html = fillOceanSheet(OCEAN_SHEET_HTML, pageData, OCEAN_BOXES, { fill, spellCards: opts.spellCards, featureCards: opts.featureCards, always });
   return filled && ch.name ? html.replace(/<title>[^<]*<\/title>/, `<title>${ch.name.replace(/[<&>]/g, '')}</title>`) : html;
 }

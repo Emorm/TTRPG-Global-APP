@@ -1215,7 +1215,7 @@ const tr: Strings = {
     statBlocks: 'Stat bloklarını not sayfalarına yaz',
     statBlocksHint: 'Büyülerinin çağırdığı yaratıkların (Battle Familiar, Summon Beast…) tüm biçimleriyle tam stat bloğu, kendi notlarından sonra gelir.',
     featureCards: 'Sayfa başına özellik [feature] kartı',
-    featureCardsHint: '3–6. sayfalarda kağıttaki gibi 10 özellik kartı vardır. 8 ya da 6 seçersen aynı kartlar uzar ve her özelliğin metnine daha çok satır kalır.',
+    featureCardsHint: '3–6. sayfalarda kağıttaki gibi 10 özellik kartı vardır. 8 ya da 6 seçersen aynı kartlar uzar ve her özelliğin metnine daha çok satır kalır. 6 seçersen ardından, yeni özellikler yazmak için iki boş özellik sayfası gelir.',
     spellCards: 'Sayfa başına büyü [spell] kartı',
     spellCardsSheet: '{{n}} (kağıttaki gibi)',
     spellCardsN: '{{n}}, daha uzun',

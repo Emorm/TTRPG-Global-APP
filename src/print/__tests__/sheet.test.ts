@@ -364,3 +364,46 @@ describe('stat blocks on the notes pages', () => {
     expect(blocks).not.toContain('..');
   });
 });
+
+describe('presets keep stat blocks, the portrait and spare feature pages', () => {
+  // A 1×1 PNG.
+  const PIX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const summoner = () => {
+    const c = cleric();
+    return {
+      ...c,
+      notes: 'MY OWN NOTE',
+      profile: { ...c.profile, portrait: PIX },
+      spells: [...c.spells, { id: newId(), spellId: 'summon-celestial', name: 'Summon Celestial', level: 5, prepared: true, origin: 'class' as const }],
+    } as Character;
+  };
+
+  it.each(['spells', 'spellsKey'] as const)('the %s preset prints Summon Celestial’s stat blocks on the Notes pages, without the player’s own notes', (preset) => {
+    const ch = summoner();
+    const html = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch), preset));
+    expect(html).toContain('Summon Celestial: Avenger');
+    expect(html).toContain('Summon Celestial: Defender');
+    expect(html).not.toContain('MY OWN NOTE');
+  });
+
+  it.each([undefined, 'spells', 'spellsKey'] as const)('the portrait prints as an image (not only a background) with preset %s', (preset) => {
+    const ch = summoner();
+    const base = defaultPrintOptions(ch);
+    const html = buildSheetHtml(ch, preset ? presetOptions(ch, base, preset) : base);
+    // Page 2 (profile) and page 24 (quick reference) both have a portrait box.
+    expect(html.match(/<img class="oa-img"[^>]*src="data:image\/png/g)?.length).toBe(2);
+    expect(buildSheetHtml(ch, { ...base, portrait: false })).not.toContain('class="oa-img"');
+  });
+
+  it('6 feature cards a page add two empty feature pages right after the features; the count stays even', () => {
+    const ch = summoner();
+    const pages = (h: string) => h.match(/<div class="page"/g)!.length;
+    const ten = buildSheetHtml(ch, { ...defaultPrintOptions(ch), featureCards: 10 });
+    const six = buildSheetHtml(ch, { ...defaultPrintOptions(ch), featureCards: 6 });
+    expect(pages(six) - pages(ten)).toBe(2);
+    expect(pages(six) % 2).toBe(0);
+    const order = [...six.matchAll(/<div class="foot">Page (\d+)/g)].map((m) => Number(m[1]));
+    expect(order.slice(0, 8)).toEqual([1, 2, 3, 4, 5, 6, 6, 6]);
+    expect(pages(buildSheetHtml(ch, { ...defaultPrintOptions(ch), featureCards: 8 }))).toBe(pages(ten));
+  });
+});

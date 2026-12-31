@@ -556,7 +556,7 @@ export function summonStats(c: Character, summonId: string, formId: string | und
     abilities: s.abilities,
     senses: s.senses,
     languages: s.languages,
-    traits: [...(s.immunities ? [{ name: 'Immunities', text: s.immunities }] : []), ...(s.traits ?? []), ...(form.traits ?? []), ...(dc ? [{ name: 'Your Spell DC', text: `Its saves for others use your spell save DC ${dc}.` }] : [])],
+    traits: [...(s.immunities ? [{ name: 'Immunities', text: s.immunities }] : []), ...(s.traits ?? []), ...(form.traits ?? []), ...(dc ? [{ name: 'Save DC', text: `Saving throws against its effects use your spell save DC, ${dc}.` }] : [])],
     actions: animate || s.single ? attacks : [multi, ...attacks],
     bonusActions: form.bonusActions,
     reactions: form.reactions,
