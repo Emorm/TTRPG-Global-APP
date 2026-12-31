@@ -245,6 +245,8 @@ export interface ItemSpell {
   charges?: number;
   /** A Spell Scroll: casting uses it up. */
   scroll?: boolean;
+  /** Cast as often as wanted: nothing is spent. */
+  atWill?: boolean;
 }
 
 /** The spells an item casts and how many casts are left (by charges, or once per Long Rest). */
@@ -259,8 +261,8 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
   return def.spells.map((s) => {
     const sd = lib.spells[s.id];
     const cost = def.charges ? (s.cost ?? 1) : 0;
-    const left = charges !== undefined ? Math.floor(charges / Math.max(1, cost)) : (item.spellsUsed?.[s.id] ?? 0) > 0 ? 0 : 1;
-    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost, left, level: s.level ?? sd?.level ?? 0, maxCost: Math.max(cost, s.maxCost ?? cost), charges };
+    const left = s.atWill ? 1 : charges !== undefined ? Math.floor(charges / Math.max(1, cost)) : (item.spellsUsed?.[s.id] ?? 0) > 0 ? 0 : 1;
+    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost: s.atWill ? 0 : cost, left, level: s.level ?? sd?.level ?? 0, maxCost: s.atWill ? 0 : Math.max(cost, s.maxCost ?? cost), charges, atWill: s.atWill };
   });
 }
 
@@ -319,7 +321,7 @@ export function castFromItem(
     const paid = s.cost ? Math.min(s.maxCost, Math.max(s.cost, spend ?? s.cost)) : 0;
     if (paid && (s.charges ?? 0) < paid) return undefined;
     level = Math.min(9, s.level + (paid - s.cost));
-    const used: Item = s.cost ? { ...item, chargesUsed: (item.chargesUsed ?? 0) + paid } : { ...item, spellsUsed: { ...item.spellsUsed, [spellId]: 1 } };
+    const used: Item = s.atWill ? item : s.cost ? { ...item, chargesUsed: (item.chargesUsed ?? 0) + paid } : { ...item, spellsUsed: { ...item.spellsUsed, [spellId]: 1 } };
     next = { ...c, inventory: c.inventory.map((i) => (i.id === itemId ? used : i)), updatedAt: Date.now() };
   }
   const events: ItemCastEvent[] = [];

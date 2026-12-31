@@ -1,0 +1,324 @@
+import { describe, expect, it } from 'vitest';
+
+import type { OceanAbyssItemsFile } from '../../../items/item';
+import sourceJson from '../../../items/ocean-abyss-custom-items.json';
+import schemaJson from '../../../items/item.schema.json';
+import { BUILT_IN_PACKS } from '../../content';
+import { OCEAN_ABYSS_ITEMS } from '../../content/oceanAbyssItems';
+import { newCharacter, type Character } from '..';
+import { itemSpells } from '../attacks';
+import { buildLibrary } from '../builder';
+import { curseBlocks } from '../curses';
+import {
+  canEditCounter,
+  characterCounters,
+  counterEvents,
+  counterOn,
+  CUSTOM_ITEMS,
+  customItem,
+  dawn,
+  fireShot,
+  giveCustomItem,
+  hauntingRolls,
+  madeFor,
+  mergeSheet,
+  removeCustomItem,
+  saveDc,
+  selectedShot,
+  setCounter,
+  sheetFragment,
+  shotChoices,
+  shotResult,
+  stepCounter,
+  unmergeSheet,
+  withShot,
+} from '../customItems';
+import { playerCopy, validateItemsFile, type SchemaNode } from '../itemImport';
+
+const SOURCE = sourceJson as unknown as OceanAbyssItemsFile;
+const SCHEMA = schemaJson as unknown as SchemaNode;
+
+const lib = buildLibrary(BUILT_IN_PACKS);
+
+function hero(name: string, ids: string[], more: Partial<Character> = {}): Character {
+  let c: Character = { ...newCharacter({ name }), ...more };
+  for (const id of ids) c = giveCustomItem(c, lib, id);
+  return c;
+}
+const inv = (c: Character, id: string) => c.inventory.find((i) => i.itemId === id)!;
+const withCounter = (c: Character, id: string, counter: string, n: number) => setCounter(c, inv(c, id).id, counter, n, true)!;
+/** An Rng that always gives the same roll fraction (0 = every die shows 1, 0.999 = every die its maximum). */
+const fixed = (x: number) => () => x;
+
+describe('importing the custom items file', () => {
+  it('the file follows item.schema.json and its links hold', () => {
+    expect(validateItemsFile(SOURCE, SCHEMA)).toEqual([]);
+  });
+
+  it('catches a broken file', () => {
+    const bad = JSON.parse(JSON.stringify(SOURCE));
+    delete bad.items[0].name;
+    bad.items[1].surprise = true;
+    bad.items[2].rarity = 'Mythic';
+    bad.items[5].shotOptions[0].cost.counter = 'no-such-counter';
+    const errors = validateItemsFile(bad, SCHEMA);
+    expect(errors.some((e) => e.includes('items[0]: missing name'))).toBe(true);
+    expect(errors.some((e) => e.includes('items[1]: unknown property surprise'))).toBe(true);
+    expect(errors.some((e) => e.includes('items[2].rarity'))).toBe(true);
+    const linkOnly = JSON.parse(JSON.stringify(SOURCE));
+    linkOnly.items[5].shotOptions[0].cost.counter = 'no-such-counter';
+    expect(validateItemsFile(linkOnly, SCHEMA)).toEqual([expect.stringContaining('missing counter no-such-counter')]);
+  });
+
+  it('the app ships the player copy of the current file (run scripts/import-items.mjs after editing it)', () => {
+    expect(OCEAN_ABYSS_ITEMS).toEqual(playerCopy(SOURCE));
+  });
+
+  it("a player's copy of any item has no gmOnly", () => {
+    expect(SOURCE.items.filter((it) => it.gmOnly).length).toBeGreaterThan(0);
+    for (const it of OCEAN_ABYSS_ITEMS.items) expect(it).not.toHaveProperty('gmOnly');
+    expect(JSON.stringify(playerCopy(SOURCE))).not.toContain('gmOnly');
+    // Not even the secret words themselves are in the shipped data.
+    const shipped = JSON.stringify(OCEAN_ABYSS_ITEMS);
+    for (const it of SOURCE.items) for (const secret of Object.values(it.gmOnly ?? {})) expect(shipped).not.toContain(secret);
+  });
+
+  it('every custom item is in the catalogue, the Energy Bow as the DMG item it is', () => {
+    for (const it of CUSTOM_ITEMS) expect(lib.items[it.id], it.id).toBeDefined();
+    expect(lib.items['energy-bow'].source).not.toBe('oceanAbyss');
+    expect(lib.items['crown-of-the-drowned-choir'].source).toBe('oceanAbyss');
+    expect(lib.items['hoardgleam-plate'].baseItem).toEqual({ kind: 'armor', options: ['plate-armor'] });
+    expect(lib.items['plate-armor']).toBeDefined();
+    expect(lib.items['hoardgleam-plate'].effects?.bonus).toBe(1);
+  });
+
+  it('the Crown casts Hunter\'s Mark and Command at will, the Mirror Image once per Long Rest', () => {
+    expect(lib.items['crown-of-the-drowned-choir'].spells).toEqual([{ id: 'command', atWill: true }, { id: 'hunters-mark', atWill: true }]);
+    expect(lib.items['mirror-of-the-ninth-tail'].spells).toEqual([{ id: 'disguise-self', atWill: true }, { id: 'mirror-image' }]);
+    for (const s of lib.items['crown-of-the-drowned-choir'].spells!) expect(lib.spells[s.id], s.id).toBeDefined();
+    const c = hero('Atilla', ['crown-of-the-drowned-choir']);
+    const crown = { ...inv(c, 'crown-of-the-drowned-choir'), spellsUsed: { 'hunters-mark': 1 } };
+    expect(itemSpells(lib, crown).find((s) => s.spellId === 'hunters-mark')?.left).toBe(1);
+  });
+});
+
+describe('giving and removing', () => {
+  it('giving the same item twice holds one; removing takes it and its counters away', () => {
+    let c = hero('Hertta', ['quiver-of-elements', 'quiver-of-elements']);
+    expect(c.inventory.filter((i) => i.itemId === 'quiver-of-elements')).toHaveLength(1);
+    c = withCounter(c, 'quiver-of-elements', 'elemental-arrows', 6);
+    expect(giveCustomItem(c, lib, 'quiver-of-elements')).toBe(c);
+    c = removeCustomItem(c, 'quiver-of-elements');
+    expect(c.inventory.some((i) => i.itemId === 'quiver-of-elements')).toBe(false);
+  });
+
+  it('knows whom each item was made for', () => {
+    const it = (id: string) => customItem(id)!;
+    expect(madeFor(it('the-drowned-rosary'), { name: 'Luna', species: 'Human', className: 'Cleric' })).toBe(true);
+    expect(madeFor(it('the-velvet-contract'), { name: 'Mara', species: 'Tiefling', className: 'Warlock' })).toBe(true);
+    expect(madeFor(it('mirror-of-the-ninth-tail'), { name: 'Yuki', species: 'Kitsune', className: 'Druid' })).toBe(true);
+    expect(madeFor(it('mirror-of-the-ninth-tail'), { name: 'Rick', species: 'Human', className: 'Fighter' })).toBe(false);
+  });
+
+  it('Luna, the Warlock and the Druid lose no attunement slot for these items', () => {
+    const luna = hero('Luna', ['the-drowned-rosary']);
+    const warlock = hero('Mara', ['the-velvet-contract']);
+    const druid = hero('Yuki', ['mirror-of-the-ninth-tail']);
+    for (const c of [luna, warlock, druid]) {
+      expect(c.inventory).toHaveLength(1);
+      expect(c.inventory[0].requiresAttunement).toBe(false);
+      expect(c.inventory[0].attuned).toBe(false);
+    }
+    // Only the items that say so need attunement.
+    const needs = CUSTOM_ITEMS.filter((it) => lib.items[it.id].attunement).map((it) => it.id).sort();
+    expect(needs).toEqual(['crown-of-the-drowned-choir', 'energy-bow', 'hoardgleam-plate']);
+    expect(hero('Hertta', ['quiver-of-elements']).inventory[0].requiresAttunement).toBe(false);
+  });
+
+  it('only a naga can attune to the Crown', () => {
+    expect(lib.items['crown-of-the-drowned-choir'].attunement).toEqual({ species: ['naga'], text: 'a naga' });
+  });
+});
+
+describe('counters', () => {
+  it('start where the item says, or wait for a number', () => {
+    const c = hero('Luna', ['the-drowned-rosary', 'crown-of-the-drowned-choir', 'quiver-of-elements']);
+    expect(counterOn(c, 'the-drowned-rosary', 'beads')).toBe(4);
+    expect(counterOn(c, 'crown-of-the-drowned-choir', 'pearls')).toBeUndefined();
+    expect(counterOn(c, 'quiver-of-elements', 'elemental-arrows')).toBeUndefined();
+    expect(characterCounters(c).map((x) => x.counter.id)).toEqual(['beads', 'pearls', 'elemental-arrows']);
+  });
+
+  it('stay inside min and max', () => {
+    let c = hero('Luna', ['the-drowned-rosary']);
+    const id = inv(c, 'the-drowned-rosary').id;
+    c = stepCounter(c, id, 'beads', 1)!;
+    expect(counterOn(c, 'the-drowned-rosary', 'beads')).toBe(4);
+    c = setCounter(c, id, 'beads', -3)!;
+    expect(counterOn(c, 'the-drowned-rosary', 'beads')).toBe(0);
+  });
+
+  it('only the GM changes the pearls', () => {
+    const c = hero('Atilla', ['crown-of-the-drowned-choir']);
+    const id = inv(c, 'crown-of-the-drowned-choir').id;
+    const pearls = customItem('crown-of-the-drowned-choir')!.counters![0];
+    expect(canEditCounter(pearls, false)).toBe(false);
+    expect(setCounter(c, id, 'pearls', 3, false)).toBeUndefined();
+    expect(stepCounter(c, id, 'pearls', 1, false)).toBeUndefined();
+    expect(counterOn(setCounter(c, id, 'pearls', 3, true)!, 'crown-of-the-drowned-choir', 'pearls')).toBe(3);
+  });
+
+  it('every third dead debtor brings a task', () => {
+    const k = customItem('the-velvet-contract')!.counters![0];
+    expect(counterEvents(k, 2, 3)).toBe(1);
+    expect(counterEvents(k, 3, 5)).toBe(0);
+    expect(counterEvents(k, 0, 6)).toBe(2);
+  });
+});
+
+describe('Crown of the Drowned Choir', () => {
+  const haunted = customItem('crown-of-the-drowned-choir')!.curse!.find((p) => p.name === 'Haunted sleep')!;
+
+  it('pearls at 12: the DC shows 20 and the table is rolled twice', () => {
+    expect(saveDc(haunted.save!, { pearls: 12 })).toBe(20);
+    expect(saveDc(haunted.save!, { pearls: 4 })).toBe(14);
+    expect(hauntingRolls(12)).toBe(2);
+    expect(hauntingRolls(9)).toBe(1);
+    let c = hero('Atilla', ['crown-of-the-drowned-choir']);
+    c = withCounter(c, 'crown-of-the-drowned-choir', 'pearls', 12);
+    c = { ...c, inventory: c.inventory.map((i) => ({ ...i, attuned: true, equipped: true })) };
+    const out = dawn(c, fixed(0));
+    const save = out.lines.find((l) => l.kind === 'save');
+    expect(save).toMatchObject({ kind: 'save', dc: 20, success: false });
+    expect(save?.kind === 'save' && save.table).toHaveLength(2);
+  });
+
+  it('a made save rolls no table; with fewer than ten pearls a failure rolls it once', () => {
+    let c = hero('Atilla', ['crown-of-the-drowned-choir']);
+    c = withCounter(c, 'crown-of-the-drowned-choir', 'pearls', 3);
+    c = { ...c, inventory: c.inventory.map((i) => ({ ...i, attuned: true, equipped: true })) };
+    const fail = dawn(c, fixed(0)).lines.find((l) => l.kind === 'save');
+    expect(fail?.kind === 'save' && fail.table).toHaveLength(1);
+    const made = dawn(c, fixed(0.999)).lines.find((l) => l.kind === 'save');
+    expect(made).toMatchObject({ success: true, table: [] });
+  });
+
+  it("can't come off while a pearl remains, and can at 0", () => {
+    let c = hero('Atilla', ['crown-of-the-drowned-choir']);
+    c = withCounter(c, 'crown-of-the-drowned-choir', 'pearls', 2);
+    const worn = { ...inv(c, 'crown-of-the-drowned-choir'), attuned: true, equipped: true };
+    expect(curseBlocks(worn, 'remove')?.binds).toEqual(['remove']);
+    expect(curseBlocks(worn, 'unattune')?.curse.other).toBe('dm');
+    expect(curseBlocks({ ...worn, counters: { pearls: 0 } }, 'remove')).toBeUndefined();
+  });
+});
+
+describe('Energy Bow and Quiver of Elements', () => {
+  const hertta = (arrows?: number) => {
+    let c = hero('Hertta', ['energy-bow', 'quiver-of-elements']);
+    if (arrows !== undefined) c = withCounter(c, 'quiver-of-elements', 'elemental-arrows', arrows);
+    return c;
+  };
+  const bow = (c: Character) => inv(c, 'energy-bow');
+
+  it('shows the bow\'s options and the quiver\'s', () => {
+    const ids = shotChoices(hertta(5), bow(hertta(5))).map((x) => x.option.id);
+    expect(ids).toEqual(['normal', 'restraint', 'acid', 'fire', 'frost', 'lightning', 'poison']);
+    // Without the quiver only the bow's own.
+    const alone = hero('Hertta', ['energy-bow']);
+    expect(shotChoices(alone, bow(alone)).map((x) => x.option.id)).toEqual(['normal', 'restraint']);
+  });
+
+  it('with 0 elemental arrows the five elements are disabled', () => {
+    const c = hertta(0);
+    const choices = shotChoices(c, bow(c));
+    expect(choices.filter((x) => x.disabled).map((x) => x.option.id)).toEqual(['acid', 'fire', 'frost', 'lightning', 'poison']);
+    // A picked element with no arrows left falls back to a free shot.
+    expect(selectedShot(c, { ...bow(c), shot: 'fire' })?.option.id).toBe('normal');
+    expect(fireShot(c, bow(c).id, 'fire')).toBeUndefined();
+  });
+
+  it('Hertta fires a Fire arrow and misses: one arrow less, no damage, no burning', () => {
+    const c = hertta(5);
+    const shot = fireShot(c, bow(c).id, 'fire')!;
+    expect(counterOn(shot.character, 'quiver-of-elements', 'elemental-arrows')).toBe(4);
+    expect(shot.left).toBe(4);
+    const miss = shotResult(shot.choice.option, false);
+    expect(miss.extraDamage).toBeUndefined();
+    expect(miss.effect).toBeUndefined();
+    expect(miss.ongoing).toBeUndefined();
+    // On a hit: +1d6 Fire and the burning.
+    const hit = shotResult(shot.choice.option, true);
+    expect(hit.extraDamage).toEqual({ dice: '1d6', type: 'Fire' });
+    expect(hit.ongoing).toMatchObject({ dice: '1d4', type: 'Fire' });
+  });
+
+  it('Arrow of Restraint: no arrow used, no damage, DC 15 Strength save', () => {
+    const c = hertta(5);
+    const shot = fireShot(c, bow(c).id, 'restraint')!;
+    expect(shot.character).toBe(c);
+    expect(counterOn(shot.character, 'quiver-of-elements', 'elemental-arrows')).toBe(5);
+    const hit = shotResult(shot.choice.option, true);
+    expect(hit.noWeaponDamage).toBe(true);
+    expect(hit.extraDamage).toBeUndefined();
+    expect(hit.save).toEqual({ ability: 'STR', dc: 15 });
+    const row = withShot({ id: 'w', name: 'Energy Bow', bonus: '+8', damage: '1d8+5 Force', range: '', notes: '' }, shot.choice.option);
+    expect(row.damage).toBe('');
+  });
+
+  it('a normal shot is the bow\'s own damage; an element adds its die', () => {
+    const base = { id: 'w', name: 'Energy Bow', bonus: '+8', damage: '1d8+5 Force', range: '', notes: '' };
+    const choices = shotChoices(hertta(3), bow(hertta(3)));
+    expect(withShot(base, choices.find((x) => x.option.id === 'normal')!.option)).toEqual(base);
+    expect(withShot(base, choices.find((x) => x.option.id === 'acid')!.option).extra).toEqual([{ dice: '1d6', type: 'Acid' }]);
+  });
+
+  it('dawn with 8 arrows: the quiver never shows more than 10', () => {
+    const out = dawn(hertta(8), fixed(0.999));
+    expect(counterOn(out.character, 'quiver-of-elements', 'elemental-arrows')).toBe(10);
+    expect(out.lines.find((l) => l.kind === 'restore')).toMatchObject({ gained: 2, value: 10, max: 10 });
+    const low = dawn(hertta(0), fixed(0));
+    expect(counterOn(low.character, 'quiver-of-elements', 'elemental-arrows')).toBe(4);
+  });
+});
+
+describe('dawn', () => {
+  it('the Rosary gets 1d4 beads back, never past 4', () => {
+    let c = hero('Luna', ['the-drowned-rosary']);
+    c = withCounter(c, 'the-drowned-rosary', 'beads', 1);
+    expect(counterOn(dawn(c, fixed(0)).character, 'the-drowned-rosary', 'beads')).toBe(2);
+    expect(counterOn(dawn(c, fixed(0.999)).character, 'the-drowned-rosary', 'beads')).toBe(4);
+  });
+
+  it('Hoardgleam warns of empty pockets only below 1,000 GP, and only while attuned', () => {
+    let c = hero('Rick', ['hoardgleam-plate']);
+    c = { ...c, inventory: c.inventory.map((i) => ({ ...i, attuned: true, equipped: true })) };
+    const poor = dawn({ ...c, currency: { ...c.currency, gp: 200 } }).lines;
+    expect(poor.some((l) => l.kind === 'reminder' && l.property === 'Empty pockets')).toBe(true);
+    const rich = dawn({ ...c, currency: { ...c.currency, gp: 1500 } }).lines;
+    expect(rich.some((l) => l.kind === 'reminder')).toBe(false);
+    const unattuned = hero('Rick', ['hoardgleam-plate'], { currency: { ...c.currency, gp: 0 } });
+    expect(dawn(unattuned).lines).toEqual([]);
+  });
+});
+
+describe('sheet fragments', () => {
+  it('append to the printed character, never twice, and come off again', () => {
+    const c = hero('Hertta', ['energy-bow']);
+    const frag = sheetFragment({ ...inv(c, 'energy-bow'), attuned: true })!;
+    const start = { attacks: [{ name: 'Dagger' }], magicItems: [{ name: 'Cloak' }] };
+    const once = mergeSheet(start, frag);
+    expect(once.attacks.map((a) => a.name)).toEqual(['Dagger', 'Energy Bow (longbow)']);
+    expect(once.magicItems).toEqual([{ name: 'Cloak' }, { name: 'Energy Bow', attuned: true }]);
+    const twice = mergeSheet(once, frag);
+    expect(twice).toEqual(once);
+    expect(unmergeSheet(twice, frag)).toEqual(start);
+  });
+
+  it('shows the attunement the character really has and the arrows left', () => {
+    let c = hero('Hertta', ['quiver-of-elements', 'energy-bow']);
+    c = withCounter(c, 'quiver-of-elements', 'elemental-arrows', 7);
+    expect(sheetFragment(inv(c, 'energy-bow'))?.magicItems).toEqual([{ name: 'Energy Bow', attuned: undefined }]);
+    expect(sheetFragment(inv(c, 'quiver-of-elements'))?.consumables).toEqual([{ name: 'Elemental arrows (max 10): 7' }]);
+  });
+});

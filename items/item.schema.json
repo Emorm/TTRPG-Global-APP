@@ -1,0 +1,469 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "item.schema.json",
+  "title": "Ocean Abyss items",
+  "description": "Magic items for the TTRPG Global App. Everything in gmOnly is secret: strip it before sending an item to a player. The sheet object follows character.schema.json and can be merged into a character (append to the arrays).",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "ocean-abyss-items"
+    },
+    "version": {
+      "const": 2
+    },
+    "updated": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "$defs": {
+    "damage": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "dice": {
+          "type": "string"
+        },
+        "flat": {
+          "type": "string"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "property": {
+      "type": "object",
+      "required": [
+        "name",
+        "text"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "activation": {
+          "enum": [
+            "passive",
+            "action",
+            "bonusAction",
+            "reaction"
+          ]
+        },
+        "uses": {
+          "type": "string"
+        },
+        "recharge": {
+          "enum": [
+            "shortRest",
+            "longRest",
+            "dawn",
+            "other"
+          ]
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string"
+        },
+        "range": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "final",
+            "proposal"
+          ],
+          "default": "final"
+        },
+        "basedOn": {
+          "type": "string"
+        },
+        "damage": {
+          "$ref": "#/$defs/damage"
+        },
+        "healing": {
+          "type": "object"
+        },
+        "save": {
+          "type": "object",
+          "required": [
+            "ability",
+            "dc"
+          ],
+          "properties": {
+            "ability": {
+              "enum": [
+                "STR",
+                "DEX",
+                "CON",
+                "INT",
+                "WIS",
+                "CHA"
+              ]
+            },
+            "dc": {
+              "type": "string"
+            },
+            "dcMax": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "spell": {
+          "type": "object",
+          "required": [
+            "spell",
+            "uses"
+          ],
+          "properties": {
+            "spell": {
+              "type": "string"
+            },
+            "level": {
+              "type": "string"
+            },
+            "castingTime": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string"
+            },
+            "components": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            },
+            "uses": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "cost": {
+          "type": "object",
+          "required": [
+            "counter",
+            "amount"
+          ]
+        },
+        "restore": {
+          "type": "object"
+        },
+        "notWith": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "table": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "roll",
+              "text"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type",
+        "rarity",
+        "edition",
+        "source",
+        "attunement",
+        "cursed",
+        "properties"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "rarity": {
+          "enum": [
+            "Common",
+            "Uncommon",
+            "Rare",
+            "Very Rare",
+            "Legendary",
+            "Artifact"
+          ]
+        },
+        "edition": {
+          "enum": [
+            "2024",
+            "2014"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "description": "\"homebrew\" or the book"
+        },
+        "campaign": {
+          "type": "string"
+        },
+        "attunement": {
+          "type": "object",
+          "required": [
+            "required"
+          ],
+          "properties": {
+            "required": {
+              "type": "boolean"
+            },
+            "by": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "cursed": {
+          "type": "boolean"
+        },
+        "appearance": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/property"
+          }
+        },
+        "curse": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/property"
+          }
+        },
+        "armor": {
+          "type": "object"
+        },
+        "weapon": {
+          "type": "object",
+          "required": [
+            "base",
+            "damage"
+          ],
+          "properties": {
+            "base": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "bonus": {
+              "type": "integer"
+            },
+            "damage": {
+              "$ref": "#/$defs/damage"
+            },
+            "ability": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string"
+            },
+            "properties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mastery": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "shotOptions": {
+          "type": "array",
+          "description": "What the player can pick for one shot. Damage here is added to the weapon's normal damage, unless replacesDamage is true.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "replacesDamage": {
+                "type": "boolean"
+              },
+              "damage": {
+                "$ref": "#/$defs/damage"
+              },
+              "cost": {
+                "type": "object",
+                "required": [
+                  "counter",
+                  "amount"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "string"
+                  },
+                  "counter": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "effect": {
+                "type": "object",
+                "required": [
+                  "text"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "shotOptionsFrom": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ids of other items the character carries whose shotOptions also show for this weapon"
+        },
+        "worksWith": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "counters": {
+          "type": "array",
+          "description": "Numbers the app keeps per character",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "step": {
+                "type": "integer"
+              },
+              "adjustable": {
+                "type": "boolean",
+                "description": "show minus and plus buttons"
+              },
+              "editable": {
+                "type": "boolean",
+                "description": "let the user type the number"
+              },
+              "editBy": {
+                "enum": [
+                  "player",
+                  "gm"
+                ]
+              },
+              "eventEvery": {
+                "type": "integer"
+              },
+              "restore": {
+                "type": "object"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "gmOnly": {
+          "type": "object",
+          "properties": {
+            "hidden": {
+              "type": "string"
+            },
+            "ending": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "sheet": {
+          "type": "object",
+          "description": "fragment of OceanAbyssCharacter"
+        }
+      }
+    }
+  }
+}

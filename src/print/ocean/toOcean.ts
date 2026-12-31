@@ -48,6 +48,7 @@ import {
   type Skill,
   type Spell,
 } from '../../rules';
+import { mergeSheet, sheetFragment } from '../../rules/customItems';
 import { OCEAN_BOXES, OCEAN_FEATURE_CARD_BOXES, OCEAN_SPELL_CARD_BOXES } from './boxes';
 import type { FeatureCards, SpellCards } from './fill';
 import type { OceanAbyssCharacter } from './types';
@@ -232,6 +233,8 @@ function itemCards(ch: Character, items: Record<string, ItemDef> | undefined): O
   if (!items) return [];
   const lib = { items };
   return ch.inventory.flatMap((i) => {
+    // A custom item with a sheet fragment brings its own feature cards (customSheets).
+    if (sheetFragment(i)) return [];
     const def = findItemDef(lib, i);
     const magic = !!def && (def.rarity !== undefined || !!def.charges || !!def.attunement || i.requiresAttunement);
     return def && magic && def.text ? [itemCard(i, def)] : [];
@@ -565,9 +568,13 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     .join('\n');
 
   const p = ch.profile;
-  const features = spreadCards('features', [...ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map((f) => feature(ch, f)), ...itemCards(ch, opts.items)], 0, opts.featureCards ?? 10);
+  // Ocean Abyss custom items each add a fragment of the sheet (items/item.schema.json: `sheet`).
+  const fragments = ch.inventory.map((i) => sheetFragment(i)).filter((f): f is Record<string, unknown> => !!f);
+  const fromItems = (key: string) => mergeSheet({ list: [] as never[] }, { list: fragments.flatMap((f) => (Array.isArray(f[key]) ? (f[key] as never[]) : [])) }).list;
+  const featureList = mergeSheet({ list: [...ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map((f) => feature(ch, f)), ...itemCards(ch, opts.items)] }, { list: fromItems('features') as OAFeature[] }).list;
+  const features = spreadCards('features', featureList, 0, opts.featureCards ?? 10);
 
-  const spells = spellCards(ch, opts);
+  const spells = mergeSheet({ list: spellCards(ch, opts) }, { list: fromItems('spells') as OASpell[] }).list;
   const per = opts.spellCards ?? 12;
   const pageLevels = Array.from({ length: Math.max(11, Math.ceil((spells.length - FIRST_SPELL_CARDS) / per)) }, (_, i) => levelsOn(spells.slice(FIRST_SPELL_CARDS + i * per, FIRST_SPELL_CARDS + (i + 1) * per)));
   const slots = spellSlots(ch);
@@ -583,16 +590,25 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
   const active = ch.wildShape?.active ? beasts[ch.wildShape.active.beastId] : undefined;
   const formCards = active ? [active, ...known.filter((b) => b !== active)] : known;
 
-  const items = ch.inventory;
+  // Custom items with a fragment are listed by it (magicItems, consumables), not by their inventory line.
+  const items = ch.inventory.filter((i) => !sheetFragment(i));
   const magic = items.filter((i) => i.requiresAttunement);
   const consumables = items.filter((i) => i.kind === 'consumable' && !i.requiresAttunement);
   const treasure = items.filter((i) => i.kind === 'treasure' && !i.requiresAttunement);
   const gear = items.filter((i) => !i.requiresAttunement && i.kind !== 'consumable' && i.kind !== 'treasure').sort((a, b) => Number(b.equipped) - Number(a.equipped));
   const itemLine = (i: (typeof items)[number]) => `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}${i.notes ? ` (${i.notes})` : ''}`;
-  const armor = gear.find((i) => i.equipped && /armor|mail|plate|leather|shirt|breastplate|hide\b/i.test(i.name));
+  const armor = [...gear, ...ch.inventory.filter((i) => sheetFragment(i))].find((i) => i.equipped && /armor|mail|plate|leather|shirt|breastplate|hide\b/i.test(i.name));
   // The Magic Items box has five lines: anything past them goes to the equipment list.
-  const moreMagic = magic.slice(5);
-  const moreConsumables = consumables.slice(5);
+  const magicLines = mergeSheet({ list: magic.map((i) => ({ attuned: i.attuned || undefined, name: itemLine(i) })) }, { list: fromItems('magicItems') as { attuned?: boolean; name?: string }[] }).list;
+  const consumableLines = mergeSheet({ list: consumables.map((i) => ({ name: itemLine(i) })) }, { list: fromItems('consumables') as { name?: string }[] }).list;
+  const moreMagic = magicLines.slice(5);
+  const moreConsumables = consumableLines.slice(5);
+  // A custom weapon's attack line, unless the weapon already has a row of its own.
+  const attackRows = [...ch.attacks.map((a) => ({ name: a.name, bonus: text(a.bonus), damage: text(a.damage), range: text(a.range), notes: text(a.notes) }))];
+  for (const a of fromItems('attacks') as { name?: string }[]) {
+    const owner = ch.inventory.find((i) => sheetFragment(i)?.attacks && (a.name ?? '').toLowerCase().includes(i.name.toLowerCase()));
+    if (!attackRows.some((r) => r.name.toLowerCase() === (a.name ?? '').toLowerCase() || (owner && r.name.toLowerCase().includes(owner.name.toLowerCase())))) attackRows.push(a as never);
+  }
 
   const hitDice = ch.hitDice.pools?.length ? ch.hitDice.pools.map((x) => `${x.count}d${x.die}`).join(' + ') : `${ch.level}d${ch.hitDice.die}`;
 
@@ -616,7 +632,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     deathSaves: { successes: ch.deathSaves.successes || undefined, failures: ch.deathSaves.failures || undefined },
     abilities,
     skills,
-    attacks: ch.attacks.slice(0, 6).map((a) => ({ name: a.name, bonus: text(a.bonus), damage: text(a.damage), range: text(a.range), notes: text(a.notes) })),
+    attacks: attackRows.slice(0, 6),
     turn: turnAtAGlance(ch),
     training: {
       armor: { light: ch.training.armor.includes('light') || undefined, medium: ch.training.armor.includes('medium') || undefined, heavy: ch.training.armor.includes('heavy') || undefined, shields: ch.training.armor.includes('shields') || undefined },
@@ -680,9 +696,9 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
           }
         : undefined,
     notes: notesPages(ch, opts, beasts),
-    equipment: { armorWorn: armor ? armor.name : undefined, items: text([...gear.filter((i) => i !== armor), ...moreMagic, ...moreConsumables].map(itemLine).join('\n')) },
-    magicItems: magic.slice(0, 5).map((i) => ({ attuned: i.attuned || undefined, name: itemLine(i) })),
-    consumables: moreConsumables.length || consumables.length ? consumables.slice(0, 5).map((i) => ({ name: itemLine(i) })) : undefined,
+    equipment: { armorWorn: armor ? armor.name : undefined, items: text([...gear.filter((i) => i !== armor).map(itemLine), ...moreMagic.map((x) => x.name ?? ''), ...moreConsumables.map((x) => x.name ?? '')].join('\n')) },
+    magicItems: magicLines.slice(0, 5),
+    consumables: consumableLines.length ? consumableLines.slice(0, 5) : undefined,
     coins: { cp: text(ch.currency.cp || undefined), sp: text(ch.currency.sp || undefined), ep: text(ch.currency.ep || undefined), gp: text(ch.currency.gp || undefined), pp: text(ch.currency.pp || undefined) },
     treasure: text(treasure.map(itemLine).join('\n')),
   };

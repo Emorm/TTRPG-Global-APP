@@ -519,6 +519,10 @@ export interface Item {
    * broken = a spell ended its hold until the next attuning; gone = it is no longer cursed at all.
    */
   curse?: 'active' | 'broken' | 'gone';
+  /** An Ocean Abyss custom item's counters (customItems.ts), by counter id: pearls, beads, arrows. */
+  counters?: Record<string, number>;
+  /** A weapon with a shot picker (Energy Bow): the option the next shot uses. */
+  shot?: string;
 }
 
 /**

@@ -1,0 +1,419 @@
+{
+  "schema": "ocean-abyss-character",
+  "version": 1,
+  "identity": {
+    "name": "Sample Ranger",
+    "classAndLevel": "Ranger 8",
+    "subclass": "Gloom Stalker",
+    "species": "Human",
+    "background": "Noble",
+    "player": "Example",
+    "xp": "34,000"
+  },
+  "combat": {
+    "ac": "16",
+    "shield": false,
+    "proficiencyBonus": "+3",
+    "initiative": "+7 (Adv.)",
+    "speed": "40 ft",
+    "size": "Medium",
+    "passivePerception": "16",
+    "heroicInspiration": true,
+    "exhaustion": 0
+  },
+  "hp": {
+    "current": "61",
+    "max": "68",
+    "temp": ""
+  },
+  "hitDice": {
+    "total": "8d10",
+    "spent": "1"
+  },
+  "deathSaves": {
+    "successes": 0,
+    "failures": 0
+  },
+  "abilities": {
+    "str": {
+      "score": "10",
+      "mod": "+0",
+      "save": {
+        "proficient": true,
+        "bonus": "+3"
+      }
+    },
+    "dex": {
+      "score": "18",
+      "mod": "+4",
+      "save": {
+        "proficient": true,
+        "bonus": "+7"
+      }
+    },
+    "con": {
+      "score": "14",
+      "mod": "+2",
+      "save": {
+        "bonus": "+2"
+      }
+    },
+    "int": {
+      "score": "10",
+      "mod": "+0",
+      "save": {
+        "bonus": "+0"
+      }
+    },
+    "wis": {
+      "score": "16",
+      "mod": "+3",
+      "save": {
+        "proficient": true,
+        "bonus": "+6"
+      }
+    },
+    "cha": {
+      "score": "10",
+      "mod": "+0",
+      "save": {
+        "bonus": "+0"
+      }
+    }
+  },
+  "skills": {
+    "perception": {
+      "proficient": true,
+      "expertise": true,
+      "bonus": "+9"
+    },
+    "stealth": {
+      "proficient": true,
+      "expertise": true,
+      "bonus": "+10"
+    },
+    "survival": {
+      "proficient": true,
+      "bonus": "+6"
+    },
+    "insight": {
+      "proficient": true,
+      "bonus": "+6"
+    },
+    "athletics": {
+      "bonus": "+0"
+    },
+    "acrobatics": {
+      "bonus": "+4"
+    }
+  },
+  "attacks": [
+    {
+      "name": "Longbow",
+      "bonus": "+9",
+      "damage": "1d8+4 Piercing",
+      "range": "150/600",
+      "notes": "Slow; Archery +2 included"
+    },
+    {
+      "name": "Shortsword",
+      "bonus": "+7",
+      "damage": "1d6+4 Piercing",
+      "range": "5 ft",
+      "notes": "Vex"
+    },
+    {
+      "name": "Hunter's Mark",
+      "bonus": "—",
+      "damage": "+1d6 Force",
+      "range": "90 ft",
+      "notes": "3 free casts, no Concentration (Remastered)"
+    },
+    {
+      "name": "Dreadful Strike",
+      "bonus": "—",
+      "damage": "+2d6 Psychic",
+      "range": "—",
+      "notes": "once per turn, 3/LR, 1 back on SR"
+    }
+  ],
+  "turn": {
+    "action": "Attack twice with the Longbow (Extra Attack)\nor cast Spike Growth / Pass without Trace",
+    "bonusAction": "Hunter's Mark (free cast) or move the mark",
+    "reaction": "Opportunity Attack",
+    "move": "40 ft, first turn of combat +10 ft (Ambusher's Leap)"
+  },
+  "training": {
+    "armor": {
+      "light": true,
+      "medium": true,
+      "shields": true
+    },
+    "weapons": {
+      "simple": true,
+      "martial": true
+    },
+    "tools": "Gaming set (dice)",
+    "languages": "Common, Elvish, Sylvan"
+  },
+  "sensesAndEffects": "Darkvision 60 ft (Umbral Sight)\nInvisible in Darkness to creatures relying on Darkvision",
+  "profile": {
+    "age": "26",
+    "height": "5'8\"",
+    "pronouns": "she/her",
+    "alignment": "Chaotic Good",
+    "homeland": "Example Province",
+    "personalityTraits": "Quiet, watchful, always sits facing the door.",
+    "ideals": "Freedom: nobody should live in a cage, gilded or not.",
+    "backstory": "This is a sample character used to test the sheet. Replace everything with your own story.",
+    "goals": "Find out who sold the family estate."
+  },
+  "factions": [
+    {
+      "name": "Rangers of the Coast",
+      "rank": "Scout",
+      "standing": [
+        "Ally"
+      ],
+      "notes": "Safe houses in port towns"
+    }
+  ],
+  "features": [
+    {
+      "name": "Favored Enemy (Remastered)",
+      "level": "1",
+      "from": [
+        "Class"
+      ],
+      "useAs": [
+        "Bonus Action"
+      ],
+      "usesSpent": 1,
+      "recharge": [
+        "Long Rest"
+      ],
+      "description": "Hunter's Mark always prepared; 3 free casts at level 8. A free cast can skip Concentration and lasts 1 minute."
+    },
+    {
+      "name": "Dread Ambusher",
+      "level": "3",
+      "from": [
+        "Subclass"
+      ],
+      "useAs": [
+        "Always on"
+      ],
+      "usesSpent": 0,
+      "recharge": [
+        "Short Rest",
+        "Long Rest"
+      ],
+      "description": "+10 ft Speed on my first turn. Dreadful Strike +2d6 Psychic once per turn (WIS mod uses, one back on a Short Rest). Add WIS to Initiative."
+    },
+    {
+      "name": "Umbral Sight",
+      "level": "3",
+      "from": [
+        "Subclass"
+      ],
+      "useAs": [
+        "Always on"
+      ],
+      "description": "Darkvision 60 ft. Invisible in Darkness to Darkvision. Skulker's Mark: I see my marked target in Darkness and while Invisible."
+    },
+    {
+      "name": "Nature's Veil (Remastered)",
+      "level": "5",
+      "from": [
+        "Class"
+      ],
+      "useAs": [
+        "Action"
+      ],
+      "recharge": [
+        "Long Rest"
+      ],
+      "description": "Pass without Trace always prepared, one free cast per Long Rest."
+    },
+    {
+      "name": "Keen Rover",
+      "level": "6",
+      "from": [
+        "Class"
+      ],
+      "useAs": [
+        "Always on"
+      ],
+      "description": "+10 ft Speed, Climb and Swim Speed = Speed, Advantage on Initiative."
+    },
+    {
+      "name": "Iron Mind",
+      "level": "7",
+      "from": [
+        "Subclass"
+      ],
+      "useAs": [
+        "Always on"
+      ],
+      "description": "Proficiency in Wisdom saving throws."
+    }
+  ],
+  "spellcasting": {
+    "castingAbility": "WIS",
+    "saveDC": "14",
+    "spellAttackBonus": "+6",
+    "preparedMax": "7",
+    "slots": {
+      "l1": {
+        "total": "4",
+        "spent": 1
+      },
+      "l2": {
+        "total": "3",
+        "spent": 0
+      }
+    }
+  },
+  "spells": [
+    {
+      "name": "Hunter's Mark",
+      "level": "1",
+      "always": true,
+      "concentration": true,
+      "verbal": true,
+      "from": [
+        "Class"
+      ],
+      "castingTime": "Bonus Action",
+      "range": "90 ft",
+      "duration": "1 hr (1 min if free)",
+      "attackOrSave": "—",
+      "effect": "+1d6 Force per hit",
+      "description": "Free cast: no Concentration, 1 minute.",
+      "upcast": "Level 3+: 8 h; 5+: 24 h",
+      "freeCastsSpent": 1,
+      "freeCastRecharge": [
+        "LR"
+      ]
+    },
+    {
+      "name": "Disguise Self",
+      "level": "1",
+      "always": true,
+      "verbal": true,
+      "somatic": true,
+      "from": [
+        "Subclass"
+      ],
+      "castingTime": "Action",
+      "range": "Self",
+      "duration": "1 hour",
+      "effect": "Change your look"
+    },
+    {
+      "name": "Bane",
+      "level": "1",
+      "always": true,
+      "concentration": true,
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "from": [
+        "Subclass"
+      ],
+      "castingTime": "Action",
+      "range": "30 ft",
+      "duration": "1 min",
+      "attackOrSave": "CHA save DC 14",
+      "effect": "−1d4 on attacks and saves, 3 targets"
+    },
+    {
+      "name": "Ensnaring Strike",
+      "level": "1",
+      "prepared": true,
+      "concentration": true,
+      "verbal": true,
+      "from": [
+        "Class"
+      ],
+      "castingTime": "Bonus Action",
+      "range": "Self",
+      "duration": "1 min",
+      "attackOrSave": "STR save DC 14",
+      "effect": "Restrained, 1d6 Piercing per turn"
+    },
+    {
+      "name": "Pass without Trace",
+      "level": "2",
+      "always": true,
+      "concentration": true,
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "from": [
+        "Class"
+      ],
+      "castingTime": "Action",
+      "range": "Self (30 ft)",
+      "duration": "1 hour",
+      "effect": "+10 Stealth for allies",
+      "freeCastRecharge": [
+        "LR"
+      ]
+    },
+    {
+      "name": "Spike Growth",
+      "level": "2",
+      "prepared": true,
+      "concentration": true,
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "from": [
+        "Class"
+      ],
+      "castingTime": "Action",
+      "range": "150 ft",
+      "duration": "10 min",
+      "effect": "2d4 Piercing per 5 ft moved"
+    }
+  ],
+  "spellPageLevels": [
+    "1–2"
+  ],
+  "magicItems": [
+    {
+      "attuned": true,
+      "name": "Cloak of Elvenkind"
+    },
+    {
+      "name": "+1 Longbow"
+    }
+  ],
+  "consumables": [
+    {
+      "name": "Potion of Healing (2d4+2)",
+      "usesSpent": 1
+    },
+    {
+      "name": "Arrows (20)"
+    }
+  ],
+  "equipment": {
+    "armorWorn": "Studded Leather (AC 12 + DEX)",
+    "items": "Explorer's Pack, rope (50 ft), 2 daggers, hunting trap, quiver"
+  },
+  "coins": {
+    "gp": "142",
+    "sp": "30"
+  },
+  "treasure": "Silver locket with a broken crest",
+  "notes": [
+    {
+      "session": "12",
+      "date": "24 Dec",
+      "where": "Yorwood",
+      "text": "Met the elven blacksmith. The hounds' camp is two days north."
+    }
+  ]
+}

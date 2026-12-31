@@ -34,6 +34,8 @@ npx expo lint
 | `src/data/` | React hooks that load and save data for screens. |
 | `src/ui/` | Theme (light/dark "Abyss" palette) and shared components. |
 | `src/app/` | Screens (Expo Router: every file is a route). |
+| `items/` | The Ocean Abyss custom items: `ocean-abyss-custom-items.json` (with GM secrets), its schema and types, and `IMPORT-ITEMS.md`. `node scripts/import-items.mjs` writes the player copy the app ships (`src/content/oceanAbyssItems.ts`). |
+| `character-sheet/` | The 24-page Ocean Abyss character sheet with its schema, types, field map and an example character. The print uses the copy in `assets/print/`. See `CLAUDE.md`. |
 
 ## Rule modules
 

@@ -59,6 +59,7 @@ import { rollTest, type SheetContext } from './context';
 import { FeatureControls } from './FeatureControls';
 import { SpellRow } from './SpellsTab';
 import { ItemRow } from './InventoryTab';
+import { chooseShot, fireShot, selectedShot, shotChoices, shotResult, withShot } from '@/rules/customItems';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
@@ -325,7 +326,11 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const ammoPick = ammoChoices(ch, lib, row.id);
   const shot = selectedAmmo(ch, lib, row.id);
   const shotDef = shot ? findItemDef(lib, shot) : undefined;
-  const attack = withAmmo(row, shotDef, weaponExtras);
+  // A weapon with a shot picker (Energy Bow, plus the Quiver of Elements' arrows): one pick per shot.
+  const weaponItem = row.id.startsWith(WEAPON_ATTACK_PREFIX) ? ch.inventory.find((i) => i.id === row.id.slice(WEAPON_ATTACK_PREFIX.length).split(':')[0]) : undefined;
+  const shots = weaponItem ? shotChoices(ch, weaponItem) : [];
+  const shotPick = weaponItem && shots.length ? selectedShot(ch, weaponItem) : undefined;
+  const attack = withShot(withAmmo(row, shotDef, weaponExtras), shotPick?.option);
 
   if (editing) {
     return (
@@ -368,14 +373,29 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
     if (usable.length && natural !== 1 && !(target?.ac && attackOutcome(total, natural, target.ac) === 'miss')) {
       lines.push(t('attacks.extrasAfterHit', { names: usable.map((x) => x.name).join(', ') }));
     }
+    // The picked shot: its cost is paid hit or miss; its effect only lands on a hit.
+    const fired = weaponItem && shotPick ? fireShot(ch, weaponItem.id, shotPick.option.id) : undefined;
+    if (fired) {
+      const o = fired.choice.option;
+      const counter = fired.choice.cost ? fired.choice.from.counters?.find((k) => k.id === fired.choice.cost!.counter) : undefined;
+      lines.push(counter ? t('shots.firedPaid', { name: o.name, counter: counter.label, left: fired.left ?? 0 }) : t('shots.fired', { name: o.name }));
+      const missed = natural === 1 || (!!target?.ac && attackOutcome(total, natural, target.ac) === 'miss');
+      if (missed) lines.push(t('shots.miss'));
+      else {
+        const r = shotResult(o, true);
+        if (r.noWeaponDamage) lines.push(t('shots.noDamage'));
+        if (r.effect) lines.push(t(target?.ac ? 'shots.hitEffect' : 'shots.ifHit', { text: r.effect }));
+        if (r.save) lines.push(t('shots.save', { dc: r.save.dc, ability: t(`abilities.${r.save.ability.toLowerCase()}` as TKey) }));
+      }
+    }
+    const afterShot = fired?.character ?? ch;
     // Ammunition: one piece per shot.
-    const ammo = spendAmmo(ch, lib, attack.id);
+    const ammo = spendAmmo(afterShot, lib, attack.id);
     if (ammo?.missing) lines.push(t('attacks.noAmmo'));
     else if (ammo?.conjured) lines.push(t('attacks.conjuredShot'));
-    else if (ammo?.item) {
-      lines.push(t('attacks.ammoLeft', { name: ammo.item.name, left: ammo.item.quantity }));
-      save(ammo.character);
-    }
+    else if (ammo?.item) lines.push(t('attacks.ammoLeft', { name: ammo.item.name, left: ammo.item.quantity }));
+    const next = ammo?.item ? ammo.character : afterShot;
+    if (next !== ch) save(next);
     report(lines);
   };
   const rollDamage = (crit: boolean) => {
@@ -441,6 +461,22 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       ) : ammoPick.needs && ammoPick.selected === CONJURED ? (
         <T kind="muted" style={{ paddingHorizontal: Space.xs }}>{t('attacks.firingConjured')}</T>
       ) : null}
+      {/* The shot picker: the bow's own shots and the quiver's elements (greyed out with no arrows left). */}
+      {weaponItem && shots.length > 1 ? (
+        <Row style={{ paddingHorizontal: Space.xs }}>
+          <T kind="label">{t('shots.label')}</T>
+          {shots.map((x) => (
+            <Chip
+              key={x.option.id}
+              label={x.cost ? t('shots.withLeft', { name: x.option.name, left: x.left ?? 0 }) : x.option.name}
+              selected={shotPick?.option.id === x.option.id}
+              disabled={x.disabled}
+              onPress={() => save(chooseShot(ch, weaponItem.id, x.option.id))}
+            />
+          ))}
+        </Row>
+      ) : null}
+      {shotPick?.option.effect && shots.length > 1 ? <T kind="muted" style={{ paddingHorizontal: Space.xs }}>{shotPick.option.effect.text}</T> : null}
       {/* On-hit extras (Psionic Strike, Sneak Attack, smites) stay in sight: pick them after a hit, then roll damage. */}
       {extras.length && dmg ? (
         <View style={{ gap: Space.xs, paddingHorizontal: Space.xs }}>

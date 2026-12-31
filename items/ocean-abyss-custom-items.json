@@ -1,0 +1,893 @@
+{
+  "schema": "ocean-abyss-items",
+  "version": 2,
+  "updated": "2027-01-01",
+  "items": [
+    {
+      "id": "crown-of-the-drowned-choir",
+      "name": "Crown of the Drowned Choir",
+      "owner": "Atilla",
+      "type": "Wondrous item (crown)",
+      "rarity": "Rare",
+      "edition": "2024",
+      "source": "homebrew",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": true,
+        "by": "a naga"
+      },
+      "cursed": true,
+      "appearance": "A crown of black coral and shark teeth set with black pearls: one pearl for every thinking creature Atilla has swallowed.",
+      "quote": "You asked for nothing, so I brought you what you carry anyway.",
+      "properties": [
+        {
+          "name": "Tide's Voice",
+          "text": "He can speak with and understand any creature that has a Swim Speed.",
+          "activation": "passive"
+        },
+        {
+          "name": "Command the Deep",
+          "text": "He can cast Command at will, with no spell slot, on creatures that have a Swim Speed (his spell save DC).",
+          "activation": "action",
+          "spell": {
+            "spell": "Command",
+            "level": "1",
+            "uses": "at will",
+            "source": "PHB 2024",
+            "target": "creatures with a Swim Speed"
+          }
+        },
+        {
+          "name": "Mark the Prey",
+          "text": "He can cast Hunter's Mark at will, with no spell slot.",
+          "activation": "bonusAction",
+          "spell": {
+            "spell": "Hunter's Mark",
+            "level": "1",
+            "castingTime": "Bonus Action",
+            "range": "90 ft",
+            "components": "V",
+            "duration": "Concentration, up to 1 hour",
+            "uses": "at will",
+            "source": "PHB 2024",
+            "text": "Mark one creature you can see in range. Your attack-roll hits deal an extra 1d6 Force damage to it, and you have Advantage on Wisdom (Perception or Survival) checks to find it. If it drops to 0 Hit Points, use a Bonus Action to move the mark to a new creature in range."
+          }
+        },
+        {
+          "name": "The Choir Roars",
+          "text": "While two or more hostile creatures are within his reach, every attack he makes deals an extra 1d6 Force damage. Doesn't add up with Hunter's Mark on the same target.",
+          "activation": "passive",
+          "condition": "2+ hostile creatures within reach",
+          "damage": {
+            "dice": "1d6",
+            "type": "Force"
+          },
+          "notWith": [
+            "Hunter's Mark"
+          ]
+        }
+      ],
+      "curse": [
+        {
+          "name": "Haunted sleep",
+          "text": "At each dawn: Wisdom save, DC 10 + number of pearls (max 20). On a failure, until the next dawn: Disadvantage on Constitution saves to keep Concentration, and roll 1d6 on the haunting table (roll twice with ten or more pearls).",
+          "trigger": "dawn",
+          "save": {
+            "ability": "WIS",
+            "dc": "10 + pearls",
+            "dcMax": 20
+          },
+          "table": [
+            {
+              "roll": 1,
+              "text": "Ilvaren: Disadvantage on Wisdom (Survival) checks and on any check to find the way."
+            },
+            {
+              "roll": 2,
+              "text": "Brother Emeric: Disadvantage on Wisdom saving throws."
+            },
+            {
+              "roll": 3,
+              "text": "The Nováks: Disadvantage on Charisma (Persuasion) checks."
+            },
+            {
+              "roll": 4,
+              "text": "The Nováks: Disadvantage on Wisdom (Perception) checks."
+            },
+            {
+              "roll": 5,
+              "text": "The newest pearl: Disadvantage on Initiative rolls."
+            },
+            {
+              "roll": 6,
+              "text": "All of them at once: roll two more times, and ignore another 6."
+            }
+          ]
+        },
+        {
+          "name": "One pearl speaks",
+          "text": "At each Long Rest one pearl speaks. Once per Long Rest he can ask one pearl a question; it answers with what that person knew in life.",
+          "recharge": "longRest"
+        },
+        {
+          "name": "Can't be removed",
+          "text": "He can't take the crown off while any pearl remains. Every thinking creature he swallows adds a pearl. At ten, everyone within 30 feet can hear the Choir."
+        }
+      ],
+      "counters": [
+        {
+          "id": "pearls",
+          "label": "Pearls",
+          "min": 0,
+          "adjustable": true,
+          "editable": true,
+          "step": 1,
+          "editBy": "gm",
+          "note": "Show minus and plus buttons and a box to type the number. The haunted sleep DC is 10 + pearls (max 20); at 10 or more pearls roll twice on the table. At 0 pearls the crown can be removed."
+        }
+      ],
+      "sheet": {
+        "magicItems": [
+          {
+            "name": "Crown of the Drowned Choir",
+            "attuned": true
+          }
+        ],
+        "features": [
+          {
+            "name": "Crown: Mark the Prey",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Bonus Action"
+            ],
+            "description": "Cast Hunter's Mark at will, no slot. 90 ft, Concentration up to 1 hour. +1d6 Force on each attack-roll hit against the marked creature."
+          },
+          {
+            "name": "Crown: The Choir Roars",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "While 2+ hostile creatures are within reach, every attack deals +1d6 Force (not on top of Hunter's Mark)."
+          }
+        ],
+        "spells": [
+          {
+            "name": "Hunter's Mark",
+            "level": "1",
+            "always": true,
+            "concentration": true,
+            "verbal": true,
+            "from": [
+              "Item"
+            ],
+            "castingTime": "Bonus Action",
+            "range": "90 ft",
+            "duration": "1 hour",
+            "effect": "+1d6 Force",
+            "description": "Mark one creature you can see in range. Your attack-roll hits deal an extra 1d6 Force damage to it, and you have Advantage on Wisdom (Perception or Survival) checks to find it. If it drops to 0 Hit Points, use a Bonus Action to move the mark to a new creature in range. From the Crown: at will, no spell slot."
+          }
+        ]
+      }
+    },
+    {
+      "id": "the-velvet-contract",
+      "name": "The Velvet Contract",
+      "owner": "Tiefling Warlock",
+      "type": "Wondrous item (contract in a scroll case)",
+      "rarity": "Rare",
+      "edition": "2024",
+      "source": "homebrew",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": false
+      },
+      "cursed": true,
+      "appearance": "A contract on black vellum in a rose-gold scroll case, signed in her blood and in the hand of Saffrel the Velvet, a devil of Talauron's Hell.",
+      "quote": "He insisted on being delivered personally. I'm sorry about that.",
+      "properties": [
+        {
+          "name": "A devil of her own",
+          "text": "Saffrel is assigned to her. Only she can see him, as a well-dressed man or a red-eyed cat. He keeps her ledger and gives advice.",
+          "activation": "passive"
+        },
+        {
+          "name": "Debtors",
+          "text": "A creature owes her once it accepts a gift, a favour, a payment or hospitality from her. Saffrel always knows who owes her, and how much.",
+          "activation": "passive"
+        },
+        {
+          "name": "Infernal Interest",
+          "text": "Creatures that owe her take an extra 1d8 Fire damage from each of her attacks (each beam of Eldritch Blast counts). When a creature stops being Charmed by her, it owes her until the next dawn.",
+          "activation": "passive",
+          "condition": "target owes her",
+          "damage": {
+            "dice": "1d8",
+            "type": "Fire"
+          }
+        },
+        {
+          "name": "Ask the Devil",
+          "text": "Saffrel tells her one true secret about a creature that owes her: its debts, its fears, or its price.",
+          "uses": "1",
+          "recharge": "longRest"
+        }
+      ],
+      "curse": [
+        {
+          "name": "The ledger",
+          "text": "Every debtor who dies goes to Saffrel's ledger in her name. For every three, he brings a task from Hell. If she refuses, Infernal Interest stops until she does the task."
+        },
+        {
+          "name": "Malice is jealous",
+          "text": "Her patron knows another fiend has his hands on her."
+        },
+        {
+          "name": "The fine print",
+          "text": "Saffrel can't lie, but he loves the fine print."
+        }
+      ],
+      "counters": [
+        {
+          "id": "dead-debtors",
+          "label": "Dead debtors in the ledger",
+          "min": 0,
+          "start": 0,
+          "adjustable": true,
+          "step": 1,
+          "eventEvery": 3
+        }
+      ],
+      "sheet": {
+        "magicItems": [
+          {
+            "name": "The Velvet Contract",
+            "attuned": false
+          }
+        ],
+        "features": [
+          {
+            "name": "Contract: Infernal Interest",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "Creatures that owe her take +1d8 Fire from each of her attacks (each Eldritch Blast beam counts)."
+          },
+          {
+            "name": "Contract: Ask the Devil",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "Learn one true secret about a creature that owes her.",
+            "recharge": [
+              "Long Rest"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "the-drowned-rosary",
+      "name": "The Drowned Rosary",
+      "owner": "Luna",
+      "type": "Wondrous item (prayer beads)",
+      "rarity": "Rare",
+      "edition": "2024",
+      "source": "homebrew",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": false
+      },
+      "cursed": true,
+      "appearance": "Four prayer beads of blue sea-glass on a wet cord that never dries. They smell of the deep sea.",
+      "quote": "I don't usually carry this one. It asked to come.",
+      "properties": [
+        {
+          "name": "Baptism",
+          "text": "Spend a bead and splash a creature she can see within 30 feet: it regains 1d8 + her Wisdom modifier Hit Points, or gains that many Temporary Hit Points (1 hour). One bead per turn. Not a spell, so Disciple of Life doesn't apply.",
+          "activation": "bonusAction",
+          "range": "30 ft",
+          "cost": {
+            "counter": "beads",
+            "amount": 1
+          },
+          "healing": {
+            "dice": "1d8",
+            "plus": "WIS modifier"
+          }
+        },
+        {
+          "name": "Still Waters",
+          "text": "When she casts a healing spell on a creature standing in water, she can give that healing as Temporary Hit Points instead.",
+          "uses": "1",
+          "recharge": "longRest"
+        },
+        {
+          "name": "Water helps Atilla",
+          "text": "Her splash counts as a wet surface for his naga rule (Advantage on Dexterity saves) until the end of his next turn.",
+          "activation": "passive"
+        }
+      ],
+      "curse": [
+        {
+          "name": "Counts as a Fiend",
+          "text": "Luna counts as a Fiend for every effect that detects or targets Fiends."
+        },
+        {
+          "name": "Holy ground burns",
+          "text": "Inside a Godclove temple she takes 1d6 Necrotic damage at the end of each minute.",
+          "damage": {
+            "dice": "1d6",
+            "type": "Necrotic"
+          }
+        },
+        {
+          "name": "Soon",
+          "text": "Creatures healed by the rosary sometimes wake remembering a black ocean and a voice saying \"Soon.\""
+        }
+      ],
+      "counters": [
+        {
+          "id": "beads",
+          "label": "Beads",
+          "min": 0,
+          "max": 4,
+          "start": 4,
+          "adjustable": true,
+          "step": 1,
+          "restore": {
+            "at": "dawn",
+            "dice": "1d4"
+          }
+        }
+      ],
+      "sheet": {
+        "magicItems": [
+          {
+            "name": "The Drowned Rosary",
+            "attuned": false
+          }
+        ],
+        "features": [
+          {
+            "name": "Rosary: Baptism",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Bonus Action"
+            ],
+            "description": "Spend 1 bead: a creature within 30 ft regains 1d8 + WIS modifier HP, or gains that many Temporary HP for 1 hour. One bead per turn.",
+            "recharge": [
+              "Other"
+            ]
+          },
+          {
+            "name": "Rosary: Still Waters",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "A healing spell on a creature standing in water can give Temporary HP instead.",
+            "recharge": [
+              "Long Rest"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "mirror-of-the-ninth-tail",
+      "name": "Mirror of the Ninth Tail",
+      "owner": "Kitsune Druid",
+      "type": "Wondrous item (hand mirror)",
+      "rarity": "Rare",
+      "edition": "2024",
+      "source": "homebrew",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": false
+      },
+      "cursed": true,
+      "appearance": "A small bronze hand mirror shaped like a sleeping fox, its nine tails curling around the glass.",
+      "quote": "This used to be yours. I couldn't get all of it back.",
+      "properties": [
+        {
+          "name": "Echo of the Past",
+          "text": "She gazes into the mirror at a person, place or object and recalls a real memory about it. Advantage on checks involving that subject for 1 hour.",
+          "uses": "1",
+          "recharge": "longRest"
+        },
+        {
+          "name": "Fox's Guise",
+          "text": "She can cast Disguise Self at will.",
+          "activation": "action",
+          "spell": {
+            "spell": "Disguise Self",
+            "level": "1",
+            "uses": "at will",
+            "source": "PHB 2024"
+          }
+        },
+        {
+          "name": "Ninth Tail",
+          "text": "She can cast Mirror Image without a spell slot; the duplicates are foxes made of light.",
+          "activation": "action",
+          "uses": "1",
+          "recharge": "longRest",
+          "spell": {
+            "spell": "Mirror Image",
+            "level": "2",
+            "uses": "1/Long Rest",
+            "source": "PHB 2024"
+          }
+        }
+      ],
+      "curse": [
+        {
+          "name": "The Sphinx Watches",
+          "text": "Each Echo lets somebody watch through the mirror."
+        },
+        {
+          "name": "A memory for a memory",
+          "text": "Each Echo costs her one recent memory: the player picks a name or fact from the last session, and she has Disadvantage on any check to recall it."
+        }
+      ],
+      "sheet": {
+        "magicItems": [
+          {
+            "name": "Mirror of the Ninth Tail",
+            "attuned": false
+          }
+        ],
+        "features": [
+          {
+            "name": "Mirror: Echo of the Past",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "Recall a real memory about a person, place or object. Advantage on checks about it for 1 hour. Costs one recent memory.",
+            "recharge": [
+              "Long Rest"
+            ]
+          }
+        ],
+        "spells": [
+          {
+            "name": "Disguise Self",
+            "level": "1",
+            "always": true,
+            "from": [
+              "Item"
+            ],
+            "description": "From the Mirror: at will, no spell slot."
+          },
+          {
+            "name": "Mirror Image",
+            "level": "2",
+            "always": true,
+            "from": [
+              "Item"
+            ],
+            "freeCastsSpent": 0,
+            "freeCastRecharge": [
+              "LR"
+            ],
+            "description": "From the Mirror: once per Long Rest, no spell slot."
+          }
+        ]
+      }
+    },
+    {
+      "id": "hoardgleam-plate",
+      "name": "Hoardgleam Plate",
+      "owner": "Rick",
+      "type": "Armor (+1 Plate Armor)",
+      "rarity": "Rare",
+      "edition": "2024",
+      "source": "homebrew",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": true
+      },
+      "cursed": true,
+      "appearance": "Plate armour of polished blue steel inlaid with gold coins. It gleams even in darkness and chimes softly when he walks.",
+      "quote": "You love gold. Let's see if gold loves you back.",
+      "properties": [
+        {
+          "name": "+1 Plate Armor",
+          "text": "AC 19. Strength 15. Disadvantage on Dexterity (Stealth) checks.",
+          "activation": "passive"
+        },
+        {
+          "name": "Hoard Strength",
+          "text": "For every full 1,000 GP in coins he carries, his attacks deal an extra 1 Psychic damage (max +5 at 5,000 GP). Coins only.",
+          "activation": "passive",
+          "damage": {
+            "flat": "floor(coinsGP / 1000)",
+            "max": 5,
+            "type": "Psychic"
+          }
+        },
+        {
+          "name": "The weight is the price",
+          "text": "50 coins weigh 1 pound: 1,000 GP is 20 pounds, 5,000 GP is 100 pounds.",
+          "activation": "passive"
+        },
+        {
+          "name": "Dragon's Pride",
+          "text": "While carrying at least 1,000 GP, Advantage on saves against being Frightened.",
+          "activation": "passive",
+          "condition": "coinsGP >= 1000"
+        }
+      ],
+      "curse": [
+        {
+          "name": "He can't let go",
+          "text": "Spending or giving away gold he carries takes a DC 13 Wisdom save. On a failure he refuses, and can try again after a Short Rest.",
+          "save": {
+            "ability": "WIS",
+            "dc": "13"
+          }
+        },
+        {
+          "name": "Empty pockets",
+          "text": "If he carries less than 1,000 GP at dawn, his Speed drops by 10 feet until he carries 1,000 GP again.",
+          "trigger": "dawn",
+          "condition": "coinsGP < 1000"
+        },
+        {
+          "name": "It gleams",
+          "text": "He can never be hidden from sight in light, and bandits always notice him first."
+        }
+      ],
+      "armor": {
+        "base": "Plate Armor",
+        "bonus": 1,
+        "ac": 19,
+        "strength": 15,
+        "stealthDisadvantage": true
+      },
+      "sheet": {
+        "magicItems": [
+          {
+            "name": "Hoardgleam Plate (+1 Plate, AC 19)",
+            "attuned": true
+          }
+        ],
+        "features": [
+          {
+            "name": "Hoardgleam: Hoard Strength",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "+1 Psychic damage on attacks for every full 1,000 GP in coins carried (max +5)."
+          },
+          {
+            "name": "Hoardgleam: Dragon's Pride",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "With 1,000+ GP in coins: Advantage on saves against Frightened."
+          }
+        ]
+      }
+    },
+    {
+      "id": "quiver-of-elements",
+      "name": "Quiver of Elements",
+      "owner": "Hertta",
+      "type": "Wondrous item (quiver)",
+      "rarity": "Rare",
+      "edition": "2024",
+      "source": "homebrew",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": false
+      },
+      "cursed": false,
+      "appearance": "A leather quiver with five coloured bands: green for Acid, red for Fire, white for Frost, blue for Lightning and purple for Poison. An arrow takes the colour of the band she touches when she draws it.",
+      "quote": "You were good this year. This one has no price.",
+      "properties": [
+        {
+          "name": "Endless quiver",
+          "text": "As a Quiver of Ehlonna: up to 60 arrows or bolts, 18 javelins and 6 long objects. Never weighs more than 2 pounds.",
+          "activation": "passive",
+          "basedOn": "Quiver of Ehlonna (DMG 2024)"
+        },
+        {
+          "name": "Dawn arrows",
+          "text": "Each dawn the quiver makes 2d4 + 2 elemental arrows. It can never hold more than 10 of them. They have no element yet.",
+          "trigger": "dawn",
+          "restore": {
+            "counter": "elemental-arrows",
+            "dice": "2d4 + 2",
+            "max": 10
+          }
+        },
+        {
+          "name": "Elemental hit",
+          "text": "When she fires an elemental arrow, she chooses its element. On a hit it deals an extra 1d6 damage of that element and has that element's effect. It is used up hit or miss. The same effect doesn't add up on one target.",
+          "cost": {
+            "counter": "elemental-arrows",
+            "amount": 1
+          },
+          "damage": {
+            "dice": "1d6",
+            "type": "chosen when fired"
+          }
+        }
+      ],
+      "curse": [],
+      "shotOptions": [
+        {
+          "id": "acid",
+          "name": "Acid arrow",
+          "damage": {
+            "dice": "1d6",
+            "type": "Acid"
+          },
+          "cost": {
+            "item": "quiver-of-elements",
+            "counter": "elemental-arrows",
+            "amount": 1
+          },
+          "effect": {
+            "text": "The target has -1 AC until the start of your next turn.",
+            "duration": "startOfYourNextTurn"
+          }
+        },
+        {
+          "id": "fire",
+          "name": "Fire arrow",
+          "damage": {
+            "dice": "1d6",
+            "type": "Fire"
+          },
+          "cost": {
+            "item": "quiver-of-elements",
+            "counter": "elemental-arrows",
+            "amount": 1
+          },
+          "effect": {
+            "text": "The target starts burning: 1d4 Fire damage at the start of each of its turns. It can use an action to put the fire out by going Prone and rolling on the ground. Water also puts it out.",
+            "hazard": "Burning",
+            "source": "PHB 2024",
+            "ongoing": {
+              "dice": "1d4",
+              "type": "Fire",
+              "at": "startOfTargetTurn"
+            },
+            "ends": "action, or water"
+          }
+        },
+        {
+          "id": "frost",
+          "name": "Frost arrow",
+          "damage": {
+            "dice": "1d6",
+            "type": "Cold"
+          },
+          "cost": {
+            "item": "quiver-of-elements",
+            "counter": "elemental-arrows",
+            "amount": 1
+          },
+          "effect": {
+            "text": "The target's Speed drops by 20 feet until the start of your next turn.",
+            "duration": "startOfYourNextTurn"
+          }
+        },
+        {
+          "id": "lightning",
+          "name": "Lightning arrow",
+          "damage": {
+            "dice": "1d6",
+            "type": "Lightning"
+          },
+          "cost": {
+            "item": "quiver-of-elements",
+            "counter": "elemental-arrows",
+            "amount": 1
+          },
+          "effect": {
+            "text": "The target can't take Reactions until the start of your next turn.",
+            "duration": "startOfYourNextTurn"
+          }
+        },
+        {
+          "id": "poison",
+          "name": "Poison arrow",
+          "damage": {
+            "dice": "1d6",
+            "type": "Poison"
+          },
+          "cost": {
+            "item": "quiver-of-elements",
+            "counter": "elemental-arrows",
+            "amount": 1
+          },
+          "effect": {
+            "text": "DC 14 Constitution save. On a failure: Poisoned, and 1d6 Poison damage at the start of each of its turns. It repeats the save at the end of each of its turns; a success ends both.",
+            "save": {
+              "ability": "CON",
+              "dc": "14"
+            },
+            "condition": "Poisoned",
+            "ongoing": {
+              "dice": "1d6",
+              "type": "Poison",
+              "at": "startOfTargetTurn"
+            },
+            "ends": "successful save at the end of its turn"
+          }
+        }
+      ],
+      "worksWith": [
+        "any bow",
+        "energy-bow"
+      ],
+      "counters": [
+        {
+          "id": "elemental-arrows",
+          "label": "Elemental arrows",
+          "min": 0,
+          "max": 10,
+          "adjustable": true,
+          "step": 1
+        }
+      ],
+      "sheet": {
+        "magicItems": [
+          {
+            "name": "Quiver of Elements",
+            "attuned": false
+          }
+        ],
+        "consumables": [
+          {
+            "name": "Elemental arrows (max 10)"
+          }
+        ],
+        "features": [
+          {
+            "name": "Quiver of Elements",
+            "from": [
+              "Item"
+            ],
+            "useAs": [
+              "Always on"
+            ],
+            "description": "Dawn: +2d4 + 2 elemental arrows (max 10). Choose the element when you fire; used up hit or miss. Hit: +1d6 of the element.\nAcid: -1 AC until your next turn. Frost (Cold): -20 ft Speed until your next turn. Lightning: no Reactions until your next turn.\nFire: burning, 1d4 Fire at the start of each of its turns until it uses an action to put it out.\nPoison: DC 14 CON save or Poisoned and 1d6 Poison at the start of each of its turns; save again at the end of each turn.",
+            "recharge": [
+              "Other"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "energy-bow",
+      "name": "Energy Bow",
+      "owner": "Hertta",
+      "type": "Weapon (Longbow)",
+      "rarity": "Very Rare",
+      "edition": "2024",
+      "source": "DMG 2024",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": true
+      },
+      "cursed": false,
+      "appearance": "A bow with no string. A golden arrow of energy appears when she pulls her arm back.",
+      "properties": [
+        {
+          "name": "+1 weapon",
+          "text": "+1 to attack rolls and damage rolls. Its arrows deal Force damage instead of Piercing, and shed Bright Light for 20 feet and Dim Light for 20 feet more until they disappear.",
+          "activation": "passive"
+        },
+        {
+          "name": "Arrow of Restraint",
+          "text": "A ranged attack can restrain the target instead of dealing damage: on a hit, DC 15 Strength save or Restrained for 1 minute. As an action, a DC 20 Strength (Athletics) check breaks it.",
+          "activation": "passive",
+          "save": {
+            "ability": "STR",
+            "dc": "15"
+          }
+        },
+        {
+          "name": "Arrow of Transport",
+          "text": "Magic action: a willing Medium or smaller creature, or an object that fits in a 5-foot Cube and isn't worn or carried, within 60 feet teleports to a free space she can see within 10 feet of her.",
+          "activation": "action",
+          "range": "60 ft"
+        },
+        {
+          "name": "Energy Ladder",
+          "text": "Magic action: glowing rungs on a wall up to 60 feet away make a ladder up to 60 feet long for 1 minute.",
+          "activation": "action",
+          "range": "60 ft"
+        }
+      ],
+      "curse": [],
+      "shotOptions": [
+        {
+          "id": "normal",
+          "name": "Golden arrow",
+          "effect": {
+            "text": "The bow's normal damage. Free."
+          }
+        },
+        {
+          "id": "restraint",
+          "name": "Arrow of Restraint",
+          "replacesDamage": true,
+          "effect": {
+            "text": "No damage. DC 15 Strength save or Restrained for 1 minute. Free.",
+            "save": {
+              "ability": "STR",
+              "dc": "15"
+            },
+            "condition": "Restrained"
+          }
+        }
+      ],
+      "shotOptionsFrom": [
+        "quiver-of-elements"
+      ],
+      "sheet": {
+        "magicItems": [
+          {
+            "name": "Energy Bow",
+            "attuned": true
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Energy Bow (longbow)",
+            "damage": "1d8 + DEX + 1 Force",
+            "range": "150/600 ft",
+            "notes": "Choose each shot: normal, Restraint, or an element from the quiver."
+          }
+        ]
+      },
+      "weapon": {
+        "base": "Longbow",
+        "category": "Martial Ranged",
+        "bonus": 1,
+        "damage": {
+          "dice": "1d8",
+          "type": "Force"
+        },
+        "ability": "DEX",
+        "range": "150/600 ft",
+        "properties": [
+          "Ammunition (makes its own)",
+          "Heavy",
+          "Two-Handed"
+        ],
+        "mastery": "Slow"
+      }
+    }
+  ]
+}

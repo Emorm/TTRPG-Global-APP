@@ -11,17 +11,22 @@ interface Prefs {
   /** Expert editing: change or remove anything the builder works out. Off until switched on. */
   expert: boolean;
   setExpert: (on: boolean) => Promise<void>;
+  /** GM mode: this device belongs to the GM, who alone may change GM-only counters (the Crown's pearls). */
+  gm: boolean;
+  setGm: (on: boolean) => Promise<void>;
 }
 
-const PrefsContext = createContext<Prefs>({ hints: true, setHints: async () => {}, expert: false, setExpert: async () => {} });
+const PrefsContext = createContext<Prefs>({ hints: true, setHints: async () => {}, expert: false, setExpert: async () => {}, gm: false, setGm: async () => {} });
 
 const HINTS = 'hints';
 const EXPERT = 'expert';
+const GM = 'gm';
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [hints, setOn] = useState(true);
   const [expert, setExpertOn] = useState(false);
+  const [gm, setGmOn] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -30,6 +35,9 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     });
     void store.getSetting(db, EXPERT).then((v) => {
       if (live && v !== undefined) setExpertOn(v === 'on');
+    });
+    void store.getSetting(db, GM).then((v) => {
+      if (live && v !== undefined) setGmOn(v === 'on');
     });
     return () => {
       live = false;
@@ -52,7 +60,15 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     [db],
   );
 
-  const value = useMemo(() => ({ hints, setHints, expert, setExpert }), [hints, setHints, expert, setExpert]);
+  const setGm = useCallback(
+    async (on: boolean) => {
+      setGmOn(on);
+      await store.setSetting(db, GM, on ? 'on' : 'off');
+    },
+    [db],
+  );
+
+  const value = useMemo(() => ({ hints, setHints, expert, setExpert, gm, setGm }), [hints, setHints, expert, setExpert, gm, setGm]);
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }
 

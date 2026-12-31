@@ -732,7 +732,8 @@ export interface ItemDef extends Tagged {
   charges?: { max: number; recharge?: 'dawn' | 'dusk' | 'shortRest' | 'longRest'; regain?: string };
   /** Spells the item casts: `cost` in charges, `level` the slot level it casts at. */
   /** `maxCost`: more charges may be spent, each raising the spell's level by 1 (Wand of Fireballs: up to 3). */
-  spells?: { id: string; cost?: number; level?: number; maxCost?: number }[];
+  /** `atWill`: no charges and no daily limit (Crown of the Drowned Choir's Hunter's Mark). */
+  spells?: { id: string; cost?: number; level?: number; maxCost?: number; atWill?: boolean }[];
   effects?: ItemEffects;
   /** Can be used up (potions, scrolls, ammunition, rations). */
   consumable?: boolean;

@@ -8,6 +8,7 @@
  */
 import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
 import { abilityModifier, formatModifier, pbOf, spellcastingAbility } from './abilities';
+import { customItem, startCounters } from './customItemDefs';
 import { amalgamate, customItemName, mergeEffects } from './amalgam';
 import type { Library } from './builder/library';
 import { newId } from './factory';
@@ -137,7 +138,10 @@ export function itemFromDef(def: ItemDef, base?: ItemDef): Item {
     const count = Number(bundle[2]);
     return { id: newId(), itemId: def.id, name: bundle[1], kind: 'consumable', quantity: count, weight: Math.round(((def.weight ?? 0) / count) * 1000) / 1000, equipped: false, requiresAttunement: false, attuned: false, notes: '' };
   }
+  // An Ocean Abyss custom item starts its counters where the item says (the Rosary's 4 beads).
+  const counters = startCounters(customItem(def.id));
   return {
+    ...(counters ? { counters } : {}),
     id: newId(),
     itemId: def.id,
     baseItemId: base?.id,

@@ -75,6 +75,7 @@ import { Hint } from '@/ui/Hint';
 import { locText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
+import { CustomItemsCard, ItemCounters } from './CustomItems';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
@@ -107,6 +108,8 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
       </Card>
 
       <ItemEffectsCard ctx={ctx} lib={lib} />
+
+      <CustomItemsCard ctx={ctx} lib={lib} />
 
       <Coins ctx={ctx} />
 
@@ -367,6 +370,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
       {open ? (
         <View style={{ padding: Space.sm, gap: Space.sm }}>
           {def ? <RulesText text={locText(def, ctx.language)} /> : null}
+          <ItemCounters ctx={ctx} itemId={item.id} />
           {def?.weapon ? <TermText kind="muted" properties text={[def.weapon.damage, ...def.weapon.properties, def.weapon.mastery ? t('items.masteryLine', { name: t(`print.ref.${def.weapon.mastery}Name` as TKey) }) : ''].filter(Boolean).join(', ')} /> : null}
           {item.notes ? <T kind="muted">{item.notes}</T> : null}
           {def?.effects?.chooseResistance ? (

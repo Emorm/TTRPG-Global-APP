@@ -3,6 +3,7 @@
  * (Swim Speed, breathing, Gorging); those use the book's suggested values and the GM can change them
  * in the content editor.
  */
+import { customItemDefs } from '../rules/customItemDefs';
 import { OCEAN_ABYSS_GODS } from './oceanAbyssGods';
 import { OCEAN_ABYSS_WRITINGS } from './oceanAbyssDocs';
 import type { ContentPack } from './types';
@@ -18,7 +19,8 @@ export const OCEAN_ABYSS: ContentPack = {
   backgrounds: [],
   feats: [],
   spells: [],
-  items: [],
+  // The party's custom items (items/ocean-abyss-custom-items.json; the player copy, without GM secrets).
+  items: customItemDefs(),
   lore: [...OCEAN_ABYSS_GODS, ...OCEAN_ABYSS_WRITINGS],
   species: [
     {

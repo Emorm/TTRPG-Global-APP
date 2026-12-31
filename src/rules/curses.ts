@@ -34,6 +34,8 @@ export interface CurseDef {
   deadly?: boolean;
   /** Putting it on or taking it off hurts (Scorpion Armor). */
   donDoff?: boolean;
+  /** The hold ends while this counter of the item (customItems.ts) is 0: the Crown with no pearls left. */
+  freeAtZero?: string;
 }
 
 /** Remove Curse "or similar magic": the usual three. */
@@ -94,6 +96,11 @@ export const CURSES: Record<string, CurseDef> = {
   'shield-of-the-tortoise': keep(PART),
   'shrieking-greaves': keep(WORN),
   'voidwalker-armor': keep(PART),
+  // Ocean Abyss custom items (items/ocean-abyss-custom-items.json). How their curses end is the GM's
+  // secret, so the app names no spell. The other cursed custom items need no attunement and bind nothing
+  // the app can stop: their curse is in their text.
+  'crown-of-the-drowned-choir': keep(WORN, [], { other: 'dm', freeAtZero: 'pearls' }),
+  'hoardgleam-plate': keep(['unattune'], [], { other: 'dm' }),
 };
 
 /** The item's curse: its own, or one of its parts' (a custom item made from a Berserker Axe). */
@@ -126,6 +133,7 @@ export interface CurseBlock {
 export function curseBlocks(item: Item, action: CurseAction): CurseBlock | undefined {
   const curse = itemCurse(item);
   if (!curse || item.curse === 'gone') return undefined;
+  if (curse.freeAtZero && item.counters?.[curse.freeAtZero] === 0) return undefined;
   if (curse.donDoff && (action === 'equip' || (action === 'remove' && item.equipped))) return { curse, binds: [], harmOnly: true };
   if (action === 'equip' || !curseActive(item, curse)) return undefined;
   const b = curse.binds;
