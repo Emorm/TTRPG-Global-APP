@@ -76,8 +76,6 @@ function PrintForm({ ch }: { ch: Character }) {
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: ch.name });
     });
 
-  const noPages = !PRINT_SECTIONS.some((s) => opts.sections[s]);
-
   return (
     <Screen>
       <Stack.Screen options={{ title: t('print.title') }} />
@@ -102,23 +100,20 @@ function PrintForm({ ch }: { ch: Character }) {
         </Card>
       )}
 
-      <Card title={t('print.sections')}>
-        {PRINT_SECTIONS.map((s) => (
-          <SwitchRow key={s} label={t(SECTION_LABEL[s])} value={opts.sections[s]} onChange={(on) => set({ sections: { ...opts.sections, [s]: on } })} />
-        ))}
-        {opts.mode === 'filled' && opts.fillOnly ? (
-          <>
-            <T kind="muted">{t('print.fillOnly', { pages: opts.fillOnly.map((s) => t(SECTION_LABEL[s])).join(', ') })}</T>
-            <SwitchRow label={t('print.fillOthers')} value={false} onChange={() => set({ fillOnly: undefined })} />
-          </>
-        ) : null}
-        {opts.mode === 'filled' ? (
-          <>
-            <SwitchRow label={t('print.emptyPages')} value={opts.emptyPages} onChange={(emptyPages) => set({ emptyPages })} />
-            <T kind="muted">{t('print.emptyPagesHint')}</T>
-          </>
-        ) : null}
-      </Card>
+      {opts.mode === 'filled' && (
+        <Card title={t('print.sections')}>
+          <T kind="muted">{t('print.sectionsHint')}</T>
+          {PRINT_SECTIONS.map((s) => (
+            <SwitchRow key={s} label={t(SECTION_LABEL[s])} value={opts.sections[s]} onChange={(on) => set({ sections: { ...opts.sections, [s]: on } })} />
+          ))}
+          {opts.mode === 'filled' && opts.fillOnly ? (
+            <>
+              <T kind="muted">{t('print.fillOnly', { pages: opts.fillOnly.map((s) => t(SECTION_LABEL[s])).join(', ') })}</T>
+              <SwitchRow label={t('print.fillOthers')} value={false} onChange={() => set({ fillOnly: undefined })} />
+            </>
+          ) : null}
+        </Card>
+      )}
 
       {opts.mode === 'filled' && (opts.sections.features || opts.sections.spells) && (
         <Card title={t('print.layout')}>
@@ -150,8 +145,8 @@ function PrintForm({ ch }: { ch: Character }) {
         </Row>
       ) : (
         <Row>
-          <Button label={t('print.print')} onPress={print} disabled={noPages} />
-          <Button kind="secondary" label={t('print.share')} onPress={share} disabled={noPages} />
+          <Button label={t('print.print')} onPress={print} />
+          <Button kind="secondary" label={t('print.share')} onPress={share} />
         </Row>
       )}
     </Screen>

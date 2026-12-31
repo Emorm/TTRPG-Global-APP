@@ -1131,8 +1131,7 @@ const tr: Strings = {
     button: 'Yazdır',
     title: 'Yazdır ya da paylaş',
     intro: 'Masanın kendi 24 sayfalık Ocean Abyss karakter kağıdını (A4) doldurur ve PDF yapar. Yazdırabilir, kaydedebilir ya da gönderebilirsin.',
-    emptyPages: 'Boş ek sayfaları da yazdır',
-    emptyPagesHint: 'Kapalıyken üzerine bir şey yazılmayan ek özellik [feature], büyü [spell] ve not sayfaları basılmaz.',
+    sectionsHint: '24 sayfanın hepsi her zaman basılır; çift sayı (iki yüzlü baskı) için gerekirse bir boş not sayfası eklenir. Burada kapatılan sayfalar elle yazmak için boş basılır.',
     oa: {
       pool: 'Havuz [Pool]: {{max}} içinden {{left}} kaldı',
       cantrip: 'Cantrip',
@@ -1143,7 +1142,7 @@ const tr: Strings = {
     mode: 'Ne yazdırılsın',
     filled: 'Bu karakter',
     blank: 'Boş sayfa',
-    sections: 'Sayfalar',
+    sections: 'Doldurulacak sayfalar',
     language: 'Sayfa dili',
     paper: 'Kâğıt',
     a4: 'A4',

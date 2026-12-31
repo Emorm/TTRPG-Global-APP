@@ -13,16 +13,13 @@ export const OCEAN_SECTIONS = ['core', 'characterProfile', 'featuresAndTraits', 
 export type OceanSection = (typeof OCEAN_SECTIONS)[number];
 
 export interface FillOptions {
-  /** Sections to print (all when missing). */
-  sections?: OceanSection[];
-  /** Sections to fill; the other printed ones stay empty, to write on by hand (all when missing). */
+  /** Sections to fill; the other pages print empty, to write on by hand (all when missing). */
   fill?: OceanSection[];
-  /** Keep continuation pages that have nothing on them (more feature, spell and notes pages). */
-  emptyPages?: boolean;
 }
 
-/** Pages after the first of a section: dropped when nothing is written on them. */
-const CONTINUATION = new Set([4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23]);
+/** The empty notes page added when the page count is odd, so the sheet prints double-sided. */
+const SPARE_PAGE = 23;
+const NOTES_PER_PAGE = 3;
 
 /** Pages printed again, with the card numbers moved on, when a list is longer than the sheet holds. */
 const REPEAT: { list: string; pages: number[]; span: number; also?: { list: string; span: number } }[] = [
@@ -152,6 +149,12 @@ function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string,
   return { html: out, filled };
 }
 
+const shift = (html: string, list: string, by: number) =>
+  html.replace(new RegExp(`data-field="${list.replace('.', '\\.')}\\[(\\d+)\\]`, 'g'), (_, i: string) => `data-field="${list}[${Number(i) + by}]`);
+
+/** Its footer: "Page 8 (2) · Spells", so every printed page has its own number. */
+const numberCopy = (html: string, k: number) => html.replace(/(<div class="foot">Page \d+)/, `$1 (${k + 1})`);
+
 const listLength = (data: OceanAbyssCharacter, list: string) => {
   const v = getPath(data, list);
   return Array.isArray(v) ? v.length : 0;
@@ -163,7 +166,6 @@ const listLength = (data: OceanAbyssCharacter, list: string) => {
  */
 export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefined, boxes: Record<string, OceanBox>, opts: FillOptions = {}): string {
   const { head, pages, tail } = splitPages(html);
-  const shown = new Set<string>(opts.sections ?? OCEAN_SECTIONS);
   const fill = new Set<string>(opts.fill ?? OCEAN_SECTIONS);
 
   // Lists longer than the sheet: print their pages again with the card numbers moved on.
@@ -176,14 +178,11 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
       const last = Math.max(...r.pages);
       const at = all.findIndex((p) => p.n === last && p.copy === 0) + 1;
       const added = [];
-      const shift = (html: string, list: string, by: number) =>
-        html.replace(new RegExp(`data-field="${list.replace('.', '\\.')}\\[(\\d+)\\]`, 'g'), (_, i: string) => `data-field="${list}[${Number(i) + by}]`);
       for (let k = 1; k <= copies; k++) {
         for (const p of pages.filter((x) => r.pages.includes(x.n))) {
           let out = shift(p.html, r.list, k * r.span);
           if (r.also) out = shift(out, r.also.list, k * r.also.span);
-          // Its footer: "Page 8 (2) · Spells", so every printed page has its own number.
-          out = out.replace(/(<div class="foot">Page \d+)/, `$1 (${k + 1})`);
+          out = numberCopy(out, k);
           added.push({ ...p, copy: k, html: out });
         }
       }
@@ -191,15 +190,20 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
     }
   }
 
-  const body = all
+  // Every page of the sheet prints; a repeated page only when something is written on it.
+  const printed = all
     .map((p) => {
-      if (!shown.has(p.section)) return '';
       if (!data || !fill.has(p.section)) return p.copy ? '' : p.html;
       const { html: out, filled } = fillPage(p.html, data, boxes);
-      if (!filled && !opts.emptyPages && (CONTINUATION.has(p.n) || p.copy)) return '';
-      return out;
+      return !filled && p.copy ? '' : out;
     })
-    .join('');
+    .filter(Boolean);
+  // An even number of pages, so it prints double-sided: one more empty notes page when needed.
+  if (printed.length % 2) {
+    const spare = pages.find((p) => p.n === SPARE_PAGE);
+    if (spare) printed.splice(printed.length - 1, 0, numberCopy(shift(spare.html, 'notes', NOTES_PER_PAGE * 100), 1));
+  }
+  const body = printed.join('');
 
   const style = '<style>#oa-toolbar{display:none!important}body{background:none!important;padding:0!important}</style>';
   const withStyle = head.replace('</head>', `${style}</head>`);

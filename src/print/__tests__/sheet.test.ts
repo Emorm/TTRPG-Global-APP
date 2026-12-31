@@ -51,14 +51,28 @@ describe('printable sheet', () => {
     expect(html).toContain('>16<');
   });
 
-  it('prints only the chosen pages of the 24-page sheet, and skips empty extra pages', () => {
+  it('always prints all 24 pages, and an even number of pages', () => {
     const pages = (html: string) => [...html.matchAll(/<div class="page" data-page="(\d+)"/g)].map((m) => Number(m[1]));
-    // Two spells: the first spell page only; its continuation pages are empty.
-    expect(pages(buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: { ...all(false), spells: true } }))).toEqual([7]);
-    expect(pages(buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: { ...all(false), spells: true }, emptyPages: true }))).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
-    expect(pages(buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: all(true) }))).toEqual([1, 2, 3, 7, 19, 20, 21, 24]);
-    // A blank sheet is the whole sheet.
-    expect(pages(buildSheetHtml(undefined, { ...defaultPrintOptions(cleric()), mode: 'blank', sections: all(true) }))).toHaveLength(24);
+    const sheet = Array.from({ length: 24 }, (_, i) => i + 1);
+    // Switched-off sections print empty, to write on by hand.
+    const spellsOnly = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: { ...all(false), spells: true } });
+    expect(pages(spellsOnly)).toEqual(sheet);
+    expect(spellsOnly).toContain('Sacred Flame');
+    expect(spellsOnly).not.toContain('Temple of Dawn');
+    expect(pages(buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: all(true) }))).toEqual(sheet);
+    expect(pages(buildSheetHtml(undefined, { ...defaultPrintOptions(cleric()), mode: 'blank', sections: all(true) }))).toEqual(sheet);
+  });
+
+  it('adds an empty notes page when repeated pages make the count odd', () => {
+    const c = cleric();
+    // 41 features: one more than pages 3–6 hold, so page 3 prints again (25 pages) and a notes page evens it.
+    const features = Array.from({ length: 41 }, (_, i) => ({ id: newId(), name: `Feat ${i}`, source: '', description: 'x' }));
+    const html = buildSheetHtml({ ...c, features }, { ...defaultPrintOptions(c), sections: all(true), keyFeaturesOnly: false });
+    const list = [...html.matchAll(/<div class="page" data-page="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(list).toHaveLength(26);
+    expect(html).toContain('Page 3 (2)');
+    expect(html).toContain('Page 23 (2)');
+    expect(list.at(-1)).toBe(24);
   });
 
   it('writes values into the sheet\'s own fields', () => {

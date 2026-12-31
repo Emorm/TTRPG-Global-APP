@@ -30,9 +30,8 @@ const SHEET_SECTION: Record<PrintSection, OceanSection> = {
 export interface PrintOptions {
   /** 'blank' prints the empty sheet to fill in by hand. */
   mode: 'filled' | 'blank';
+  /** Sections to fill in. Every page of the sheet prints; the others stay empty, to write on by hand. */
   sections: Record<PrintSection, boolean>;
-  /** Also print the extra feature, spell and notes pages that have nothing written on them. */
-  emptyPages: boolean;
   /** Only features with uses, dice, an action to take or a long text (Land's Aid, Channel Divinity…). */
   keyFeaturesOnly: boolean;
   /** Cantrips and spells from feats, species, items and invocations first, then the class spells. */
@@ -70,7 +69,7 @@ export function wildShapeUses(level: number): number {
 
 /** Options for a ready-made print job: the whole sheet, the spells, or the spells and key features. */
 export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPreset): PrintOptions {
-  if (preset === 'full') return { ...base, sections: allOn(), fillOnly: undefined, keyFeaturesOnly: false, extrasFirst: false, blankPrepared: false, allClassSpells: false, blankNumbers: false };
+  if (preset === 'full') return { ...base, sections: allOn(), fillOnly: undefined, keyFeaturesOnly: false, extrasFirst: true, blankPrepared: false, allClassSpells: false, blankNumbers: false };
   // The spell pages, plus the forms and creatures a caster calls on: Wild Shapes, polymorphs, companions.
   const shapes = !!wildShapeLimits(ch) || (isDruid(ch) && ch.level >= 2) || ch.spells.some((s) => /polymorph/.test(s.spellId ?? s.id));
   const pets = (ch.companions?.length ?? 0) > 0;
@@ -79,7 +78,7 @@ export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPr
   return { ...base, sections: allOn(), fillOnly, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, allClassSpells: true, blankNumbers: true };
 }
 
-/** Sensible defaults: only the pages this character needs. */
+/** Sensible defaults: fill in the pages this character uses. */
 export function defaultPrintOptions(ch: Character): PrintOptions {
   return {
     mode: 'filled',
@@ -93,9 +92,8 @@ export function defaultPrintOptions(ch: Character): PrintOptions {
       notes: true,
       gear: true,
     },
-    emptyPages: false,
     keyFeaturesOnly: false,
-    extrasFirst: false,
+    extrasFirst: true,
     blankPrepared: false,
   };
 }
@@ -108,8 +106,8 @@ export function defaultPrintOptions(ch: Character): PrintOptions {
 export function buildSheetHtml(ch: Character | undefined, opts: PrintOptions, beasts: Record<string, BeastDef> = {}, listSpells: Spell[] = []): string {
   const filled = opts.mode === 'filled' && !!ch;
   const data = filled ? toOceanAbyss(ch, beasts, { keyFeaturesOnly: opts.keyFeaturesOnly, extrasFirst: opts.extrasFirst, blankPrepared: opts.blankPrepared, blankNumbers: opts.blankNumbers, listSpells }) : undefined;
-  const sections = PRINT_SECTIONS.filter((k) => opts.sections[k]).map((k) => SHEET_SECTION[k]);
-  const fill = filled && opts.fillOnly ? opts.fillOnly.map((k) => SHEET_SECTION[k]) : undefined;
-  const html = fillOceanSheet(OCEAN_SHEET_HTML, data, OCEAN_BOXES, { sections, fill, emptyPages: opts.emptyPages || !filled });
+  // All 24 pages always print; switched-off sections are left empty, to write on by hand.
+  const fill = PRINT_SECTIONS.filter((k) => opts.sections[k] && (!opts.fillOnly || opts.fillOnly.includes(k))).map((k) => SHEET_SECTION[k]);
+  const html = fillOceanSheet(OCEAN_SHEET_HTML, data, OCEAN_BOXES, { fill });
   return filled && ch.name ? html.replace(/<title>[^<]*<\/title>/, `<title>${ch.name.replace(/[<&>]/g, '')}</title>`) : html;
 }

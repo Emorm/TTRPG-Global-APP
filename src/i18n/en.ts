@@ -1125,8 +1125,7 @@ const en = {
     button: 'Print',
     title: 'Print or share',
     intro: "Fills in the table's own 24-page Ocean Abyss sheet (A4) and makes a PDF of it. Print it, save it or send it.",
-    emptyPages: 'Print empty extra pages too',
-    emptyPagesHint: 'Off: the extra feature, spell and notes pages are left out when nothing is written on them.',
+    sectionsHint: 'All 24 pages always print, plus one empty notes page when needed for an even count (double-sided). Pages switched off here print empty, to write on by hand.',
     oa: {
       pool: 'Pool: {{left}} of {{max}} left',
       cantrip: 'Cantrip',
@@ -1137,7 +1136,7 @@ const en = {
     mode: 'What to print',
     filled: 'This character',
     blank: 'Blank sheet',
-    sections: 'Pages',
+    sections: 'Pages to fill in',
     language: 'Sheet language',
     paper: 'Paper',
     a4: 'A4',
