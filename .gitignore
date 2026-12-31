@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# GM secrets of the custom items (scripts/import-items.mjs moves them here): never commit
+items/gm-secrets.local.json

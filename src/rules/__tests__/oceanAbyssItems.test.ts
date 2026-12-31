@@ -75,12 +75,15 @@ describe('importing the custom items file', () => {
   });
 
   it("a player's copy of any item has no gmOnly", () => {
-    expect(SOURCE.items.filter((it) => it.gmOnly).length).toBeGreaterThan(0);
     for (const it of OCEAN_ABYSS_ITEMS.items) expect(it).not.toHaveProperty('gmOnly');
-    expect(JSON.stringify(playerCopy(SOURCE))).not.toContain('gmOnly');
-    // Not even the secret words themselves are in the shipped data.
-    const shipped = JSON.stringify(OCEAN_ABYSS_ITEMS);
-    for (const it of SOURCE.items) for (const secret of Object.values(it.gmOnly ?? {})) expect(shipped).not.toContain(secret);
+    // The secrets are stripped whatever the file holds (the full Drive file has them).
+    const withSecret = { ...SOURCE, items: SOURCE.items.map((it, i) => (i === 0 ? { ...it, gmOnly: { hidden: 'TOP SECRET WORDS' } } : it)) };
+    expect(JSON.stringify(playerCopy(withSecret))).not.toContain('TOP SECRET WORDS');
+    expect(JSON.stringify(playerCopy(withSecret))).not.toContain('gmOnly');
+  });
+
+  it('the items file in the public repository holds no GM secrets (scripts/import-items.mjs moves them out)', () => {
+    expect(SOURCE.items.filter((it) => it.gmOnly).map((it) => it.id)).toEqual([]);
   });
 
   it('every custom item is in the catalogue, the Energy Bow as the DMG item it is', () => {

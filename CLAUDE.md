@@ -25,7 +25,7 @@ The TTRPG Global App is Emir's player app for his tabletop games. Its first tabl
 ## Items (`items/`)
 - `item.schema.json` is the contract for magic items. `ocean-abyss-custom-items.json` holds the party's custom items (homebrew, plus official ones they need, such as the Energy Bow) and follows it.
 - `item.d.ts` has the TypeScript types, and `IMPORT-ITEMS.md` says how to build the items into the app.
-- `gmOnly` is secret. Strip it before an item reaches a player's device.
+- `gmOnly` is secret. Strip it before an item reaches a player's device. This repository is public, so the items file here holds no `gmOnly`: the full file with secrets lives in the shared Drive folder, and `scripts/import-items.mjs` moves any secrets it finds into `items/gm-secrets.local.json` (git-ignored). Never commit secrets.
 - `sheet` in each item is a fragment of `OceanAbyssCharacter`: append its arrays to the character when the item is given.
 - `status: "proposal"` marks a suggestion Emir hasn't approved. Don't apply it as a rule.
 - **Changing the items:** edit `items/ocean-abyss-custom-items.json`, then run `node scripts/import-items.mjs`. It validates the file against the schema and writes the player copy, without `gmOnly`, to `src/content/oceanAbyssItems.ts`. That copy is what ships in the app, and `src/rules/__tests__/oceanAbyssItems.test.ts` fails if it is stale or holds a secret. Never import the items file itself from app code.

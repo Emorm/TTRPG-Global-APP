@@ -33,3 +33,6 @@ Read `CLAUDE.md` first. Then look at how the app already stores items, character
 - Dawn with 8 arrows: the quiver never shows more than 10.
 - Luna, the Warlock and the Druid don't lose an attunement slot for these items.
 - A player's copy of any item has no `gmOnly`.
+
+## In this repository
+The repository is public, so `ocean-abyss-custom-items.json` here has no `gmOnly`. The full file with secrets stays in the shared Drive folder. If you copy it in, `node scripts/import-items.mjs` moves the secrets to `gm-secrets.local.json`, which git ignores.
