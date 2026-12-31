@@ -6,11 +6,12 @@
 import type { BeastDef, ClassDef, ItemDef } from '../content/types';
 import { isPortrait, pactSlots, spellSlots, wildShapeLimits, type Character, type Spell } from '../rules';
 import { OCEAN_BOXES } from './ocean/boxes';
-import { fillOceanSheet, type OceanSection } from './ocean/fill';
+import { fillOceanSheet, type OceanSection, type SpellCards } from './ocean/fill';
 import { OCEAN_SHEET_HTML } from './ocean/sheetHtml';
 import { isExtraSpell, isKeyFeature, toOceanAbyss } from './ocean/toOcean';
 
 export { isExtraSpell, isKeyFeature };
+export { SPELL_CARD_CHOICES, type SpellCards } from './ocean/fill';
 
 export const PRINT_SECTIONS = ['core', 'profile', 'features', 'spells', 'companions', 'wildShape', 'notes', 'gear'] as const;
 export type PrintSection = (typeof PRINT_SECTIONS)[number];
@@ -38,6 +39,8 @@ export interface PrintOptions {
   extrasFirst: boolean;
   /** Leave the Prepared boxes empty, to fill in at each long rest. */
   blankPrepared: boolean;
+  /** Spell cards on each later spell page: the sheet's 12, or 10 or 8 taller ones with more room for text. */
+  spellCards?: SpellCards;
   /** Print the character's portrait in the sheet's portrait box (on when it has one). */
   portrait?: boolean;
   /** Cards for every spell on the class lists (all levels), not only the character's own. */
@@ -115,10 +118,10 @@ export function buildSheetHtml(
 ): string {
   const filled = opts.mode === 'filled' && !!ch;
   const data = filled
-    ? toOceanAbyss(ch, beasts, { keyFeaturesOnly: opts.keyFeaturesOnly, extrasFirst: opts.extrasFirst, blankPrepared: opts.blankPrepared, blankNumbers: opts.blankNumbers, listSpells, items: lib.items, classes: lib.classes, noPortrait: opts.portrait === false })
+    ? toOceanAbyss(ch, beasts, { keyFeaturesOnly: opts.keyFeaturesOnly, extrasFirst: opts.extrasFirst, blankPrepared: opts.blankPrepared, blankNumbers: opts.blankNumbers, listSpells, items: lib.items, classes: lib.classes, noPortrait: opts.portrait === false, spellCards: opts.spellCards })
     : undefined;
   // All 24 pages always print; switched-off sections are left empty, to write on by hand.
   const fill = PRINT_SECTIONS.filter((k) => opts.sections[k] && (!opts.fillOnly || opts.fillOnly.includes(k))).map((k) => SHEET_SECTION[k]);
-  const html = fillOceanSheet(OCEAN_SHEET_HTML, data, OCEAN_BOXES, { fill });
+  const html = fillOceanSheet(OCEAN_SHEET_HTML, data, OCEAN_BOXES, { fill, spellCards: opts.spellCards });
   return filled && ch.name ? html.replace(/<title>[^<]*<\/title>/, `<title>${ch.name.replace(/[<&>]/g, '')}</title>`) : html;
 }

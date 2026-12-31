@@ -266,3 +266,35 @@ describe('magic items on cards', async () => {
     expect(html).not.toMatch(/data-field="features\[\d+\]\.name" data-type="text"><span class="oa-v"[^>]*>Chain Shirt</);
   });
 });
+
+describe('spell cards per page', () => {
+  const pageOf = (html: string, n: number) => {
+    const at = html.indexOf(`<div class="page" data-page="${n}"`);
+    return html.slice(at, html.indexOf('<div class="page"', at + 10));
+  };
+  const spellIndexes = (page: string) => [...new Set([...page.matchAll(/data-field="spells\[(\d+)\]/g)].map((m) => Number(m[1])))];
+
+  it.each([12, 10, 8] as const)('%i cards: pages 8–18 hold that many, numbered on from page 8; page 7 keeps its 8', (n) => {
+    const html = buildSheetHtml(undefined, { ...defaultPrintOptions(cleric()), mode: 'blank', spellCards: n });
+    expect(pageOf(html, 8).match(/class="card s6"/g)?.length).toBe(n);
+    expect(spellIndexes(pageOf(html, 8))).toEqual(Array.from({ length: n }, (_, i) => 8 + i));
+    expect(spellIndexes(pageOf(html, 18))[0]).toBe(8 + 10 * n);
+    expect(spellIndexes(pageOf(html, 7))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(pageOf(html, 8)).toContain(`grid-template-rows:repeat(${n / 2},1fr)`);
+  });
+
+  it('with 8 cards a page, class spells start on page 9 and long texts need fewer continued cards', () => {
+    const c = cleric();
+    const long = Array.from({ length: 150 }, (_, i) => `Word${i}`).join(' ');
+    const spells = Array.from({ length: 30 }, (_, i) => ({ id: newId(), name: `Spell ${i}`, level: 1, prepared: true, notes: long, origin: 'class' as const }));
+    const ch = { ...c, spells: [...c.spells, ...spells] };
+    const twelve = buildSheetHtml(ch, { ...defaultPrintOptions(ch), sections: all(true) });
+    const eight = buildSheetHtml(ch, { ...defaultPrintOptions(ch), sections: all(true), spellCards: 8 });
+    const continued = (html: string) => (html.match(/>Spell \d+ \(continued\)</g) ?? []).length;
+    expect(continued(twelve)).toBeGreaterThanOrEqual(30);
+    expect(continued(eight)).toBe(0);
+    // Extras (Sacred Flame) on page 7, page 8 left for more, the class spells from card 16 (page 9).
+    expect(eight).toMatch(/data-field="spells\[16\]\.name" data-type="text"><span class="oa-v"[^>]*>(Bless|Spell 0)</);
+    expect(eight.match(/<div class="page"/g)!.length % 2).toBe(0);
+  });
+});
