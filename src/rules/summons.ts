@@ -508,6 +508,97 @@ export const SUMMONS: SummonDef[] = [
       { id: 'huge', name: 'Huge', hp: 40, speed: { walk: 30 }, attacks: [{ name: 'Slam', reach: melee, dice: '2d12', flat: 3, type: 'Force', addMod: true, diePerLevel: '1d12' }] },
     ],
   },
+  {
+    // Tasha's Summon Shadowspawn.
+    id: 'shadowspawn',
+    spells: ['summon-shadowspawn'],
+    name: 'Shadow Spirit',
+    baseLevel: 3,
+    size: 'medium',
+    type: 'Monstrosity',
+    acBase: 11,
+    hpPerLevel: 15,
+    abilities: { str: 13, dex: 16, con: 15, int: 4, wis: 10, cha: 16 },
+    senses: 'Darkvision 120 ft., Passive Perception 10',
+    languages: 'Understands the languages you know',
+    traits: [
+      { name: 'Shadow Nature', text: 'Resistance to Necrotic damage; immune to Frightened.' },
+      { name: 'Dreadful Scream (1/Day)', text: 'Action: each creature within 30 ft. of it makes a WIS save or is Frightened of it for 1 minute, repeating the save at the end of each of its turns.' },
+    ],
+    forms: [
+      { id: 'fury', name: 'Fury', hp: 35, speed: { walk: 40 }, traits: [{ name: 'Terror Frenzy', text: 'Advantage on attack rolls against Frightened creatures.' }], attacks: [{ name: 'Chilling Rend', reach: melee, dice: '1d12', flat: 3, type: 'Cold' }] },
+      { id: 'despair', name: 'Despair', hp: 35, speed: { walk: 40 }, traits: [{ name: 'Weight of Sorrow', text: 'A creature other than you that starts its turn within 5 ft. of it has its Speed lowered by 20 ft. until the start of its next turn.' }], attacks: [{ name: 'Chilling Rend', reach: melee, dice: '1d12', flat: 3, type: 'Cold' }] },
+      { id: 'fear', name: 'Fear', hp: 35, speed: { walk: 40 }, bonusActions: [{ name: 'Shadow Stealth', text: 'While in Dim Light or Darkness, it takes the Hide action.' }], attacks: [{ name: 'Chilling Rend', reach: melee, dice: '1d12', flat: 3, type: 'Cold' }] },
+    ],
+  },
+  {
+    // The Book of Many Things' Spirit of Death (ability scores from a community transcription; the rest from the spell).
+    id: 'reaper',
+    spells: ['spirit-of-death'],
+    name: 'Reaper Spirit',
+    baseLevel: 4,
+    size: 'medium',
+    type: 'Undead',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 16, dex: 16, con: 16, int: 16, wis: 16, cha: 16 },
+    senses: 'Darkvision 60 ft., Passive Perception 13',
+    languages: 'Understands the languages you know',
+    traits: [
+      { name: 'Undead Nature', text: 'Immune to Necrotic and Poison damage and to Charmed, Exhaustion, Frightened, Paralyzed and Poisoned.' },
+      { name: 'Incorporeal Movement', text: 'Moves through creatures and objects as Difficult Terrain; ending its turn inside an object pushes it out and deals 1d10 Force damage per 5 ft. moved.' },
+    ],
+    forms: [
+      {
+        id: 'reaper',
+        name: 'Reaper',
+        hp: 40,
+        speed: { walk: 30, fly: 30, hover: true },
+        attacks: [{ name: 'Reaping Scythe', reach: melee, dice: '1d8', flat: 3, type: 'Necrotic', extra: 'Made with Advantage.' }],
+        bonusActions: [{ name: 'Haunt Creature', text: 'Targets a creature within 10 ft.: it makes a WIS save; on a failure it is Frightened whenever it starts its turn within 10 ft. of the spirit, until it dies, the spirit vanishes or the spirit haunts another.' }],
+      },
+    ],
+  },
+  {
+    // Unearthed Arcana (Wonders of the Multiverse) Spirit of Death: haunts one creature and attacks only it.
+    id: 'reaper-ua',
+    spells: ['spirit-of-death-ua2014'],
+    name: 'Reaper Spirit (playtest)',
+    baseLevel: 4,
+    size: 'medium',
+    type: 'Undead',
+    acBase: 11,
+    hpPerLevel: 10,
+    abilities: { str: 16, dex: 16, con: 16, int: 16, wis: 16, cha: 16 },
+    senses: 'Darkvision 60 ft., Passive Perception 13',
+    languages: 'Understands the languages you know',
+    traits: [
+      { name: 'Haunting', text: 'Appears within 10 ft. of a creature you can see and attacks only that creature; it vanishes when that creature drops to 0 Hit Points.' },
+      { name: 'Incorporeal Movement', text: 'Moves through creatures and objects as Difficult Terrain.' },
+      { name: 'Paralyzing Fear (1/Day)', text: 'The haunted creature makes a WIS save or is Frightened, with a Speed of 0 while Frightened.' },
+    ],
+    forms: [{ id: 'reaper', name: 'Reaper', hp: 40, speed: { walk: 30, fly: 30, hover: true }, attacks: [{ name: 'Reaping Scythe', reach: melee, dice: '1d10', flat: 3, type: 'Necrotic', extra: 'Made with Advantage.' }] }],
+  },
+  {
+    // Unearthed Arcana (Wonders of the Multiverse) Summon Warrior Spirit.
+    id: 'warrior-ua',
+    spells: ['summon-warrior-spirit-ua2014'],
+    name: 'Warrior Spirit (playtest)',
+    baseLevel: 3,
+    size: 'medium',
+    type: 'Undead',
+    acBase: 13,
+    hpPerLevel: 10,
+    abilities: { str: 16, dex: 16, con: 14, int: 10, wis: 16, cha: 9 },
+    senses: 'Darkvision 60 ft., Passive Perception 13',
+    languages: 'Understands the languages you know',
+    traits: [{ name: 'Spirit Nature', text: 'Resistance to Poison damage; immune to Charmed and Poisoned. Without a command it takes the Dodge action.' }],
+    forms: [
+      { id: 'barbarian', name: 'Barbarian', hp: 30, speed: { walk: 30 }, attacks: [{ name: 'Reckless Strike', reach: melee, dice: '1d12', flat: 3, type: 'Slashing', extra: 'Made with Advantage; attacks against the spirit have Advantage until its next turn.' }] },
+      { id: 'fighter', name: 'Fighter', hp: 30, ac: 2, speed: { walk: 30 }, attacks: [{ name: 'Rallying Strike', reach: '1 Melee attack, reach 5 ft., or Ranged (thrown) 20/60 ft.', dice: '1d6', flat: 3, type: 'Piercing', extra: 'On a hit one ally the spirit can see gains 1d6 Temporary Hit Points.' }] },
+      { id: 'monk', name: 'Monk', hp: 20, speed: { walk: 40 }, attacks: [{ name: 'Unarmed Strike', reach: melee, dice: '1d4', flat: 3, type: 'Bludgeoning', extra: 'The target can be knocked Prone (STR save).' }], bonusActions: [{ name: 'Flurry', text: 'Makes one Unarmed Strike.' }] },
+    ],
+  },
 ];
 
 /** Dice plus extra dice of one size: '2d6' + 3 × '1d6' → '5d6'. */

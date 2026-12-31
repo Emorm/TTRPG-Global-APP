@@ -56,6 +56,9 @@ const FEATURE_PAGE = 6;
 
 /** The empty notes page added when the page count is odd, so the sheet prints double-sided. */
 const SPARE_PAGE = 23;
+/** The notes pages (one entry each), and how many of them always print with nothing written on them. */
+const NOTES_PAGES = [21, 22, 23];
+const EMPTY_NOTES_PAGES = 2;
 
 /** Pages printed again, with the card numbers moved on, when a list is longer than the sheet holds. */
 interface Repeat {
@@ -317,14 +320,23 @@ export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefin
   const lastFeature = kept.map((p) => p.section).lastIndexOf('featuresAndTraits') + 1;
   const featureCopies = kept.filter((p) => p.n === FEATURE_PAGE).length;
   const spareFeatures = featurePage && layout.features === 6 ? Array.from({ length: SPARE_FEATURE_PAGES }, (_, i) => numberCopy(empty(featurePage.html), featureCopies + i)) : [];
+  // At least two notes pages with nothing on them (the player's notes and stat blocks take the first ones).
+  const notesPage = pages.find((p) => p.n === SPARE_PAGE);
+  const noteCount = data && fill.has('notes') ? listLength(data, 'notes') : 0;
+  const blankNotes = kept.filter((p) => NOTES_PAGES.includes(p.n) && p.copy * NOTES_PAGES.length + NOTES_PAGES.indexOf(p.n) >= noteCount).length;
+  const lastNotes = kept.map((p) => p.section).lastIndexOf('notes') + 1;
+  let notesCopies = kept.filter((p) => p.n === SPARE_PAGE).length;
+  const spareNotes = notesPage && lastNotes > 0 ? Array.from({ length: Math.max(0, EMPTY_NOTES_PAGES - blankNotes) }, () => numberCopy(empty(notesPage.html), notesCopies++)) : [];
   const keptHtml = kept.map((p) => p.html);
   const after = (i: number, list: string[]) => (i > 0 ? list : []);
-  const printed = keptHtml.flatMap((h, i) => [h, ...(i === lastFeature - 1 ? after(lastFeature, spareFeatures) : []), ...(i === lastSpell - 1 ? after(lastSpell, spare) : [])]);
+  const printed = keptHtml.flatMap((h, i) => [
+    h,
+    ...(i === lastFeature - 1 ? after(lastFeature, spareFeatures) : []),
+    ...(i === lastSpell - 1 ? after(lastSpell, spare) : []),
+    ...(i === lastNotes - 1 ? spareNotes : []),
+  ]);
   // An even number of pages, so it prints double-sided: one more empty notes page when needed.
-  if (printed.length % 2) {
-    const notes = pages.find((p) => p.n === SPARE_PAGE);
-    if (notes) printed.splice(printed.length - 1, 0, numberCopy(empty(notes.html), kept.filter((p) => p.n === SPARE_PAGE).length));
-  }
+  if (printed.length % 2 && notesPage) printed.splice(printed.length - 1, 0, numberCopy(empty(notesPage.html), notesCopies));
   const body = printed.join('');
 
   const style = '<style>#oa-toolbar{display:none!important}body{background:none!important;padding:0!important}</style>';

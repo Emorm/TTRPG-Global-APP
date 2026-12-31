@@ -37,14 +37,14 @@ export default function PrintCharacter() {
 
 function PrintForm({ ch }: { ch: Character }) {
   const { t } = useI18n();
-  const [opts, setOpts] = useState<PrintOptions>(() => defaultPrintOptions(ch));
+  const lib = useLibrary();
+  const [opts, setOpts] = useState<PrintOptions>(() => defaultPrintOptions(ch, lib.beasts));
   const [busy, setBusy] = useState(false);
   const [preset, setPreset] = useState<PrintPreset | undefined>(undefined);
-  const lib = useLibrary();
   const listSpells = useMemo(() => classListSpells(ch, lib), [ch, lib]);
   // Stat blocks: the character's own summoning spells, and the class-list ones it has not prepared.
-  const ownBlocks = useMemo(() => statBlocks(ch).length, [ch]);
-  const moreBlocks = useMemo(() => statBlocks(ch, listSpells).length - ownBlocks, [ch, listSpells, ownBlocks]);
+  const ownBlocks = useMemo(() => statBlocks(ch, [], lib.beasts).length, [ch, lib.beasts]);
+  const moreBlocks = useMemo(() => statBlocks(ch, listSpells, lib.beasts).length - ownBlocks, [ch, listSpells, lib.beasts, ownBlocks]);
   const set = (patch: Partial<PrintOptions>) => {
     setOpts({ ...opts, ...patch });
     setPreset(undefined);

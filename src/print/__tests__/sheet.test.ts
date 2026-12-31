@@ -446,3 +446,39 @@ describe('stat blocks for summoning spells on the class-list cards', async () =>
     expect(buildSheetHtml(ch, { ...base, allClassSpells: true, unpreparedStatBlocks: true }, lib.beasts, list, lib)).toContain('Summon Celestial: Avenger');
   });
 });
+
+describe('at least two empty notes pages', async () => {
+  const { BUILT_IN_PACKS } = await import('../../content');
+  const { PREMADES } = await import('../../content/premades');
+  const { applyStartingEquipment, buildLibrary, premadeBuild, refreshCharacter } = await import('../../rules/builder');
+  const { classListSpells } = await import('../classSpells');
+  const lib = buildLibrary(BUILT_IN_PACKS);
+  const notesPages = (html: string) =>
+    html
+      .split('<div class="page"')
+      .slice(1)
+      .filter((p) => /<div class="foot">Page 2[123]\b/.test(p));
+  const blank = (html: string) => notesPages(html).filter((p) => !p.includes('Stat blocks') && !p.includes('MY OWN NOTE')).length;
+
+  it.each(['wizard', 'druid', 'cleric', 'fighter'])('the level 8 %s, with every stat block and its own notes', (id) => {
+    const p = PREMADES.find((x) => x.id === id)!;
+    const ch = { ...refreshCharacter(applyStartingEquipment(newCharacter({ name: p.name, premade: p.id }), premadeBuild(p, lib, 8), lib), lib), notes: 'MY OWN NOTE' };
+    const list = classListSpells(ch, lib);
+    for (const opts of [
+      defaultPrintOptions(ch, lib.beasts),
+      { ...defaultPrintOptions(ch, lib.beasts), unpreparedStatBlocks: true },
+      presetOptions(ch, defaultPrintOptions(ch, lib.beasts), 'spellsKey'),
+    ]) {
+      const html = buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? list : [], lib, list);
+      const count = html.match(/<div class="page"/g)!.length;
+      expect(count % 2).toBe(0);
+      expect(count).toBeGreaterThanOrEqual(26);
+      expect(blank(html)).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('the empty sheet keeps its own three notes pages', () => {
+    const ch = newCharacter({ name: 'Blank' });
+    expect(blank(buildSheetHtml(ch, { ...defaultPrintOptions(ch), mode: 'blank' }))).toBeGreaterThanOrEqual(2);
+  });
+});

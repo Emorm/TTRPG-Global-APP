@@ -16,6 +16,12 @@ import {
   findItemDef,
   summonForSpell,
   summonStats,
+  callingChoices,
+  callingForSpell,
+  CHAIN_FAMILIARS,
+  familiarForms,
+  otherworldlySteed,
+  spellCreatures,
   currentSize,
   formatCr,
   formatModifier,
@@ -354,21 +360,70 @@ function statBlockText(b: BeastDef, title: string, upcast: string | undefined): 
     .join('\n');
 }
 
+/** One line for a creature in a list: its AC, HP and speeds. */
+const creatureLine = (b: BeastDef) => `${b.name}: ${t(`wildShape.sizes.${b.size}`)} ${b.type}, AC ${b.ac}, HP ${b.hp}, Speed ${beastSpeeds(b).replace(/\.$/, '')}.`;
+
 /**
- * The stat blocks of the character's summoning spells, one per form, at each spell's own level; `more`
- * adds the class-list spells printed as cards (a level 8 Cleric's Summon Celestial, not castable yet).
+ * The stat blocks of every creature the character's spells call, at each spell's own level: the
+ * Tasha's-style templates one per form, the named creatures of a calling (Animate Dead, Find Greater
+ * Steed), a "choose from" list for the CR-limited ones (Summon Greater Demon, the 2014 Conjure spells),
+ * the three Otherworldly Steeds, Find Familiar's forms and the rest (spellCreatures.ts). `more` adds
+ * the class-list spells printed as cards (a level 8 Cleric's Summon Celestial, not castable yet);
+ * `beasts` is the library's creatures.
  */
-export function statBlocks(ch: Character, more: Spell[] = []): string[] {
+export function statBlocks(ch: Character, more: Spell[] = [], beasts: Record<string, BeastDef> = {}): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const s of [...ch.spells, ...more]) {
-    const def = summonForSpell(s.spellId ?? s.id);
-    if (!def || seen.has(def.id)) continue;
-    seen.add(def.id);
-    for (const form of def.forms) {
-      const b = summonStats(ch, def.id, form.id, s.level || def.baseLevel);
-      if (b) out.push(statBlockText(b, `${s.name}${def.forms.length > 1 ? `: ${form.name}` : ''} (level ${s.level || def.baseLevel} spell)`, s.upcast));
+    const id = s.spellId ?? s.id;
+    const def = summonForSpell(id);
+    if (def) {
+      if (seen.has(def.id)) continue;
+      seen.add(def.id);
+      for (const form of def.forms) {
+        const b = summonStats(ch, def.id, form.id, s.level || def.baseLevel);
+        if (b) out.push(statBlockText(b, `${s.name}${def.forms.length > 1 ? `: ${form.name}` : ''} (level ${s.level || def.baseLevel} spell)`, s.upcast));
+      }
+      continue;
     }
+    const calling = callingForSpell(id);
+    if (calling) {
+      if (seen.has(`calling:${calling.id}`)) continue;
+      seen.add(`calling:${calling.id}`);
+      if (calling.ids) {
+        // Every creature the spell names, whatever slot it needs (Create Undead's mummy at 9th).
+        const choices = callingChoices(calling, 9, beasts);
+        choices.forEach(({ beast }, i) => out.push(statBlockText(beast, `${s.name}: ${beast.name}`, i === choices.length - 1 ? s.upcast : undefined)));
+      } else {
+        const choices = callingChoices(calling, calling.level, beasts);
+        if (choices.length) {
+          const list = choices.map(({ beast, count }) => `${beast.name} (CR ${formatCr(beast.cr)}${count > 1 ? `, ×${count}` : ''})`).join(', ');
+          out.push([`${s.name} (level ${calling.level} spell): choose from`, `${list}.`, t('print.oa.callingHint'), s.upcast ? `Higher levels: ${s.upcast}` : ''].filter(Boolean).join('\n'));
+        }
+      }
+      continue;
+    }
+    const extra = spellCreatures(id);
+    if (!extra || seen.has(`extra:${id}`)) continue;
+    seen.add(`extra:${id}`);
+    const lvl = s.level || 1;
+    const named = [...(extra.ids ?? []).map((b) => beasts[b]).filter((b): b is BeastDef => !!b), ...(extra.beasts ?? [])];
+    if (extra.steed) for (const kind of ['celestial', 'fey', 'fiend'] as const) named.push(otherworldlySteed(ch, Math.max(2, lvl), kind));
+    const blocks = named.map((b) => statBlockText(b, `${s.name}: ${b.name}${extra.steed ? ` (level ${Math.max(2, lvl)} spell)` : ''}`, undefined));
+    if (extra.familiar) {
+      // One line per animal: the 2014 version only when there is no newer one of the same name.
+      const all = familiarForms(Object.values(beasts));
+      const names = new Set(all.map((b) => b.name));
+      const forms = all.filter((b) => !(/ \(2014\)$/.test(b.name) && names.has(b.name.replace(/ \(2014\)$/, '')))).sort((a, b) => a.name.localeCompare(b.name));
+      const chain = CHAIN_FAMILIARS.map((b) => beasts[b]).filter((b): b is BeastDef => !!b);
+      if (forms.length) blocks.push([`${s.name}: forms (CR 0 Beasts; the familiar is a Celestial, Fey or Fiend)`, ...forms.map(creatureLine)].join('\n'));
+      if (chain.length) blocks.push([`${s.name}: Pact of the Chain forms`, ...chain.map(creatureLine)].join('\n'));
+    }
+    if (extra.text) blocks.push(`${s.name} (level ${lvl} spell)\n${extra.text}`);
+    if (!blocks.length) continue;
+    const notes = [extra.note, s.upcast && !extra.text ? `Higher levels: ${s.upcast}` : ''].filter(Boolean).join('\n');
+    if (notes) blocks[blocks.length - 1] += `\n${notes}`;
+    out.push(...blocks);
   }
   return out;
 }
@@ -420,9 +475,9 @@ function preparedMax(ch: Character, classes: Record<string, ClassDef> | undefine
 }
 
 /** The player's notes, then (if asked) the stat blocks of its summoning spells. */
-function notesPages(ch: Character, opts: OceanOptions): OA['notes'] {
+function notesPages(ch: Character, opts: OceanOptions, beasts: Record<string, BeastDef>): OA['notes'] {
   const own = ch.notes ? [{ text: ch.notes }] : [];
-  const blocks = opts.statBlocks ? packNotes(statBlocks(ch, opts.statBlockSpells)).map((text) => ({ session: t('print.oa.statBlocks'), text })) : [];
+  const blocks = opts.statBlocks ? packNotes(statBlocks(ch, opts.statBlockSpells, beasts)).map((text) => ({ session: t('print.oa.statBlocks'), text })) : [];
   const all = [...own, ...blocks];
   return all.length ? all : undefined;
 }
@@ -624,7 +679,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
             forms: formCards.map(beastForm),
           }
         : undefined,
-    notes: notesPages(ch, opts),
+    notes: notesPages(ch, opts, beasts),
     equipment: { armorWorn: armor ? armor.name : undefined, items: text([...gear.filter((i) => i !== armor), ...moreMagic, ...moreConsumables].map(itemLine).join('\n')) },
     magicItems: magic.slice(0, 5).map((i) => ({ attuned: i.attuned || undefined, name: itemLine(i) })),
     consumables: moreConsumables.length || consumables.length ? consumables.slice(0, 5).map((i) => ({ name: itemLine(i) })) : undefined,

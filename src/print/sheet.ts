@@ -94,7 +94,7 @@ export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPr
 }
 
 /** Sensible defaults: fill in the pages this character uses. */
-export function defaultPrintOptions(ch: Character): PrintOptions {
+export function defaultPrintOptions(ch: Character, beasts: Record<string, BeastDef> = {}): PrintOptions {
   return {
     mode: 'filled',
     sections: {
@@ -111,7 +111,7 @@ export function defaultPrintOptions(ch: Character): PrintOptions {
     extrasFirst: true,
     blankPrepared: false,
     portrait: isPortrait(ch.profile?.portrait),
-    statBlocks: statBlocks(ch).length > 0,
+    statBlocks: statBlocks(ch, [], beasts).length > 0,
   };
 }
 

@@ -1201,6 +1201,7 @@ const en = {
       charges: 'Charges: {{left}} of {{max}} left',
       now: 'Now: {{numbers}}',
       statBlocks: 'Stat blocks',
+      callingHint: 'Each creature’s full stat block is in the app’s creature library.',
       regain: 'Regains {{regain}}',
       attuned: 'Attuned',
       needsAttunement: 'Requires attunement',

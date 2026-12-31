@@ -1207,6 +1207,7 @@ const tr: Strings = {
       charges: 'Charges: {{left}} of {{max}} left',
       now: 'Now: {{numbers}}',
       statBlocks: 'Stat blocks',
+      callingHint: 'Her yaratığın tam stat bloğu uygulamanın yaratık kütüphanesinde.',
       regain: 'Regains {{regain}}',
       attuned: 'Attuned',
       needsAttunement: 'Requires attunement',
