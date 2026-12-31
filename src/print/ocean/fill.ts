@@ -1,0 +1,212 @@
+/**
+ * Fills the table's own 24-page sheet (assets/print/character-sheet.html) with a character, without
+ * changing its layout: every value goes into the spot marked data-field, the way the sheet's own script
+ * (OASheet.load) does it. Done here as text because the phone's print engine runs no scripts; in a
+ * browser the sheet's script then loads the same JSON and refits the text itself.
+ * Pure TypeScript, unit tested.
+ */
+import type { OceanBox } from './boxes';
+import type { OceanAbyssCharacter } from './types';
+
+/** The sheet's sections (data-section on each page). */
+export const OCEAN_SECTIONS = ['core', 'characterProfile', 'featuresAndTraits', 'spells', 'companions', 'wildShape', 'notes', 'gearAndQuickReference'] as const;
+export type OceanSection = (typeof OCEAN_SECTIONS)[number];
+
+export interface FillOptions {
+  /** Sections to print (all when missing). */
+  sections?: OceanSection[];
+  /** Sections to fill; the other printed ones stay empty, to write on by hand (all when missing). */
+  fill?: OceanSection[];
+  /** Keep continuation pages that have nothing on them (more feature, spell and notes pages). */
+  emptyPages?: boolean;
+}
+
+/** Pages after the first of a section: dropped when nothing is written on them. */
+const CONTINUATION = new Set([4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23]);
+
+/** Pages printed again, with the card numbers moved on, when a list is longer than the sheet holds. */
+const REPEAT: { list: string; pages: number[]; span: number; also?: { list: string; span: number } }[] = [
+  { list: 'features', pages: [3, 4, 5, 6], span: 40 },
+  { list: 'spells', pages: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], span: 132, also: { list: 'spellPageLevels', span: 11 } },
+  { list: 'companions', pages: [19], span: 2 },
+  { list: 'wildShape.forms', pages: [20], span: 3 },
+];
+const CAPACITY: Record<string, number> = { features: 40, spells: 140, companions: 2, 'wildShape.forms': 3 };
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function parsePath(p: string): (string | number)[] {
+  const out: (string | number)[] = [];
+  p.replace(/([^.[\]]+)|\[(\d+)\]/g, (_, k: string | undefined, i: string | undefined) => {
+    out.push(i !== undefined ? Number(i) : (k as string));
+    return '';
+  });
+  return out;
+}
+
+export function getPath(obj: unknown, path: string): unknown {
+  let o: unknown = obj;
+  for (const k of parsePath(path)) {
+    if (o === null || o === undefined) return undefined;
+    o = (o as Record<string | number, unknown>)[k];
+  }
+  return o;
+}
+
+/** Average glyph width of the sheet's handwriting font (Source Sans 3, semibold), in ems. */
+const GLYPH = 0.5;
+const MIN_FONT = 6.5;
+
+/** Font size (px) that fits one line of text into a box, like the sheet's own fit(). */
+export function fitText(value: string, box: OceanBox | undefined): number | undefined {
+  if (!box || box[0] !== 't') return undefined;
+  const [, w, h, base, nowrap, pad] = box;
+  const width = Math.max(1, w - pad);
+  const fits = (fs: number) => {
+    const long = value.length * GLYPH * fs;
+    if (nowrap) return long <= width;
+    return Math.ceil(long / width) * fs * 1.05 <= h + 1;
+  };
+  let fs = base;
+  while (!fits(fs) && fs > MIN_FONT) fs -= 0.5;
+  return fs === base ? undefined : Math.max(MIN_FONT, fs);
+}
+
+/** Line pitch, font size and top padding (px) for text written over a box of ruled lines. */
+export function fitLines(value: string, box: OceanBox | undefined): { lineHeight: number; fontSize: number; padTop: number } {
+  const [w, h, pitch, padTop] = box && box[0] === 'l' ? [box[1], box[2], box[4], box[5]] : [300, 60, 22.7, 1.8];
+  const rows = (fs: number, lh: number) => {
+    const perLine = Math.max(1, Math.floor(w / (GLYPH * fs)));
+    const count = value.split('\n').reduce((n, para) => n + Math.max(1, Math.ceil(para.length / perLine)), 0);
+    return count * lh <= h + 1;
+  };
+  let fontSize = Math.min(pitch * 0.58, 12.5);
+  let lineHeight = pitch;
+  while (!rows(fontSize, lineHeight) && fontSize > MIN_FONT) fontSize -= 0.5;
+  // Still too long at the smallest size: close up the lines rather than cut the text off.
+  while (!rows(fontSize, lineHeight) && lineHeight > fontSize * 1.15) lineHeight = Math.max(fontSize * 1.15, lineHeight - 0.5);
+  return { lineHeight, fontSize, padTop: lineHeight === pitch ? padTop : 0 };
+}
+
+const round = (n: number) => Math.round(n * 10) / 10;
+
+/** Split the document into its head, the pages (by number) and its tail. */
+function splitPages(html: string): { head: string; pages: { n: number; section: string; html: string }[]; tail: string } {
+  const starts: number[] = [];
+  const re = /<div class="page" data-page="(\d+)" data-section="([^"]+)">/g;
+  for (let m = re.exec(html); m; m = re.exec(html)) starts.push(m.index);
+  const end = html.indexOf('<script id="oa-field-map"');
+  const pages = starts.map((s, i) => {
+    const chunk = html.slice(s, i + 1 < starts.length ? starts[i + 1] : end);
+    const m = /data-page="(\d+)" data-section="([^"]+)"/.exec(chunk)!;
+    return { n: Number(m[1]), section: m[2], html: chunk };
+  });
+  return { head: html.slice(0, starts[0]), pages, tail: html.slice(end) };
+}
+
+/** Write every value into one page; reports whether anything was written. */
+function fillPage(page: string, data: OceanAbyssCharacter, boxes: Record<string, OceanBox>): { html: string; filled: boolean } {
+  let filled = false;
+  const out = page.replace(/<(\w+)((?:\s[^>]*?)?)\sdata-field="([^"]+)"([^>]*)>/g, (tag, name: string, before: string, path: string, after: string) => {
+    const attrs = `${before} data-field="${path}"${after}`;
+    const type = /data-type="(\w+)"/.exec(attrs)?.[1];
+    const value = getPath(data, path);
+    const addClass = (cls: string) => {
+      filled = true;
+      return /\sclass="/.test(attrs) ? `<${name}${attrs.replace(/\sclass="([^"]*)"/, ` class="$1 ${cls}"`)}>` : `<${name} class="${cls}"${attrs}>`;
+    };
+    switch (type) {
+      case 'text': {
+        if (value === undefined || value === null || value === '') return tag;
+        filled = true;
+        const s = String(value);
+        const fs = fitText(s, boxes[path]);
+        return `${tag}<span class="oa-v"${fs ? ` style="font-size:${round(fs)}px"` : ''}>${esc(s)}</span>`;
+      }
+      case 'lines': {
+        if (value === undefined || value === null || value === '') return tag;
+        filled = true;
+        const s = Array.isArray(value) ? value.join('\n') : String(value);
+        const f = fitLines(s, boxes[path]);
+        return `${tag}<div class="oa-lt" style="line-height:${round(f.lineHeight)}px;font-size:${round(f.fontSize)}px;padding-top:${round(f.padTop)}px">${esc(s)}</div>`;
+      }
+      case 'image': {
+        if (typeof value !== 'string' || !value) return tag;
+        filled = true;
+        return `<${name}${attrs} style="background-image:url(&quot;${esc(value.replace(/"/g, '%22'))}&quot;)" data-src="${esc(value)}">`;
+      }
+      case 'bool':
+        return value ? addClass('f') : tag;
+      case 'count': {
+        const index = Number(/data-index="(\d+)"/.exec(attrs)?.[1] ?? 0);
+        return (Number(value) || 0) > index ? addClass('f') : tag;
+      }
+      case 'set': {
+        const v = /data-value="([^"]*)"/.exec(attrs)?.[1];
+        return Array.isArray(value) && v !== undefined && value.includes(v.replace(/&amp;/g, '&')) ? addClass('f') : tag;
+      }
+      default:
+        return tag;
+    }
+  });
+  return { html: out, filled };
+}
+
+const listLength = (data: OceanAbyssCharacter, list: string) => {
+  const v = getPath(data, list);
+  return Array.isArray(v) ? v.length : 0;
+};
+
+/**
+ * The filled sheet, ready to print. `data` undefined = the empty sheet. The sheet's own toolbar is hidden,
+ * and the character is also placed where the sheet's script looks for it (oa-character).
+ */
+export function fillOceanSheet(html: string, data: OceanAbyssCharacter | undefined, boxes: Record<string, OceanBox>, opts: FillOptions = {}): string {
+  const { head, pages, tail } = splitPages(html);
+  const shown = new Set<string>(opts.sections ?? OCEAN_SECTIONS);
+  const fill = new Set<string>(opts.fill ?? OCEAN_SECTIONS);
+
+  // Lists longer than the sheet: print their pages again with the card numbers moved on.
+  let all = pages.map((p) => ({ ...p, copy: 0 }));
+  if (data) {
+    for (const r of REPEAT) {
+      const extra = listLength(data, r.list) - CAPACITY[r.list];
+      if (extra <= 0) continue;
+      const copies = Math.ceil(extra / r.span);
+      const last = Math.max(...r.pages);
+      const at = all.findIndex((p) => p.n === last && p.copy === 0) + 1;
+      const added = [];
+      const shift = (html: string, list: string, by: number) =>
+        html.replace(new RegExp(`data-field="${list.replace('.', '\\.')}\\[(\\d+)\\]`, 'g'), (_, i: string) => `data-field="${list}[${Number(i) + by}]`);
+      for (let k = 1; k <= copies; k++) {
+        for (const p of pages.filter((x) => r.pages.includes(x.n))) {
+          let out = shift(p.html, r.list, k * r.span);
+          if (r.also) out = shift(out, r.also.list, k * r.also.span);
+          // Its footer: "Page 8 (2) · Spells", so every printed page has its own number.
+          out = out.replace(/(<div class="foot">Page \d+)/, `$1 (${k + 1})`);
+          added.push({ ...p, copy: k, html: out });
+        }
+      }
+      all = [...all.slice(0, at), ...added, ...all.slice(at)];
+    }
+  }
+
+  const body = all
+    .map((p) => {
+      if (!shown.has(p.section)) return '';
+      if (!data || !fill.has(p.section)) return p.copy ? '' : p.html;
+      const { html: out, filled } = fillPage(p.html, data, boxes);
+      if (!filled && !opts.emptyPages && (CONTINUATION.has(p.n) || p.copy)) return '';
+      return out;
+    })
+    .join('');
+
+  const style = '<style>#oa-toolbar{display:none!important}body{background:none!important;padding:0!important}</style>';
+  const withStyle = head.replace('</head>', `${style}</head>`);
+  // The sheet's script reloads the same character in a browser (and refits text there). On pages printed
+  // empty, it must not fill them again, so it only gets the data of the filled sections' fields.
+  const json = data ? JSON.stringify(data).replace(/</g, '\\u003c') : '';
+  const script = data && fill.size === OCEAN_SECTIONS.length ? json : '';
+  const outTail = tail.replace('<script id="oa-character" type="application/json"></script>', `<script id="oa-character" type="application/json">${script}</script>`);
+  return withStyle + body + outTail;
+}

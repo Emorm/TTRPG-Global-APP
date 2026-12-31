@@ -1,0 +1,2519 @@
+{
+ "fields": [
+  {
+   "path": "identity.name",
+   "type": "text",
+   "label": "Character Name",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "identity.classAndLevel",
+   "type": "text",
+   "label": "Class & Level",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "identity.subclass",
+   "type": "text",
+   "label": "Subclass",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "identity.species",
+   "type": "text",
+   "label": "Species",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "identity.background",
+   "type": "text",
+   "label": "Background",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "identity.player",
+   "type": "text",
+   "label": "Player",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "identity.xp",
+   "type": "text",
+   "label": "XP",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.ac",
+   "type": "text",
+   "label": "Armor Class",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.shield",
+   "type": "bool",
+   "label": "Shield",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "hp.current",
+   "type": "text",
+   "label": "Current HP",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "hp.max",
+   "type": "text",
+   "label": "Max HP",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "hp.temp",
+   "type": "text",
+   "label": "Temp HP",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "hitDice.total",
+   "type": "text",
+   "label": "Hit Dice total",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "hitDice.spent",
+   "type": "text",
+   "label": "Hit Dice spent",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "deathSaves.successes",
+   "type": "count",
+   "label": "Death save successes",
+   "pages": [
+    1
+   ],
+   "max": 3
+  },
+  {
+   "path": "deathSaves.failures",
+   "type": "count",
+   "label": "Death save failures",
+   "pages": [
+    1
+   ],
+   "max": 3
+  },
+  {
+   "path": "combat.proficiencyBonus",
+   "type": "text",
+   "label": "Proficiency Bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.initiative",
+   "type": "text",
+   "label": "Initiative",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.speed",
+   "type": "text",
+   "label": "Speed",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.size",
+   "type": "text",
+   "label": "Size",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.passivePerception",
+   "type": "text",
+   "label": "Passive Perception",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.heroicInspiration",
+   "type": "bool",
+   "label": "Heroic Inspiration",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "combat.exhaustion",
+   "type": "count",
+   "label": "Exhaustion level",
+   "pages": [
+    1
+   ],
+   "max": 6
+  },
+  {
+   "path": "abilities.str.score",
+   "type": "text",
+   "label": "Strength score",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.str.mod",
+   "type": "text",
+   "label": "Strength modifier",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.str.save.proficient",
+   "type": "bool",
+   "label": "Strength saving throw proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.str.save.bonus",
+   "type": "text",
+   "label": "Strength saving throw bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.athletics.expertise",
+   "type": "bool",
+   "label": "Athletics expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.athletics.proficient",
+   "type": "bool",
+   "label": "Athletics proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.athletics.bonus",
+   "type": "text",
+   "label": "Athletics bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.dex.score",
+   "type": "text",
+   "label": "Dexterity score",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.dex.mod",
+   "type": "text",
+   "label": "Dexterity modifier",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.dex.save.proficient",
+   "type": "bool",
+   "label": "Dexterity saving throw proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.dex.save.bonus",
+   "type": "text",
+   "label": "Dexterity saving throw bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.acrobatics.expertise",
+   "type": "bool",
+   "label": "Acrobatics expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.acrobatics.proficient",
+   "type": "bool",
+   "label": "Acrobatics proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.acrobatics.bonus",
+   "type": "text",
+   "label": "Acrobatics bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.sleightOfHand.expertise",
+   "type": "bool",
+   "label": "Sleight of Hand expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.sleightOfHand.proficient",
+   "type": "bool",
+   "label": "Sleight of Hand proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.sleightOfHand.bonus",
+   "type": "text",
+   "label": "Sleight of Hand bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.stealth.expertise",
+   "type": "bool",
+   "label": "Stealth expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.stealth.proficient",
+   "type": "bool",
+   "label": "Stealth proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.stealth.bonus",
+   "type": "text",
+   "label": "Stealth bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.con.score",
+   "type": "text",
+   "label": "Constitution score",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.con.mod",
+   "type": "text",
+   "label": "Constitution modifier",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.con.save.proficient",
+   "type": "bool",
+   "label": "Constitution saving throw proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.con.save.bonus",
+   "type": "text",
+   "label": "Constitution saving throw bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.int.score",
+   "type": "text",
+   "label": "Intelligence score",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.int.mod",
+   "type": "text",
+   "label": "Intelligence modifier",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.int.save.proficient",
+   "type": "bool",
+   "label": "Intelligence saving throw proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.int.save.bonus",
+   "type": "text",
+   "label": "Intelligence saving throw bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.arcana.expertise",
+   "type": "bool",
+   "label": "Arcana expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.arcana.proficient",
+   "type": "bool",
+   "label": "Arcana proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.arcana.bonus",
+   "type": "text",
+   "label": "Arcana bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.history.expertise",
+   "type": "bool",
+   "label": "History expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.history.proficient",
+   "type": "bool",
+   "label": "History proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.history.bonus",
+   "type": "text",
+   "label": "History bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.investigation.expertise",
+   "type": "bool",
+   "label": "Investigation expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.investigation.proficient",
+   "type": "bool",
+   "label": "Investigation proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.investigation.bonus",
+   "type": "text",
+   "label": "Investigation bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.nature.expertise",
+   "type": "bool",
+   "label": "Nature expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.nature.proficient",
+   "type": "bool",
+   "label": "Nature proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.nature.bonus",
+   "type": "text",
+   "label": "Nature bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.religion.expertise",
+   "type": "bool",
+   "label": "Religion expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.religion.proficient",
+   "type": "bool",
+   "label": "Religion proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.religion.bonus",
+   "type": "text",
+   "label": "Religion bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.wis.score",
+   "type": "text",
+   "label": "Wisdom score",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.wis.mod",
+   "type": "text",
+   "label": "Wisdom modifier",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.wis.save.proficient",
+   "type": "bool",
+   "label": "Wisdom saving throw proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.wis.save.bonus",
+   "type": "text",
+   "label": "Wisdom saving throw bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.animalHandling.expertise",
+   "type": "bool",
+   "label": "Animal Handling expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.animalHandling.proficient",
+   "type": "bool",
+   "label": "Animal Handling proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.animalHandling.bonus",
+   "type": "text",
+   "label": "Animal Handling bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.insight.expertise",
+   "type": "bool",
+   "label": "Insight expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.insight.proficient",
+   "type": "bool",
+   "label": "Insight proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.insight.bonus",
+   "type": "text",
+   "label": "Insight bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.medicine.expertise",
+   "type": "bool",
+   "label": "Medicine expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.medicine.proficient",
+   "type": "bool",
+   "label": "Medicine proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.medicine.bonus",
+   "type": "text",
+   "label": "Medicine bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.perception.expertise",
+   "type": "bool",
+   "label": "Perception expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.perception.proficient",
+   "type": "bool",
+   "label": "Perception proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.perception.bonus",
+   "type": "text",
+   "label": "Perception bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.survival.expertise",
+   "type": "bool",
+   "label": "Survival expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.survival.proficient",
+   "type": "bool",
+   "label": "Survival proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.survival.bonus",
+   "type": "text",
+   "label": "Survival bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.cha.score",
+   "type": "text",
+   "label": "Charisma score",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.cha.mod",
+   "type": "text",
+   "label": "Charisma modifier",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.cha.save.proficient",
+   "type": "bool",
+   "label": "Charisma saving throw proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "abilities.cha.save.bonus",
+   "type": "text",
+   "label": "Charisma saving throw bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.deception.expertise",
+   "type": "bool",
+   "label": "Deception expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.deception.proficient",
+   "type": "bool",
+   "label": "Deception proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.deception.bonus",
+   "type": "text",
+   "label": "Deception bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.intimidation.expertise",
+   "type": "bool",
+   "label": "Intimidation expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.intimidation.proficient",
+   "type": "bool",
+   "label": "Intimidation proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.intimidation.bonus",
+   "type": "text",
+   "label": "Intimidation bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.performance.expertise",
+   "type": "bool",
+   "label": "Performance expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.performance.proficient",
+   "type": "bool",
+   "label": "Performance proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.performance.bonus",
+   "type": "text",
+   "label": "Performance bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.persuasion.expertise",
+   "type": "bool",
+   "label": "Persuasion expertise",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.persuasion.proficient",
+   "type": "bool",
+   "label": "Persuasion proficient",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "skills.persuasion.bonus",
+   "type": "text",
+   "label": "Persuasion bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "attacks[].name",
+   "type": "text",
+   "label": "Weapons & damage cantrips: name",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "attacks[].bonus",
+   "type": "text",
+   "label": "Weapons & damage cantrips: bonus",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "attacks[].damage",
+   "type": "text",
+   "label": "Weapons & damage cantrips: damage",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "attacks[].range",
+   "type": "text",
+   "label": "Weapons & damage cantrips: range",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "attacks[].notes",
+   "type": "text",
+   "label": "Weapons & damage cantrips: notes",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "turn.action",
+   "type": "lines",
+   "label": "Action",
+   "pages": [
+    1
+   ],
+   "lines": 3
+  },
+  {
+   "path": "turn.bonusAction",
+   "type": "lines",
+   "label": "Bonus Action",
+   "pages": [
+    1
+   ],
+   "lines": 2
+  },
+  {
+   "path": "turn.reaction",
+   "type": "lines",
+   "label": "Reaction",
+   "pages": [
+    1
+   ],
+   "lines": 2
+  },
+  {
+   "path": "turn.move",
+   "type": "lines",
+   "label": "Move",
+   "pages": [
+    1
+   ],
+   "lines": 1
+  },
+  {
+   "path": "training.armor.light",
+   "type": "bool",
+   "label": "armor training: Light",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "training.armor.medium",
+   "type": "bool",
+   "label": "armor training: Medium",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "training.armor.heavy",
+   "type": "bool",
+   "label": "armor training: Heavy",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "training.armor.shields",
+   "type": "bool",
+   "label": "armor training: Shields",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "training.weapons.simple",
+   "type": "bool",
+   "label": "weapons training: Simple",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "training.weapons.martial",
+   "type": "bool",
+   "label": "weapons training: Martial",
+   "pages": [
+    1
+   ]
+  },
+  {
+   "path": "training.otherWeapons",
+   "type": "lines",
+   "label": "Other weapons",
+   "pages": [
+    1
+   ],
+   "lines": 1
+  },
+  {
+   "path": "training.tools",
+   "type": "lines",
+   "label": "Tools",
+   "pages": [
+    1
+   ],
+   "lines": 1
+  },
+  {
+   "path": "training.languages",
+   "type": "lines",
+   "label": "Languages",
+   "pages": [
+    1
+   ],
+   "lines": 1
+  },
+  {
+   "path": "sensesAndEffects",
+   "type": "lines",
+   "label": "Senses, Resistances & Active Effects",
+   "pages": [
+    1
+   ],
+   "lines": 60
+  },
+  {
+   "path": "profile.portrait",
+   "type": "image",
+   "label": "Portrait (image URL or data URL)",
+   "pages": [
+    2,
+    24
+   ]
+  },
+  {
+   "path": "profile.age",
+   "type": "text",
+   "label": "Age",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.height",
+   "type": "text",
+   "label": "Height",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.weight",
+   "type": "text",
+   "label": "Weight",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.size",
+   "type": "text",
+   "label": "Size",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.eyes",
+   "type": "text",
+   "label": "Eyes",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.hair",
+   "type": "text",
+   "label": "Hair",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.skin",
+   "type": "text",
+   "label": "Skin",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.pronouns",
+   "type": "text",
+   "label": "Pronouns",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.alignment",
+   "type": "text",
+   "label": "Alignment",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.faithDeity",
+   "type": "text",
+   "label": "Faith / Deity",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.homeland",
+   "type": "text",
+   "label": "Homeland",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.occupation",
+   "type": "text",
+   "label": "Occupation",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.marksAndScars",
+   "type": "lines",
+   "label": "Marks & scars",
+   "pages": [
+    2
+   ],
+   "lines": 1
+  },
+  {
+   "path": "profile.clothingAndStyle",
+   "type": "lines",
+   "label": "Clothing & style",
+   "pages": [
+    2
+   ],
+   "lines": 1
+  },
+  {
+   "path": "profile.voiceAndManner",
+   "type": "lines",
+   "label": "Voice & manner",
+   "pages": [
+    2
+   ],
+   "lines": 1
+  },
+  {
+   "path": "profile.personalityTraits",
+   "type": "lines",
+   "label": "Personality Traits",
+   "pages": [
+    2
+   ],
+   "lines": 3
+  },
+  {
+   "path": "profile.ideals",
+   "type": "lines",
+   "label": "Ideals",
+   "pages": [
+    2
+   ],
+   "lines": 3
+  },
+  {
+   "path": "profile.bonds",
+   "type": "lines",
+   "label": "Bonds",
+   "pages": [
+    2
+   ],
+   "lines": 3
+  },
+  {
+   "path": "profile.flaws",
+   "type": "lines",
+   "label": "Flaws",
+   "pages": [
+    2
+   ],
+   "lines": 3
+  },
+  {
+   "path": "profile.backstory",
+   "type": "lines",
+   "label": "Backstory",
+   "pages": [
+    2
+   ],
+   "lines": 60
+  },
+  {
+   "path": "profile.allies",
+   "type": "lines",
+   "label": "Allies & Contacts",
+   "pages": [
+    2
+   ],
+   "lines": 60
+  },
+  {
+   "path": "profile.enemies",
+   "type": "lines",
+   "label": "Enemies & Rivals",
+   "pages": [
+    2
+   ],
+   "lines": 60
+  },
+  {
+   "path": "factions[].name",
+   "type": "text",
+   "label": "Factions & Organizations: name",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "factions[].rank",
+   "type": "text",
+   "label": "Factions & Organizations: rank",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "factions[].standing",
+   "type": "set",
+   "label": "Factions & Organizations: standing",
+   "pages": [
+    2
+   ],
+   "options": [
+    "Ally",
+    "Neutral",
+    "Hostile"
+   ]
+  },
+  {
+   "path": "factions[].notes",
+   "type": "text",
+   "label": "Factions & Organizations: notes",
+   "pages": [
+    2
+   ]
+  },
+  {
+   "path": "profile.goals",
+   "type": "lines",
+   "label": "Goals & Motivations",
+   "pages": [
+    2
+   ],
+   "lines": 4
+  },
+  {
+   "path": "profile.secrets",
+   "type": "lines",
+   "label": "Secrets",
+   "pages": [
+    2
+   ],
+   "lines": 4
+  },
+  {
+   "path": "profile.otherNotes",
+   "type": "lines",
+   "label": "Other Notes",
+   "pages": [
+    2
+   ],
+   "lines": 4
+  },
+  {
+   "path": "features[].name",
+   "type": "text",
+   "label": "Feature name",
+   "pages": [
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "path": "features[].level",
+   "type": "text",
+   "label": "Level gained",
+   "pages": [
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "path": "features[].from",
+   "type": "set",
+   "label": "Feature source",
+   "pages": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "options": [
+    "Class",
+    "Subclass",
+    "Species",
+    "Feat",
+    "Background",
+    "Item",
+    "Other"
+   ]
+  },
+  {
+   "path": "features[].useAs",
+   "type": "set",
+   "label": "Action type",
+   "pages": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "options": [
+    "Action",
+    "Bonus Action",
+    "Reaction",
+    "Always on"
+   ]
+  },
+  {
+   "path": "features[].usesSpent",
+   "type": "count",
+   "label": "Uses spent",
+   "pages": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "max": 6
+  },
+  {
+   "path": "features[].recharge",
+   "type": "set",
+   "label": "Uses come back on",
+   "pages": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "options": [
+    "Short Rest",
+    "Long Rest",
+    "Other"
+   ]
+  },
+  {
+   "path": "features[].description",
+   "type": "lines",
+   "label": "What it does",
+   "pages": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "lines": 60
+  },
+  {
+   "path": "spellcasting.castingAbility",
+   "type": "text",
+   "label": "Casting Ability",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.saveDC",
+   "type": "text",
+   "label": "Spell Save DC",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.spellAttackBonus",
+   "type": "text",
+   "label": "Spell Attack Bonus",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.preparedMax",
+   "type": "text",
+   "label": "Prepared (max)",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l1.total",
+   "type": "text",
+   "label": "Level 1 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l1.spent",
+   "type": "count",
+   "label": "Level 1 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 4
+  },
+  {
+   "path": "spellcasting.slots.l2.total",
+   "type": "text",
+   "label": "Level 2 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l2.spent",
+   "type": "count",
+   "label": "Level 2 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 3
+  },
+  {
+   "path": "spellcasting.slots.l3.total",
+   "type": "text",
+   "label": "Level 3 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l3.spent",
+   "type": "count",
+   "label": "Level 3 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 3
+  },
+  {
+   "path": "spellcasting.slots.l4.total",
+   "type": "text",
+   "label": "Level 4 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l4.spent",
+   "type": "count",
+   "label": "Level 4 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 3
+  },
+  {
+   "path": "spellcasting.slots.l5.total",
+   "type": "text",
+   "label": "Level 5 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l5.spent",
+   "type": "count",
+   "label": "Level 5 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 3
+  },
+  {
+   "path": "spellcasting.slots.l6.total",
+   "type": "text",
+   "label": "Level 6 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l6.spent",
+   "type": "count",
+   "label": "Level 6 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 2
+  },
+  {
+   "path": "spellcasting.slots.l7.total",
+   "type": "text",
+   "label": "Level 7 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l7.spent",
+   "type": "count",
+   "label": "Level 7 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 2
+  },
+  {
+   "path": "spellcasting.slots.l8.total",
+   "type": "text",
+   "label": "Level 8 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l8.spent",
+   "type": "count",
+   "label": "Level 8 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 1
+  },
+  {
+   "path": "spellcasting.slots.l9.total",
+   "type": "text",
+   "label": "Level 9 slots total",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spellcasting.slots.l9.spent",
+   "type": "count",
+   "label": "Level 9 slots spent",
+   "pages": [
+    7
+   ],
+   "max": 1
+  },
+  {
+   "path": "spellcasting.pact.slotsSpent",
+   "type": "count",
+   "label": "Pact Magic slots spent",
+   "pages": [
+    7
+   ],
+   "max": 4
+  },
+  {
+   "path": "spellcasting.pact.slotLevel",
+   "type": "text",
+   "label": "Pact Magic slot level",
+   "pages": [
+    7
+   ]
+  },
+  {
+   "path": "spells[].name",
+   "type": "text",
+   "label": "Spell name",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].level",
+   "type": "text",
+   "label": "Spell level (0 = cantrip)",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].prepared",
+   "type": "bool",
+   "label": "Prepared",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].always",
+   "type": "bool",
+   "label": "Always",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].concentration",
+   "type": "bool",
+   "label": "Conc.",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].ritual",
+   "type": "bool",
+   "label": "Ritual",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].verbal",
+   "type": "bool",
+   "label": "V",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].somatic",
+   "type": "bool",
+   "label": "S",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].material",
+   "type": "bool",
+   "label": "M",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].from",
+   "type": "set",
+   "label": "Spell source",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "options": [
+    "Class",
+    "Subclass",
+    "Feat",
+    "Species",
+    "Item",
+    "Other"
+   ]
+  },
+  {
+   "path": "spells[].castingTime",
+   "type": "text",
+   "label": "Casting time",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].range",
+   "type": "text",
+   "label": "Range",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].duration",
+   "type": "text",
+   "label": "Duration",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].attackOrSave",
+   "type": "text",
+   "label": "Attack / save",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].effect",
+   "type": "text",
+   "label": "Damage / effect",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].description",
+   "type": "lines",
+   "label": "Spell notes",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "lines": 60
+  },
+  {
+   "path": "spells[].upcast",
+   "type": "text",
+   "label": "Upcast",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "spells[].freeCastsSpent",
+   "type": "count",
+   "label": "Free casts spent",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "max": 3
+  },
+  {
+   "path": "spells[].freeCastRecharge",
+   "type": "set",
+   "label": "Free casts come back on",
+   "pages": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "options": [
+    "SR",
+    "LR"
+   ]
+  },
+  {
+   "path": "spellPageLevels[]",
+   "type": "text",
+   "label": "Spell levels on this page",
+   "pages": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "path": "companions[].name",
+   "type": "text",
+   "label": "Name",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].speciesForm",
+   "type": "text",
+   "label": "Species / Form",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].size",
+   "type": "text",
+   "label": "Size",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].type",
+   "type": "text",
+   "label": "Type",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].source",
+   "type": "set",
+   "label": "Companion source",
+   "pages": [
+    19
+   ],
+   "options": [
+    "Find Familiar",
+    "Wild Companion",
+    "Beast Master",
+    "Find Steed",
+    "Pact of the Chain",
+    "Summon spell",
+    "Other"
+   ]
+  },
+  {
+   "path": "companions[].ac",
+   "type": "text",
+   "label": "AC",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].hpCurrent",
+   "type": "text",
+   "label": "HP current",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].hpMax",
+   "type": "text",
+   "label": "HP max",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].tempHp",
+   "type": "text",
+   "label": "Temp HP",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].initiative",
+   "type": "text",
+   "label": "Initiative",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].speed",
+   "type": "text",
+   "label": "Speed: walk / fly / swim / climb",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].passivePerception",
+   "type": "text",
+   "label": "Passive Perc.",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].abilities.str",
+   "type": "text",
+   "label": "STR score",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].abilities.dex",
+   "type": "text",
+   "label": "DEX score",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].abilities.con",
+   "type": "text",
+   "label": "CON score",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].abilities.int",
+   "type": "text",
+   "label": "INT score",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].abilities.wis",
+   "type": "text",
+   "label": "WIS score",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].abilities.cha",
+   "type": "text",
+   "label": "CHA score",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].attacks[].name",
+   "type": "text",
+   "label": "Companion attacks: name",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].attacks[].bonus",
+   "type": "text",
+   "label": "Companion attacks: bonus",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].attacks[].damage",
+   "type": "text",
+   "label": "Companion attacks: damage",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].attacks[].notes",
+   "type": "text",
+   "label": "Companion attacks: notes",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "companions[].skills",
+   "type": "lines",
+   "label": "Skills",
+   "pages": [
+    19
+   ],
+   "lines": 1
+  },
+  {
+   "path": "companions[].senses",
+   "type": "lines",
+   "label": "Senses",
+   "pages": [
+    19
+   ],
+   "lines": 1
+  },
+  {
+   "path": "companions[].resistances",
+   "type": "lines",
+   "label": "Resist / Immune",
+   "pages": [
+    19
+   ],
+   "lines": 1
+  },
+  {
+   "path": "companions[].languages",
+   "type": "lines",
+   "label": "Languages",
+   "pages": [
+    19
+   ],
+   "lines": 1
+  },
+  {
+   "path": "companions[].commands",
+   "type": "lines",
+   "label": "Commands / Tricks",
+   "pages": [
+    19
+   ],
+   "lines": 3
+  },
+  {
+   "path": "companions[].traits",
+   "type": "lines",
+   "label": "Traits & notes",
+   "pages": [
+    19
+   ],
+   "lines": 60
+  },
+  {
+   "path": "companions[].conditions",
+   "type": "text",
+   "label": "Conditions",
+   "pages": [
+    19
+   ]
+  },
+  {
+   "path": "wildShape.usesSpent",
+   "type": "count",
+   "label": "Wild Shape uses spent",
+   "pages": [
+    20
+   ],
+   "max": 4
+  },
+  {
+   "path": "wildShape.duration",
+   "type": "text",
+   "label": "Duration",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.tempHp",
+   "type": "text",
+   "label": "Temp HP on transform",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.knownForms[].beast",
+   "type": "text",
+   "label": "Known forms: beast",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.knownForms[].cr",
+   "type": "text",
+   "label": "Known forms: cr",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.knownForms[].fly",
+   "type": "text",
+   "label": "Known forms: fly",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.knownForms[].page",
+   "type": "text",
+   "label": "Known forms: page",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].name",
+   "type": "text",
+   "label": "Beast form",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].cr",
+   "type": "text",
+   "label": "CR",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].size",
+   "type": "text",
+   "label": "Size",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].ac",
+   "type": "text",
+   "label": "AC",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].hp",
+   "type": "text",
+   "label": "HP",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].speed",
+   "type": "text",
+   "label": "Speed: walk / fly / swim / climb",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].str",
+   "type": "text",
+   "label": "STR",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].dex",
+   "type": "text",
+   "label": "DEX",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].con",
+   "type": "text",
+   "label": "CON",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].senses",
+   "type": "text",
+   "label": "Senses",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].skills",
+   "type": "text",
+   "label": "Skills",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].attacks[].name",
+   "type": "text",
+   "label": "Beast attacks: name",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].attacks[].toHit",
+   "type": "text",
+   "label": "Beast attacks: toHit",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].attacks[].damage",
+   "type": "text",
+   "label": "Beast attacks: damage",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].attacks[].effect",
+   "type": "text",
+   "label": "Beast attacks: effect",
+   "pages": [
+    20
+   ]
+  },
+  {
+   "path": "wildShape.forms[].traits",
+   "type": "lines",
+   "label": "Traits",
+   "pages": [
+    20
+   ],
+   "lines": 2
+  },
+  {
+   "path": "notes[].session",
+   "type": "text",
+   "label": "Session",
+   "pages": [
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "path": "notes[].date",
+   "type": "text",
+   "label": "Date",
+   "pages": [
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "path": "notes[].where",
+   "type": "text",
+   "label": "Where",
+   "pages": [
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "path": "notes[].text",
+   "type": "lines",
+   "label": "Session notes",
+   "pages": [
+    21,
+    22,
+    23
+   ],
+   "lines": 60
+  },
+  {
+   "path": "equipment.armorWorn",
+   "type": "lines",
+   "label": "Armor worn",
+   "pages": [
+    24
+   ],
+   "lines": 1
+  },
+  {
+   "path": "equipment.items",
+   "type": "lines",
+   "label": "Equipment",
+   "pages": [
+    24
+   ],
+   "lines": 60
+  },
+  {
+   "path": "magicItems[].attuned",
+   "type": "bool",
+   "label": "Attuned",
+   "pages": [
+    24
+   ]
+  },
+  {
+   "path": "magicItems[].name",
+   "type": "lines",
+   "label": "Magic item",
+   "pages": [
+    24
+   ],
+   "lines": 1
+  },
+  {
+   "path": "consumables[].name",
+   "type": "lines",
+   "label": "Consumable",
+   "pages": [
+    24
+   ],
+   "lines": 1
+  },
+  {
+   "path": "consumables[].usesSpent",
+   "type": "count",
+   "label": "Uses spent",
+   "pages": [
+    24
+   ],
+   "max": 5
+  },
+  {
+   "path": "coins.cp",
+   "type": "text",
+   "label": "CP",
+   "pages": [
+    24
+   ]
+  },
+  {
+   "path": "coins.sp",
+   "type": "text",
+   "label": "SP",
+   "pages": [
+    24
+   ]
+  },
+  {
+   "path": "coins.ep",
+   "type": "text",
+   "label": "EP",
+   "pages": [
+    24
+   ]
+  },
+  {
+   "path": "coins.gp",
+   "type": "text",
+   "label": "GP",
+   "pages": [
+    24
+   ]
+  },
+  {
+   "path": "coins.pp",
+   "type": "text",
+   "label": "PP",
+   "pages": [
+    24
+   ]
+  },
+  {
+   "path": "treasure",
+   "type": "lines",
+   "label": "Treasure & loot",
+   "pages": [
+    24
+   ],
+   "lines": 60
+  }
+ ],
+ "arrays": {
+  "attacks": 6,
+  "factions": 4,
+  "features": 40,
+  "spells": 140,
+  "spellPageLevels": 11,
+  "companions[].attacks": 3,
+  "companions": 2,
+  "wildShape.knownForms": 8,
+  "wildShape.forms[].attacks": 2,
+  "wildShape.forms": 3,
+  "notes": 3,
+  "magicItems": 5,
+  "consumables": 5
+ }
+}

@@ -8,10 +8,9 @@ import { showAlert } from '@/ui/alert';
 import { useLibrary } from '@/builder/useLibrary';
 import { useCharacter } from '@/data/hooks';
 import { useI18n } from '@/i18n';
-import { LANGUAGES, type Language } from '@/i18n/translate';
 import { printHtmlOnWeb } from '@/print/webPrint';
 import { classListSpells } from '@/print/classSpells';
-import { buildSheetHtml, defaultPrintOptions, PAPER_SIZE, presetOptions, PRINT_PRESETS, PRINT_SECTIONS, type Paper, type PrintOptions, type PrintPreset, type PrintSection } from '@/print/sheet';
+import { buildSheetHtml, defaultPrintOptions, PAGE_SIZE, presetOptions, PRINT_PRESETS, PRINT_SECTIONS, type PrintOptions, type PrintPreset, type PrintSection } from '@/print/sheet';
 import type { Character } from '@/rules';
 import { Button, Card, Chip, Row, Screen, SwitchRow, T } from '@/ui/kit';
 
@@ -26,8 +25,8 @@ const SECTION_LABEL = {
   gear: 'print.sectionGear',
 } as const satisfies Record<PrintSection, string>;
 
-/** iOS ignores CSS page margins, so pass them in points (about 9 mm). */
-const IOS_MARGINS = { top: 26, right: 26, bottom: 26, left: 26 };
+/** The sheet draws its own margins: print edge to edge. */
+const NO_MARGINS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export default function PrintCharacter() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,8 +36,8 @@ export default function PrintCharacter() {
 }
 
 function PrintForm({ ch }: { ch: Character }) {
-  const { t, language } = useI18n();
-  const [opts, setOpts] = useState<PrintOptions>(() => defaultPrintOptions(ch, language));
+  const { t } = useI18n();
+  const [opts, setOpts] = useState<PrintOptions>(() => defaultPrintOptions(ch));
   const [busy, setBusy] = useState(false);
   const [preset, setPreset] = useState<PrintPreset | undefined>(undefined);
   const lib = useLibrary();
@@ -53,8 +52,8 @@ function PrintForm({ ch }: { ch: Character }) {
 
   const job = () => ({
     html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? classListSpells(ch, lib) : []),
-    ...PAPER_SIZE[opts.paper],
-    ...(Platform.OS === 'ios' ? { margins: IOS_MARGINS } : {}),
+    ...PAGE_SIZE,
+    ...(Platform.OS === 'ios' ? { margins: NO_MARGINS } : {}),
   });
 
   async function run(action: () => Promise<void>) {
@@ -113,8 +112,12 @@ function PrintForm({ ch }: { ch: Character }) {
             <SwitchRow label={t('print.fillOthers')} value={false} onChange={() => set({ fillOnly: undefined })} />
           </>
         ) : null}
-        <SwitchRow label={t('print.reference')} value={opts.reference} onChange={(reference) => set({ reference })} />
-        <T kind="muted">{t('print.referenceHint')}</T>
+        {opts.mode === 'filled' ? (
+          <>
+            <SwitchRow label={t('print.emptyPages')} value={opts.emptyPages} onChange={(emptyPages) => set({ emptyPages })} />
+            <T kind="muted">{t('print.emptyPagesHint')}</T>
+          </>
+        ) : null}
       </Card>
 
       {opts.mode === 'filled' && (opts.sections.features || opts.sections.spells) && (
@@ -131,8 +134,6 @@ function PrintForm({ ch }: { ch: Character }) {
               <T kind="muted">{t('print.extrasFirstHint')}</T>
               <SwitchRow label={t('print.blankPrepared')} value={opts.blankPrepared} onChange={(blankPrepared) => set({ blankPrepared })} />
               <T kind="muted">{t('print.blankPreparedHint')}</T>
-              <SwitchRow label={t('print.spellList')} value={opts.spellList} onChange={(spellList) => set({ spellList })} />
-              <T kind="muted">{t('print.spellListHint')}</T>
               <SwitchRow label={t('print.allClassSpells')} value={!!opts.allClassSpells} onChange={(allClassSpells) => set({ allClassSpells })} />
               <T kind="muted">{t('print.allClassSpellsHint')}</T>
               <SwitchRow label={t('print.blankNumbers')} value={!!opts.blankNumbers} onChange={(blankNumbers) => set({ blankNumbers })} />
@@ -141,35 +142,6 @@ function PrintForm({ ch }: { ch: Character }) {
           )}
         </Card>
       )}
-
-      <Card title={t('print.extraCards')}>
-        <T kind="muted">{t('print.extraCardsHint')}</T>
-        <Row>
-          {[0, 2, 4, 8].map((n) => (
-            <Chip key={n} label={String(n)} selected={opts.extraCards === n} onPress={() => set({ extraCards: n })} />
-          ))}
-        </Row>
-        <T kind="label">{t('print.notesPages')}</T>
-        <Row>
-          {[1, 2, 3].map((n) => (
-            <Chip key={n} label={String(n)} selected={opts.notesPages === n} onPress={() => set({ notesPages: n })} />
-          ))}
-        </Row>
-      </Card>
-
-      <Card title={t('print.language')}>
-        <Row>
-          {LANGUAGES.map((l: Language) => (
-            <Chip key={l} label={l === 'en' ? t('settings.english') : t('settings.turkish')} selected={opts.language === l} onPress={() => set({ language: l })} />
-          ))}
-        </Row>
-        <T kind="label">{t('print.paper')}</T>
-        <Row>
-          {(['a4', 'letter'] as Paper[]).map((p) => (
-            <Chip key={p} label={t(`print.${p}`)} selected={opts.paper === p} onPress={() => set({ paper: p })} />
-          ))}
-        </Row>
-      </Card>
 
       {busy ? (
         <Row>

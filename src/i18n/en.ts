@@ -1124,7 +1124,16 @@ const en = {
   print: {
     button: 'Print',
     title: 'Print or share',
-    intro: 'Makes a PDF in the layout of the Character Record sheet. Print it, save it or send it.',
+    intro: "Fills in the table's own 24-page Ocean Abyss sheet (A4) and makes a PDF of it. Print it, save it or send it.",
+    emptyPages: 'Print empty extra pages too',
+    emptyPagesHint: 'Off: the extra feature, spell and notes pages are left out when nothing is written on them.',
+    oa: {
+      pool: 'Pool: {{left}} of {{max}} left',
+      cantrip: 'Cantrip',
+      conditions: 'Conditions',
+      concentrating: 'Concentrating on {{spell}}',
+      hours: '{{n}} hours',
+    },
     mode: 'What to print',
     filled: 'This character',
     blank: 'Blank sheet',

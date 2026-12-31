@@ -1,0 +1,1686 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ocean-abyss.local/character.schema.json",
+  "title": "Ocean Abyss Character (D&D 2024)",
+  "description": "One character. Every property maps to a data-field on the 24-page character sheet. All values are optional; numbers are stored as text exactly as written on the sheet (e.g. \"+5\", \"15 (+2)\").",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "ocean-abyss-character"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Character Name"
+        },
+        "classAndLevel": {
+          "type": "string",
+          "description": "Class & Level"
+        },
+        "subclass": {
+          "type": "string",
+          "description": "Subclass"
+        },
+        "species": {
+          "type": "string",
+          "description": "Species"
+        },
+        "background": {
+          "type": "string",
+          "description": "Background"
+        },
+        "player": {
+          "type": "string",
+          "description": "Player"
+        },
+        "xp": {
+          "type": "string",
+          "description": "XP"
+        }
+      },
+      "additionalProperties": true
+    },
+    "combat": {
+      "type": "object",
+      "properties": {
+        "ac": {
+          "type": "string",
+          "description": "Armor Class"
+        },
+        "shield": {
+          "type": "boolean",
+          "description": "Shield"
+        },
+        "proficiencyBonus": {
+          "type": "string",
+          "description": "Proficiency Bonus"
+        },
+        "initiative": {
+          "type": "string",
+          "description": "Initiative"
+        },
+        "speed": {
+          "type": "string",
+          "description": "Speed"
+        },
+        "size": {
+          "type": "string",
+          "description": "Size"
+        },
+        "passivePerception": {
+          "type": "string",
+          "description": "Passive Perception"
+        },
+        "heroicInspiration": {
+          "type": "boolean",
+          "description": "Heroic Inspiration"
+        },
+        "exhaustion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "Exhaustion level (filled circles, 0–6)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "hp": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "string",
+          "description": "Current HP"
+        },
+        "max": {
+          "type": "string",
+          "description": "Max HP"
+        },
+        "temp": {
+          "type": "string",
+          "description": "Temp HP"
+        }
+      },
+      "additionalProperties": true
+    },
+    "hitDice": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "string",
+          "description": "Hit Dice total"
+        },
+        "spent": {
+          "type": "string",
+          "description": "Hit Dice spent"
+        }
+      },
+      "additionalProperties": true
+    },
+    "deathSaves": {
+      "type": "object",
+      "properties": {
+        "successes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "Death save successes (filled circles, 0–3)"
+        },
+        "failures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "Death save failures (filled circles, 0–3)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "abilities": {
+      "type": "object",
+      "properties": {
+        "str": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "Strength score"
+            },
+            "mod": {
+              "type": "string",
+              "description": "Strength modifier"
+            },
+            "save": {
+              "type": "object",
+              "properties": {
+                "proficient": {
+                  "type": "boolean",
+                  "description": "Strength saving throw proficient"
+                },
+                "bonus": {
+                  "type": "string",
+                  "description": "Strength saving throw bonus"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "dex": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "Dexterity score"
+            },
+            "mod": {
+              "type": "string",
+              "description": "Dexterity modifier"
+            },
+            "save": {
+              "type": "object",
+              "properties": {
+                "proficient": {
+                  "type": "boolean",
+                  "description": "Dexterity saving throw proficient"
+                },
+                "bonus": {
+                  "type": "string",
+                  "description": "Dexterity saving throw bonus"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "con": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "Constitution score"
+            },
+            "mod": {
+              "type": "string",
+              "description": "Constitution modifier"
+            },
+            "save": {
+              "type": "object",
+              "properties": {
+                "proficient": {
+                  "type": "boolean",
+                  "description": "Constitution saving throw proficient"
+                },
+                "bonus": {
+                  "type": "string",
+                  "description": "Constitution saving throw bonus"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "int": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "Intelligence score"
+            },
+            "mod": {
+              "type": "string",
+              "description": "Intelligence modifier"
+            },
+            "save": {
+              "type": "object",
+              "properties": {
+                "proficient": {
+                  "type": "boolean",
+                  "description": "Intelligence saving throw proficient"
+                },
+                "bonus": {
+                  "type": "string",
+                  "description": "Intelligence saving throw bonus"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "wis": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "Wisdom score"
+            },
+            "mod": {
+              "type": "string",
+              "description": "Wisdom modifier"
+            },
+            "save": {
+              "type": "object",
+              "properties": {
+                "proficient": {
+                  "type": "boolean",
+                  "description": "Wisdom saving throw proficient"
+                },
+                "bonus": {
+                  "type": "string",
+                  "description": "Wisdom saving throw bonus"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "cha": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "Charisma score"
+            },
+            "mod": {
+              "type": "string",
+              "description": "Charisma modifier"
+            },
+            "save": {
+              "type": "object",
+              "properties": {
+                "proficient": {
+                  "type": "boolean",
+                  "description": "Charisma saving throw proficient"
+                },
+                "bonus": {
+                  "type": "string",
+                  "description": "Charisma saving throw bonus"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "skills": {
+      "type": "object",
+      "properties": {
+        "athletics": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Athletics expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Athletics proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Athletics bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "acrobatics": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Acrobatics expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Acrobatics proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Acrobatics bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "sleightOfHand": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Sleight of Hand expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Sleight of Hand proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Sleight of Hand bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "stealth": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Stealth expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Stealth proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Stealth bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "arcana": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Arcana expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Arcana proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Arcana bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "history": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "History expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "History proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "History bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "investigation": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Investigation expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Investigation proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Investigation bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "nature": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Nature expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Nature proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Nature bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "religion": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Religion expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Religion proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Religion bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "animalHandling": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Animal Handling expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Animal Handling proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Animal Handling bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "insight": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Insight expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Insight proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Insight bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "medicine": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Medicine expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Medicine proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Medicine bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "perception": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Perception expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Perception proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Perception bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "survival": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Survival expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Survival proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Survival bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "deception": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Deception expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Deception proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Deception bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "intimidation": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Intimidation expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Intimidation proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Intimidation bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "performance": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Performance expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Performance proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Performance bonus"
+            }
+          },
+          "additionalProperties": true
+        },
+        "persuasion": {
+          "type": "object",
+          "properties": {
+            "expertise": {
+              "type": "boolean",
+              "description": "Persuasion expertise"
+            },
+            "proficient": {
+              "type": "boolean",
+              "description": "Persuasion proficient"
+            },
+            "bonus": {
+              "type": "string",
+              "description": "Persuasion bonus"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "attacks": {
+      "type": "array",
+      "maxItems": 6,
+      "description": "Weapons & damage cantrips",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Weapons & damage cantrips: name"
+          },
+          "bonus": {
+            "type": "string",
+            "description": "Weapons & damage cantrips: bonus"
+          },
+          "damage": {
+            "type": "string",
+            "description": "Weapons & damage cantrips: damage"
+          },
+          "range": {
+            "type": "string",
+            "description": "Weapons & damage cantrips: range"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Weapons & damage cantrips: notes"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "turn": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Action (multi-line text, about 3 printed line(s); use \\n for new lines)"
+        },
+        "bonusAction": {
+          "type": "string",
+          "description": "Bonus Action (multi-line text, about 2 printed line(s); use \\n for new lines)"
+        },
+        "reaction": {
+          "type": "string",
+          "description": "Reaction (multi-line text, about 2 printed line(s); use \\n for new lines)"
+        },
+        "move": {
+          "type": "string",
+          "description": "Move (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "training": {
+      "type": "object",
+      "properties": {
+        "armor": {
+          "type": "object",
+          "properties": {
+            "light": {
+              "type": "boolean",
+              "description": "armor training: Light"
+            },
+            "medium": {
+              "type": "boolean",
+              "description": "armor training: Medium"
+            },
+            "heavy": {
+              "type": "boolean",
+              "description": "armor training: Heavy"
+            },
+            "shields": {
+              "type": "boolean",
+              "description": "armor training: Shields"
+            }
+          },
+          "additionalProperties": true
+        },
+        "weapons": {
+          "type": "object",
+          "properties": {
+            "simple": {
+              "type": "boolean",
+              "description": "weapons training: Simple"
+            },
+            "martial": {
+              "type": "boolean",
+              "description": "weapons training: Martial"
+            }
+          },
+          "additionalProperties": true
+        },
+        "otherWeapons": {
+          "type": "string",
+          "description": "Other weapons (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        },
+        "tools": {
+          "type": "string",
+          "description": "Tools (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        },
+        "languages": {
+          "type": "string",
+          "description": "Languages (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sensesAndEffects": {
+      "type": "string",
+      "description": "Senses, Resistances & Active Effects (multi-line text, about 60 printed line(s); use \\n for new lines)"
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "portrait": {
+          "type": "string",
+          "description": "Portrait (image URL or data URL)"
+        },
+        "age": {
+          "type": "string",
+          "description": "Age"
+        },
+        "height": {
+          "type": "string",
+          "description": "Height"
+        },
+        "weight": {
+          "type": "string",
+          "description": "Weight"
+        },
+        "size": {
+          "type": "string",
+          "description": "Size"
+        },
+        "eyes": {
+          "type": "string",
+          "description": "Eyes"
+        },
+        "hair": {
+          "type": "string",
+          "description": "Hair"
+        },
+        "skin": {
+          "type": "string",
+          "description": "Skin"
+        },
+        "pronouns": {
+          "type": "string",
+          "description": "Pronouns"
+        },
+        "alignment": {
+          "type": "string",
+          "description": "Alignment"
+        },
+        "faithDeity": {
+          "type": "string",
+          "description": "Faith / Deity"
+        },
+        "homeland": {
+          "type": "string",
+          "description": "Homeland"
+        },
+        "occupation": {
+          "type": "string",
+          "description": "Occupation"
+        },
+        "marksAndScars": {
+          "type": "string",
+          "description": "Marks & scars (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        },
+        "clothingAndStyle": {
+          "type": "string",
+          "description": "Clothing & style (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        },
+        "voiceAndManner": {
+          "type": "string",
+          "description": "Voice & manner (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        },
+        "personalityTraits": {
+          "type": "string",
+          "description": "Personality Traits (multi-line text, about 3 printed line(s); use \\n for new lines)"
+        },
+        "ideals": {
+          "type": "string",
+          "description": "Ideals (multi-line text, about 3 printed line(s); use \\n for new lines)"
+        },
+        "bonds": {
+          "type": "string",
+          "description": "Bonds (multi-line text, about 3 printed line(s); use \\n for new lines)"
+        },
+        "flaws": {
+          "type": "string",
+          "description": "Flaws (multi-line text, about 3 printed line(s); use \\n for new lines)"
+        },
+        "backstory": {
+          "type": "string",
+          "description": "Backstory (multi-line text, about 60 printed line(s); use \\n for new lines)"
+        },
+        "allies": {
+          "type": "string",
+          "description": "Allies & Contacts (multi-line text, about 60 printed line(s); use \\n for new lines)"
+        },
+        "enemies": {
+          "type": "string",
+          "description": "Enemies & Rivals (multi-line text, about 60 printed line(s); use \\n for new lines)"
+        },
+        "goals": {
+          "type": "string",
+          "description": "Goals & Motivations (multi-line text, about 4 printed line(s); use \\n for new lines)"
+        },
+        "secrets": {
+          "type": "string",
+          "description": "Secrets (multi-line text, about 4 printed line(s); use \\n for new lines)"
+        },
+        "otherNotes": {
+          "type": "string",
+          "description": "Other Notes (multi-line text, about 4 printed line(s); use \\n for new lines)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "factions": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Factions & Organizations",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Factions & Organizations: name"
+          },
+          "rank": {
+            "type": "string",
+            "description": "Factions & Organizations: rank"
+          },
+          "standing": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Ally",
+                "Neutral",
+                "Hostile"
+              ]
+            },
+            "description": "Factions & Organizations: standing"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Factions & Organizations: notes"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "features": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "Features & traits",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Feature name"
+          },
+          "level": {
+            "type": "string",
+            "description": "Level gained"
+          },
+          "from": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Class",
+                "Subclass",
+                "Species",
+                "Feat",
+                "Background",
+                "Item",
+                "Other"
+              ]
+            },
+            "description": "Feature source"
+          },
+          "useAs": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Action",
+                "Bonus Action",
+                "Reaction",
+                "Always on"
+              ]
+            },
+            "description": "Action type"
+          },
+          "usesSpent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "Uses spent (filled circles, 0–6)"
+          },
+          "recharge": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Short Rest",
+                "Long Rest",
+                "Other"
+              ]
+            },
+            "description": "Uses come back on"
+          },
+          "description": {
+            "type": "string",
+            "description": "What it does (multi-line text, about 60 printed line(s); use \\n for new lines)"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "spellcasting": {
+      "type": "object",
+      "properties": {
+        "castingAbility": {
+          "type": "string",
+          "description": "Casting Ability"
+        },
+        "saveDC": {
+          "type": "string",
+          "description": "Spell Save DC"
+        },
+        "spellAttackBonus": {
+          "type": "string",
+          "description": "Spell Attack Bonus"
+        },
+        "preparedMax": {
+          "type": "string",
+          "description": "Prepared (max)"
+        },
+        "slots": {
+          "type": "object",
+          "properties": {
+            "l1": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 1 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4,
+                  "description": "Level 1 slots spent (filled circles, 0–4)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l2": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 2 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3,
+                  "description": "Level 2 slots spent (filled circles, 0–3)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l3": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 3 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3,
+                  "description": "Level 3 slots spent (filled circles, 0–3)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l4": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 4 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3,
+                  "description": "Level 4 slots spent (filled circles, 0–3)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l5": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 5 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3,
+                  "description": "Level 5 slots spent (filled circles, 0–3)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l6": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 6 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "description": "Level 6 slots spent (filled circles, 0–2)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l7": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 7 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "description": "Level 7 slots spent (filled circles, 0–2)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l8": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 8 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Level 8 slots spent (filled circles, 0–1)"
+                }
+              },
+              "additionalProperties": true
+            },
+            "l9": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "string",
+                  "description": "Level 9 slots total"
+                },
+                "spent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Level 9 slots spent (filled circles, 0–1)"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "pact": {
+          "type": "object",
+          "properties": {
+            "slotsSpent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Pact Magic slots spent (filled circles, 0–4)"
+            },
+            "slotLevel": {
+              "type": "string",
+              "description": "Pact Magic slot level"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "spells": {
+      "type": "array",
+      "maxItems": 140,
+      "description": "Spells",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Spell name"
+          },
+          "level": {
+            "type": "string",
+            "description": "Spell level (0 = cantrip)"
+          },
+          "prepared": {
+            "type": "boolean",
+            "description": "Prepared"
+          },
+          "always": {
+            "type": "boolean",
+            "description": "Always"
+          },
+          "concentration": {
+            "type": "boolean",
+            "description": "Conc."
+          },
+          "ritual": {
+            "type": "boolean",
+            "description": "Ritual"
+          },
+          "verbal": {
+            "type": "boolean",
+            "description": "V"
+          },
+          "somatic": {
+            "type": "boolean",
+            "description": "S"
+          },
+          "material": {
+            "type": "boolean",
+            "description": "M"
+          },
+          "from": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Class",
+                "Subclass",
+                "Feat",
+                "Species",
+                "Item",
+                "Other"
+              ]
+            },
+            "description": "Spell source"
+          },
+          "castingTime": {
+            "type": "string",
+            "description": "Casting time"
+          },
+          "range": {
+            "type": "string",
+            "description": "Range"
+          },
+          "duration": {
+            "type": "string",
+            "description": "Duration"
+          },
+          "attackOrSave": {
+            "type": "string",
+            "description": "Attack / save"
+          },
+          "effect": {
+            "type": "string",
+            "description": "Damage / effect"
+          },
+          "description": {
+            "type": "string",
+            "description": "Spell notes (multi-line text, about 60 printed line(s); use \\n for new lines)"
+          },
+          "upcast": {
+            "type": "string",
+            "description": "Upcast"
+          },
+          "freeCastsSpent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Free casts spent (filled circles, 0–3)"
+          },
+          "freeCastRecharge": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "SR",
+                "LR"
+              ]
+            },
+            "description": "Free casts come back on"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "spellPageLevels": {
+      "type": "array",
+      "maxItems": 11,
+      "items": {
+        "type": "string",
+        "description": "Spell levels on this page"
+      },
+      "description": "Spell levels on this page"
+    },
+    "companions": {
+      "type": "array",
+      "maxItems": 2,
+      "description": "Companions",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "speciesForm": {
+            "type": "string",
+            "description": "Species / Form"
+          },
+          "size": {
+            "type": "string",
+            "description": "Size"
+          },
+          "type": {
+            "type": "string",
+            "description": "Type"
+          },
+          "source": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Find Familiar",
+                "Wild Companion",
+                "Beast Master",
+                "Find Steed",
+                "Pact of the Chain",
+                "Summon spell",
+                "Other"
+              ]
+            },
+            "description": "Companion source"
+          },
+          "ac": {
+            "type": "string",
+            "description": "AC"
+          },
+          "hpCurrent": {
+            "type": "string",
+            "description": "HP current"
+          },
+          "hpMax": {
+            "type": "string",
+            "description": "HP max"
+          },
+          "tempHp": {
+            "type": "string",
+            "description": "Temp HP"
+          },
+          "initiative": {
+            "type": "string",
+            "description": "Initiative"
+          },
+          "speed": {
+            "type": "string",
+            "description": "Speed: walk / fly / swim / climb"
+          },
+          "passivePerception": {
+            "type": "string",
+            "description": "Passive Perc."
+          },
+          "abilities": {
+            "type": "object",
+            "properties": {
+              "str": {
+                "type": "string",
+                "description": "STR score"
+              },
+              "dex": {
+                "type": "string",
+                "description": "DEX score"
+              },
+              "con": {
+                "type": "string",
+                "description": "CON score"
+              },
+              "int": {
+                "type": "string",
+                "description": "INT score"
+              },
+              "wis": {
+                "type": "string",
+                "description": "WIS score"
+              },
+              "cha": {
+                "type": "string",
+                "description": "CHA score"
+              }
+            },
+            "additionalProperties": true
+          },
+          "attacks": {
+            "type": "array",
+            "maxItems": 3,
+            "description": "Companion attacks",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Companion attacks: name"
+                },
+                "bonus": {
+                  "type": "string",
+                  "description": "Companion attacks: bonus"
+                },
+                "damage": {
+                  "type": "string",
+                  "description": "Companion attacks: damage"
+                },
+                "notes": {
+                  "type": "string",
+                  "description": "Companion attacks: notes"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "skills": {
+            "type": "string",
+            "description": "Skills (multi-line text, about 1 printed line(s); use \\n for new lines)"
+          },
+          "senses": {
+            "type": "string",
+            "description": "Senses (multi-line text, about 1 printed line(s); use \\n for new lines)"
+          },
+          "resistances": {
+            "type": "string",
+            "description": "Resist / Immune (multi-line text, about 1 printed line(s); use \\n for new lines)"
+          },
+          "languages": {
+            "type": "string",
+            "description": "Languages (multi-line text, about 1 printed line(s); use \\n for new lines)"
+          },
+          "commands": {
+            "type": "string",
+            "description": "Commands / Tricks (multi-line text, about 3 printed line(s); use \\n for new lines)"
+          },
+          "traits": {
+            "type": "string",
+            "description": "Traits & notes (multi-line text, about 60 printed line(s); use \\n for new lines)"
+          },
+          "conditions": {
+            "type": "string",
+            "description": "Conditions"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "wildShape": {
+      "type": "object",
+      "properties": {
+        "usesSpent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "Wild Shape uses spent (filled circles, 0–4)"
+        },
+        "duration": {
+          "type": "string",
+          "description": "Duration"
+        },
+        "tempHp": {
+          "type": "string",
+          "description": "Temp HP on transform"
+        },
+        "knownForms": {
+          "type": "array",
+          "maxItems": 8,
+          "description": "Known forms",
+          "items": {
+            "type": "object",
+            "properties": {
+              "beast": {
+                "type": "string",
+                "description": "Known forms: beast"
+              },
+              "cr": {
+                "type": "string",
+                "description": "Known forms: cr"
+              },
+              "fly": {
+                "type": "string",
+                "description": "Known forms: fly"
+              },
+              "page": {
+                "type": "string",
+                "description": "Known forms: page"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "forms": {
+          "type": "array",
+          "maxItems": 3,
+          "description": "Beast forms",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Beast form"
+              },
+              "cr": {
+                "type": "string",
+                "description": "CR"
+              },
+              "size": {
+                "type": "string",
+                "description": "Size"
+              },
+              "ac": {
+                "type": "string",
+                "description": "AC"
+              },
+              "hp": {
+                "type": "string",
+                "description": "HP"
+              },
+              "speed": {
+                "type": "string",
+                "description": "Speed: walk / fly / swim / climb"
+              },
+              "str": {
+                "type": "string",
+                "description": "STR"
+              },
+              "dex": {
+                "type": "string",
+                "description": "DEX"
+              },
+              "con": {
+                "type": "string",
+                "description": "CON"
+              },
+              "senses": {
+                "type": "string",
+                "description": "Senses"
+              },
+              "skills": {
+                "type": "string",
+                "description": "Skills"
+              },
+              "attacks": {
+                "type": "array",
+                "maxItems": 2,
+                "description": "Beast attacks",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Beast attacks: name"
+                    },
+                    "toHit": {
+                      "type": "string",
+                      "description": "Beast attacks: toHit"
+                    },
+                    "damage": {
+                      "type": "string",
+                      "description": "Beast attacks: damage"
+                    },
+                    "effect": {
+                      "type": "string",
+                      "description": "Beast attacks: effect"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "traits": {
+                "type": "string",
+                "description": "Traits (multi-line text, about 2 printed line(s); use \\n for new lines)"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "notes": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Notes pages",
+      "items": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "description": "Session"
+          },
+          "date": {
+            "type": "string",
+            "description": "Date"
+          },
+          "where": {
+            "type": "string",
+            "description": "Where"
+          },
+          "text": {
+            "type": "string",
+            "description": "Session notes (multi-line text, about 60 printed line(s); use \\n for new lines)"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "equipment": {
+      "type": "object",
+      "properties": {
+        "armorWorn": {
+          "type": "string",
+          "description": "Armor worn (multi-line text, about 1 printed line(s); use \\n for new lines)"
+        },
+        "items": {
+          "type": "string",
+          "description": "Equipment (multi-line text, about 60 printed line(s); use \\n for new lines)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "magicItems": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "Magic items",
+      "items": {
+        "type": "object",
+        "properties": {
+          "attuned": {
+            "type": "boolean",
+            "description": "Attuned"
+          },
+          "name": {
+            "type": "string",
+            "description": "Magic item (multi-line text, about 1 printed line(s); use \\n for new lines)"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "consumables": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "Consumables",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Consumable (multi-line text, about 1 printed line(s); use \\n for new lines)"
+          },
+          "usesSpent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "Uses spent (filled circles, 0–5)"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "coins": {
+      "type": "object",
+      "properties": {
+        "cp": {
+          "type": "string",
+          "description": "CP"
+        },
+        "sp": {
+          "type": "string",
+          "description": "SP"
+        },
+        "ep": {
+          "type": "string",
+          "description": "EP"
+        },
+        "gp": {
+          "type": "string",
+          "description": "GP"
+        },
+        "pp": {
+          "type": "string",
+          "description": "PP"
+        }
+      },
+      "additionalProperties": true
+    },
+    "treasure": {
+      "type": "string",
+      "description": "Treasure & loot (multi-line text, about 60 printed line(s); use \\n for new lines)"
+    }
+  },
+  "additionalProperties": true
+}

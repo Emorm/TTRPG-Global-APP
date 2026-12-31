@@ -1130,7 +1130,16 @@ const tr: Strings = {
   print: {
     button: 'Yazdır',
     title: 'Yazdır ya da paylaş',
-    intro: 'Character Record sayfası düzeninde bir PDF hazırlar. Yazdırabilir, kaydedebilir ya da gönderebilirsin.',
+    intro: 'Masanın kendi 24 sayfalık Ocean Abyss karakter kağıdını (A4) doldurur ve PDF yapar. Yazdırabilir, kaydedebilir ya da gönderebilirsin.',
+    emptyPages: 'Boş ek sayfaları da yazdır',
+    emptyPagesHint: 'Kapalıyken üzerine bir şey yazılmayan ek özellik [feature], büyü [spell] ve not sayfaları basılmaz.',
+    oa: {
+      pool: 'Havuz [Pool]: {{max}} içinden {{left}} kaldı',
+      cantrip: 'Cantrip',
+      conditions: 'Durumlar [Conditions]',
+      concentrating: '{{spell}} üzerine konsantrasyon [Concentration]',
+      hours: '{{n}} saat',
+    },
     mode: 'Ne yazdırılsın',
     filled: 'Bu karakter',
     blank: 'Boş sayfa',

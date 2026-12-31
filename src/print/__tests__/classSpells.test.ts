@@ -22,7 +22,7 @@ describe('printing every class spell', () => {
   });
 
   it('the Spells preset prints them, with the save DC and attack left empty', () => {
-    const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spells');
+    const opts = presetOptions(ch, defaultPrintOptions(ch), 'spells');
     expect(opts.allClassSpells).toBe(true);
     expect(opts.blankNumbers).toBe(true);
     const html = buildSheetHtml(ch, opts, lib.beasts, classListSpells(ch, lib));
@@ -30,15 +30,16 @@ describe('printing every class spell', () => {
   });
 
   it('class spells start on the third spell page: 8 cards, then 12, then the class pages', () => {
-    const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spells');
+    const opts = presetOptions(ch, defaultPrintOptions(ch), 'spells');
     const html = buildSheetHtml(ch, opts, lib.beasts, classListSpells(ch, lib));
-    const pages = html.split('<section class="page">').slice(1);
-    const spellPages = pages.filter((p) => p.includes('class="card"') && /Spell|spell/.test(p));
-    const count = (p: string) => (p.match(/<div class="card">/g) ?? []).length;
-    expect(count(spellPages[0])).toBe(8);
-    expect(count(spellPages[1])).toBe(12);
-    expect(spellPages[2]).toContain('Bless');
-    expect(spellPages[0]).not.toContain('Bless');
-    expect(spellPages[1]).not.toContain('Bless');
+    const name = (i: number) => new RegExp(`data-field="spells\\[${i}\\]\\.name" data-type="text"><span class="oa-v">([^<]*)<`).exec(html)?.[1];
+    const level = (i: number) => new RegExp(`data-field="spells\\[${i}\\]\\.level" data-type="text"><span class="oa-v">([^<]*)<`).exec(html)?.[1];
+    // Cards 0–19 (pages 7 and 8) hold the cantrips and extras with room to spare; the class spells start at card 20 (page 9).
+    expect(level(0)).toBe('0');
+    expect(name(19)).toBeUndefined();
+    expect(level(20)).toBe('1');
+    const bless = [...html.matchAll(/data-field="spells\[(\d+)\]\.name" data-type="text"><span class="oa-v">Bless</g)].map((m) => Number(m[1]));
+    expect(bless.length).toBeGreaterThan(0);
+    expect(Math.min(...bless)).toBeGreaterThanOrEqual(20);
   });
 });

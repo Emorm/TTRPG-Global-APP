@@ -39,7 +39,7 @@ const all = (on: boolean) => Object.fromEntries(PRINT_SECTIONS.map((s) => [s, on
 
 describe('printable sheet', () => {
   it('fills in the character and escapes HTML', () => {
-    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'en'), sections: all(true) });
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: all(true) });
     expect(html).toContain('Luna &lt;Test&gt;');
     expect(html).not.toContain('Luna <Test>');
     expect(html).toContain('Channel Divinity');
@@ -51,30 +51,42 @@ describe('printable sheet', () => {
     expect(html).toContain('>16<');
   });
 
-  it('prints only the chosen pages', () => {
-    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'en'), sections: { ...all(false), spells: true } });
-    expect(html.match(/<section class="page"/g)).toHaveLength(1);
-    expect(html).not.toContain('Character Profile');
+  it('prints only the chosen pages of the 24-page sheet, and skips empty extra pages', () => {
+    const pages = (html: string) => [...html.matchAll(/<div class="page" data-page="(\d+)"/g)].map((m) => Number(m[1]));
+    // Two spells: the first spell page only; its continuation pages are empty.
+    expect(pages(buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: { ...all(false), spells: true } }))).toEqual([7]);
+    expect(pages(buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: { ...all(false), spells: true }, emptyPages: true }))).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+    expect(pages(buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: all(true) }))).toEqual([1, 2, 3, 7, 19, 20, 21, 24]);
+    // A blank sheet is the whole sheet.
+    expect(pages(buildSheetHtml(undefined, { ...defaultPrintOptions(cleric()), mode: 'blank', sections: all(true) }))).toHaveLength(24);
+  });
+
+  it('writes values into the sheet\'s own fields', () => {
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), sections: all(true) });
+    expect(html).toContain('data-field="identity.classAndLevel" data-type="text"><span class="oa-v">cleric 6</span>');
+    expect(html).toMatch(/class="cb f" data-field="combat\.shield"/);
+    expect(html).toMatch(/data-field="skills\.medicine\.expertise" data-type="bool"/);
+    expect(html).toMatch(/class="[^"]* f" data-field="skills\.medicine\.expertise"/);
+    // Channel Divinity: 1 of 3 used, one circle filled.
+    expect(html).toMatch(/class="[^"]* f" data-field="features\[0\]\.usesSpent" data-index="0"/);
+    expect(html).not.toMatch(/class="[^"]* f" data-field="features\[0\]\.usesSpent" data-index="1"/);
+    // The character is also handed to the sheet's own script, with "<" made safe.
+    expect(html).toContain('<script id="oa-character" type="application/json">{"schema":"ocean-abyss-character"');
+    expect(html).toContain('Luna \\u003cTest>');
   });
 
   it('a blank sheet has no character data', () => {
-    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'en'), mode: 'blank', sections: all(true) });
+    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric()), mode: 'blank', sections: all(true) });
     expect(html).not.toContain('Luna');
     expect(html).not.toContain('Sacred Flame');
   });
 
-  it('uses the chosen language', () => {
-    const html = buildSheetHtml(cleric(), { ...defaultPrintOptions(cleric(), 'tr'), sections: all(true) });
-    expect(html).toContain('lang="tr"');
-    expect(html).toContain('Karakter Kaydı');
-  });
-
   it('defaults to the pages the character needs', () => {
     const fighter = newCharacter({ name: 'Bo', className: 'fighter' });
-    expect(defaultPrintOptions(fighter, 'en').sections.spells).toBe(false);
-    expect(defaultPrintOptions(fighter, 'en').sections.wildShape).toBe(false);
-    expect(defaultPrintOptions(cleric(), 'en').sections.spells).toBe(true);
-    expect(defaultPrintOptions(newCharacter({ name: 'D', className: 'druid', level: 2 }), 'en').sections.wildShape).toBe(true);
+    expect(defaultPrintOptions(fighter).sections.spells).toBe(false);
+    expect(defaultPrintOptions(fighter).sections.wildShape).toBe(false);
+    expect(defaultPrintOptions(cleric()).sections.spells).toBe(true);
+    expect(defaultPrintOptions(newCharacter({ name: 'D', className: 'druid', level: 2 })).sections.wildShape).toBe(true);
     expect([1, 2, 6, 17].map(wildShapeUses)).toEqual([0, 2, 3, 4]);
   });
 });
@@ -93,7 +105,7 @@ describe('printable sheet with builder characters', async () => {
 
   it('prints final healing numbers and where spells come from', () => {
     const c = make('cleric', 5, 'life');
-    const html = buildSheetHtml(c, { ...defaultPrintOptions(c, 'en'), sections: { ...all(false), spells: true } }, lib.beasts);
+    const html = buildSheetHtml(c, { ...defaultPrintOptions(c), sections: { ...all(false), spells: true } }, lib.beasts);
     expect(html).toContain('Heals 2d8 + 6'); // WIS +3, Disciple of Life +3
     expect(html).toContain('From Life Domain Spells');
   });
@@ -102,7 +114,7 @@ describe('printable sheet with builder characters', async () => {
     let c = make('druid', 4);
     const l = wildShapeLimits(c)!;
     c = toggleKnownForm(toggleKnownForm(c, 'wolf', l), 'cat', l);
-    const opts = defaultPrintOptions(c, 'en');
+    const opts = defaultPrintOptions(c);
     expect(opts.sections.wildShape).toBe(true);
     const html = buildSheetHtml(c, { ...opts, sections: { ...all(false), wildShape: true } }, lib.beasts);
     expect(html).toContain(lib.beasts['wolf'].name);
@@ -114,15 +126,17 @@ describe('printable sheet with builder characters', async () => {
     c = addCompanion(c, { id: 'a', name: 'Fang', kind: 'primal', primalForm: 'land' }, lib.beasts);
     c = addCompanion(c, { id: 'b', name: 'Hoot', kind: 'familiar', beastId: 'owl' }, lib.beasts);
     c = addCompanion(c, { id: 'd', name: 'Pony', kind: 'other', maxHpOverride: 11 }, lib.beasts);
-    const opts = defaultPrintOptions(c, 'en');
+    const opts = defaultPrintOptions(c);
     expect(opts.sections.companions).toBe(true);
     const html = buildSheetHtml(c, { ...opts, sections: { ...all(false), companions: true } }, lib.beasts);
     expect(html).toContain('Fang');
     expect(html).toContain('Beast of the Land');
-    expect(html).toContain('30 / 30'); // 5 + 5 × Ranger 5
+    expect(html).toContain('data-field="companions[0].hpMax" data-type="text"><span class="oa-v">30</span>'); // 5 + 5 × Ranger 5
     expect(html).toContain('Hoot');
+    // The third companion gets a second copy of the companions page.
     expect(html).toContain('Pony');
-    expect(html.match(/<section class="page">/g)?.length).toBe(2);
+    expect(html.match(/<div class="page" data-page="19"/g)?.length).toBe(2);
+    expect(html).toContain('Page 19 (2)');
   });
 });
 
@@ -145,45 +159,39 @@ describe('print presets', () => {
 
   it('spells only: the whole sheet, empty except the spell pages', () => {
     const ch = { ...extras(), background: 'Acolyte of the Tide', profile: { ...extras().profile, backstory: 'Grew up by the sea.' } };
-    const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spells');
+    const opts = presetOptions(ch, defaultPrintOptions(ch), 'spells');
     expect(PRINT_SECTIONS.every((s) => opts.sections[s])).toBe(true);
     expect(opts.fillOnly).toContain('spells');
     expect(opts.fillOnly).not.toContain('core');
     const html = buildSheetHtml(ch, opts);
-    const full = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch, 'en'), 'full'));
-    // Every page is there, as many as on the full sheet or more (blank pages get room to write).
-    expect(html.match(/<section class="page">/g)!.length).toBeGreaterThanOrEqual(full.match(/<section class="page">/g)!.length - 2);
-    expect(html).toContain('<header class="title">');
+    const full = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch), 'full'));
+    // Every page is there; the empty ones are the sheet's own, to write on by hand.
+    expect(html.match(/<div class="page"/g)!.length).toBeGreaterThanOrEqual(full.match(/<div class="page"/g)!.length);
     expect(full).toContain('Acolyte of the Tide');
     expect(html).not.toContain('Acolyte of the Tide');
     expect(html).not.toContain('Grew up by the sea.');
     expect(html.match(/<html/g)?.length).toBe(1);
     // Switching the other pages back on fills them.
     expect(buildSheetHtml(ch, { ...opts, fillOnly: undefined })).toContain('Acolyte of the Tide');
-    const extra = html.indexOf('Cantrips and extra spells');
-    const cls = html.indexOf('Class spells');
-    expect(extra).toBeGreaterThan(0);
-    expect(cls).toBeGreaterThan(extra);
-    // Misty Step (feat) and Sacred Flame (cantrip) sit with the extras, Cure Wounds with the class spells.
-    expect(html.indexOf('Misty Step')).toBeLessThan(cls);
-    expect(html.indexOf('Sacred Flame')).toBeLessThan(cls);
-    expect(html.indexOf('Cure Wounds')).toBeGreaterThan(cls);
-    expect(html).toContain('Spell list');
-    expect(html).not.toContain('Channel Divinity');
+    // Misty Step (feat) and Sacred Flame (cantrip) go on the first two spell pages; the class spells start on the third.
+    expect(html).toContain('data-field="spells[0].name" data-type="text"><span class="oa-v">Sacred Flame</span>');
+    expect(html).toContain('data-field="spells[1].name" data-type="text"><span class="oa-v">Misty Step</span>');
+    expect(html).toMatch(/data-field="spells\[20\]\.name" data-type="text"><span class="oa-v">(Bless|Cure Wounds)<\/span>/);
+    expect(html).not.toContain('<span class="oa-v">Channel Divinity</span>');
   });
 
   it('spells + key features keeps used features and drops plain passives', () => {
     const ch = extras();
-    const html = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch, 'en'), 'spellsKey'));
-    expect(html).toContain('Channel Divinity');
+    const html = buildSheetHtml(ch, presetOptions(ch, defaultPrintOptions(ch), 'spellsKey'));
+    expect(html).toContain('<span class="oa-v">Channel Divinity</span>');
     expect(html).not.toContain('Tidal Sight');
   });
 
   it('full sheet turns every page on', () => {
     const ch = extras();
-    const opts = presetOptions(ch, defaultPrintOptions(ch, 'en'), 'full');
+    const opts = presetOptions(ch, defaultPrintOptions(ch), 'full');
     expect(PRINT_SECTIONS.every((s) => opts.sections[s])).toBe(true);
-    expect(opts.spellList).toBe(true);
+    expect(opts.fillOnly).toBeUndefined();
   });
 
   it('tells extra spells and key features apart', () => {

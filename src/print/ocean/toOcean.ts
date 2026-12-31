@@ -1,0 +1,376 @@
+/**
+ * The app's character as the table's own 24-page Ocean Abyss sheet sees it (OceanAbyssCharacter,
+ * assets/print/character.schema.json). All numbers are worked out here and written as text, exactly as a
+ * player would write them ("+7", "8d10"). Pure TypeScript: no React, unit tested.
+ * The sheet stays in English (the table's documents are), so labels use the English strings.
+ */
+import { rulesText } from '../../builder/labels';
+import type { BeastDef } from '../../content/types';
+import { translate, type TKey, type TParams } from '../../i18n/translate';
+import {
+  abilityModifier,
+  ABILITIES,
+  beastSpeeds,
+  companionStats,
+  currentSize,
+  formatCr,
+  formatModifier,
+  initiativeBonus,
+  isPortrait,
+  pactSlots,
+  proficiencyBonus,
+  saveBonus,
+  skillBonus,
+  spellAttackBonus,
+  spellCasting,
+  spellcastingAbility,
+  spellNumbers,
+  spellSaveDC,
+  spellSlots,
+  wildShapeLimits,
+  wildShapeUsesLeft,
+  type Character,
+  type Companion,
+  type Feature,
+  type Origin,
+  type Skill,
+  type Spell,
+} from '../../rules';
+import type { OceanAbyssCharacter } from './types';
+
+type OA = OceanAbyssCharacter;
+type OAFeature = NonNullable<OA['features']>[number];
+type OASpell = NonNullable<OA['spells']>[number];
+type OACompanion = NonNullable<OA['companions']>[number];
+type OAForm = NonNullable<NonNullable<OA['wildShape']>['forms']>[number];
+
+export interface OceanOptions {
+  /** Only features with uses, dice, an action to take or a long text. */
+  keyFeaturesOnly?: boolean;
+  /** Cantrips and spells from feats, species, items and invocations first; class spells start on a fresh page. */
+  extrasFirst?: boolean;
+  /** Leave the Prepared boxes empty, to fill in at each long rest. */
+  blankPrepared?: boolean;
+  /** Leave numbers that change empty (spell save DC and attack). */
+  blankNumbers?: boolean;
+  /** More spell cards (the class lists), added after the character's own. */
+  listSpells?: Spell[];
+}
+
+/** Cards printed on the first spell page (under the spellcasting header) and on each later one. */
+export const FIRST_SPELL_CARDS = 8;
+export const SPELL_CARDS_PER_PAGE = 12;
+
+const t = (key: TKey, params?: TParams) => translate('en', key, params);
+const text = (s: string | number | undefined | null) => (s === undefined || s === null || s === '' ? undefined : String(s));
+
+const SKILL_KEYS: Skill[] = ['athletics', 'acrobatics', 'sleightOfHand', 'stealth', 'arcana', 'history', 'investigation', 'nature', 'religion', 'animalHandling', 'insight', 'medicine', 'perception', 'survival', 'deception', 'intimidation', 'performance', 'persuasion'];
+
+const FEATURE_FROM: Record<Origin, NonNullable<OAFeature['from']>[number]> = { class: 'Class', subclass: 'Subclass', species: 'Species', feat: 'Feat', background: 'Background', item: 'Item', other: 'Other' };
+const SPELL_FROM: Record<Origin, NonNullable<OASpell['from']>[number]> = { class: 'Class', subclass: 'Subclass', species: 'Species', feat: 'Feat', background: 'Other', item: 'Item', other: 'Other' };
+const USE_AS = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction', always: 'Always on' } as const;
+const COMPANION_SOURCE: Record<Companion['kind'], NonNullable<OACompanion['source']>[number]> = { familiar: 'Find Familiar', primal: 'Beast Master', steed: 'Find Steed', beast: 'Other', summon: 'Summon spell', other: 'Other' };
+
+/** A feature worth a card when paper is short: it is used, rolled or long enough to forget. */
+export function isKeyFeature(f: Feature): boolean {
+  return !!f.uses || !!f.roll || (!!f.activation && f.activation !== 'always') || f.description.length >= 300;
+}
+
+/** A cantrip or a spell that does not come from the class list (feat, species, item, invocation…). */
+export function isExtraSpell(s: Spell): boolean {
+  if (s.level === 0) return true;
+  if (s.cast && (s.cast.mode === 'free' || s.cast.mode === 'atWill')) return true;
+  return !!s.origin && s.origin !== 'class' && s.origin !== 'subclass';
+}
+
+const bySpell = (a: Spell, b: Spell) => a.level - b.level || a.name.localeCompare(b.name);
+
+/**
+ * The spells in card order. With `extrasFirst`, the extras get the first two spell pages (8 + 12 cards, room
+ * to add more by hand) or as many whole pages as they need, and the class spells start on the next page;
+ * `undefined` holds an empty card.
+ */
+export function spellCardOrder(ch: Character, opts: OceanOptions = {}): (Spell | undefined)[] {
+  const own = [...ch.spells].sort(bySpell);
+  const listed = opts.listSpells?.length ? [...own, ...opts.listSpells].sort(bySpell) : own;
+  if (!opts.extrasFirst) return listed;
+  const extras = own.filter(isExtraSpell);
+  const rest = listed.filter((s) => !isExtraSpell(s));
+  if (!extras.length) return rest;
+  const room = FIRST_SPELL_CARDS + Math.max(1, Math.ceil((extras.length - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) * SPELL_CARDS_PER_PAGE;
+  return [...extras, ...Array.from({ length: room - extras.length }, () => undefined), ...rest];
+}
+
+function feature(f: Feature): OAFeature {
+  const u = f.uses;
+  // The card has six circles: bigger pools and point pools are written into the text instead.
+  const circles = !!u && !u.pool && u.max <= 6;
+  const pool = u && !circles ? t('print.oa.pool', { left: u.max - u.used, max: u.max }) : '';
+  const body = rulesText(f.description, 'en', t);
+  return {
+    name: f.name,
+    level: text(f.level),
+    from: f.origin ? [FEATURE_FROM[f.origin]] : undefined,
+    useAs: f.activation ? [USE_AS[f.activation]] : undefined,
+    usesSpent: circles ? u.used : undefined,
+    recharge: u ? [u.recharge === 'short' ? 'Short Rest' : 'Long Rest'] : undefined,
+    description: text([pool, body].filter(Boolean).join('\n')),
+  };
+}
+
+function spell(ch: Character, s: Spell, opts: OceanOptions): OASpell {
+  const how = spellCasting(ch, s);
+  const free = how.mode === 'free' ? how.free : undefined;
+  const res =
+    how.mode === 'atWill'
+      ? t('spells.atWill')
+      : how.mode === 'pact'
+        ? t('spells.pactSlot')
+        : free
+          ? t('spells.freeUses', { left: free.max - free.used, max: free.max, rest: free.recharge === 'short' ? t('print.sr') : t('print.lr') })
+          : '';
+  const note = [res, s.from ? t('spells.fromSource', { source: s.from }) : '', rulesText(s.notes, 'en', t)].filter(Boolean).join('\n');
+  const nums = spellNumbers(ch, s);
+  const effect = nums.length
+    ? nums
+        .map((n) => {
+          const formula = n.times > 1 ? `${n.times} × ${n.formula}` : n.formula;
+          return n.kind === 'heal' ? t('spells.heals', { formula }) : n.type ? t('spells.dealsTyped', { formula, type: t(`damageTypes.${n.type}`) }) : t('spells.deals', { formula });
+        })
+        .join(' / ')
+    : s.effect;
+  return {
+    name: s.name,
+    level: String(s.level),
+    prepared: !opts.blankPrepared && s.level > 0 && !!s.prepared && !s.alwaysPrepared ? true : undefined,
+    always: s.alwaysPrepared || undefined,
+    concentration: s.concentration || undefined,
+    ritual: s.ritual || undefined,
+    verbal: s.components?.v || undefined,
+    somatic: s.components?.s || undefined,
+    material: s.components?.m || undefined,
+    from: s.origin ? [SPELL_FROM[s.origin]] : undefined,
+    castingTime: text(s.castingTime),
+    range: text(s.range),
+    duration: text(s.duration),
+    attackOrSave: text(s.attackOrSave),
+    effect: text(effect),
+    description: text(note),
+    upcast: text(rulesText(s.upcast, 'en', t)),
+    freeCastsSpent: free && free.max <= 3 ? free.used : undefined,
+    freeCastRecharge: free ? [free.recharge === 'short' ? 'SR' : 'LR'] : undefined,
+  };
+}
+
+function companion(ch: Character, comp: Companion, beasts: Record<string, BeastDef>): OACompanion {
+  const s = companionStats(ch, comp, beasts);
+  const attacks = (s?.actions ?? []).filter((x) => x.toHit !== undefined || x.damage);
+  const shown = attacks.slice(0, 3);
+  const traits = s ? [...(s.traits ?? []), ...attacks.slice(3), ...(s.actions ?? []).filter((x) => !attacks.includes(x)), ...(s.bonusActions ?? []), ...(s.reactions ?? [])].map((x) => `${x.name}. ${x.text}`).join('\n') : undefined;
+  return {
+    name: comp.name,
+    speciesForm: text(s?.name),
+    size: s ? t(`wildShape.sizes.${s.size}`) : undefined,
+    type: text(s?.type),
+    source: [COMPANION_SOURCE[comp.kind]],
+    ac: text(s?.ac),
+    hpCurrent: String(comp.hp.current),
+    hpMax: String(comp.hp.max),
+    tempHp: comp.hp.temp ? String(comp.hp.temp) : undefined,
+    initiative: s ? formatModifier(abilityModifier(s.abilities.dex)) : undefined,
+    speed: s ? beastSpeeds(s) : undefined,
+    passivePerception: s?.senses.match(/Passive Perception (\d+)/i)?.[1],
+    abilities: s ? Object.fromEntries(ABILITIES.map((a) => [a, `${s.abilities[a]} (${formatModifier(abilityModifier(s.abilities[a]))})`])) : undefined,
+    attacks: shown.map((a) => ({ name: a.name, bonus: a.toHit !== undefined ? formatModifier(a.toHit) : undefined, damage: text(a.damage), notes: text(a.text) })),
+    skills: text(s?.skills),
+    senses: text(s?.senses),
+    languages: text(s?.languages),
+    traits: text(traits),
+  };
+}
+
+function beastForm(b: BeastDef): OAForm {
+  const attacks = b.actions.filter((a) => a.toHit !== undefined || a.damage);
+  const shown = attacks.slice(0, 2);
+  const traits = [...(b.traits ?? []), ...attacks.slice(2), ...b.actions.filter((a) => a.toHit === undefined && !a.damage), ...(b.bonusActions ?? []), ...(b.reactions ?? [])].map((e) => `${e.name}. ${e.text}`).join('\n');
+  const score = (a: 'str' | 'dex' | 'con') => `${b.abilities[a]} (${formatModifier(abilityModifier(b.abilities[a]))})`;
+  return {
+    name: b.name,
+    cr: formatCr(b.cr),
+    size: t(`wildShape.sizes.${b.size}`),
+    ac: String(b.ac),
+    hp: String(b.hp),
+    speed: beastSpeeds(b),
+    str: score('str'),
+    dex: score('dex'),
+    con: score('con'),
+    senses: text(b.senses),
+    skills: text(b.skills),
+    attacks: shown.map((a) => ({ name: a.name, toHit: a.toHit !== undefined ? formatModifier(a.toHit) : undefined, damage: text(a.damage), effect: text(a.text) })),
+    traits: text(traits),
+  };
+}
+
+/** The level range of the spells on one card page ("1–2", "3"), for the page's "Levels on this page" line. */
+function levelsOn(cards: (Spell | undefined)[]): string | undefined {
+  const levels = cards.filter((s): s is Spell => !!s).map((s) => s.level);
+  if (!levels.length) return undefined;
+  const lo = Math.min(...levels);
+  const hi = Math.max(...levels);
+  const name = (l: number) => (l === 0 ? t('print.oa.cantrip') : String(l));
+  return lo === hi ? name(lo) : `${name(lo)}–${name(hi)}`;
+}
+
+/** The whole character in the sheet's own JSON shape. Empty values are left out. */
+export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {}, opts: OceanOptions = {}): OA {
+  const pb = proficiencyBonus(ch.level);
+  const classAndLevel = ch.classes && ch.classes.length > 1 ? ch.classes.map((c) => `${c.name} ${c.level}`).join(' / ') : `${ch.className} ${ch.level}`.trim();
+  const subclass = ch.classes && ch.classes.length > 1 ? ch.classes.map((c) => c.subclass).filter(Boolean).join(' / ') : ch.subclass;
+
+  const abilities = Object.fromEntries(
+    ABILITIES.map((a) => [a, { score: String(ch.abilities[a]), mod: formatModifier(abilityModifier(ch.abilities[a])), save: { proficient: ch.savingThrows.includes(a) || undefined, bonus: formatModifier(saveBonus(ch, a)) } }]),
+  ) as OA['abilities'];
+  const skills = Object.fromEntries(
+    SKILL_KEYS.map((s) => {
+      const level = ch.skills[s] ?? 0;
+      return [s, { proficient: level >= 1 || undefined, expertise: level === 2 || undefined, bonus: formatModifier(skillBonus(ch, s)) }];
+    }),
+  ) as OA['skills'];
+
+  const d = ch.defenses;
+  const defense = (key: TKey, names: string[]) => (names.length ? `${t(key)}: ${names.join(', ')}` : '');
+  const sensesAndEffects = [
+    ch.senses,
+    defense('defenses.resistances', d.resistances.map((x) => t(`damageTypes.${x}`))),
+    defense('defenses.immunities', d.immunities.map((x) => t(`damageTypes.${x}`))),
+    defense('defenses.vulnerabilities', d.vulnerabilities.map((x) => t(`damageTypes.${x}`))),
+    defense('defenses.conditionImmunities', [...d.conditionImmunities.map((x) => t(`conditions.${x}.name`)), ...(d.exhaustionImmune ? [t('sheet.exhaustion')] : [])]),
+    ch.conditions.length ? `${t('print.oa.conditions')}: ${ch.conditions.map((x) => t(`conditions.${x}.name`)).join(', ')}` : '',
+    ch.concentration ? t('print.oa.concentrating', { spell: ch.concentration.name }) : '',
+  ]
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join('\n');
+
+  const p = ch.profile;
+  const features = ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature);
+
+  const cards = spellCardOrder(ch, opts);
+  const spells = cards.map((s) => (s ? spell(ch, s, opts) : {}));
+  const pageLevels = Array.from({ length: Math.max(11, Math.ceil((cards.length - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) }, (_, i) => levelsOn(cards.slice(FIRST_SPELL_CARDS + i * SPELL_CARDS_PER_PAGE, FIRST_SPELL_CARDS + (i + 1) * SPELL_CARDS_PER_PAGE)));
+  const slots = spellSlots(ch);
+  const pact = pactSlots(ch);
+  const ability = spellcastingAbility(ch);
+  const casts = ch.spells.length > 0 || slots.length > 0 || pact.count > 0;
+  const dc = casts ? spellSaveDC(ch) : undefined;
+  const atk = casts ? spellAttackBonus(ch) : undefined;
+
+  const limits = wildShapeLimits(ch);
+  const ws = wildShapeUsesLeft(ch);
+  const known = (ch.wildShape?.known ?? []).map((id) => beasts[id]).filter((b): b is BeastDef => !!b);
+  const active = ch.wildShape?.active ? beasts[ch.wildShape.active.beastId] : undefined;
+  const formCards = active ? [active, ...known.filter((b) => b !== active)] : known;
+
+  const items = ch.inventory;
+  const magic = items.filter((i) => i.requiresAttunement);
+  const consumables = items.filter((i) => i.kind === 'consumable' && !i.requiresAttunement);
+  const treasure = items.filter((i) => i.kind === 'treasure' && !i.requiresAttunement);
+  const gear = items.filter((i) => !i.requiresAttunement && i.kind !== 'consumable' && i.kind !== 'treasure').sort((a, b) => Number(b.equipped) - Number(a.equipped));
+  const itemLine = (i: (typeof items)[number]) => `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}${i.notes ? ` (${i.notes})` : ''}`;
+  const armor = gear.find((i) => i.equipped && /armor|mail|plate|leather|shirt|breastplate|hide\b/i.test(i.name));
+  // The Magic Items box has five lines: anything past them goes to the equipment list.
+  const moreMagic = magic.slice(5);
+  const moreConsumables = consumables.slice(5);
+
+  const hitDice = ch.hitDice.pools?.length ? ch.hitDice.pools.map((x) => `${x.count}d${x.die}`).join(' + ') : `${ch.level}d${ch.hitDice.die}`;
+
+  return {
+    schema: 'ocean-abyss-character',
+    version: 1,
+    identity: { name: text(ch.name), classAndLevel: text(classAndLevel), subclass: text(subclass), species: text(ch.species), background: text(ch.background), player: text(ch.player), xp: text(ch.xp) },
+    combat: {
+      ac: String(ch.armorClass),
+      shield: ch.shield || undefined,
+      proficiencyBonus: formatModifier(pb),
+      initiative: formatModifier(initiativeBonus(ch)),
+      speed: `${ch.speed} ft`,
+      size: text(currentSize(ch)),
+      passivePerception: String(10 + skillBonus(ch, 'perception')),
+      heroicInspiration: ch.heroicInspiration || undefined,
+      exhaustion: ch.exhaustion || undefined,
+    },
+    hp: { current: String(ch.hp.current), max: String(ch.hp.max), temp: ch.hp.temp ? String(ch.hp.temp) : undefined },
+    hitDice: { total: hitDice, spent: ch.hitDice.spent ? String(ch.hitDice.spent) : undefined },
+    deathSaves: { successes: ch.deathSaves.successes || undefined, failures: ch.deathSaves.failures || undefined },
+    abilities,
+    skills,
+    attacks: ch.attacks.slice(0, 6).map((a) => ({ name: a.name, bonus: text(a.bonus), damage: text(a.damage), range: text(a.range), notes: text(a.notes) })),
+    turn: { action: text(ch.turnNotes.action), bonusAction: text(ch.turnNotes.bonus), reaction: text(ch.turnNotes.reaction), move: text(ch.turnNotes.move) },
+    training: {
+      armor: { light: ch.training.armor.includes('light') || undefined, medium: ch.training.armor.includes('medium') || undefined, heavy: ch.training.armor.includes('heavy') || undefined, shields: ch.training.armor.includes('shields') || undefined },
+      weapons: { simple: ch.training.weapons.includes('simple') || undefined, martial: ch.training.weapons.includes('martial') || undefined },
+      otherWeapons: text(ch.training.otherWeapons),
+      tools: text(ch.training.tools),
+      languages: text(ch.training.languages),
+    },
+    sensesAndEffects: text(sensesAndEffects),
+    profile: {
+      portrait: isPortrait(p.portrait) ? p.portrait : undefined,
+      age: text(p.age),
+      height: text(p.height),
+      weight: text(p.weight),
+      size: text(currentSize(ch)),
+      eyes: text(p.eyes),
+      hair: text(p.hair),
+      skin: text(p.skin),
+      pronouns: text(p.pronouns),
+      alignment: text(p.alignment),
+      faithDeity: text(p.faith),
+      homeland: text(p.homeland),
+      occupation: text(p.occupation),
+      marksAndScars: text(p.marks),
+      clothingAndStyle: text(p.clothing),
+      voiceAndManner: text(p.voice),
+      personalityTraits: text(p.personality),
+      ideals: text(p.ideals),
+      bonds: text(p.bonds),
+      flaws: text(p.flaws),
+      backstory: text(p.backstory),
+      allies: text(p.allies),
+      enemies: text(p.enemies),
+      goals: text(p.goals),
+      secrets: text(p.secrets),
+      otherNotes: text(p.otherNotes),
+    },
+    factions: (p.factions ?? []).slice(0, 4).map((f) => ({ name: text(f.name), rank: text(f.rank), standing: f.standing ? [f.standing === 'ally' ? 'Ally' : f.standing === 'hostile' ? 'Hostile' : 'Neutral'] : undefined, notes: text(f.notes) })),
+    features,
+    spellcasting: casts
+      ? {
+          castingAbility: ability ? t(`abilities.${ability}`) : undefined,
+          saveDC: opts.blankNumbers ? undefined : text(dc),
+          spellAttackBonus: opts.blankNumbers || atk === undefined ? undefined : formatModifier(atk),
+          slots: Object.fromEntries(slots.map((n, i) => [`l${i + 1}`, n ? { total: String(n), spent: ch.slotsUsed[i] || undefined } : {}])),
+          pact: pact.count ? { slotsSpent: ch.pactSlotsUsed || undefined, slotLevel: String(pact.level) } : undefined,
+        }
+      : undefined,
+    spells,
+    spellPageLevels: pageLevels.map((x) => x ?? ''),
+    companions: (ch.companions ?? []).map((c) => companion(ch, c, beasts)),
+    wildShape:
+      limits || known.length || ws
+        ? {
+            usesSpent: ws ? ws.max - ws.left : undefined,
+            duration: limits ? t('print.oa.hours', { n: Math.floor(limits.druidLevel / 2) }) : undefined,
+            tempHp: limits?.tempHp ? String(limits.tempHp) : undefined,
+            knownForms: known.slice(0, 8).map((b) => ({ beast: b.name, cr: formatCr(b.cr), fly: b.speed.fly ? '✓' : '—' })),
+            forms: formCards.map(beastForm),
+          }
+        : undefined,
+    notes: ch.notes ? [{ text: ch.notes }] : undefined,
+    equipment: { armorWorn: armor ? armor.name : undefined, items: text([...gear.filter((i) => i !== armor), ...moreMagic, ...moreConsumables].map(itemLine).join('\n')) },
+    magicItems: magic.slice(0, 5).map((i) => ({ attuned: i.attuned || undefined, name: itemLine(i) })),
+    consumables: moreConsumables.length || consumables.length ? consumables.slice(0, 5).map((i) => ({ name: itemLine(i) })) : undefined,
+    coins: { cp: text(ch.currency.cp || undefined), sp: text(ch.currency.sp || undefined), ep: text(ch.currency.ep || undefined), gp: text(ch.currency.gp || undefined), pp: text(ch.currency.pp || undefined) },
+    treasure: text(treasure.map(itemLine).join('\n')),
+  };
+}

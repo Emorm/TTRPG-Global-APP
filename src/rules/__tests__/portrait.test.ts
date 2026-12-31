@@ -27,8 +27,8 @@ describe('portraits', () => {
   });
   it('prints the picture in the portrait box', () => {
     const ch = { ...newCharacter({ name: 'Luna' }), profile: { portrait: `data:image/png;base64,${PNG}` } };
-    const opts = defaultPrintOptions(ch, 'en');
+    const opts = defaultPrintOptions(ch);
     const html = buildSheetHtml(ch, { ...opts, sections: Object.fromEntries(Object.keys(opts.sections).map((k) => [k, true])) as typeof opts.sections });
-    expect(html).toContain(`<img src="data:image/png;base64,${PNG}"`);
+    expect(html).toContain(`data-src="data:image/png;base64,${PNG}"`);
   });
 });
