@@ -84,7 +84,8 @@ export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPr
   const pets = (ch.companions?.length ?? 0) > 0;
   // Every page prints; only these are filled in, the rest stay empty to write on by hand.
   const fillOnly = PRINT_SECTIONS.filter((k) => k === 'spells' || (preset === 'spellsKey' && k === 'features') || (k === 'wildShape' && shapes) || (k === 'companions' && pets));
-  return { ...base, sections: allOn(), fillOnly, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, allClassSpells: true, blankNumbers: true };
+  // The class-list cards include summoning spells: their stat blocks go on the Notes pages.
+  return { ...base, sections: allOn(), fillOnly, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, allClassSpells: true, blankNumbers: true, statBlocks: true };
 }
 
 /** Sensible defaults: fill in the pages this character uses. */

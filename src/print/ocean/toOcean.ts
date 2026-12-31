@@ -352,11 +352,14 @@ function statBlockText(b: BeastDef, title: string, upcast: string | undefined): 
     .join('\n');
 }
 
-/** The stat blocks of the character's summoning spells, one per form, at each spell's own level. */
-export function statBlocks(ch: Character): string[] {
+/**
+ * The stat blocks of the character's summoning spells, one per form, at each spell's own level; `more`
+ * adds the class-list spells printed as cards (a level 8 Cleric's Summon Celestial, not castable yet).
+ */
+export function statBlocks(ch: Character, more: Spell[] = []): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const s of ch.spells) {
+  for (const s of [...ch.spells, ...more]) {
     const def = summonForSpell(s.spellId ?? s.id);
     if (!def || seen.has(def.id)) continue;
     seen.add(def.id);
@@ -417,7 +420,7 @@ function preparedMax(ch: Character, classes: Record<string, ClassDef> | undefine
 /** The player's notes, then (if asked) the stat blocks of its summoning spells. */
 function notesPages(ch: Character, opts: OceanOptions): OA['notes'] {
   const own = ch.notes ? [{ text: ch.notes }] : [];
-  const blocks = opts.statBlocks ? packNotes(statBlocks(ch)).map((text) => ({ session: t('print.oa.statBlocks'), text })) : [];
+  const blocks = opts.statBlocks ? packNotes(statBlocks(ch, opts.listSpells)).map((text) => ({ session: t('print.oa.statBlocks'), text })) : [];
   const all = [...own, ...blocks];
   return all.length ? all : undefined;
 }

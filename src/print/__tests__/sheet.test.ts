@@ -407,3 +407,35 @@ describe('presets keep stat blocks, the portrait and spare feature pages', () =>
     expect(pages(buildSheetHtml(ch, { ...defaultPrintOptions(ch), featureCards: 8 }))).toBe(pages(ten));
   });
 });
+
+describe('stat blocks for summoning spells on the class-list cards', async () => {
+  const { BUILT_IN_PACKS } = await import('../../content');
+  const { PREMADES } = await import('../../content/premades');
+  const { applyStartingEquipment, buildLibrary, premadeBuild, refreshCharacter } = await import('../../rules/builder');
+  const { classListSpells } = await import('../classSpells');
+  const lib = buildLibrary(BUILT_IN_PACKS);
+  const p = PREMADES.find((x) => x.id === 'cleric')!;
+  // The default Cleric at level 8 cannot cast Summon Celestial (a level 5 spell) yet: it prints only as a class-list card.
+  const ch = refreshCharacter(applyStartingEquipment(newCharacter({ name: p.name, premade: p.id }), premadeBuild(p, lib, 8), lib), lib);
+  const list = classListSpells(ch, lib);
+
+  it('the level 8 default Cleric has Summon Celestial on the list, not among its own spells', () => {
+    expect(ch.spells.some((s) => s.spellId === 'summon-celestial')).toBe(false);
+    expect(list.some((s) => s.spellId === 'summon-celestial')).toBe(true);
+    expect(statBlocks(ch, list).join('\n')).toContain('Summon Celestial: Avenger');
+  });
+
+  it.each(['spells', 'spellsKey'] as const)('the %s preset prints its stat blocks on the Notes pages', (preset) => {
+    const opts = presetOptions(ch, defaultPrintOptions(ch), preset);
+    expect(opts.statBlocks).toBe(true);
+    const html = buildSheetHtml(ch, opts, lib.beasts, list, lib);
+    expect(html).toContain('Summon Celestial: Avenger');
+    expect(html).toContain('Summon Celestial: Defender');
+    expect(html.match(/<div class="page"/g)!.length % 2).toBe(0);
+  });
+
+  it('the full sheet with all class spells and stat blocks on prints them too', () => {
+    const opts = { ...defaultPrintOptions(ch), allClassSpells: true, statBlocks: true };
+    expect(buildSheetHtml(ch, opts, lib.beasts, list, lib)).toContain('Summon Celestial: Avenger');
+  });
+});

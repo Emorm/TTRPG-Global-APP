@@ -1,7 +1,7 @@
 import * as Print from 'expo-print';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform } from 'react-native';
 
 import { showAlert } from '@/ui/alert';
@@ -41,6 +41,7 @@ function PrintForm({ ch }: { ch: Character }) {
   const [busy, setBusy] = useState(false);
   const [preset, setPreset] = useState<PrintPreset | undefined>(undefined);
   const lib = useLibrary();
+  const listSpells = useMemo(() => classListSpells(ch, lib), [ch, lib]);
   const set = (patch: Partial<PrintOptions>) => {
     setOpts({ ...opts, ...patch });
     setPreset(undefined);
@@ -51,7 +52,7 @@ function PrintForm({ ch }: { ch: Character }) {
   };
 
   const job = () => ({
-    html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? classListSpells(ch, lib) : [], lib),
+    html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? listSpells : [], lib),
     ...PAGE_SIZE,
     ...(Platform.OS === 'ios' ? { margins: NO_MARGINS } : {}),
   });
@@ -137,7 +138,7 @@ function PrintForm({ ch }: { ch: Character }) {
         </Card>
       )}
 
-      {opts.mode === 'filled' && opts.sections.notes && statBlocks(ch).length > 0 && (
+      {opts.mode === 'filled' && opts.sections.notes && statBlocks(ch, opts.allClassSpells ? listSpells : []).length > 0 && (
         <Card title={t('print.statBlocksTitle')}>
           <SwitchRow label={t('print.statBlocks')} value={!!opts.statBlocks} onChange={(on) => set({ statBlocks: on })} />
           <T kind="muted">{t('print.statBlocksHint')}</T>
@@ -165,7 +166,7 @@ function PrintForm({ ch }: { ch: Character }) {
               <T kind="muted">{t('print.extrasFirstHint')}</T>
               <SwitchRow label={t('print.blankPrepared')} value={opts.blankPrepared} onChange={(blankPrepared) => set({ blankPrepared })} />
               <T kind="muted">{t('print.blankPreparedHint')}</T>
-              <SwitchRow label={t('print.allClassSpells')} value={!!opts.allClassSpells} onChange={(allClassSpells) => set({ allClassSpells })} />
+              <SwitchRow label={t('print.allClassSpells')} value={!!opts.allClassSpells} onChange={(allClassSpells) => set({ allClassSpells, ...(allClassSpells && statBlocks(ch, listSpells).length ? { statBlocks: true } : {}) })} />
               <T kind="muted">{t('print.allClassSpellsHint')}</T>
               <SwitchRow label={t('print.blankNumbers')} value={!!opts.blankNumbers} onChange={(blankNumbers) => set({ blankNumbers })} />
               <T kind="muted">{t('print.blankNumbersHint')}</T>
