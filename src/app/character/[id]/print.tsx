@@ -11,7 +11,7 @@ import { useI18n } from '@/i18n';
 import { printHtmlOnWeb } from '@/print/webPrint';
 import { classListSpells } from '@/print/classSpells';
 import { buildSheetHtml, defaultPrintOptions, PAGE_SIZE, presetOptions, PRINT_PRESETS, PRINT_SECTIONS, type PrintOptions, type PrintPreset, type PrintSection } from '@/print/sheet';
-import type { Character } from '@/rules';
+import { isPortrait, type Character } from '@/rules';
 import { Button, Card, Chip, Row, Screen, SwitchRow, T } from '@/ui/kit';
 
 const SECTION_LABEL = {
@@ -51,7 +51,7 @@ function PrintForm({ ch }: { ch: Character }) {
   };
 
   const job = () => ({
-    html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? classListSpells(ch, lib) : []),
+    html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? classListSpells(ch, lib) : [], lib),
     ...PAGE_SIZE,
     ...(Platform.OS === 'ios' ? { margins: NO_MARGINS } : {}),
   });
@@ -112,6 +112,13 @@ function PrintForm({ ch }: { ch: Character }) {
               <SwitchRow label={t('print.fillOthers')} value={false} onChange={() => set({ fillOnly: undefined })} />
             </>
           ) : null}
+        </Card>
+      )}
+
+      {opts.mode === 'filled' && opts.sections.profile && isPortrait(ch.profile?.portrait) && (
+        <Card title={t('print.portraitTitle')}>
+          <SwitchRow label={t('print.portrait')} value={opts.portrait !== false} onChange={(portrait) => set({ portrait })} />
+          <T kind="muted">{t('print.portraitHint')}</T>
         </Card>
       )}
 

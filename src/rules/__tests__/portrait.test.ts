@@ -30,5 +30,8 @@ describe('portraits', () => {
     const opts = defaultPrintOptions(ch);
     const html = buildSheetHtml(ch, { ...opts, sections: Object.fromEntries(Object.keys(opts.sections).map((k) => [k, true])) as typeof opts.sections });
     expect(html).toContain(`data-src="data:image/png;base64,${PNG}"`);
+    expect(opts.portrait).toBe(true);
+    const off = buildSheetHtml(ch, { ...opts, portrait: false });
+    expect(off).not.toContain(`data:image/png;base64,${PNG}`);
   });
 });

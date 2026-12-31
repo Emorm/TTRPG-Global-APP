@@ -5,13 +5,14 @@
  * The sheet stays in English (the table's documents are), so labels use the English strings.
  */
 import { rulesText } from '../../builder/labels';
-import type { BeastDef } from '../../content/types';
+import type { BeastDef, ClassDef, ItemDef } from '../../content/types';
 import { translate, type TKey, type TParams } from '../../i18n/translate';
 import {
   abilityModifier,
   ABILITIES,
   beastSpeeds,
   companionStats,
+  findItemDef,
   currentSize,
   formatCr,
   formatModifier,
@@ -32,6 +33,7 @@ import {
   type Character,
   type Companion,
   type Feature,
+  type Item,
   type Origin,
   type Skill,
   type Spell,
@@ -56,6 +58,12 @@ export interface OceanOptions {
   blankNumbers?: boolean;
   /** More spell cards (the class lists), added after the character's own. */
   listSpells?: Spell[];
+  /** The content library's classes: for the number of spells a class can prepare. */
+  classes?: Record<string, ClassDef>;
+  /** Leave the portrait box empty. */
+  noPortrait?: boolean;
+  /** The content library's items: magic items get a card with their full text and charges. */
+  items?: Record<string, ItemDef>;
 }
 
 /** Cards printed on the first spell page (under the spellcasting header) and on each later one. */
@@ -104,7 +112,7 @@ function spellGroups(ch: Character, opts: OceanOptions): { extras: Spell[]; rest
 const extrasRoom = (n: number) => FIRST_SPELL_CARDS + Math.max(1, Math.ceil((n - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) * SPELL_CARDS_PER_PAGE;
 
 /** The smallest comfortable size (px) for a card's text: longer text goes on to the next card. */
-const READABLE = 7;
+const READABLE = 8;
 const GLYPH = 0.54;
 
 /** The ruled box of card `i` of a list; repeated pages have the same boxes as the sheet's own. */
@@ -170,6 +178,40 @@ function spellCards(ch: Character, opts: OceanOptions): OASpell[] {
   const first = spreadCards('spells', map(extras), 0);
   const room = extrasRoom(first.length);
   return [...first, ...Array.from({ length: room - first.length }, () => ({}) as OASpell), ...spreadCards('spells', map(rest), room)];
+}
+
+const ITEM_RECHARGE = { dawn: 'Long Rest', dusk: 'Long Rest', longRest: 'Long Rest', shortRest: 'Short Rest' } as const;
+
+/** A magic item (or one with charges) on a feature card, marked as from an Item, with its whole text. */
+function itemCard(item: Item, def: ItemDef): OAFeature {
+  const max = def.charges?.max;
+  const used = item.lostMagic && max ? max : Math.min(max ?? 0, item.chargesUsed ?? 0);
+  const circles = max !== undefined && max <= 6;
+  const lines = [
+    max !== undefined && !circles ? t('print.oa.charges', { left: max - used, max }) : '',
+    def.charges?.regain ? t('print.oa.regain', { regain: def.charges.regain }) : '',
+    item.attuned ? t('print.oa.attuned') : def.attunement ? t('print.oa.needsAttunement') : '',
+    rulesText(def.text, 'en', t),
+    item.notes,
+  ];
+  return {
+    name: item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name,
+    from: ['Item'],
+    usesSpent: circles ? used : undefined,
+    recharge: def.charges?.recharge ? [ITEM_RECHARGE[def.charges.recharge]] : undefined,
+    description: text(lines.filter(Boolean).join('\n')),
+  };
+}
+
+/** The character's magic items and items with charges, once each, as cards. */
+function itemCards(ch: Character, items: Record<string, ItemDef> | undefined): OAFeature[] {
+  if (!items) return [];
+  const lib = { items };
+  return ch.inventory.flatMap((i) => {
+    const def = findItemDef(lib, i);
+    const magic = !!def && (def.rarity !== undefined || !!def.charges || !!def.attunement || i.requiresAttunement);
+    return def && magic && def.text ? [itemCard(i, def)] : [];
+  });
 }
 
 function feature(f: Feature): OAFeature {
@@ -256,7 +298,42 @@ function companion(ch: Character, comp: Companion, beasts: Record<string, BeastD
     skills: text(s?.skills),
     senses: text(s?.senses),
     languages: text(s?.languages),
+    commands: text([COMMANDS[comp.kind], comp.notes].filter(Boolean).join('\n')),
     traits: text(traits),
+  };
+}
+
+/** How each kind of companion takes orders in a fight, in short. */
+const COMMANDS: Partial<Record<Companion['kind'], string>> = {
+  primal: 'Acts on your turn. Moves and reacts on its own, but only Dodges unless you use a Bonus Action to command it (or give up one of your attacks).',
+  familiar: 'Rolls its own Initiative and acts on its own turn. It cannot attack; it can deliver your touch spells.',
+  steed: 'Shares your Initiative and acts right after you. While you ride it, it is a controlled mount.',
+  summon: 'Shares your Initiative and acts right after you. Obeys your spoken commands (no action); without one, it Dodges and keeps out of harm.',
+};
+
+/** Spells a class can prepare at its level (several classes: each one's count). */
+function preparedMax(ch: Character, classes: Record<string, ClassDef> | undefined): string | undefined {
+  if (!classes) return undefined;
+  const counts = (ch.classes ?? []).map((c) => classes[c.classId]?.spellcasting?.prepared?.[c.level - 1] ?? 0).filter((n) => n > 0);
+  return counts.length ? counts.join(' + ') : undefined;
+}
+
+/** What the character can do on a turn, from its own notes or else from its attacks, features and spells. */
+function turnAtAGlance(ch: Character): OA['turn'] {
+  const own = ch.turnNotes;
+  const ready = ch.spells.filter((s) => s.level === 0 || s.prepared || s.alwaysPrepared || s.cast?.mode === 'free' || s.cast?.mode === 'atWill');
+  const spellsBy = (re: RegExp) => ready.filter((s) => re.test(s.castingTime ?? '')).map((s) => s.name);
+  const featuresBy = (a: Feature['activation']) => ch.features.filter((f) => f.activation === a).map((f) => f.name);
+  const list = (names: string[]) => [...new Set(names)].join(', ');
+  const attacks = ch.attacks.map((a) => a.name);
+  // Every action spell would crowd the box: a line for spells, and the actions anyone can take.
+  const spells = spellsBy(/^(1\s*A|action|1 action)\b/i).length ? 'Cast a spell' : '';
+  const action = [attacks.length ? `Attack: ${list(attacks)}` : '', list([...featuresBy('action'), spells].filter(Boolean)), 'Dash, Disengage, Dodge, Help, Hide, Influence, Ready, Search, Study, Utilize'];
+  return {
+    action: text(own.action) ?? text(action.filter(Boolean).join('\n')),
+    bonusAction: text(own.bonus) ?? text(list([...spellsBy(/bonus|\bBA\b/i), ...featuresBy('bonus')])),
+    reaction: text(own.reaction) ?? text(list(['Opportunity Attack', ...spellsBy(/reaction|\b1?R\b/i), ...featuresBy('reaction')])),
+    move: text(own.move) ?? `Speed ${ch.speed} ft`,
   };
 }
 
@@ -324,7 +401,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     .join('\n');
 
   const p = ch.profile;
-  const features = spreadCards('features', ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature), 0);
+  const features = spreadCards('features', [...ch.features.filter((f) => !opts.keyFeaturesOnly || isKeyFeature(f)).map(feature), ...itemCards(ch, opts.items)], 0);
 
   const spells = spellCards(ch, opts);
   const pageLevels = Array.from({ length: Math.max(11, Math.ceil((spells.length - FIRST_SPELL_CARDS) / SPELL_CARDS_PER_PAGE)) }, (_, i) => levelsOn(spells.slice(FIRST_SPELL_CARDS + i * SPELL_CARDS_PER_PAGE, FIRST_SPELL_CARDS + (i + 1) * SPELL_CARDS_PER_PAGE)));
@@ -375,7 +452,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     abilities,
     skills,
     attacks: ch.attacks.slice(0, 6).map((a) => ({ name: a.name, bonus: text(a.bonus), damage: text(a.damage), range: text(a.range), notes: text(a.notes) })),
-    turn: { action: text(ch.turnNotes.action), bonusAction: text(ch.turnNotes.bonus), reaction: text(ch.turnNotes.reaction), move: text(ch.turnNotes.move) },
+    turn: turnAtAGlance(ch),
     training: {
       armor: { light: ch.training.armor.includes('light') || undefined, medium: ch.training.armor.includes('medium') || undefined, heavy: ch.training.armor.includes('heavy') || undefined, shields: ch.training.armor.includes('shields') || undefined },
       weapons: { simple: ch.training.weapons.includes('simple') || undefined, martial: ch.training.weapons.includes('martial') || undefined },
@@ -385,7 +462,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
     },
     sensesAndEffects: text(sensesAndEffects),
     profile: {
-      portrait: isPortrait(p.portrait) ? p.portrait : undefined,
+      portrait: !opts.noPortrait && isPortrait(p.portrait) ? p.portrait : undefined,
       age: text(p.age),
       height: text(p.height),
       weight: text(p.weight),
@@ -420,6 +497,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
           saveDC: opts.blankNumbers ? undefined : text(dc),
           spellAttackBonus: opts.blankNumbers || atk === undefined ? undefined : formatModifier(atk),
           slots: Object.fromEntries(slots.map((n, i) => [`l${i + 1}`, n ? { total: String(n), spent: ch.slotsUsed[i] || undefined } : {}])),
+          preparedMax: opts.blankNumbers ? undefined : preparedMax(ch, opts.classes),
           pact: pact.count ? { slotsSpent: ch.pactSlotsUsed || undefined, slotLevel: String(pact.level) } : undefined,
         }
       : undefined,

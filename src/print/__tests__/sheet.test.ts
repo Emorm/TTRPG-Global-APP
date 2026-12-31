@@ -239,3 +239,30 @@ describe('long texts and spare pages', () => {
     expect(html).toContain(' …</div>');
   });
 });
+
+describe('magic items on cards', async () => {
+  const { toOceanAbyss } = await import('../ocean/toOcean');
+  const { BUILT_IN_PACKS } = await import('../../content');
+  const { buildLibrary } = await import('../../rules/builder');
+  const lib = buildLibrary(BUILT_IN_PACKS);
+  it('fills Prepared (max) and My Turn at a Glance', () => {
+    const c = cleric();
+    const own = toOceanAbyss({ ...c, classes: [{ classId: 'cleric', name: 'Cleric', level: 6 } as never] }, {}, { classes: lib.classes });
+    expect(own.spellcasting?.preparedMax).toBe(String(lib.classes['cleric'].spellcasting!.prepared[5]));
+    expect(own.turn?.action).toContain('Attack: Mace');
+    expect(own.turn?.reaction).toContain('Opportunity Attack');
+    expect(own.turn?.move).toBe(`Speed ${c.speed} ft`);
+    const noted = toOceanAbyss({ ...c, turnNotes: { ...c.turnNotes, action: 'Spirit Guardians first' } });
+    expect(noted.turn?.action).toBe('Spirit Guardians first');
+  });
+
+  it('a magic item gets a feature card from Item with its text and charges; plain gear does not', () => {
+    const c = cleric();
+    const wand = Object.values(lib.items).find((d) => d.name === 'Wand of Magic Missiles')!;
+    const ch = { ...c, inventory: [...c.inventory, { id: newId(), name: wand.name, itemId: wand.id, quantity: 1, weight: 1, equipped: false, requiresAttunement: false, attuned: false, notes: '', chargesUsed: 2 }] };
+    const html = buildSheetHtml(ch, { ...defaultPrintOptions(ch), sections: all(true) }, {}, [], lib);
+    expect(html).toMatch(/data-field="features\[\d+\]\.name" data-type="text"><span class="oa-v"[^>]*>Wand of Magic Missiles</);
+    expect(html).toContain('Charges: 5 of 7 left');
+    expect(html).not.toMatch(/data-field="features\[\d+\]\.name" data-type="text"><span class="oa-v"[^>]*>Chain Shirt</);
+  });
+});

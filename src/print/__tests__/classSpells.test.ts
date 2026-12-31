@@ -21,6 +21,18 @@ describe('printing every class spell', () => {
     expect(list.some((s) => own.has(s.spellId))).toBe(false);
   });
 
+  it('takes in the expansions the table uses, saying where each comes from, but no 2014 or playtest spells', () => {
+    const druid = applyBuild(newCharacter({ name: 'D' }), fillChoices({ ...b, classes: [{ classId: 'druid', level: 9 }] }, lib, []), lib);
+    const list = classListSpells(druid, lib);
+    const moonfire = list.find((s) => s.name === 'Moonfire');
+    expect(moonfire?.from).toMatch(/World of Warcraft/);
+    expect(list.some((s) => s.from && /Arcana Unleashed/i.test(s.from))).toBe(true);
+    const sources = new Set(list.map((s) => lib.spells[s.id.replace('list:', '')]?.source));
+    expect([...sources].some((x) => !x || x.endsWith('2014') || x === 'ua')).toBe(false);
+    // One card per spell name.
+    expect(new Set(list.map((s) => s.name)).size).toBe(list.length);
+  });
+
   it('the Spells preset prints them, with the save DC and attack left empty', () => {
     const opts = presetOptions(ch, defaultPrintOptions(ch), 'spells');
     expect(opts.allClassSpells).toBe(true);
