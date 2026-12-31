@@ -1195,6 +1195,9 @@ const tr: Strings = {
     body: 'Karakterlerin kayıtlı. Yeniden dene ya da karakter listesine dön. Tekrar olursa aşağıdaki mesaj nedeni bulmaya yardım eder.',
     retry: 'Yeniden dene',
     home: 'Karakterlere dön',
+    otherTabTitle: 'Uygulama başka bir sekmede açık',
+    otherTabBody: 'Web\'de uygulama aynı anda yalnızca bir sekmede ya da pencerede açık olabilir. Bu sitenin diğer sekmelerini kapat (güncellemeden önce açık kalmış eski bir sekme de sayılır), sonra Yeniden yükle\'ye bas. Karakterlerin kayıtlı.',
+    reload: 'Yeniden yükle',
   },
   portrait: {
     title: 'Portre',

@@ -1189,6 +1189,9 @@ const en = {
     body: 'Your characters are saved. Try again, or go back to the character list. If it keeps happening, the message below helps find the cause.',
     retry: 'Try again',
     home: 'Back to characters',
+    otherTabTitle: 'The app is open in another tab',
+    otherTabBody: 'On the web the app can only be open in one tab or window at a time. Close the other tabs of this site (an old one from before an update counts too), then press Reload. Your characters are saved.',
+    reload: 'Reload',
   },
   portrait: {
     title: 'Portrait',
