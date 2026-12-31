@@ -532,7 +532,7 @@ export const SUMMONS: SummonDef[] = [
     ],
   },
   {
-    // The Book of Many Things' Spirit of Death (ability scores from a community transcription; the rest from the spell).
+    // The Book of Many Things' Spirit of Death (checked against dnd5e.wikidot.com/spell:spirit-of-death).
     id: 'reaper',
     spells: ['spirit-of-death'],
     name: 'Reaper Spirit',
@@ -555,7 +555,7 @@ export const SUMMONS: SummonDef[] = [
         hp: 40,
         speed: { walk: 30, fly: 30, hover: true },
         attacks: [{ name: 'Reaping Scythe', reach: melee, dice: '1d8', flat: 3, type: 'Necrotic', extra: 'Made with Advantage.' }],
-        bonusActions: [{ name: 'Haunt Creature', text: 'Targets a creature within 10 ft.: it makes a WIS save; on a failure it is Frightened whenever it starts its turn within 10 ft. of the spirit, until it dies, the spirit vanishes or the spirit haunts another.' }],
+        bonusActions: [{ name: 'Haunt Creature', text: 'Starts haunting a creature it can see within 10 ft.: you and the spirit always know its direction and distance on the same plane. Whenever it starts its turn within 10 ft. of the spirit, it makes a WIS save against your spell save DC or is Frightened until the start of its next turn. Lasts until it dies, the spirit vanishes or the spirit haunts another.' }],
       },
     ],
   },
