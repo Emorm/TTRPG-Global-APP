@@ -547,7 +547,9 @@ function SpellDetails({
   const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
   const blocked = castingBlocked(ch, def?.components.m);
   // Components: the material item, a pouch or a focus; a costly one used up; no Verbal spell while Silenced.
-  const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents }), [ch, spell, def, lib.items, ctx.rules.skipComponents]);
+  const [pick, setPick] = useState<string | undefined>(undefined);
+  const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents, pick }), [ch, spell, def, lib.items, ctx.rules.skipComponents, pick]);
+  const picked = comps.material?.use?.[0]?.itemId ?? pick;
   const [useUp, setUseUp] = useState(true);
   const usedNames = (comps.material?.use ?? []).map((u) => (u.count > 1 ? `${u.name} ×${u.count}` : u.name)).join(', ');
   const warnings = [
@@ -712,6 +714,13 @@ function SpellDetails({
           {comps.exempt === 'rule' && def?.components.m ? <T kind="muted">{t('spells.materialFree')}</T> : null}
           {comps.exempt === 'feature' ? <T kind="muted">{t('spells.materialFeature', { name: spell.from ?? '' })}</T> : null}
           {comps.material?.by ? <T kind="muted">{t('spells.materialBy', { name: comps.material.by.name })}</T> : null}
+          {comps.material?.options ? (
+            <Row>
+              {comps.material.options.map((o) => (
+                <Chip key={o.itemId} label={o.name} selected={o.itemId === (picked ?? comps.material?.options?.[0].itemId)} onPress={() => setPick(o.itemId)} />
+              ))}
+            </Row>
+          ) : null}
           {comps.material?.use?.length ? <SwitchRow label={t('spells.useUpComponent', { items: usedNames })} value={useUp} onChange={setUseUp} /> : null}
           {confirm && warnings.length ? (
             <View style={[styles.warn, { borderColor: c.danger }]}>

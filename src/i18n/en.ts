@@ -74,6 +74,7 @@ const en = {
     restrained: { name: 'Restrained', summary: 'Speed 0. Attacks against you have Advantage; your attacks and DEX saves have Disadvantage.' },
     stunned: { name: 'Stunned', summary: 'Incapacitated, fail STR and DEX saves. Attacks against you have Advantage.' },
     unconscious: { name: 'Unconscious', summary: 'Incapacitated and Prone, drop what you hold, fail STR and DEX saves. Hits from within 5 ft are critical.' },
+    silenced: { name: 'Silenced', summary: 'Inside a Silence spell (or gagged): you can’t cast spells with a Verbal component, and you have Immunity to Thunder damage. In Silence you are also Deafened.' },
   },
   coins: {
     cp: 'CP',

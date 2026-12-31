@@ -165,6 +165,12 @@ export function adjustDamage(amount: number, type: DamageType | undefined, defen
   return dmg;
 }
 
+/** Defenses right now: Silenced (inside a Silence spell) adds Immunity to Thunder damage. */
+export function liveDefenses(c: Character): Defenses {
+  const d = c.defenses;
+  return c.conditions.includes('silenced') && !d.immunities.includes('thunder') ? { ...d, immunities: [...d.immunities, 'thunder'] } : d;
+}
+
 /** Healing. Under Ocean Abyss rules, coming back up from 0 HP costs 1 Exhaustion level. */
 export function heal(c: Character, amount: number, rules: RuleSet): VitalsResult {
   const amt = Math.max(0, Math.floor(amount));

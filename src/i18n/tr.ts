@@ -79,6 +79,7 @@ const tr: Strings = {
     restrained: { name: 'Kısıtlanmış', summary: 'Hız 0. Sana saldırılar Avantajlı; senin saldırıların ve ÇEV kurtarmaların Dezavantajlı.' },
     stunned: { name: 'Sersemlemiş', summary: 'Aciz, GÜÇ ve ÇEV kurtarmalarında başarısız. Sana saldırılar Avantajlı.' },
     unconscious: { name: 'Bilinçsiz', summary: 'Aciz ve Yerde, elindekileri düşürürsün, GÜÇ ve ÇEV kurtarmalarında başarısız. 5 ft içinden isabetler kritik.' },
+    silenced: { name: 'Susturulmuş [Silenced]', summary: 'Bir Sessizlik [Silence] büyüsünün içinde (ya da ağzı bağlı): Sözlü [Verbal] bileşenli büyü yapamazsın ve Gök Gürültüsü [Thunder] hasarına Bağışıklığın [Immunity] olur. Sessizlik içinde ayrıca Sağırsın [Deafened].' },
   },
   // Kitaplarla karışmasın diye İngilizce kısaltmalar: cp bakır, sp gümüş, ep elektrum, gp altın, pp platin.
   coins: {

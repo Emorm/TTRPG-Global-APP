@@ -18,6 +18,7 @@ import { proficiencyBonus } from '../abilities';
 import type { AttackRules, Character, CharacterClass, Feature, HitDie, Item, Overrides, Skill, Spell, SpellCasting } from '../types';
 import type { Build } from './build';
 import type { Library } from './library';
+import { withPremadeComponents } from './premadeComponents';
 import { resolve, type Resolution, type ResolvedSpell } from './resolve';
 
 export const BUILD_PREFIX = 'b:';
@@ -297,7 +298,8 @@ export function applyStartingEquipment(ch: Character, build: Build, lib: Library
   // Arrows and Bolts go into the Quiver or case that comes with them.
   const inventory = [...items.filter((i) => containerSpec(lib, i)), ...items.filter((i) => !containerSpec(lib, i))].reduce<Item[]>((all, item) => [...all, autoStore({ inventory: all }, lib, item)], [...ch.inventory]);
   const withItems: Character = { ...ch, inventory, currency: { ...ch.currency, gp: ch.currency.gp + gold + (build.equipment.higherGold ?? 0) } };
-  return applyBuild(withItems, nextBuild, lib);
+  // Premades also get the costly components of their spells (a Cleric's diamond for Revivify).
+  return withPremadeComponents(applyBuild(withItems, nextBuild, lib), lib);
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   ABILITIES,
   abilityCheck,
   adjustDamage,
+  liveDefenses,
   afterReactions,
   damageReactions,
   DAMAGE_TYPES,
@@ -72,7 +73,7 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
   const dead = isDead(ch);
   const atZero = ch.hp.current === 0;
   // Every damage type; the ones with a defense say so (Resistance halves, Immunity stops, Vulnerability doubles).
-  const d = ch.defenses;
+  const d = liveDefenses(ch);
   const mark = (x: DamageType) => (d.immunities.includes(x) ? ` · ${t('defenses.immuneShort')}` : d.resistances.includes(x) ? ` · ${t('defenses.resistShort')}` : d.vulnerabilities.includes(x) ? ` · ${t('defenses.vulnerableShort')}` : '');
   // Uncanny Dodge, Slow Fall…: switches that cut the damage before it is taken.
   const reactions = damageReactions(ch);

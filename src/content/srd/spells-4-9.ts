@@ -552,7 +552,7 @@ const LIST: SpellDef[] = [
   spell({
     name: 'Telepathic Bond', level: L5, school: div, classes: ['bard', 'wizard'],
     tags: ['utility'],
-    castingTime: 'Action', range: '30 feet', comp: 'VS', m: 'two eggshells', duration: '1 hour',
+    castingTime: 'Action', range: '30 feet', comp: 'VS', m: 'two eggs', duration: '1 hour',
     ritual: true, effect: 'Communication',
     text: 'Up to eight willing creatures are linked telepathically and can communicate with one another at any distance on the same plane, even without a shared language.',
   }),
@@ -892,7 +892,7 @@ const LIST: SpellDef[] = [
   spell({
     name: 'Plane Shift', level: L7, school: con, classes: ['cleric', 'druid', 'sorcerer', 'warlock', 'wizard'],
     tags: ['movement'],
-    castingTime: 'Action', range: 'Touch', comp: 'VS', m: 'a forked metal rod worth 250+ GP', duration: 'Instantaneous',
+    castingTime: 'Action', range: 'Touch', comp: 'VS', m: 'a forked metal rod worth 250+ GP, attuned to a plane of existence', duration: 'Instantaneous',
     effect: 'Planar travel',
     text: 'You and up to eight willing creatures holding hands travel to another plane, arriving at or near a destination you name, or at a teleportation circle there whose sigil sequence you know. (The 2024 version no longer banishes unwilling creatures.)',
   }),

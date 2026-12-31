@@ -23,7 +23,7 @@ export function materialCost(text: string): { gp?: number; consumed: boolean } {
 }
 
 /** Materials that are no item of their own: coins, and a weapon or ammunition you already carry. */
-const NOT_AN_ITEM = /^(?:[\d,]+\s*(?:cp|sp|gp)\b|\d+\s+(?:copper|silver|gold|platinum) pieces?\b)|\b(?:coins?|weapons?|ammunition)\b/i;
+const NOT_AN_ITEM = /^(?:[\d,]+\s*(?:cp|sp|gp)\b|\d+\s+(?:copper|silver|gold|platinum) pieces?\b)|\b(?:coins?|weapons?|ammunition)\b|^(?:unspecified|material focus)$/i;
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -79,13 +79,17 @@ export const componentItemId = (text: string) => `component-${slug(componentItem
 export function componentItems(spells: SpellDef[], existing: ItemDef[] = []): ItemDef[] {
   const base = (n: string) => n.replace(/\s*\(.*\)\s*$/, '').trim().toLowerCase();
   const known = new Set(existing.flatMap((d) => [d.name.toLowerCase(), base(d.name)]));
+  // The dearest catalogue item of each name: a costly component is made only if that one isn't worth enough.
+  const worth = new Map<string, number>();
+  for (const d of existing) for (const k of [d.name.toLowerCase(), base(d.name)]) worth.set(k, Math.max(worth.get(k) ?? 0, d.cost ?? 0));
   const out = new Map<string, { def: ItemDef; spells: string[] }>();
   for (const s of spells) {
     const text = s.components.m;
     if (!text) continue;
     if (NOT_AN_ITEM.test(materialNoun(text))) continue;
     const name = componentItemName(text);
-    if (known.has(name.toLowerCase()) || known.has(base(name))) continue;
+    const gp = materialCost(text).gp ?? 0;
+    if (gp >= 1 ? (worth.get(base(name)) ?? -1) >= gp : known.has(name.toLowerCase()) || known.has(base(name))) continue;
     const id = componentItemId(text);
     const seen = out.get(id);
     if (seen) {
@@ -205,6 +209,8 @@ export interface ComponentCheck {
     consumed: boolean;
     /** What covers it: the item itself, a pouch, a focus or a feature. */
     by?: { kind: 'item' | 'pouch' | 'focus' | 'feature'; name: string };
+    /** Items that would each do on their own (the player may pick one; the cheapest is the default). */
+    options?: { itemId: string; name: string; gp: number }[];
     /** Inventory items the cast uses up (consumed components with a cost). */
     use?: { itemId: string; name: string; count: number }[];
     missing: boolean;
@@ -226,19 +232,22 @@ const nounOf = (name: string) =>
     .toLowerCase();
 
 /** The material's object fits this item: Diamond for "diamond dust", any gem for "a gem worth 50 GP". */
-function sameThing(material: string, item: string): boolean {
+function sameThing(materialText: string, itemText: string): boolean {
+  // "Platinum inlaid vial" and "platinum-inlaid vial" are the same thing.
+  const material = materialText.replace(/-/g, ' ');
+  const item = itemText.replace(/-/g, ' ');
   if (!item) return false;
   if (material.includes(item) || (item.includes(material) && material.length > 3)) return true;
   return /\b(gem|jewel|crystal)s?\b/.test(material) && GEMS.test(item);
 }
 
 /** Can `spell` be cast now as far as its components go? `items` is the content library's. */
-export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean } = {}): ComponentCheck {
+export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean; pick?: string } = {}): ComponentCheck {
   if (opts.skip) return { exempt: 'rule' };
   const comp = def?.components;
   const out: ComponentCheck = {};
   const verbal = comp ? comp.v : !!spell.components?.v;
-  if (verbal && (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name))) out.silenced = true;
+  if (verbal && (c.conditions.includes('silenced') || (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name)))) out.silenced = true;
   const text = comp?.m;
   if (!text) return out;
   const mat = materialCost(text);
@@ -268,8 +277,14 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
     };
     let need = mat.gp;
     const use: { itemId: string; name: string; count: number }[] = [];
-    for (const i of fits.sort((a, b) => price(b) - price(a))) {
-      const each = i.itemId === exactId || kindFits(i) ? Math.max(price(i), mat.gp) : price(i);
+    const worthOf = (i: Item) => (i.itemId === exactId || kindFits(i) ? Math.max(price(i), mat.gp!) : price(i));
+    // One item worth enough: the cheapest such (a 1,000 GP diamond does for Revivify, but a 300 GP one goes first).
+    const enough = fits.filter((i) => worthOf(i) >= mat.gp!).sort((a, b) => worthOf(a) - worthOf(b));
+    const single = enough.find((i) => i.id === opts.pick) ?? enough[0];
+    const options = enough.length > 1 ? enough.map((i) => ({ itemId: i.id, name: i.name, gp: worthOf(i) })) : undefined;
+    const order = single ? [single] : fits.sort((a, b) => worthOf(b) - worthOf(a));
+    for (const i of order) {
+      const each = worthOf(i);
       if (each <= 0) continue;
       const count = Math.min(i.quantity, Math.ceil(need / each));
       use.push({ itemId: i.id, name: i.name, count });
@@ -277,7 +292,7 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
       if (need <= 0) break;
     }
     if (need > 0) return { ...out, material: { ...result, missing: true } };
-    return { ...out, material: { ...result, by: { kind: 'item', name: use.map((u) => u.name).join(', ') }, use: mat.consumed ? use : undefined } };
+    return { ...out, material: { ...result, by: { kind: 'item', name: use.map((u) => u.name).join(', ') }, use: mat.consumed ? use : undefined, options } };
   }
 
   // No cost: the item itself, a Component Pouch, or a focus the spell's class can use.

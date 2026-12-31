@@ -51,6 +51,8 @@ export const CONDITIONS = [
   'restrained',
   'stunned',
   'unconscious',
+  // Not one of the book's conditions: inside a Silence spell (or gagged). No Verbal spells, Immunity to Thunder.
+  'silenced',
 ] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
