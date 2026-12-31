@@ -42,6 +42,9 @@ function PrintForm({ ch }: { ch: Character }) {
   const [preset, setPreset] = useState<PrintPreset | undefined>(undefined);
   const lib = useLibrary();
   const listSpells = useMemo(() => classListSpells(ch, lib), [ch, lib]);
+  // Stat blocks: the character's own summoning spells, and the class-list ones it has not prepared.
+  const ownBlocks = useMemo(() => statBlocks(ch).length, [ch]);
+  const moreBlocks = useMemo(() => statBlocks(ch, listSpells).length - ownBlocks, [ch, listSpells, ownBlocks]);
   const set = (patch: Partial<PrintOptions>) => {
     setOpts({ ...opts, ...patch });
     setPreset(undefined);
@@ -52,7 +55,7 @@ function PrintForm({ ch }: { ch: Character }) {
   };
 
   const job = () => ({
-    html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? listSpells : [], lib),
+    html: buildSheetHtml(ch, opts, lib.beasts, opts.allClassSpells ? listSpells : [], lib, listSpells),
     ...PAGE_SIZE,
     ...(Platform.OS === 'ios' ? { margins: NO_MARGINS } : {}),
   });
@@ -138,10 +141,20 @@ function PrintForm({ ch }: { ch: Character }) {
         </Card>
       )}
 
-      {opts.mode === 'filled' && opts.sections.notes && statBlocks(ch, opts.allClassSpells ? listSpells : []).length > 0 && (
+      {opts.mode === 'filled' && opts.sections.notes && (ownBlocks > 0 || moreBlocks > 0) && (
         <Card title={t('print.statBlocksTitle')}>
-          <SwitchRow label={t('print.statBlocks')} value={!!opts.statBlocks} onChange={(on) => set({ statBlocks: on })} />
-          <T kind="muted">{t('print.statBlocksHint')}</T>
+          {ownBlocks > 0 ? (
+            <>
+              <SwitchRow label={t('print.statBlocks')} value={!!opts.statBlocks} onChange={(on) => set({ statBlocks: on })} />
+              <T kind="muted">{t('print.statBlocksHint')}</T>
+            </>
+          ) : null}
+          {moreBlocks > 0 ? (
+            <>
+              <SwitchRow label={t('print.unpreparedStatBlocks')} value={!!opts.unpreparedStatBlocks} onChange={(on) => set({ unpreparedStatBlocks: on })} />
+              <T kind="muted">{t('print.unpreparedStatBlocksHint', { count: moreBlocks })}</T>
+            </>
+          ) : null}
         </Card>
       )}
 
@@ -166,7 +179,7 @@ function PrintForm({ ch }: { ch: Character }) {
               <T kind="muted">{t('print.extrasFirstHint')}</T>
               <SwitchRow label={t('print.blankPrepared')} value={opts.blankPrepared} onChange={(blankPrepared) => set({ blankPrepared })} />
               <T kind="muted">{t('print.blankPreparedHint')}</T>
-              <SwitchRow label={t('print.allClassSpells')} value={!!opts.allClassSpells} onChange={(allClassSpells) => set({ allClassSpells, ...(allClassSpells && statBlocks(ch, listSpells).length ? { statBlocks: true } : {}) })} />
+              <SwitchRow label={t('print.allClassSpells')} value={!!opts.allClassSpells} onChange={(allClassSpells) => set({ allClassSpells })} />
               <T kind="muted">{t('print.allClassSpellsHint')}</T>
               <SwitchRow label={t('print.blankNumbers')} value={!!opts.blankNumbers} onChange={(blankNumbers) => set({ blankNumbers })} />
               <T kind="muted">{t('print.blankNumbersHint')}</T>

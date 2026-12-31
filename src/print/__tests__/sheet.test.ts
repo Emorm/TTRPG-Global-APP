@@ -434,8 +434,15 @@ describe('stat blocks for summoning spells on the class-list cards', async () =>
     expect(html.match(/<div class="page"/g)!.length % 2).toBe(0);
   });
 
-  it('the full sheet with all class spells and stat blocks on prints them too', () => {
-    const opts = { ...defaultPrintOptions(ch), allClassSpells: true, statBlocks: true };
-    expect(buildSheetHtml(ch, opts, lib.beasts, list, lib)).toContain('Summon Celestial: Avenger');
+  it('the full sheet: an extra switch prints them, with or without the class-list cards', () => {
+    const base = defaultPrintOptions(ch);
+    expect(base.unpreparedStatBlocks).toBeFalsy();
+    expect(buildSheetHtml(ch, base, lib.beasts, [], lib, list)).not.toContain('Summon Celestial: Avenger');
+    // Switched on without printing the class-list cards.
+    const on = buildSheetHtml(ch, { ...base, unpreparedStatBlocks: true }, lib.beasts, [], lib, list);
+    expect(on).toContain('Summon Celestial: Avenger');
+    // Class-list cards alone do not add stat blocks: that is the switch's job.
+    expect(buildSheetHtml(ch, { ...base, allClassSpells: true }, lib.beasts, list, lib)).not.toContain('Summon Celestial: Avenger');
+    expect(buildSheetHtml(ch, { ...base, allClassSpells: true, unpreparedStatBlocks: true }, lib.beasts, list, lib)).toContain('Summon Celestial: Avenger');
   });
 });

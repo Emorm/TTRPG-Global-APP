@@ -45,6 +45,11 @@ export interface PrintOptions {
   featureCards?: FeatureCards;
   /** Write the stat blocks of summoning spells (Battle Familiar, Summon Beast…) on the notes pages. */
   statBlocks?: boolean;
+  /**
+   * Also the stat blocks of the summoning spells on the class lists the character has not prepared or
+   * cannot cast yet (a level 8 Cleric's Summon Celestial), whether or not their cards print.
+   */
+  unpreparedStatBlocks?: boolean;
   /** Print the character's portrait in the sheet's portrait box (on when it has one). */
   portrait?: boolean;
   /** Cards for every spell on the class lists (all levels), not only the character's own. */
@@ -85,7 +90,7 @@ export function presetOptions(ch: Character, base: PrintOptions, preset: PrintPr
   // Every page prints; only these are filled in, the rest stay empty to write on by hand.
   const fillOnly = PRINT_SECTIONS.filter((k) => k === 'spells' || (preset === 'spellsKey' && k === 'features') || (k === 'wildShape' && shapes) || (k === 'companions' && pets));
   // The class-list cards include summoning spells: their stat blocks go on the Notes pages.
-  return { ...base, sections: allOn(), fillOnly, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, allClassSpells: true, blankNumbers: true, statBlocks: true };
+  return { ...base, sections: allOn(), fillOnly, keyFeaturesOnly: preset === 'spellsKey', extrasFirst: true, blankPrepared: true, allClassSpells: true, blankNumbers: true, statBlocks: true, unpreparedStatBlocks: true };
 }
 
 /** Sensible defaults: fill in the pages this character uses. */
@@ -121,15 +126,17 @@ export function buildSheetHtml(
   beasts: Record<string, BeastDef> = {},
   listSpells: Spell[] = [],
   lib: { items?: Record<string, ItemDef>; classes?: Record<string, ClassDef> } = {},
+  /** The class-list spells, for the stat blocks of summoning spells not prepared (defaults to `listSpells`). */
+  classList: Spell[] = listSpells,
 ): string {
   const filled = opts.mode === 'filled' && !!ch;
   const data = filled
-    ? toOceanAbyss(ch, beasts, { keyFeaturesOnly: opts.keyFeaturesOnly, extrasFirst: opts.extrasFirst, blankPrepared: opts.blankPrepared, blankNumbers: opts.blankNumbers, listSpells, items: lib.items, classes: lib.classes, noPortrait: opts.portrait === false, statBlocks: opts.statBlocks, spellCards: opts.spellCards, featureCards: opts.featureCards })
+    ? toOceanAbyss(ch, beasts, { keyFeaturesOnly: opts.keyFeaturesOnly, extrasFirst: opts.extrasFirst, blankPrepared: opts.blankPrepared, blankNumbers: opts.blankNumbers, listSpells, items: lib.items, classes: lib.classes, noPortrait: opts.portrait === false, statBlocks: opts.statBlocks || opts.unpreparedStatBlocks, statBlockSpells: opts.unpreparedStatBlocks ? classList : [], spellCards: opts.spellCards, featureCards: opts.featureCards })
     : undefined;
   // All 24 pages always print; switched-off sections are left empty, to write on by hand.
   const fillOnly = opts.fillOnly;
   // Stat blocks go on the Notes pages even when a preset leaves Notes empty (then without the player's own notes).
-  const blocksOnly = !!opts.statBlocks && opts.sections.notes && !!fillOnly && !fillOnly.includes('notes');
+  const blocksOnly = !!(opts.statBlocks || opts.unpreparedStatBlocks) && opts.sections.notes && !!fillOnly && !fillOnly.includes('notes');
   const fill = PRINT_SECTIONS.filter((k) => opts.sections[k] && (!fillOnly || fillOnly.includes(k) || (k === 'notes' && blocksOnly))).map((k) => SHEET_SECTION[k]);
   // Stat block notes carry a session label; the player's own notes have none.
   const pageData = data && blocksOnly ? { ...data, notes: data.notes?.filter((n) => n.session) } : data;

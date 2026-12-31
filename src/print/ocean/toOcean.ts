@@ -71,6 +71,8 @@ export interface OceanOptions {
   featureCards?: FeatureCards;
   /** Write the stat blocks of summoning spells (Battle Familiar, Summon Beast…) on the notes pages. */
   statBlocks?: boolean;
+  /** Summoning spells not among the character's own whose stat blocks print too (the class lists). */
+  statBlockSpells?: Spell[];
   /** Leave the portrait box empty. */
   noPortrait?: boolean;
   /** The content library's items: magic items get a card with their full text and charges. */
@@ -420,7 +422,7 @@ function preparedMax(ch: Character, classes: Record<string, ClassDef> | undefine
 /** The player's notes, then (if asked) the stat blocks of its summoning spells. */
 function notesPages(ch: Character, opts: OceanOptions): OA['notes'] {
   const own = ch.notes ? [{ text: ch.notes }] : [];
-  const blocks = opts.statBlocks ? packNotes(statBlocks(ch, opts.listSpells)).map((text) => ({ session: t('print.oa.statBlocks'), text })) : [];
+  const blocks = opts.statBlocks ? packNotes(statBlocks(ch, opts.statBlockSpells)).map((text) => ({ session: t('print.oa.statBlocks'), text })) : [];
   const all = [...own, ...blocks];
   return all.length ? all : undefined;
 }
