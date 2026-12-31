@@ -1,5 +1,6 @@
 /** Inventory, currency, attunement and carrying capacity. */
 import { weighsNothing } from './containers';
+import { curseOnAttune } from './curses';
 import { carryMultiplier } from './gorging';
 import { COINS, type Character, type Coin, type Item } from './types';
 
@@ -72,7 +73,7 @@ export function toggleAttunement(c: Character, itemId: string): Character | unde
   const item = c.inventory.find((i) => i.id === itemId);
   if (!item || !item.requiresAttunement) return undefined;
   if (!item.attuned && !canAttune(c, item)) return undefined;
-  return upsertItem(c, { ...item, attuned: !item.attuned });
+  return upsertItem(c, item.attuned ? { ...item, attuned: false } : curseOnAttune({ ...item, attuned: true }));
 }
 
 export function changeCoin(c: Character, coin: Coin, delta: number): Character {
@@ -81,7 +82,7 @@ export function changeCoin(c: Character, coin: Coin, delta: number): Character {
 
 /** Items that stack: the same catalogue item with nothing of its own (no charges, attunement, pick or pact). */
 function stacks(a: Item, b: Item): boolean {
-  const plain = (i: Item) => !i.chargesUsed && !i.attuned && !i.requiresAttunement && !i.choice && !i.pact && !i.scrollSpellId && !i.parts && !i.lostMagic && !i.inHand;
+  const plain = (i: Item) => !i.chargesUsed && !i.attuned && !i.requiresAttunement && !i.choice && !i.pact && !i.scrollSpellId && !i.parts && !i.lostMagic && !i.inHand && !i.curse;
   return !!a.itemId && a.itemId === b.itemId && a.name === b.name && plain(a) && plain(b);
 }
 

@@ -514,6 +514,11 @@ export interface Item {
   parts?: string[];
   /** The inventory item this one is stored in (a Quiver, a Backpack, a Bag of Holding). */
   containerId?: string;
+  /**
+   * A cursed item (curses.ts): active = a curse the app can't see woke up (marked by the player);
+   * broken = a spell ended its hold until the next attuning; gone = it is no longer cursed at all.
+   */
+  curse?: 'active' | 'broken' | 'gone';
 }
 
 /**

@@ -7,6 +7,7 @@ export * from './dice';
 export * from './factory';
 export * from './inventory';
 export * from './inventoryFilter';
+export * from './curses';
 export * from './items';
 export * from './modules';
 export * from './proficiency';

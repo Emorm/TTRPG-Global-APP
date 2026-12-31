@@ -60,6 +60,9 @@ import {
   type ItemSpell,
   type ItemKind,
   type ItemWarning,
+  curseActive,
+  itemCurse,
+  setCurseActive,
 } from '@/rules';
 import { offSources, type Library } from '@/rules/builder';
 import { Button, Card, Chip, Field, NumberField, Row, Stepper, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
@@ -73,6 +76,7 @@ import { locText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { CombineItems } from './CombineItems';
+import { useCurseGuard } from './curseGuard';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
 
 export function InventoryTab({ ctx }: { ctx: SheetContext }) {
@@ -330,14 +334,20 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
     item.inHand ? t('inventory.filters.inHand') : '',
     item.attuned ? t('inventory.attuned') : '',
     item.lostMagic ? t('items.lostMagic') : '',
+    curseActive(item) ? t('curses.badge') : '',
   ]
     .filter(Boolean)
     .join(' · ');
   // A Two-Handed weapon in hand while a Shield is on: it can be carried, not swung.
+  const curse = itemCurse(item);
+  const { guard, lift, panel } = useCurseGuard(ctx);
+  /** This item as it is in `n` (a broken curse changed it), for handlers that run after a curse check. */
+  const now = (n: Character) => n.inventory.find((x) => x.id === item.id) ?? item;
   const twoHandedWithShield = !!item.inHand && !!def?.weapon?.properties.some((p) => /^two-handed/i.test(p)) && ch.inventory.some((x) => x.equipped && findItemDef(lib, x)?.category === 'shield');
 
   return (
     <View style={{ borderRadius: Radius.md, backgroundColor: open ? c.surfaceAlt : 'transparent' }}>
+      {panel}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -468,17 +478,25 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
             label={t('inventory.equipped')}
             value={item.equipped}
             onChange={(equipped) => {
-              // One suit of armor and one Shield at a time: offer to take the other one off first.
-              const clash = equipped ? equipConflict(ch, lib, item.id) : undefined;
-              if (!clash) return save(upsertItem(ch, { ...item, equipped }));
-              confirmThen(
-                t('inventory.equipClashTitle'),
-                t(clash.kind === 'shield' ? 'inventory.equipClashShield' : 'inventory.equipClashArmor', { other: clash.other.name, name: item.name }),
-                t('inventory.swap'),
-                t('common.cancel'),
-                () => save(upsertItem(upsertItem(ch, { ...clash.other, equipped: false }), { ...item, equipped: true })),
-                false,
-              );
+              // A cursed item may refuse to come off (Demon Armor) or hurt going on (Scorpion Armor).
+              if (!equipped) return guard(ch, item, 'remove', (n) => save(upsertItem(n, { ...now(n), equipped: false })));
+              guard(ch, item, 'equip', (n) => {
+                // One suit of armor and one Shield at a time: offer to take the other one off first.
+                const clash = equipConflict(n, lib, item.id);
+                if (!clash) return save(upsertItem(n, { ...now(n), equipped: true }));
+                confirmThen(
+                  t('inventory.equipClashTitle'),
+                  t(clash.kind === 'shield' ? 'inventory.equipClashShield' : 'inventory.equipClashArmor', { other: clash.other.name, name: item.name }),
+                  t('inventory.swap'),
+                  t('common.cancel'),
+                  () =>
+                    guard(n, clash.other, 'remove', (m) => {
+                      const other = m.inventory.find((x) => x.id === clash.other.id) ?? clash.other;
+                      save(upsertItem(upsertItem(m, { ...other, equipped: false }), { ...now(m), equipped: true }));
+                    }),
+                  false,
+                );
+              });
             }}
           />
           {item.requiresAttunement ? (
@@ -488,6 +506,14 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
               onChange={() => {
                 if (!item.attuned && !canAttune(ch, item)) {
                   report([t('inventory.cannotAttune')]);
+                  return;
+                }
+                if (item.attuned) {
+                  // A cursed item holds on to its attunement.
+                  guard(ch, item, 'unattune', (n) => {
+                    const next = now(n).attuned ? toggleAttunement(n, item.id) : n;
+                    if (next) save(next);
+                  });
                   return;
                 }
                 const next = toggleAttunement(ch, item.id);
@@ -501,7 +527,26 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           {focusClasses(item, def) ? (
             <SwitchRow label={t('inventory.focusInHand')} value={ch.focusItemId === item.id} onChange={(on) => save(setFocus(ch, on ? item.id : undefined))} />
           ) : null}
-          <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: item.name }), t('common.delete'), t('common.cancel'), () => save(removeItem(ch, item.id)))} />
+          {curse?.trigger === 'manual' && item.curse !== 'gone' ? (
+            <SwitchRow label={t('curses.activeSwitch')} value={item.curse === 'active'} onChange={(on) => save(setCurseActive(ch, item.id, on))} />
+          ) : null}
+          {curseActive(item, curse) ? (
+            <>
+              <T style={{ color: c.danger }}>{t('curses.activeNote')}</T>
+              <Button kind="secondary" label={t('curses.lift')} onPress={() => lift(item)} />
+            </>
+          ) : item.curse === 'broken' && curse ? (
+            <T kind="muted">{t('curses.brokenNote')}</T>
+          ) : null}
+          <Button
+            kind="secondary"
+            label={t('common.delete')}
+            onPress={() =>
+              guard(ch, item, 'discard', (n) =>
+                confirmThen(t('explain.deleteTitle'), t('explain.deleteAsk', { name: item.name }), t('common.delete'), t('common.cancel'), () => save(removeItem(n, item.id))),
+              )
+            }
+          />
         </View>
       ) : null}
     </View>

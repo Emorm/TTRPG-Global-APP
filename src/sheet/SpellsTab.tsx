@@ -69,6 +69,7 @@ import { SpellPicker } from './SpellPicker';
 import { SpellAreaGrid } from './SpellAreaGrid';
 import { SlotRecoveryCard } from './SlotRecovery';
 import { CallingPicker, type CallingPick } from './CallingPicker';
+import { useCurseGuard } from './curseGuard';
 
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 type TFn = SheetContext['t'];
@@ -551,6 +552,7 @@ function SpellDetails({
   const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents, pick }), [ch, spell, def, lib.items, ctx.rules.skipComponents, pick]);
   const picked = comps.material?.use?.[0]?.itemId ?? pick;
   const [useUp, setUseUp] = useState(true);
+  const { guard, panel: cursePanel } = useCurseGuard(ctx);
   const usedNames = (comps.material?.use ?? []).map((u) => (u.count > 1 ? `${u.name} ×${u.count}` : u.name)).join(', ');
   const warnings = [
     conflict ? t('spells.breaksConcentration', { name: conflict }) : '',
@@ -636,6 +638,7 @@ function SpellDetails({
 
   return (
     <View style={{ padding: Space.sm, gap: Space.sm }}>
+      {cursePanel}
       {facts.length ? (
         <T kind="muted">
           {/* Coloured like the All Spells doc: casting time teal, Concentration purple, attack or save red. */}
@@ -730,8 +733,12 @@ function SpellDetails({
                   label={t('spells.dropItem', { name: w.name })}
                   onPress={() => {
                     const it = ch.inventory.find((i) => i.id === w.id);
-                    if (it) ctx.save({ ...ch, inventory: ch.inventory.map((i) => (i.id === w.id ? { ...i, inHand: false } : i)), updatedAt: Date.now() });
-                    ctx.report([t('spells.dropped', { name: w.name })]);
+                    if (!it) return;
+                    // A cursed weapon you won't part with (Berserker Axe) asks first.
+                    guard(ch, it, 'drop', (n) => {
+                      ctx.save({ ...n, inventory: n.inventory.map((i) => (i.id === w.id ? { ...i, inHand: false } : i)), updatedAt: Date.now() });
+                      ctx.report([t('spells.dropped', { name: w.name })]);
+                    });
                   }}
                 />,
                 <Chip
