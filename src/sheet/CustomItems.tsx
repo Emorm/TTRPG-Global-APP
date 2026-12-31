@@ -72,7 +72,7 @@ export function CounterControl({ ctx, state }: { ctx: SheetContext; state: Count
           {def.id === 'crown-of-the-drowned-choir' && hauntingRolls(value ?? 0) > 1 ? ` ${t('oaItems.rollTwice')}` : ''}
         </T>
       ))}
-      {counter.restore ? <T kind="muted">{t('oaItems.restores', { dice: counter.restore.dice, at: counter.restore.at })}</T> : null}
+      {counter.restore ? <T kind="muted">{t('oaItems.restores', { dice: counter.restore.dice, at: counter.restore.at === 'dawn' ? t('oaItems.dawn') : counter.restore.at })}</T> : null}
     </View>
   );
 }

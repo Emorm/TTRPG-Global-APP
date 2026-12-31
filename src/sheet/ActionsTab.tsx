@@ -43,6 +43,7 @@ import {
   type Attack,
   type D20Mode,
   type Feature,
+  type Item,
   type TurnItem,
   type TurnNotes,
   type TurnSection,
@@ -315,6 +316,14 @@ function TargetCard({ ctx }: { ctx: SheetContext }) {
   );
 }
 
+/** "Arrows ×20", with the container it is in when another stack has the same name ("Arrows ×20 · Quiver"). */
+function ammoLabel(i: Item, all: Item[], inventory: Item[]): string {
+  const base = `${i.name} ×${i.quantity}`;
+  if (!all.some((x) => x !== i && x.name === i.name)) return base;
+  const box = i.containerId ? inventory.find((x) => x.id === i.containerId)?.name : undefined;
+  return box ? `${base} · ${box}` : base;
+}
+
 function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
@@ -353,7 +362,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const rollHit = (mode?: D20Mode) => {
     if (!test) return;
     // Ammunition: no shot without a piece to fire.
-    if (ammoPick.needs && !ammoPick.selected) return report([t('attacks.noAmmo')]);
+    if (ammoPick.needs && !ammoPick.selected && shots.length <= 1) return report([t('attacks.noAmmo')]);
     let natural: number | undefined;
     let total = 0;
     const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? { ...test, mode, reasons: [] } : test, (n, sum) => {
@@ -389,8 +398,8 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       }
     }
     const afterShot = fired?.character ?? ch;
-    // Ammunition: one piece per shot.
-    const ammo = spendAmmo(afterShot, lib, attack.id);
+    // Ammunition: one piece per shot. A weapon with a shot picker (Energy Bow) makes its own arrows.
+    const ammo = shots.length > 1 ? undefined : spendAmmo(afterShot, lib, attack.id);
     if (ammo?.missing) lines.push(t('attacks.noAmmo'));
     else if (ammo?.conjured) lines.push(t('attacks.conjuredShot'));
     else if (ammo?.item) lines.push(t('attacks.ammoLeft', { name: ammo.item.name, left: ammo.item.quantity }));
@@ -448,14 +457,14 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
         ) : null}
       </View>
       {/* What it fires: regular or magic ammunition, or what the weapon conjures (Energy Bow). */}
-      {ammoPick.needs && ammoPick.ammo.length + (ammoPick.conjures ? 1 : 0) > 1 ? (
+      {shots.length > 1 ? null : ammoPick.needs && ammoPick.ammo.length + (ammoPick.conjures ? 1 : 0) > 1 ? (
         <Row style={{ paddingHorizontal: Space.xs }}>
           <T kind="label">{t('attacks.firing')}</T>
           {ammoPick.conjures ? (
             <Chip label={t('attacks.conjured')} selected={ammoPick.selected === CONJURED} onPress={() => save(chooseAmmo(ch, ammoPick.weaponItemId!, CONJURED))} />
           ) : null}
           {ammoPick.ammo.map((i) => (
-            <Chip key={i.id} label={`${i.name} ×${i.quantity}`} selected={ammoPick.selected === i.id} onPress={() => save(chooseAmmo(ch, ammoPick.weaponItemId!, i.id))} />
+            <Chip key={i.id} label={ammoLabel(i, ammoPick.ammo, ch.inventory)} selected={ammoPick.selected === i.id} onPress={() => save(chooseAmmo(ch, ammoPick.weaponItemId!, i.id))} />
           ))}
         </Row>
       ) : ammoPick.needs && ammoPick.selected === CONJURED ? (

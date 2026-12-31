@@ -8,7 +8,10 @@ import { OCEAN_ABYSS_ITEMS } from '../../content/oceanAbyssItems';
 import { newCharacter, type Character } from '..';
 import { itemSpells } from '../attacks';
 import { buildLibrary } from '../builder';
+import { containerSpec, fitsIn, moveItem, weighsNothing } from '../containers';
 import { curseBlocks } from '../curses';
+import { itemFromDef, resolveItems, summarizeItems } from '../items';
+import { translate } from '../../i18n/translate';
 import {
   canEditCounter,
   characterCounters,
@@ -140,6 +143,20 @@ describe('giving and removing', () => {
 
   it('only a naga can attune to the Crown', () => {
     expect(lib.items['crown-of-the-drowned-choir'].attunement).toEqual({ species: ['naga'], text: 'a naga' });
+    const wear = (c: Character) => ({ ...c, inventory: c.inventory.map((i) => ({ ...i, attuned: true, equipped: true })) });
+    const naga = wear(hero('Atilla', ['crown-of-the-drowned-choir'], { species: 'Naga' }));
+    const human = wear(hero('Rick', ['crown-of-the-drowned-choir'], { species: 'Human' }));
+    const ruleWarnings = (c: Character) => summarizeItems(c, lib).warnings.filter((w) => w.type === 'attuneRule');
+    expect(ruleWarnings(naga)).toEqual([]);
+    expect(ruleWarnings(human)).toHaveLength(1);
+  });
+
+  it('Hoardgleam Plate is +1 Plate Armor: AC 18 + 1', () => {
+    const c = hero('Rick', ['hoardgleam-plate']);
+    const r = resolveItems({ ...c, inventory: c.inventory.map((i) => ({ ...i, attuned: true, equipped: true })) }, lib)[0];
+    expect(r.armor).toMatchObject({ category: 'heavy', ac: 18 });
+    expect(r.active).toBe(true);
+    expect(r.effects?.bonus).toBe(1);
   });
 });
 
@@ -282,6 +299,37 @@ describe('Energy Bow and Quiver of Elements', () => {
     expect(out.lines.find((l) => l.kind === 'restore')).toMatchObject({ gained: 2, value: 10, max: 10 });
     const low = dawn(hertta(0), fixed(0));
     expect(counterOn(low.character, 'quiver-of-elements', 'elemental-arrows')).toBe(4);
+  });
+});
+
+describe('Quiver of Elements as a quiver', () => {
+  it('stores arrows like the Quiver of Ehlonna it is based on, and they weigh nothing inside', () => {
+    let c = hero('Hertta', ['quiver-of-elements']);
+    const quiver = inv(c, 'quiver-of-elements');
+    expect(containerSpec(lib, quiver)).toMatchObject({ count: 84, weightless: true });
+    const arrows = itemFromDef(lib.items.arrows);
+    const rope = itemFromDef(lib.items[Object.keys(lib.items).find((k) => k.startsWith('rope'))!]);
+    c = { ...c, inventory: [...c.inventory, arrows, rope] };
+    expect(fitsIn(c, lib, quiver, arrows)).toBe(true);
+    expect(fitsIn(c, lib, quiver, rope)).toBe(false);
+    c = moveItem(c, arrows.id, quiver.id);
+    expect(weighsNothing(c, c.inventory.find((i) => i.id === arrows.id)!, lib)).toBe(true);
+  });
+});
+
+describe('texts', () => {
+  it('shot chips, counters and dawn lines come out filled in, in both languages', () => {
+    for (const lang of ['en', 'tr'] as const) {
+      const lines = [
+        translate(lang, 'shots.withLeft', { name: 'Fire arrow', left: 5 }),
+        translate(lang, 'shots.firedPaid', { name: 'Fire arrow', counter: 'Elemental arrows', left: 4 }),
+        translate(lang, 'shots.save', { dc: 15, ability: 'STR' }),
+        translate(lang, 'oaItems.dc', { name: 'Haunted sleep', dc: 20, ability: 'WIS' }),
+        translate(lang, 'oaItems.dawnRestore', { item: 'Quiver', counter: 'Elemental arrows', gained: 2, value: 10 }),
+      ];
+      for (const l of lines) expect(l, l).not.toMatch(/[{}]/);
+      expect(lines[0]).toBe('Fire arrow (5)');
+    }
   });
 });
 

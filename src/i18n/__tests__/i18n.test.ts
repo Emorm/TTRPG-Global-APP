@@ -23,6 +23,15 @@ describe('i18n', () => {
     }
   });
 
+  it('placeholders use double braces: a single {name} is never filled in', () => {
+    for (const lang of ['en', 'tr'] as const) {
+      for (const key of keys(en)) {
+        const single = translate(lang, key as never).match(/(?<!\{)\{\w+\}(?!\})/g);
+        expect(single, `${lang} ${key}`).toBeNull();
+      }
+    }
+  });
+
   it('fills placeholders', () => {
     expect(translate('en', 'common.level', { level: 6 })).toBe('Level 6');
     expect(translate('tr', 'common.level', { level: 6 })).toBe('6. seviye');

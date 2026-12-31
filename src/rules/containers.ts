@@ -2,6 +2,7 @@
  * Containers: a Quiver holds Arrows, a Backpack 30 pounds of gear, a Bag of Holding 500 pounds that
  * weigh nothing while inside. Items point at the container they are in (Item.containerId).
  */
+import { customItem } from './customItemDefs';
 import { findItemDef, unversioned, type ItemLib } from './items';
 import type { Character, Item } from './types';
 
@@ -28,7 +29,7 @@ const SPECS: Record<string, ContainerSpec> = {
   'bag-of-holding': { lb: 500, weightless: true },
   'heward-s-handy-haversack': { lb: 120, weightless: true },
   'portable-hole': { weightless: true },
-  'quiver-of-ehlonna': { count: 84, holds: /arrow|javelin|bow|spear/i, weightless: true },
+  'quiver-of-ehlonna': { count: 84, holds: /arrow|bolt|javelin|bow|spear/i, weightless: true },
 };
 
 /** How a container works, by its catalogue id; other items in the Container category hold anything. */
@@ -36,7 +37,21 @@ export function containerSpec(lib: ItemLib, item: Item): ContainerSpec | undefin
   const def = findItemDef(lib, item);
   const id = def?.id ?? item.itemId;
   const spec = id ? SPECS[unversioned(id)] : undefined;
-  return spec ?? (def?.category === 'container' ? {} : undefined);
+  return spec ?? basedOnSpec(id) ?? (def?.category === 'container' ? {} : undefined);
+}
+
+/** An Ocean Abyss custom item that works "as" a catalogue container (Quiver of Elements: as a Quiver of Ehlonna). */
+function basedOnSpec(id: string | undefined): ContainerSpec | undefined {
+  for (const p of customItem(id)?.properties ?? []) {
+    const base = p.basedOn?.replace(/\s*\(.*\)\s*$/, '');
+    const key = base
+      ?.toLowerCase()
+      .replace(/['’]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    if (key && SPECS[key]) return SPECS[key];
+  }
+  return undefined;
 }
 
 /** Items directly inside this container. */
