@@ -2,12 +2,16 @@
  * HP, death saves, Hit Dice, Exhaustion, Supplies and rests. Every function is pure: it returns a new
  * Character plus a list of events the UI can show (as i18n keys), and never mutates its input.
  */
+import { afterRestTempHp } from './warlock';
 import { dropTinkered } from './replicate';
+import { deathSaveCritOn } from './fighter';
+import { dropsExhaustionOnShortRest, favoredEnemyAfterShortRest, keepsConcentrationOnDamage } from './ranger';
 import { abilityModifier } from './abilities';
 import { concentrationDC, rechargeSpellUses } from './casting';
 import { restCompanions } from './companions';
 import { restItemSpells } from './attacks';
 import { endEffectsOnRest } from './effects';
+import { wildShapeAfterLongRest } from './wildShape';
 import type { LongRestPlace, RuleSet } from './modules';
 import type { Character, DamageType, Defenses, Feature, HitDicePool, HitDie, Recharge } from './types';
 
@@ -141,7 +145,8 @@ export function takeDamage(c: Character, amount: number, critical = false): Vita
     if (current === 0) {
       next = { ...next, concentration: undefined };
       events.push({ type: 'concentrationLost', spell: c.concentration.name });
-    } else {
+    } else if (!keepsConcentrationOnDamage(c)) {
+      // Relentless Hunter: no save for Hunter's Mark.
       const dc = concentrationDC(dmg);
       next = { ...next, concentration: { ...c.concentration, checkDC: Math.max(c.concentration.checkDC ?? 0, dc) } };
       events.push({ type: 'concentrationCheck', dc, spell: c.concentration.name });
@@ -222,7 +227,8 @@ export function deathSave(c: Character, natural: number, rules: RuleSet, total =
     total += min - natural;
     natural = min;
   }
-  if (natural === 20) return heal(c, 1, rules);
+  // Defy Death (Champion 18): 18 or higher counts as a 20.
+  if (natural >= deathSaveCritOn(c)) return heal(c, 1, rules);
   if (natural !== 1 && total >= 10) {
     const successes = c.deathSaves.successes + 1;
     const events: VitalsEvent[] = [{ type: 'deathSaveSucceeded', successes }];
@@ -304,10 +310,16 @@ export function setFeatureUsed(c: Character, featureId: string, used: number): C
  */
 export function shortRest(c: Character): VitalsResult {
   if (isDead(c)) return { character: c, events: [] };
-  return {
-    character: touch(endEffectsOnRest({ ...c, pactSlotsUsed: 0, features: rechargeFeatures(c.features, 'short'), spells: rechargeSpellUses(c.spells, 'short') }, 'short')),
-    events: [{ type: 'shortRestResources' }],
-  };
+  // Celestial Resilience: Temporary Hit Points after the rest. Tireless (Remastered): a Favored Enemy use back.
+  let character = touch(favoredEnemyAfterShortRest(afterRestTempHp(endEffectsOnRest({ ...c, pactSlotsUsed: 0, relentlessRage: undefined, features: rechargeFeatures(c.features, 'short'), spells: rechargeSpellUses(c.spells, 'short') }, 'short'))));
+  const events: VitalsEvent[] = [{ type: 'shortRestResources' }];
+  // Tireless (Ranger): Exhaustion drops by 1.
+  if (character.exhaustion > 0 && dropsExhaustionOnShortRest(character)) {
+    const r = changeExhaustion(character, -1);
+    character = r.character;
+    events.push(...r.events);
+  }
+  return { character, events };
 }
 
 export type LongRestRefusal = 'placeNotAllowed' | 'noSupplies' | 'tooSoon' | 'dead';
@@ -358,7 +370,11 @@ export function longRest(
     bonusSlots: undefined,
     replicatedSinceRest: undefined,
     deathSaves: NO_DEATH_SAVES,
+    // Relentless Rage's DC goes back to 10.
+    relentlessRage: undefined,
   };
+  // 2024 Wild Shape: a known form can be replaced again.
+  next = wildShapeAfterLongRest(next);
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });
 
   // Proper Camp: HP only come back by spending Hit Dice. Everywhere else: full HP.
@@ -382,6 +398,8 @@ export function longRest(
     events.push(...r.events);
   }
 
+  // Celestial Resilience: Temporary Hit Points after the rest.
+  next = afterRestTempHp(next);
   return { ok: true, result: { character: touch(next), events } };
 }
 

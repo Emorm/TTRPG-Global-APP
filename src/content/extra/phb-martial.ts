@@ -3,7 +3,7 @@
  * and Rogue. Text is our own short summary of the rules.
  */
 import { ARTISANS_TOOLS } from '../srd/equipment';
-import type { OptionDef, SubclassDef } from '../types';
+import type { FeatureRoll, OptionDef, SubclassDef } from '../types';
 
 /** Third-caster prepared spells by class level (Eldritch Knight, Arcane Trickster). */
 const THIRD_CASTER_PREPARED = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
@@ -78,7 +78,8 @@ export const worldTree: SubclassDef = {
       id: 'vitality-of-the-tree',
       name: 'Vitality of the Tree',
       level: 3,
-      roll: { dice: '{level}', kind: 'temp', label: 'Vitality Surge (when you enter Rage)' },
+      // Vitality Surge's own Temporary HP come with the Rage (barbarian.ts); this rolls Life-Giving Force's for an ally.
+      roll: { dice: '{col:rage-damage}d6', kind: 'other', label: 'Life-Giving Force: Temporary HP for another creature' },
       text: 'When you enter your Rage, gain Temporary Hit Points equal to your Barbarian level. At the start of each of your turns while raging, another creature within 10 feet of you gains Temporary Hit Points equal to a roll of d6s numbering your Rage Damage bonus. These Temporary Hit Points vanish when the Rage ends.',
     },
     {
@@ -115,7 +116,7 @@ export const zealot: SubclassDef = {
       id: 'divine-fury',
       name: 'Divine Fury',
       level: 3,
-      roll: { dice: '1d6+{at:3=1,4=2,6=3,8=4,10=5,12=6,14=7,16=8,18=9,20=10}', kind: 'damage', label: 'Necrotic or Radiant', onHit: { oncePerTurn: true, name: 'Divine Fury (while raging)' } },
+      roll: { dice: '1d6+{at:3=1,4=2,6=3,8=4,10=5,12=6,14=7,16=8,18=9,20=10}', kind: 'damage', label: 'Necrotic or Radiant', onHit: { oncePerTurn: true, name: 'Divine Fury (while raging)', whileEffect: 'rage' } },
       text: 'On each of your turns while raging, the first creature you hit with a weapon or Unarmed Strike takes an extra 1d6 + half your Barbarian level (round down) damage, Necrotic or Radiant (your choice).',
     },
     {
@@ -246,7 +247,39 @@ const MANEUVER_ACTION: Record<string, 'bonus' | 'reaction'> = {
   parry: 'reaction',
   riposte: 'reaction',
 };
-const MANEUVERS: OptionDef[] = MANEUVER_LIST.map((m) => ({ ...m, activation: MANEUVER_ACTION[m.id], cost: { feature: 'combat-superiority' } }));
+/** Superiority Die size by Fighter level (d8, d10 at 10, d12 at 18). */
+const SUPERIORITY_DIE = '{at:3=1d8,10=1d10,18=1d12}';
+/** Maneuvers that add the die to the damage of the hit itself: offered on the attack rows, paid there. */
+const ON_HIT_MANEUVERS: Record<string, NonNullable<FeatureRoll['onHit']>> = {
+  'disarming-attack': { name: 'Disarming Attack' },
+  'distracting-strike': { name: 'Distracting Strike' },
+  'goading-attack': { name: 'Goading Attack' },
+  'maneuvering-attack': { name: 'Maneuvering Attack' },
+  'menacing-attack': { name: 'Menacing Attack' },
+  'pushing-attack': { name: 'Pushing Attack' },
+  'trip-attack': { name: 'Trip Attack' },
+  'sweeping-attack': { name: 'Sweeping Attack', weapon: 'melee' },
+};
+/** What the die of every other maneuver is rolled for (the roll spends the die). */
+const MANEUVER_ROLL: Record<string, FeatureRoll> = {
+  ambush: { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the Stealth check or Initiative' },
+  'bait-and-switch': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to AC' },
+  'commanders-strike': { dice: SUPERIORITY_DIE, kind: 'damage', label: "Added to the ally's damage" },
+  'commanding-presence': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the check' },
+  'evasive-footwork': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to AC' },
+  'feinting-attack': { dice: SUPERIORITY_DIE, kind: 'damage', label: 'Added to the damage if the attack hits' },
+  'lunging-attack': { dice: SUPERIORITY_DIE, kind: 'damage', label: 'Added to the damage of the melee hit' },
+  parry: { dice: `${SUPERIORITY_DIE}+{mod:str|dex}`, kind: 'other', label: 'Damage prevented' },
+  'precision-attack': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the attack roll' },
+  rally: { dice: `${SUPERIORITY_DIE}+{half}`, kind: 'temp', label: 'Temporary Hit Points for an ally' },
+  riposte: { dice: SUPERIORITY_DIE, kind: 'damage', label: 'Added to the damage if the attack hits' },
+  'tactical-assessment': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the check' },
+};
+const maneuverRoll = (id: string): FeatureRoll | undefined => {
+  const onHit = ON_HIT_MANEUVERS[id];
+  return onHit ? { dice: SUPERIORITY_DIE, kind: 'damage', label: id === 'sweeping-attack' ? 'To a second creature' : undefined, onHit } : MANEUVER_ROLL[id];
+};
+const MANEUVERS: OptionDef[] = MANEUVER_LIST.map((m) => ({ ...m, activation: MANEUVER_ACTION[m.id], cost: { feature: 'combat-superiority' }, roll: maneuverRoll(m.id) }));
 
 export const battleMaster: SubclassDef = {
   id: 'battle-master',
@@ -260,7 +293,7 @@ export const battleMaster: SubclassDef = {
       name: 'Combat Superiority',
       level: 3,
       uses: { count: [4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6], recharge: 'short' },
-      roll: { dice: '{at:3=1d8,10=1d10,18=1d12}', kind: 'damage', onHit: { spends: true, name: 'Maneuver (Superiority Die)' } },
+      roll: { dice: SUPERIORITY_DIE, kind: 'other', label: 'Superiority Die' },
       text: 'You learn three maneuvers, fuelled by Superiority Dice (d8s): four dice, five at Fighter level 7 and six at level 15, all regained after a Short or Long Rest. Maneuver saves use DC 8 + STR or DEX modifier (your choice) + Proficiency Bonus. You can swap one maneuver whenever you gain a Fighter level; you use at most one maneuver per attack.',
       choices: [{ id: 'maneuvers', kind: 'option', count: 3, group: 'maneuvers', label: 'Choose 3 maneuvers', options: MANEUVERS }],
     },
@@ -311,6 +344,7 @@ export const battleMaster: SubclassDef = {
       id: 'relentless',
       name: 'Relentless',
       level: 15,
+      roll: { dice: '1d8', kind: 'other', label: 'Free maneuver die (spends nothing)' },
       text: 'Once per turn, when you use a maneuver, you can roll a d8 and use it instead of spending a Superiority Die.',
     },
     {
@@ -354,6 +388,7 @@ export const eldritchKnight: SubclassDef = {
       id: 'war-bond',
       name: 'War Bond',
       level: 3,
+      activation: 'bonus',
       text: "Over a 1-hour ritual (during a Short Rest), bond with a weapon; you can have up to two bonded weapons. You can't be disarmed of a bonded weapon unless Incapacitated, and as a Bonus Action you can summon it to your hand if it is on the same plane.",
     },
     {
@@ -442,8 +477,8 @@ export const psiWarrior: SubclassDef = {
       name: 'Telekinetic Master',
       level: 18,
       uses: { count: 1, recharge: 'long' },
-      text: 'You always have Telekinesis prepared (Intelligence is your casting ability). You can cast it without a spell slot or components once per Long Rest, or by spending a die. While you concentrate on it, you can make one weapon attack or Unarmed Strike as a Bonus Action each turn.',
-      grants: { spells: [{ id: 'telekinesis', ability: 'int' }] },
+      text: 'You always have Telekinesis prepared (Intelligence is your casting ability). You can cast it without a spell slot or components once per Long Rest; spend a Psionic Energy Die to cast it this way again. While you concentrate on it, you can make one weapon attack or Unarmed Strike as a Bonus Action each turn.',
+      grants: { spells: [{ id: 'telekinesis', ability: 'int', free: 'feature' }] },
     },
   ],
 };

@@ -19,6 +19,7 @@ import {
   attackTest,
   currentSpeed,
   damageRoll,
+  endEffectsOnAttack,
   damageTypeChoices,
   withDamageType,
   FORM_ATTACK_PREFIX,
@@ -45,6 +46,16 @@ import {
   usableItems,
   featureCost,
   usesLeft,
+  attacksPerAction,
+  attackActionNotes,
+  rangerAttackNotes,
+  afterMissNotes,
+  afterCritNotes,
+  masteryOptions,
+  brutalCriticalDice,
+  canBrutalStrike,
+  withMastery,
+  type MasteryKind,
   type Attack,
   type D20Mode,
   type Feature,
@@ -97,6 +108,8 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
       <TurnCard ctx={ctx} toast={toast} />
       <TargetCard ctx={ctx} />
       <Card title={t('attacks.title')}>
+        {/* Extra Attack: how many attacks one Attack action makes, and War Magic's swaps. */}
+        {attacksPerAction(ch) > 1 ? <T kind="muted">{[t('fighter.attacksPerAction', { count: attacksPerAction(ch) }), ...attackActionNotes(ch).map((k) => t(`fighter.notes.${k}`)), ...rangerAttackNotes(ch).map((k) => t(`ranger.attackNotes.${k}`))].join(' ')}</T> : null}
         {ch.attacks.length === 0 && !adding ? <T kind="muted">{t('attacks.none')}</T> : null}
         {ch.attacks.map((a) => (
           <AttackRow key={a.id} ctx={ctx} attack={a} />
@@ -333,6 +346,9 @@ function ammoLabel(i: Item, all: Item[], inventory: Item[]): string {
   return box ? `${base} · ${box}` : base;
 }
 
+/** Tactical Master picks by character and attack row, kept while the app runs (rows are rebuilt often). */
+const MASTERY_PICKS = new Map<string, MasteryKind>();
+
 function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) {
   const { ch, t, save, report } = ctx;
   const c = useColors();
@@ -341,6 +357,14 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const [picked, setPicked] = useState<string[]>([]);
   // Empowered Strikes (Force) or Elemental Attunement (an element): the type this Unarmed Strike deals.
   const [dmgType, setDmgType] = useState<string | undefined>(undefined);
+  // Tactical Master: Push, Sap or Slow in place of the weapon's own mastery for this attack.
+  const pickKey = `${ctx.ch.id}:${row.id}`;
+  const [masteryPick, setPickState] = useState<MasteryKind | undefined>(() => MASTERY_PICKS.get(pickKey));
+  const setMasteryPick = (k: MasteryKind | undefined) => {
+    if (k) MASTERY_PICKS.set(pickKey, k);
+    else MASTERY_PICKS.delete(pickKey);
+    setPickState(k);
+  };
   const lib = useLibrary();
   // The ammunition the next shot uses: +N, a damage type or extra damage of its own goes into the rolls.
   const ammoPick = ammoChoices(ch, lib, row.id);
@@ -351,7 +375,8 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const shotRow = withShot(withAmmo(row, shotDef, weaponExtras), shotPick);
   const typeChoices = damageTypeChoices(ch, shotRow);
   const ownType = damageRoll(shotRow.damage)?.type;
-  const attack = withDamageType(shotRow, dmgType && typeChoices.includes(dmgType) ? dmgType : undefined);
+  const masteries = masteryOptions(ch, shotRow);
+  const attack = withMastery(withDamageType(shotRow, dmgType && typeChoices.includes(dmgType) ? dmgType : undefined), masteryPick && masteries.includes(masteryPick) ? masteryPick : undefined);
   const typeLabel = (x: string) => ((DAMAGE_TYPES as readonly string[]).includes(x.toLowerCase()) ? t(`damageTypes.${x.toLowerCase() as DamageType}`) : x);
 
   if (editing) {
@@ -371,6 +396,8 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const fromWeapon = attack.id.startsWith(WEAPON_ATTACK_PREFIX) || attack.id.startsWith(FORM_ATTACK_PREFIX);
   const extras = hitExtras(ch, attack);
   const chosen = extras.filter((x) => picked.includes(x.featureId));
+  // Brutal Strike (2024): with Reckless Attack on, this STR attack can give up its Advantage for the extra die.
+  const brutal = canBrutalStrike(ch, attack);
 
   const rollHit = (mode?: D20Mode) => {
     if (!test) return;
@@ -398,6 +425,9 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       const m = masteryAfterRoll(attack, out ?? 'hit');
       if (m && (target?.ac || out)) lines.push(t(`mastery.${m.key}` as TKey, { dc: m.dc ?? 0, graze: m.graze ?? 0 }));
       const missed = out === 'miss';
+      // Studied Attacks, Precision Attack, Curving Shot after a miss; Remarkable Athlete after a crit.
+      if (missed && target?.ac) lines.push(...afterMissNotes(ch, attack).map((k) => t(`fighter.afterMiss.${k}`)));
+      if (out === 'crit') lines.push(...afterCritNotes(ch).map((k) => t(`fighter.afterCrit.${k}`)));
       // On a hit (or with no target set), remind what can be added before rolling damage.
       const usable = extras.filter((x) => !x.spends || x.left);
       if (usable.length && !missed) lines.push(t('attacks.extrasAfterHit', { names: usable.map((x) => x.name).join(', ') }));
@@ -417,7 +447,9 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       return lines;
     };
     const lines = rollOnce();
-    if (ammo?.item) save(ammo.character);
+    // Moonlight Step and the like: the Advantage was for this roll only.
+    const after = endEffectsOnAttack(ammo?.item ? ammo.character : ch);
+    if (after !== ch) save(after);
     report(lines);
   };
   const rollDamage = (crit: boolean) => {
@@ -434,12 +466,26 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       typedTotal += e.total;
       lines.push(t('attacks.extraTyped', { total: e.total, type: x.type, dice: `${e.expression} · ${e.dice.join(', ')}` }));
     }
+    // Brutal Critical (2014): more weapon dice on a melee Critical Hit (not doubled themselves).
+    const brutalDice = crit ? brutalCriticalDice(ch, attack) : undefined;
+    const bc = brutalDice ? rollAttackDamage({ damage: `${brutalDice} ${r.type}` }, false) : undefined;
+    if (bc) {
+      typedTotal += bc.total;
+      lines.push(t('barbarian.brutalCritical', { total: bc.total, dice: `${bc.expression} · ${bc.dice.join(', ')}` }));
+    }
     if (typedTotal && !chosen.length) lines.push(t('attacks.totalWithExtras', { total: r.total + typedTotal }));
     if (!chosen.length) return report(lines);
     // Extras the player switched on (Sneak Attack, Psionic Strike): rolled on their own, uses spent.
     const out = rollHitExtras(ch, chosen, crit);
     for (const x of chosen) if (!out.rolls.some((y) => y.name === x.name)) lines.push(t('attacks.extraNone', { name: x.name }));
-    for (const x of out.rolls) lines.push(x.rider ? t('attacks.riderUsed', { name: x.name, effect: x.label ?? '' }) : t('attacks.extraRolled', { name: x.name, total: x.total, label: x.label ?? '', dice: x.expression }));
+    for (const x of out.rolls) {
+      lines.push(x.rider ? t('attacks.riderUsed', { name: x.name, effect: x.label ?? '' }) : t('attacks.extraRolled', { name: x.name, total: x.total, label: x.label ?? '', dice: x.expression }));
+      // Trip Attack and the like: the save the target makes.
+      if (x.dc) lines.push(t('attacks.extraSave', { name: x.name, dc: x.dc }));
+    }
+    // Brutal Strike's effects to choose from.
+    if (brutal && out.rolls.some((x) => chosen.some((y) => y.featureId === brutal.featureId && y.name === x.name)))
+      lines.push(t(brutal.count > 1 ? 'barbarian.brutalEffectsTwo' : 'barbarian.brutalEffectsOne', { names: brutal.effects.map((k) => t(`barbarian.brutal.${k}`)).join('; ') }));
     lines.push(t('attacks.totalWithExtras', { total: r.total + typedTotal + out.rolls.reduce((a, x) => a + x.total, 0) }));
     setPicked([]);
     if (out.character !== ch) save(out.character);
@@ -512,7 +558,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
                 key={x.featureId}
                 selected={picked.includes(x.featureId)}
                 disabled={x.spends && !x.left}
-                label={[x.rider !== undefined ? `${x.name}${x.rider ? ` (${x.rider})` : ''}` : `${x.name}${x.slot ? ` (${t('attacks.paidSlot', { level: x.slot.level })})` : x.freeSpellId ? ` (${t('attacks.paidFree')})` : ''} ${x.dice}${x.featureId.startsWith('item:') && x.label ? ` ${x.label}` : ''}`, x.condition ? t('attacks.onlyIf', { condition: x.condition }) : '', x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
+                label={[x.rider !== undefined ? `${x.name}${x.rider ? ` (${x.rider})` : ''}` : `${x.name}${x.slot ? ` (${t('attacks.paidSlot', { level: x.slot.level })})` : x.freeSpellId ? ` (${t('attacks.paidFree')})` : ''} ${x.dice}${x.featureId.startsWith('item:') && x.label ? ` ${x.label}` : ''}`, x.dc ? t('attacks.saveDc', { dc: x.dc }) : '', x.condition ? t('attacks.onlyIf', { condition: x.condition }) : '', x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
                 onPress={() => {
                   if (picked.includes(x.featureId)) return setPicked(picked.filter((y) => y !== x.featureId));
                   // Extras that don't add up (the Crown's Choir and Hunter's Mark): picking one drops the other.
@@ -527,10 +573,28 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       ) : null}
       {open ? (
         <View style={{ gap: Space.sm, paddingHorizontal: Space.xs, paddingBottom: Space.xs }}>
+          {masteries.length && row.mastery ? (
+            <Row style={{ flexWrap: 'wrap' }}>
+              <T kind="label">{t('fighter.tacticalMaster')}</T>
+              {[row.mastery.kind, ...masteries].map((k) => (
+                <Chip key={k} label={t(`fighter.mastery.${k}`)} selected={(attack.mastery?.kind ?? row.mastery?.kind) === k} onPress={() => setMasteryPick(k === row.mastery?.kind ? undefined : k)} />
+              ))}
+            </Row>
+          ) : null}
           {attack.mastery ? <T kind="muted">{t(`mastery.${attack.mastery.kind}`, { dc: attack.mastery.dc, graze: attack.mastery.graze })}</T> : null}
           <Row>
             {test ? <Button kind="secondary" label={t('attacks.advantage')} onPress={() => rollHit('advantage')} /> : null}
             {test ? <Button kind="secondary" label={t('attacks.disadvantage')} onPress={() => rollHit('disadvantage')} /> : null}
+            {test && brutal ? (
+              <Button
+                kind="secondary"
+                label={t('barbarian.brutalStrike')}
+                onPress={() => {
+                  setPicked([...picked.filter((y) => y !== brutal.featureId), brutal.featureId]);
+                  rollHit('normal');
+                }}
+              />
+            ) : null}
             {dmg ? <Button kind="secondary" label={t('attacks.critDamage')} onPress={() => rollDamage(true)} /> : null}
           </Row>
           {fromWeapon ? (

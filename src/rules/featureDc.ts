@@ -44,7 +44,8 @@ function itemBonus(c: Character, f: Feature): FeatureDcPart[] {
 
 const ABILITY_NAME = '(?:STR|DEX|CON|INT|WIS|CHA|Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)';
 /** "makes a WIS save", "make a Strength saving throw", "makes a STR or DEX save": the feature forces a save. */
-const SAVE_FORCED = new RegExp(`\\bmakes? (?:a |an )?${ABILITY_NAME}(?: or ${ABILITY_NAME})? sav(?:e|ing throw)\\b`, 'i');
+/** …or "on a failed WIS save" (Arcane Shot options). */
+const SAVE_FORCED = new RegExp(`\\b(?:makes? (?:a |an )?|on a failed )${ABILITY_NAME}(?: or ${ABILITY_NAME})? sav(?:e|ing throw)\\b`, 'i');
 
 /** The feature spends a Channel Divinity use (Abjure Foes, Nature's Wrath, Turn the Unholy). */
 const isChannelDivinity = (c: Character, f: Feature): boolean => {
@@ -53,8 +54,9 @@ const isChannelDivinity = (c: Character, f: Feature): boolean => {
 };
 
 /** The save DC a feature's text describes, or undefined when it names none the sheet can work out. */
-export function featureSaveDc(c: Character, f: Feature): FeatureDc | undefined {
-  const text = f.description ?? '';
+export function featureSaveDc(c: Character, f: Feature, seen: Set<string> = new Set()): FeatureDc | undefined {
+  // "STR or DEX modifier (your choice)": the aside would cut the formula short.
+  const text = (f.description ?? '').replace(/\s*\((?:your|its|their) choice\)/gi, '');
   const m = /\bDC\)?(?:\s+(?:is|equals|=))?\s+8\s*\+\s*([^.;)]*)/i.exec(text);
   const extra = itemBonus(c, f);
   if (m) {
@@ -83,5 +85,32 @@ export function featureSaveDc(c: Character, f: Feature): FeatureDc | undefined {
     const parts: FeatureDcPart[] = [{ kind: 'spell', value: dc }, ...extra];
     return { dc: parts.reduce((n, p) => n + p.value, 0), parts };
   }
+  // A maneuver, Arcane Shot or rune that forces a save uses the DC its subclass feature states.
+  if (SAVE_FORCED.test(text)) {
+    const parent = dcParent(c, f);
+    if (parent && !seen.has(parent.id)) return featureSaveDc(c, parent, new Set([...seen, f.id]));
+  }
   return undefined;
+}
+
+const HAS_DC = /\bDC\)?(?:\s+(?:is|equals|=))?\s+8\s*\+/i;
+
+/**
+ * Where a feature that forces a save without naming a DC gets it: the feature it spends (a maneuver:
+ * Combat Superiority), the feature it was picked from ("Arcane Shot: Grasping Shot"), or the one
+ * feature of the same subclass that states a DC (a rune learned later: Rune Carver).
+ */
+function dcParent(c: Character, f: Feature): Feature | undefined {
+  const others = c.features.filter((x) => x.id !== f.id && HAS_DC.test(x.description ?? ''));
+  if (f.cost) {
+    const payer = others.find((x) => x.id === f.cost!.featureId);
+    if (payer) return payer;
+  }
+  const prefix = /^(.+?):\s/.exec(f.name)?.[1];
+  const named = prefix ? others.find((x) => x.name === prefix) : undefined;
+  if (named) return named;
+  if (f.origin !== 'subclass') return undefined;
+  const sub = f.source.replace(/\s+\d+$/, '');
+  const same = others.filter((x) => x.origin === 'subclass' && x.source.replace(/\s+\d+$/, '') === sub);
+  return same.length === 1 ? same[0] : undefined;
 }

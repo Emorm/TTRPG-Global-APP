@@ -108,7 +108,7 @@ export function naturalRecoveryFor(c: Pick<Character, 'features'>, spell: Pick<S
 /** The Druid can summon a familiar with Wild Companion (2024 or 2014). */
 export const hasWildCompanion = (c: Pick<Character, 'features'>): boolean => c.features.some((f) => /^wild companion$/i.test(f.name));
 
-/** Circle of the Vermin: Wild Companion familiars can be these swarms. */
+/** Circle of Vermin: Wild Companion familiars can be these swarms. */
 export const VERMIN_SWARMS = ['swarm-of-bats', 'swarm-of-piranhas', 'swarm-of-rats'] as const;
 
 export const hasVerminCompanions = (c: Pick<Character, 'features'>): boolean => c.features.some((f) => /^vermin companions$/i.test(f.name));
@@ -125,4 +125,13 @@ export function potentRange(c: Pick<Character, 'features'>, spell: Pick<Spell, '
   const m = /^(\d+)\s*(feet|foot|ft\.?)/i.exec(spell.range ?? '');
   if (!m || Number(m[1]) < 10) return undefined;
   return `${Number(m[1]) + 300} ${m[2]}${(spell.range ?? '').slice(m[0].length)}`;
+}
+
+/**
+ * Cosmic Omen (Stars 6): after each Long Rest a d6 sets the omen, even = Weal, odd = Woe. `key` is the
+ * build choice that holds it (the 2024 feature has one; older versions only report the result).
+ */
+export function cosmicOmen(f: Pick<Feature, 'id' | 'name'>, d6: number): { omen: 'weal' | 'woe'; key?: string } | undefined {
+  if (!/^cosmic omen$/i.test(f.name)) return undefined;
+  return { omen: d6 % 2 === 0 ? 'weal' : 'woe', ...(f.id.startsWith('b:') ? { key: `${f.id.slice(2)}/omen` } : {}) };
 }

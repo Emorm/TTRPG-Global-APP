@@ -12,7 +12,7 @@
  */
 import type { BeastDef } from '../content/types';
 import { abilityModifier } from './abilities';
-import type { Character, FormStats } from './types';
+import { ABILITIES, SKILLS, type Ability, type Character, type FormStats, type Skill } from './types';
 
 export interface WildShapeLimits {
   edition: '2024' | '2014';
@@ -113,15 +113,44 @@ export function wildShapeUsesLeft(c: Character): { left: number; max: number } |
   return u ? { left: Math.max(0, u.max - u.used), max: u.max } : undefined;
 }
 
-/** Learn or forget a form (2024 keeps at most `knownForms`). */
+/**
+ * 2024: after a Long Rest you can replace one known form. Forgetting a form is that swap, unless the
+ * form was learned since the last Long Rest (an undo) or no limit applies. True when forgetting
+ * `beastId` now would be a second swap before a Long Rest: the sheet asks first.
+ */
+export function forgetNeedsRest(c: Character, beastId: string, limits: WildShapeLimits): boolean {
+  if (limits.knownForms === undefined || !(c.wildShape?.known ?? []).includes(beastId)) return false;
+  if ((c.wildShape?.learnedSinceRest ?? []).includes(beastId)) return false;
+  return !!c.wildShape?.swappedSinceRest;
+}
+
+/** Learn or forget a form (2024 keeps at most `knownForms`; forgetting an old form uses the Long Rest swap). */
 export function toggleKnownForm(c: Character, beastId: string, limits: WildShapeLimits): Character {
-  const known = c.wildShape?.known ?? [];
-  const next = known.includes(beastId)
-    ? known.filter((id) => id !== beastId)
-    : limits.knownForms !== undefined && known.length >= limits.knownForms
-      ? known
-      : [...known, beastId];
-  return { ...c, wildShape: { ...c.wildShape, known: next }, updatedAt: Date.now() };
+  const ws = c.wildShape ?? { known: [] };
+  const known = ws.known;
+  const learned = ws.learnedSinceRest ?? [];
+  if (known.includes(beastId)) {
+    const undo = learned.includes(beastId);
+    return {
+      ...c,
+      wildShape: {
+        ...ws,
+        known: known.filter((id) => id !== beastId),
+        learnedSinceRest: undo ? learned.filter((id) => id !== beastId) : ws.learnedSinceRest,
+        swappedSinceRest: ws.swappedSinceRest || (!undo && limits.knownForms !== undefined),
+      },
+      updatedAt: Date.now(),
+    };
+  }
+  if (limits.knownForms !== undefined && known.length >= limits.knownForms) return c;
+  return { ...c, wildShape: { ...ws, known: [...known, beastId], learnedSinceRest: [...learned, beastId] }, updatedAt: Date.now() };
+}
+
+/** A Long Rest: a known form can be replaced again. */
+export function wildShapeAfterLongRest(c: Character): Character {
+  if (!c.wildShape || (!c.wildShape.learnedSinceRest && !c.wildShape.swappedSinceRest)) return c;
+  const { learnedSinceRest: _l, swappedSinceRest: _s, ...rest } = c.wildShape;
+  return { ...c, wildShape: rest };
 }
 
 /**
@@ -132,8 +161,24 @@ export function toggleKnownForm(c: Character, beastId: string, limits: WildShape
  * The numbers the sheet takes from a Beast form: AC, walking Speed, scores and its attacks. `acFloor`
  * raises a lower AC (Circle Forms: 13 + WIS modifier).
  */
+/** "Athletics +5, Sleight of Hand +4" → { athletics: 5, sleightOfHand: 4 }; "STR +6, DEX +4" for saves. */
+export function statBlockBonuses<K extends string>(text: string | undefined, keys: readonly K[]): Partial<Record<K, number>> | undefined {
+  if (!text) return undefined;
+  const out: Partial<Record<K, number>> = {};
+  for (const m of text.matchAll(/([A-Za-z][A-Za-z ]*?)\s*([+\-−]\d+)/g)) {
+    const name = m[1].replace(/\s+/g, '').toLowerCase();
+    const key = keys.find((k) => k.toLowerCase() === name);
+    if (key) out[key] = parseInt(m[2].replace('−', '-'), 10);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function formStats(b: BeastDef, acFloor?: number): FormStats {
+  const skills = statBlockBonuses<Skill>(b.skills, Object.keys(SKILLS) as Skill[]);
+  const saves = statBlockBonuses<Ability>(b.saves, ABILITIES);
   return {
+    ...(skills ? { skills } : {}),
+    ...(saves ? { saves } : {}),
     ac: Math.max(b.ac, acFloor ?? 0),
     speed: b.speed.walk,
     abilities: { ...b.abilities },
@@ -159,6 +204,7 @@ export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymor
   const formHp = legacyPolymorph || (how === 'wildShape' && limits?.replacesHp) ? b.hp : undefined;
   const tempHp = how === 'wildShape' && limits?.tempHp ? limits.tempHp : how === 'polymorph' && !legacyPolymorph ? b.hp : undefined;
   next.wildShape = {
+    ...c.wildShape,
     known: c.wildShape?.known ?? [],
     active: { beastId: b.id, name: b.name, how, formHp: formHp === undefined ? undefined : { current: formHp, max: formHp }, stats: formStats(b, how === 'wildShape' ? limits?.acFloor : undefined), tempHp },
   };
@@ -173,7 +219,8 @@ export function revertShape(c: Character, loseTempHp = false): Character {
   const active = c.wildShape?.active;
   if (!active) return c;
   const hp = loseTempHp && active.tempHp ? { ...c.hp, temp: Math.max(0, c.hp.temp - active.tempHp) } : c.hp;
-  return { ...c, hp, wildShape: { known: c.wildShape!.known }, updatedAt: Date.now() };
+  const { active: _a, ...rest } = c.wildShape!;
+  return { ...c, hp, wildShape: rest, updatedAt: Date.now() };
 }
 
 /** A form changed into before the sheet kept its numbers: add them from the Beast list. */

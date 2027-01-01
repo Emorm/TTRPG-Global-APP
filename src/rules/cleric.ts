@@ -4,7 +4,7 @@
  * Intervention for 2d4 Long Rests. Pure functions.
  */
 import { roll, type RollResult } from './dice';
-import { featureCost, spendUses, usesLeft } from './resources';
+import { featureCost, RESOURCES, spendUses, usesLeft } from './resources';
 import type { Character, Feature, Spell } from './types';
 
 /** A Channel Divinity option: it spends a Channel Divinity use, or its text starts with "Channel Divinity". */
@@ -30,12 +30,14 @@ export function rollMaxed(expression: string): RollResult {
 
 /**
  * A feature that locks another for a number of Long Rests ("you can't use Divine Intervention again
- * until you finish 2d4 Long Rests"): the locked feature and the dice for the rests.
+ * until you finish 2d4 Long Rests"), or itself ("can't use this again"): the locked feature and the dice for the rests.
  */
 export function restLock(c: Pick<Character, 'features'>, f: Feature): { owner: Feature; dice: string } | undefined {
-  const m = /can't use ([A-Z][\w' ]+?) again until you finish (\d+d\d+) Long Rests/i.exec(f.description ?? '');
+  const m = /can't use ([A-Z][\w' ]+?|this) again until you finish (\d+d\d+) Long Rests/i.exec(f.description ?? '');
   if (!m) return undefined;
   const name = m[1].toLowerCase();
+  // "You then can't use this again until you finish 1d4 Long Rests" (Limited Wish): the feature locks itself; its roll is the rests.
+  if (name === 'this') return f.uses && f.roll?.dice === m[2] ? { owner: f, dice: m[2] } : undefined;
   const owner = c.features.find((x) => x !== f && x.uses && x.name.toLowerCase() === name);
   return owner ? { owner, dice: m[2] } : undefined;
 }
@@ -70,10 +72,16 @@ export function divineInterventionFor(c: Character, spell: Spell): Feature | und
 export function regainOwner(c: Pick<Character, 'features'>, f: Feature): Feature | undefined {
   if (!f.uses) return undefined;
   for (const sentence of (f.description ?? '').split(/(?<=[.;])\s/)) {
-    if (!/\bregain\b/i.test(sentence)) continue;
+    // "regain", or "restore the use by spending a Superiority Die", "spend a die to use it again".
+    if (!/\b(?:regain|restore|again|repeat)\b/i.test(sentence)) continue;
     const other = /\b(?:ex|s)pend(?:s|ing)? (?:a|one) ([A-Z][\w'’ ]+?) use\b/.exec(sentence);
     const owner = other && c.features.find((x) => x !== f && x.uses && x.name.toLowerCase() === other[1].toLowerCase());
     if (owner) return owner;
+    // A die from a pool (Know Your Enemy: a Superiority Die; Bulwark of Force: a Psionic Energy Die).
+    const die = /\b(?:ex|s)pend(?:s|ing)? (?:a|one) (superiority die|psionic energy die)\b/i.exec(sentence);
+    const r = die && RESOURCES.find((x) => x.spend.test(`spend 1 ${die[1]}`));
+    const pool = r && c.features.find((x) => x !== f && x.uses && r.owner.test(x.name));
+    if (pool) return pool;
   }
   return undefined;
 }

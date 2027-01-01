@@ -189,6 +189,8 @@ const PACT_BOONS: OptionDef[] = [
     id: 'pact-of-the-talisman',
     name: 'Pact of the Talisman (TCE)',
     source: 'tce2014',
+    uses: { count: 'pb', recharge: 'long' },
+    roll: { dice: '1d4', kind: 'other', label: 'Added to the failed ability check' },
     text: 'Your patron gives you an amulet. When its wearer fails an ability check, they can add a d4 to the roll, possibly succeeding; this works a number of times equal to your Proficiency Bonus per Long Rest. A lost talisman can be replaced with a 1-hour ceremony during a rest.',
   },
 ];
@@ -222,12 +224,12 @@ const INVOCATION_ROWS: InvRow[] = [
   ['Cloak of Flies', 'Prerequisite: level 5. As a Bonus Action, wrap yourself in a 5-foot aura of buzzing flies until you are Incapacitated or dismiss it (Bonus Action). You have Advantage on Intimidation checks but Disadvantage on other CHA checks, and any other creature starting its turn in the aura takes Poison damage equal to your CHA modifier (min 0). Once per Short or Long Rest. (XGE)', lvl(5)],
   ["Devil's Sight", 'You see normally in magical and nonmagical darkness out to 120 feet.', { grants: { senses: ["Devil's Sight 120 ft"] } }],
   ['Dreadful Word', 'Prerequisite: level 7. Once per Long Rest, cast Confusion using a Warlock spell slot.', { ...lvl(7), grants: spell('confusion') }],
-  ['Eldritch Mind', 'You have Advantage on CON saves to keep Concentration on a spell. (TCE)'],
+  ['Eldritch Mind', 'You have Advantage on CON saves to keep Concentration on a spell. (TCE)', { grants: { mods: [{ target: 'concentration', value: 0, advantage: true }] } }],
   ['Eldritch Sight', 'Cast Detect Magic at will, with no spell slot.', { grants: spell('detect-magic') }],
   ['Eldritch Smite', 'Prerequisite: level 5, Pact of the Blade. Once per turn when your pact weapon hits, expend a Warlock spell slot to deal an extra 1d8 Force damage plus 1d8 per slot level, and you can knock a Huge or smaller target Prone. (XGE)', lvl(5, 'pact-of-the-blade')],
   ['Eldritch Spear', 'Prerequisite: Eldritch Blast. Eldritch Blast has a range of 300 feet.', BLAST],
   ['Eyes of the Rune Keeper', 'You can read any writing.'],
-  ['Far Scribe', 'Prerequisite: level 5, Pact of the Tome. Your Book of Shadows gains a page where up to PB willing creatures can sign their names (an action each). You can cast Sending to a listed creature with no slot or material components by writing the message; replies appear on the page and fade after 1 minute. Erase a name with an action. (TCE)', { ...lvl(5, 'pact-of-the-tome'), grants: spell('sending') }],
+  ['Far Scribe', 'Prerequisite: level 5, Pact of the Tome. Your Book of Shadows gains a page where up to PB willing creatures can sign their names (an action each). You can cast Sending to a listed creature with no slot or material components by writing the message; replies appear on the page and fade after 1 minute. Erase a name with an action. (TCE)', { ...lvl(5, 'pact-of-the-tome'), grants: { spells: [{ id: 'sending', atWill: true }] } }],
   ['Fiendish Vigor', 'Cast False Life on yourself at will as a level 1 spell, with no spell slot or material components.', { grants: spell('false-life') }],
   ['Gaze of Two Minds', 'As an action, touch a willing Humanoid and perceive through its senses until the end of your next turn, extending it with an action each turn while on the same plane. You use its special senses but are Blinded and Deafened to your own surroundings.'],
   ['Ghostly Gaze', 'Prerequisite: level 7. As an action, see through solid objects out to 30 feet for up to 1 minute (Concentration), with Darkvision in that range; objects look like ghostly images. Once per Short or Long Rest. (XGE)', lvl(7)],
@@ -271,20 +273,23 @@ const INVOCATION_ROWS: InvRow[] = [
  */
 const INVOCATION_USE: Record<string, Omit<FeatureDef, 'id' | 'name' | 'text'>> = {
   'cloak-of-flies': { level: 5, activation: 'bonus', uses: { count: 1, recharge: 'short' } },
-  'eldritch-smite': { level: 5, roll: { dice: '{at:5=4d8,7=5d8,9=6d8}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, name: 'Eldritch Smite (Pact slot)' } } },
+  // 1d8 + 1d8 per slot level, paid with a Warlock (Pact Magic) slot picked on the hit.
+  'eldritch-smite': { level: 5, roll: { dice: '2d8', kind: 'damage', label: 'Force (Huge or smaller: can knock Prone)', onHit: { weapon: 'pact', oncePerTurn: true, name: 'Eldritch Smite', slot: { perLevel: '1d8', from: 1, pactOnly: true } } } },
   'gaze-of-two-minds': { level: 2, activation: 'action' },
   'ghostly-gaze': { level: 7, activation: 'action', uses: { count: 1, recharge: 'short' } },
-  lifedrinker: { level: 12, roll: { dice: '{mod:cha}', kind: 'damage', label: 'Necrotic', onHit: { name: 'Lifedrinker (pact weapon)' } } },
+  lifedrinker: { level: 12, roll: { dice: '{mod:cha}', kind: 'damage', label: 'Necrotic', onHit: { weapon: 'pact', name: 'Lifedrinker' } } },
   'maddening-hex': { level: 5, activation: 'bonus', roll: { dice: '{mod:cha}', kind: 'damage', label: 'Psychic' } },
   'one-with-shadows': { level: 5, activation: 'action' },
   'rebuke-of-the-talisman': { level: 2, activation: 'reaction', roll: { dice: '{pb}', kind: 'damage', label: 'Psychic' } },
   'relentless-hex': { level: 7, activation: 'bonus' },
   'tomb-of-levistus': { level: 5, activation: 'reaction', uses: { count: 1, recharge: 'short' }, roll: { dice: '{level}0', kind: 'temp' } },
   'bond-of-the-talisman': { level: 12, activation: 'action', uses: { count: 'pb', recharge: 'long' } },
+  'protection-of-the-talisman': { level: 7, uses: { count: 'pb', recharge: 'long' }, roll: { dice: '1d4', kind: 'other', label: 'Added to the failed saving throw' } },
 };
 
 /** "At will" invocations cost nothing; "once per Long Rest … with no spell slot" ones get one free cast. */
-const castOf = (text: string) => (/at will/i.test(text) ? { atWill: true } : /once per long rest, cast .* with no spell slot/i.test(text) ? { free: 1, noSlots: true } : undefined);
+const castOf = (text: string) =>
+  /at will/i.test(text) ? { atWill: true } : /once per long rest, cast .* with no spell slot/i.test(text) ? { free: 1, noSlots: true } : /once per long rest, cast .* using a warlock spell slot/i.test(text) ? { free: 1, slotOnce: true } : undefined;
 const INVOCATIONS_2014: OptionDef[] = INVOCATION_ROWS.map(([name, text, extra]) => {
   const cast = castOf(text);
   const grants = cast && extra?.grants?.spells ? { ...extra?.grants, spells: extra?.grants.spells.map((s) => ({ ...s, ...cast })) } : extra?.grants;

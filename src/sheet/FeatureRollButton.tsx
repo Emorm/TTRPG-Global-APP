@@ -4,6 +4,7 @@ import { Button } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { triggeredLines } from './FighterControls';
 
 /**
  * Roll a feature's dice (Sneak Attack, Second Wind, Healing Hands). Healing and Temporary Hit Points
@@ -43,6 +44,8 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
     const kind = asDamage ? 'damage' : r.kind;
     const lines = [t(`features.rolled.${kind}`, { name: feature.name, total: result.total, label: (asDamage ? r.orDamage : r.label) ?? '' }).trim(), `${expr} · ${dice}`];
     if (maxed && !asDamage) lines.push(t('features.healMaxed'));
+    // Second Wind names what it sets off (Tactical Shift, Rallying Cry).
+    lines.push(...triggeredLines(ch, feature, t));
     // Uncanny Metabolism also gives all Focus Points back.
     const spent = refillOnUse(spends ? (spendFeature(ch, feature) ?? ch) : ch, feature);
     if (lock) {

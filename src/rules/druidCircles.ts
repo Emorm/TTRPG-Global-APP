@@ -20,7 +20,7 @@
 import type { BeastDef } from '../content/types';
 import { abilityModifier, pbOf, spellAttackBonus, spellSaveDC } from './abilities';
 import type { EffectBody } from './effects';
-import type { Character, Companion, Feature } from './types';
+import type { Ability, Character, Companion, Feature } from './types';
 
 export type DruidSpirit = NonNullable<Companion['spirit']>;
 export const DRUID_SPIRITS: DruidSpirit[] = ['wildfire', 'wildfire-ua', 'primeval'];
@@ -51,6 +51,8 @@ export const DRUID_CIRCLE_EFFECTS: Record<string, (x: { legacy: boolean; c: Char
     ],
     ...(has(c, 'Twinkling Constellations') ? { notes: ['hoverFly20'] } : {}),
   }),
+  // Vermin (D&D Beyond Drops): Vermin Protectors; Swarm Defense (Vermin Dominion, 14) adds three Resistances while it lasts.
+  'vermin-protectors': ({ c }) => (has(c, 'Vermin Dominion') ? { resistances: ['bludgeoning', 'piercing', 'slashing'] } : {}),
   // Shepherd (2014): the three totem spirits.
   'spirit-totem-bear': () => ({
     mods: [
@@ -79,6 +81,10 @@ export const DRUID_CIRCLE_EFFECTS: Record<string, (x: { legacy: boolean; c: Char
  * Balm of the Summer Court, Harvest's Scythe). Undefined when the text sets no limit.
  */
 export function poolPerUse(c: Character, f: Pick<Feature, 'description'>): number | undefined {
+  // Healing Light (Celestial Warlock): up to the CHA modifier (min 1) of the dice; the playtest Undying Light: 1–5.
+  const ability = /\b(?:spend|rolling) up to your (STR|DEX|CON|INT|WIS|CHA) modifier \(min(?:imum of)? 1\)/i.exec(f.description ?? '');
+  if (ability) return Math.max(1, abilityModifier(c.abilities[ability[1].toLowerCase() as Ability]));
+  if (/\bspend 1[–-]5 dice\b/i.test(f.description ?? '')) return 5;
   const m = /\bspend up to half your (\w+) level\b/i.exec(f.description ?? '');
   if (!m) return undefined;
   const name = m[1].toLowerCase();

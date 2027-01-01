@@ -19,6 +19,7 @@ import {
   polymorphProblems,
   revertShape,
   setFormHp,
+  forgetNeedsRest,
   toggleKnownForm,
   transform,
   wildShapeLimits,
@@ -28,6 +29,7 @@ import {
   type FormProblem,
 } from '@/rules';
 import { BeastStats } from '@/sheet/BeastCard';
+import { showAlert } from '@/ui/alert';
 import { Button, Card, Chip, Field, Row, SegmentedTabs, Stepper, SwitchRow, T, Toast } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
@@ -147,6 +149,7 @@ export default function WildShapeScreen() {
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
+            {limits.knownForms !== undefined ? <Text style={{ color: c.muted }}>{t('wildShape.swapRule')}</Text> : null}
             {limits.replacesHp ? <Text style={{ color: c.muted }}>{t('wildShape.replacesHp')}</Text> : null}
             {limits.tempHp ? (
               campaign?.modules.includes(WILD_SHAPE_TEMP_ENDS.id) ? (
@@ -228,6 +231,13 @@ export default function WildShapeScreen() {
                         onPress={() => {
                           if (!item.known && known.size >= (limits?.knownForms ?? Infinity)) {
                             setMessages([t('wildShape.knownFull')]);
+                            return;
+                          }
+                          if (item.known && forgetNeedsRest(ch, b.id, limits!)) {
+                            showAlert(t('wildShape.swapTitle'), t('wildShape.swapAsk', { name: b.name }), [
+                              { text: t('common.cancel'), style: 'cancel' },
+                              { text: t('wildShape.swapAnyway'), style: 'destructive', onPress: () => void update(toggleKnownForm(ch, b.id, limits!)) },
+                            ]);
                             return;
                           }
                           void update(toggleKnownForm(ch, b.id, limits!));

@@ -69,7 +69,7 @@ const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium:
  * Bump when built-in class, species or feat content changes in a way saved characters should pick
  * up (uses, pools, dice, costs). Builder characters made from older content are remade once.
  */
-export const CONTENT_REVISION = 9;
+export const CONTENT_REVISION = 11;
 
 export function applyBuild(stored: Character, build: Build, lib: Library, res: Resolution = resolve(build, lib)): Character {
   // Work from the numbers without item effects; applyItems puts them back at the end.
@@ -126,7 +126,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     }
     const max = cast?.free === 'pb' ? proficiencyBonus(res.level) : (cast?.free ?? 1);
     const used = Math.min(old?.cast?.free?.used ?? 0, max);
-    return { mode: 'free', free: { max, used, recharge: cast?.recharge ?? 'long' }, slots: !cast?.noSlots };
+    return { mode: 'free', free: { max, used, recharge: cast?.recharge ?? 'long' }, slots: !cast?.noSlots, ...(cast?.slotOnce ? { slotOnce: true } : {}) };
   };
   const addSpell = (
     id: string,
@@ -140,13 +140,14 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
       // A free cast from a feature on a spell you already cast with slots (Mapping Magic's Faerie Fire,
       // a subclass spell): keep both, the free use and the slots.
       const free = castFor(def.level, opts.origin, opts.classId, opts.cast, oldSpells.get(sid));
-      if (free.mode === 'free' && existing.cast?.mode === 'slot') bySpell.set(sid, { ...existing, cast: { ...free, slots: true } });
+      // Pact slots too (Steps of the Fey's Misty Step, Tyrant's Herald's Command on a Warlock).
+      if (free.mode === 'free' && (existing.cast?.mode === 'slot' || existing.cast?.mode === 'pact')) bySpell.set(sid, { ...existing, cast: { ...free, slots: true } });
       return;
     }
     const abilityNote = opts.ability && opts.ability !== castingAbility ? `Casts with ${opts.ability.toUpperCase()}. ` : '';
     let cast = castFor(def.level, opts.origin, opts.classId, opts.cast, oldSpells.get(sid));
     // The same the other way round: a free cast came first, then the spell as a subclass spell.
-    if (existing?.cast?.mode === 'free' && cast.mode === 'slot') cast = { ...existing.cast, slots: true };
+    if (existing?.cast?.mode === 'free' && (cast.mode === 'slot' || cast.mode === 'pact')) cast = { ...existing.cast, slots: true };
     bySpell.set(sid, {
       ...spellFields(def),
       id: sid,

@@ -7,6 +7,7 @@
  */
 import type { Skill } from '../../rules/types';
 import type { ClassDef, FeatureDef, OptionalFeatureDef, OptionDef } from '../types';
+import { SUPERIOR_TECHNIQUE_MANEUVERS } from './subclasses-2';
 
 const SOURCE = 'phb2014';
 
@@ -69,7 +70,10 @@ export const FIGHTING_STYLES_TCE: OptionDef[] = [
   {
     id: 'superior-technique',
     name: 'Superior Technique',
+    uses: { count: 1, recharge: 'short' },
+    roll: { dice: '1d6', kind: 'other', label: 'Superiority Die' },
     text: 'Learn one Battle Master maneuver (save DC 8 + proficiency bonus + STR or DEX modifier) and gain one d6 superiority die, added to any you have from elsewhere; you regain it on a short or long rest.',
+    choices: [{ id: 'maneuver', kind: 'option', count: 1, label: 'Choose a maneuver', options: SUPERIOR_TECHNIQUE_MANEUVERS }],
   },
   {
     id: 'thrown-weapon-fighting',
@@ -80,7 +84,8 @@ export const FIGHTING_STYLES_TCE: OptionDef[] = [
   {
     id: 'unarmed-fighting',
     name: 'Unarmed Fighting',
-    grants: { unarmed: { die: '1d6' } },
+    grants: { unarmed: { die: '1d6', emptyHands: '1d8' } },
+    roll: { dice: '1d4', kind: 'damage', label: 'Bludgeoning, to a creature you are grappling' },
     text: 'Your unarmed strikes deal 1d6 + STR bludgeoning damage, or 1d8 if you hold no weapon or shield when you attack. At the start of each of your turns, you can deal 1d4 bludgeoning damage to one creature you are grappling.',
   },
 ];
@@ -126,7 +131,7 @@ const barbarian2014: ClassDef = {
     {
       id: 'danger-sense',
       name: 'Danger Sense',
-      grants: { mods: [{ target: 'save', ability: 'dex', value: 0, advantage: true }] },
+      grants: { mods: [{ target: 'save', ability: 'dex', value: 0, advantage: true, when: 'notIncapacitated' }] },
       level: 2,
       activation: 'always',
       text: 'You have advantage on Dexterity saves against effects you can see, such as traps and spells, as long as you aren\'t blinded, deafened or incapacitated.',
@@ -596,6 +601,7 @@ const fighter2014: ClassDef = {
       name: 'Indomitable',
       level: 9,
       uses: { count: 'col:indomitable', recharge: 'long' },
+      roll: { dice: '1d20', kind: 'other', label: "New saving throw: add the save's own bonus" },
       text: 'Reroll a saving throw you fail; you must use the new roll. Once per long rest (twice from level 13, three times from 17).',
     },
     { id: 'extra-attack-11', name: 'Extra Attack (2)', level: 11, text: 'You attack three times whenever you take the Attack action on your turn.' },

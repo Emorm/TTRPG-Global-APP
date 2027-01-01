@@ -226,6 +226,9 @@ describe('inventory', () => {
     let c = newCharacter({ name: 'Mule', supplies: 4 });
     c = upsertItem(c, item({ name: 'Rope', weight: 5, quantity: 2 }));
     c = changeCoin(c, 'gp', 100);
+    // Coins weigh nothing unless the Coin weight switch is on.
+    expect(carriedWeight(c, false)).toBe(10);
+    c = { ...c, coinWeight: true };
     expect(carriedWeight(c, false)).toBe(12);
     expect(carriedWeight(c, true)).toBe(32);
     expect(carryingCapacity(c)).toBe(15 * 15);

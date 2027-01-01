@@ -224,6 +224,7 @@ const rangerRevised: ClassDef = {
       id: 'foe-slayer',
       name: 'Foe Slayer',
       level: 20,
+      roll: { dice: '{mod:wis}', kind: 'damage', onHit: { oncePerTurn: true } },
       text: 'Once on each of your turns, add your Wisdom modifier to the attack roll or the damage roll of one of your attacks, before or after rolling but before the effects apply.',
     },
   ],

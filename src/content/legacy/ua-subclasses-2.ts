@@ -1564,8 +1564,8 @@ function bMageOfLorehold(cls: BMageClass): SubclassDef {
       },
       ...bMagePicks('lorehold', cls, [
         { id: 'lessons-of-the-past', name: 'Lessons of the Past', prerequisite: { level: 6 }, text: `Your bound spirit grants: Healer, HP maximum + your ${cls.name} level and +1d8 HP when a spell heals you; Sage, Advantage on Arcana, History, Nature and Religion checks and once per turn +1d8 Force when a level 1+ spell damages a creature; Warrior, when you cast a cantrip as your action you can make one weapon attack as part of it, +1d8 Radiant on a hit.` },
-        { id: 'war-echoes', name: 'War Echoes', prerequisite: { level: 10 }, text: 'Reaction, PB times per Long Rest, once per turn: when a creature you see is hit by an attack roll, it makes a WIS save against your spell DC or becomes Vulnerable to one of the attack\'s damage types (including that attack) until the end of its next turn.' },
-        { id: 'historys-whims', name: "History's Whims", prerequisite: { level: 14 }, text: "Bonus Action, once per Long Rest (or spend a level 4+ slot): enter chronal chaos for 1 minute. On entering and at the start of each turn pick a benefit until your next turn, not the same twice in a row: Luck, add a d6 to saves against damaging effects; Resistance, to Bludgeoning, Piercing and Slashing; Swiftness, +15 ft Speed and you don't provoke Opportunity Attacks." },
+        { id: 'war-echoes', name: 'War Echoes', prerequisite: { level: 10 }, activation: 'reaction', uses: { count: 'pb', recharge: 'long' }, text: 'Reaction, PB times per Long Rest, once per turn: when a creature you see is hit by an attack roll, it makes a WIS save against your spell DC or becomes Vulnerable to one of the attack\'s damage types (including that attack) until the end of its next turn.' },
+        { id: 'historys-whims', name: "History's Whims", prerequisite: { level: 14 }, activation: 'bonus', uses: { count: 1, recharge: 'long' }, text: "Bonus Action, once per Long Rest (or spend a level 4+ slot): enter chronal chaos for 1 minute. On entering and at the start of each turn pick a benefit until your next turn, not the same twice in a row: Luck, add a d6 to saves against damaging effects; Resistance, to Bludgeoning, Piercing and Slashing; Swiftness, +15 ft Speed and you don't provoke Opportunity Attacks." },
       ]),
     ],
   };
@@ -1662,9 +1662,9 @@ function bMageOfSilverquill(cls: BMageClass): SubclassDef {
         text: `Reaction right after a creature you see within 60 ft succeeds on an attack roll, check or save: unless immune to Charmed, it rerolls and keeps the lower roll. If it now fails, another creature you see within 60 ft (or you) can reroll one attack, check or save within 1 minute and keep the higher (one such boon at a time). Once a reroll makes a creature fail, you can't use this again until a Long Rest unless you spend a slot. ${B_MAGE_INTRO}`,
       },
       ...bMagePicks('silverquill', cls, [
-        { id: 'inky-shroud', name: 'Inky Shroud', prerequisite: { level: 6 }, text: `You learn Darkness (on your ${cls.name} list). Once per Long Rest you can cast it without a slot: you see through it, and a creature you see starting its turn inside can take 2d10 Psychic. Cast with slots, it is normal Darkness.`, grants: { spells: [{ id: 'darkness' }] } },
-        { id: 'infusion-of-eloquence', name: 'Infusion of Eloquence', prerequisite: { level: 10 }, text: 'PB times per Long Rest, when you cast a damaging spell, change its damage to Psychic or Radiant; each creature it damages takes extra damage equal to your PB and is Frightened (Psychic) or Charmed (Radiant) by you until your next turn starts.' },
-        { id: 'word-of-power', name: 'Word of Power', prerequisite: { level: 14 }, text: 'Deadly Despair: when Silvery Barbs makes a target fail, it gains Vulnerability to a damage type you choose until your next turn starts. Selfless Invocation: Reaction when a creature you see within 60 ft takes damage, give it Resistance to that damage and take Psychic damage equal to what it takes.' },
+        { id: 'inky-shroud', name: 'Inky Shroud', prerequisite: { level: 6 }, text: `You learn Darkness (on your ${cls.name} list). Once per Long Rest you can cast it without a slot: you see through it, and a creature you see starting its turn inside can take 2d10 Psychic. Cast with slots, it is normal Darkness.`, roll: { dice: '2d10', kind: 'damage', label: 'Psychic' }, grants: { spells: [{ id: 'darkness', free: 1 }] } },
+        { id: 'infusion-of-eloquence', name: 'Infusion of Eloquence', prerequisite: { level: 10 }, uses: { count: 'pb', recharge: 'long' }, roll: { dice: '{pb}', kind: 'damage', label: 'Extra damage per creature' }, text: 'PB times per Long Rest, when you cast a damaging spell, change its damage to Psychic or Radiant; each creature it damages takes extra damage equal to your PB and is Frightened (Psychic) or Charmed (Radiant) by you until your next turn starts.' },
+        { id: 'word-of-power', name: 'Word of Power', prerequisite: { level: 14 }, activation: 'reaction', text: 'Deadly Despair: when Silvery Barbs makes a target fail, it gains Vulnerability to a damage type you choose until your next turn starts. Selfless Invocation: Reaction when a creature you see within 60 ft takes damage, give it Resistance to that damage and take Psychic damage equal to what it takes.' },
       ]),
     ],
   };
@@ -1694,9 +1694,9 @@ function bMageOfWitherbloom(cls: BMageClass): SubclassDef {
         text: `Bonus Action: for 1 minute (or until reused) gain Overgrowth, now and as a Bonus Action on later turns spend and roll a Hit Die to regain that + your spellcasting modifier HP; or Withering Strike, you can make your damage Necrotic and ignore Necrotic Resistance. ${B_MAGE_INTRO}`,
       },
       ...bMagePicks('witherbloom', cls, [
-        { id: 'witherbloom-brew', name: 'Witherbloom Brew', prerequisite: { level: 6 }, text: 'Herbalism kit proficiency. After a Long Rest, with the kit and a pot, brew PB flasks (each lasts 24 hours): Fortifying, drink or give as an action for 1 hour of Resistance to Cold, Fire, Necrotic, Poison or Radiant (chosen when brewed); Quickening, drink or give as an action to regain 2d6 HP and end Charmed, Frightened, Paralyzed, Poisoned, Stunned or a disease; Toxifying, coat a weapon as an action so its next hit within 1 hour deals 2d6 Poison and forces a CON save against your spell DC or Poisoned for 1 minute.', grants: { tools: ['Herbalism Kit'] } },
+        { id: 'witherbloom-brew', name: 'Witherbloom Brew', prerequisite: { level: 6 }, uses: { count: 'pb', recharge: 'long' }, text: 'Herbalism kit proficiency. After a Long Rest, with the kit and a pot, brew PB flasks (each lasts 24 hours): Fortifying, drink or give as an action for 1 hour of Resistance to Cold, Fire, Necrotic, Poison or Radiant (chosen when brewed); Quickening, drink or give as an action to regain 2d6 HP and end Charmed, Frightened, Paralyzed, Poisoned, Stunned or a disease; Toxifying, coat a weapon as an action so its next hit within 1 hour deals 2d6 Poison and forces a CON save against your spell DC or Poisoned for 1 minute.', grants: { tools: ['Herbalism Kit'] } },
         { id: 'witherbloom-adept', name: 'Witherbloom Adept', prerequisite: { level: 10 }, text: 'Once per turn when a spell of yours deals Necrotic damage or heals, one target takes extra damage or regains extra HP equal to your PB.' },
-        { id: 'withering-vortex', name: 'Withering Vortex', prerequisite: { level: 14 }, text: "PB times per Long Rest, when a slotted spell deals Necrotic damage to creatures that aren't Undead or Constructs, pick one of them: another creature you see within 30 ft regains HP equal to half the damage that one took." },
+        { id: 'withering-vortex', name: 'Withering Vortex', prerequisite: { level: 14 }, uses: { count: 'pb', recharge: 'long' }, text: "PB times per Long Rest, when a slotted spell deals Necrotic damage to creatures that aren't Undead or Constructs, pick one of them: another creature you see within 30 ft regains HP equal to half the damage that one took." },
       ]),
     ],
   };
@@ -1764,7 +1764,7 @@ const cWarCelestial: SubclassDef = {
       name: 'Radiant Soul',
       level: 6,
       text: 'You have Resistance to Radiant damage. When a spell you cast deals Radiant or Fire damage, add your CHA modifier to the damage against one target.',
-      grants: { resistances: ['radiant'] },
+      grants: { resistances: ['radiant'], spellBonus: { damage: { ability: 'cha', types: ['radiant', 'fire'], once: true } } },
     },
     {
       id: 'celestial-resistance',
@@ -1777,6 +1777,7 @@ const cWarCelestial: SubclassDef = {
       name: 'Searing Vengeance',
       level: 14,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d8+{mod:cha}', kind: 'damage', label: 'Radiant; Blinded until the end of the turn' },
       text: 'When you would make a Death Saving Throw at the start of your turn, you instead regain HP equal to half your HP maximum and may stand up. Creatures of your choice within 30 feet take 2d8 + your CHA modifier Radiant damage and are Blinded until the end of the turn. Once per Long Rest.',
     },
   ],
@@ -1818,6 +1819,13 @@ const cWarGenie: SubclassDef = {
             grants: { listSpells: spells.map(([sid]) => sid) },
             features: [
               {
+                id: `genies-wrath-${id}`,
+                name: "Genie's Wrath",
+                level: 1,
+                text: `Once per turn when you hit with an attack roll, deal extra ${dmg[0].toUpperCase()}${dmg.slice(1)} damage equal to your Proficiency Bonus.`,
+                roll: { dice: '{pb}', kind: 'damage', label: `${dmg[0].toUpperCase()}${dmg.slice(1)}`, onHit: { oncePerTurn: true } },
+              },
+              {
                 id: `elemental-gift-${id}`,
                 name: 'Elemental Gift Resistance',
                 level: 6,
@@ -1835,6 +1843,14 @@ const cWarGenie: SubclassDef = {
       name: "Genie's Vessel",
       level: 1,
       text: "You get a Tiny vessel (lamp, urn, ring, bottle…) that is your spellcasting focus; AC = your spell DC, HP = Warlock level + PB, immune to Poison and Psychic. A 1-hour ceremony during a rest replaces it. While touching it: Bottled Respite (Action, once per Long Rest) lets you vanish inside a comfortable 20-foot-radius, 20-foot-high cylinder for up to twice your PB in hours, hearing outside; a Bonus Action lets you out. Genie's Wrath: once per turn when you hit with an attack roll, deal extra damage equal to your PB of your genie's type.",
+    },
+    {
+      id: 'bottled-respite',
+      name: 'Bottled Respite',
+      level: 1,
+      activation: 'action',
+      uses: { count: 1, recharge: 'long' },
+      text: "Action, touching your Genie's Vessel: vanish into it for up to twice your Proficiency Bonus in hours (a Bonus Action lets you out). Once per Long Rest.",
     },
     {
       id: 'elemental-gift',
@@ -1855,6 +1871,8 @@ const cWarGenie: SubclassDef = {
       name: 'Limited Wish',
       level: 14,
       activation: 'action',
+      uses: { count: 1, recharge: 'long' },
+      roll: { dice: '1d4', kind: 'other', label: 'Long Rests before it returns' },
       text: "Action: ask your vessel for the effect of any spell of level 6 or lower with a 1-action casting time, from any class list, ignoring its requirements and costly components. Then you can't use this again until you finish 1d4 Long Rests.",
     },
   ],
@@ -1902,6 +1920,7 @@ const cWarGhostMachine: SubclassDef = {
       level: 14,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '8d10', kind: 'damage', label: 'Psychic (CON save for half)' },
       text: 'Action: make a melee spell attack against a Humanoid; on a hit it makes a CON save, taking 8d10 Psychic damage on a failure or half on a success. On a failure it stays infected, and you can use an action to give it one Command (as the spell) that it saves against with Disadvantage. The infection ends on your Long Rest or with Lesser Restoration.',
     },
   ],
@@ -1934,6 +1953,7 @@ const cWarHexblade: SubclassDef = {
       level: 1,
       activation: 'bonus',
       uses: { count: 1, recharge: 'short' },
+      roll: { dice: '{level}+{mod:cha}', kind: 'heal', label: 'When the cursed target dies' },
       text: 'Bonus Action: curse a creature you can see within 30 feet for 1 minute (ends if it or you die, or you are Incapacitated). You add your PB to damage against it, score a Critical Hit on a 19 or 20 against it, and regain Warlock level + CHA modifier HP if it dies.',
     },
     {
@@ -1947,6 +1967,8 @@ const cWarHexblade: SubclassDef = {
       id: 'armor-of-hexes',
       name: 'Armor of Hexes',
       level: 10,
+      activation: 'reaction',
+      roll: { dice: '1d6', kind: 'other', label: '4 or higher: the attack misses' },
       text: 'When the target of your curse hits you with an attack roll, roll a d6: on a 4+ the attack misses instead.',
     },
     {
@@ -2007,6 +2029,7 @@ const cWarLurker: SubclassDef = {
       level: 10,
       activation: 'action',
       uses: { count: 1, recharge: 'short' },
+      roll: { dice: '3d6', kind: 'damage', label: 'Cold or Lightning (start of its turn in the maw)' },
       text: 'Action: a maw fills a 10-foot radius around a point you can see within 60 feet for 1 minute. Creatures there when it appears make a STR save or are Restrained (an action repeats the save). A creature starting its turn there takes 3d6 Cold or Lightning damage. At the start of your turn, if anyone is in the maw, you gain Temporary HP equal to your Warlock level.',
     },
     {
@@ -2015,6 +2038,7 @@ const cWarLurker: SubclassDef = {
       level: 14,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '6d10', kind: 'damage', label: 'Cold or Lightning (Fury; DEX save for half)' },
       text: 'Action: open a rift at a point within 30 feet and pick one effect. Transport: you and up to five willing creatures within 30 feet of it teleport to a place within 100 miles you visited in the last 24 hours. Fury: up to five creatures you can see within 30 feet of it make a DEX save, taking 6d10 Cold or Lightning damage and falling Prone on a failure, or half damage on a success.',
     },
   ],
@@ -2069,6 +2093,7 @@ const cWarNobleGenie: SubclassDef = {
       level: 14,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '8d6', kind: 'heal', label: 'Healing option', touch: true },
       text: 'Action: make a CHA (Persuasion) check against your spell DC. On a success pick one: a creature within 60 feet regains 8d6 HP and ends Blinded, Charmed, Deafened, Frightened, Paralyzed, Poisoned or a disease; a creature within 60 feet has Disadvantage on attacks and saves until the start of your next turn; or you cast Legend Lore without materials. Once per Long Rest, or regain it by sending 500+ gp of mundane treasure (within 10 feet for 1 minute, then an action with the vessel in hand) to your patron.',
     },
   ],
@@ -2106,7 +2131,7 @@ const cWarRavenQueen: SubclassDef = {
       name: "Raven's Shield",
       level: 10,
       text: 'You have Advantage on Death Saving Throws, Immunity to the Frightened condition and Resistance to Necrotic damage.',
-      grants: { resistances: ['necrotic'], conditionImmunities: ['frightened'] },
+      grants: { resistances: ['necrotic'], conditionImmunities: ['frightened'], mods: [{ target: 'deathSave', value: 0, advantage: true }] },
     },
     {
       id: 'queens-right-hand',
@@ -2114,7 +2139,7 @@ const cWarRavenQueen: SubclassDef = {
       level: 14,
       uses: { count: 1, recharge: 'long' },
       text: 'You can cast Finger of Death through this feature once per Long Rest.',
-      grants: { spells: [{ id: 'finger-of-death' }] },
+      grants: { spells: [{ id: 'finger-of-death', free: 'feature', noSlots: true }] },
     },
   ],
 };
@@ -2146,6 +2171,8 @@ const cWarSeeker: SubclassDef = {
       id: 'pact-of-the-star-chain',
       name: 'Pact of the Star Chain',
       level: 3,
+      uses: { count: 1, recharge: 'short' },
+      grants: { spells: [{ id: 'augury', atWill: true }] },
       text: "A Seeker warlock may take this in place of a Pact Boon (in the 2024 class, treat it as a replacement for a pact invocation). While you carry the starlight chain you know Augury and can cast it as a ritual (not counted against your spells), and once per Short or Long Rest you can gain Advantage on an INT check. A 1-hour ceremony during a rest replaces a lost chain.",
     },
     {
@@ -2206,6 +2233,7 @@ const cWarUndead: SubclassDef = {
       roll: { dice: '2d10+{level}', kind: 'damage', label: 'Necrotic' },
       name: 'Mortal Husk',
       level: 10,
+      uses: { count: 1, recharge: 'long' },
       text: 'You have Resistance to Necrotic damage (Immunity in Form of Dread). When you drop to 0 HP you can explode: creatures within 30 feet take 2d10 + Warlock level Necrotic damage, and you revive in place with 1 HP and 1 Exhaustion level. Then not again until you finish 1d4 Long Rests.',
       grants: { resistances: ['necrotic'] },
     },
@@ -2239,13 +2267,14 @@ const cWarUndyingLight: SubclassDef = {
       name: 'Radiant Soul',
       level: 1,
       text: "You have Resistance to Radiant damage and add your CHA modifier to the damage of spells you cast that deal Radiant or Fire damage. You know Light and Sacred Flame; they don't count against your cantrips known.",
-      grants: { resistances: ['radiant'], spells: [{ id: 'light' }, { id: 'sacred-flame' }] },
+      grants: { resistances: ['radiant'], spells: [{ id: 'light' }, { id: 'sacred-flame' }], spellBonus: { damage: { ability: 'cha', types: ['radiant', 'fire'], once: true } } },
     },
     {
       id: 'searing-vengeance',
       name: 'Searing Vengeance',
       level: 6,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '10+{mod:cha}', kind: 'damage', label: 'Radiant; Blinded until the end of your turn' },
       text: 'When you would make a Death Saving Throw, you can instead stand up (if you like) with HP equal to half your maximum; hostile creatures within 30 feet take 10 + your CHA modifier Radiant damage and are Blinded until the end of your turn. Once per Long Rest.',
     },
     {

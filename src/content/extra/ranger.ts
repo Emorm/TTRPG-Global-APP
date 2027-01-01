@@ -155,7 +155,8 @@ export const demonHunter: SubclassDef = {
       level: 3,
       uses: { count: 'mod:wis', recharge: 'long' },
       roll: { dice: '{at:3=1d12,15=2d12}+{mod:wis}', kind: 'damage', label: 'Psychic (Soul Cleave)' },
-      text: 'After a Long Rest you gain soul fragments equal to your WIS mod (min 1; +1 from level 13, +2 from level 17); they crumble at your next Long Rest. Spend 1 to cast Feather Fall or Jump without a slot, or once per turn to replace one attack with a 10-ft Emanation: each creature in it makes a DEX save, taking 1d12 + WIS Psychic on a failure, and you heal WIS HP. When an enemy you can see within 30 ft dies, your Reaction regains one fragment.',
+      text: 'After a Long Rest you gain soul fragments equal to your WIS mod (min 1; +1 from level 13, +2 from level 17); they crumble at your next Long Rest. Spend 1 to cast Feather Fall or Jump without a slot, or once per turn to replace one attack with a 10-ft Emanation: each creature in it makes a DEX save against your spell save DC, taking 1d12 + WIS Psychic on a failure, and you heal WIS HP. When an enemy you can see within 30 ft dies, your Reaction regains one fragment.',
+      grants: { spells: [{ id: 'feather-fall', free: 'feature', noSlots: true }, { id: 'jump', free: 'feature', noSlots: true }] },
     },
     {
       id: 'spectral-sight',
@@ -176,6 +177,8 @@ export const demonHunter: SubclassDef = {
       name: 'Illidari Knowledge',
       level: 11,
       text: 'Spend 2 soul fragments to cast Counterspell when its trigger occurs, using your spellcasting ability. As a Bonus Action, spend 1 fragment to cast Throw Glaive without a spell slot.',
+      cost: { feature: 'soul-fragments', amount: 2 },
+      grants: { spells: [{ id: 'counterspell', free: 'feature', noSlots: true }] },
     },
     {
       id: 'soul-shatter',
@@ -237,7 +240,8 @@ export const feyWanderer: SubclassDef = {
       name: 'Beguiling Twist',
       level: 7,
       activation: 'reaction',
-      text: 'You have Advantage on saves to avoid or end Charmed or Frightened. When you or a creature you can see within 120 ft succeeds on such a save, your Reaction forces another creature you can see within 120 ft to pass a WIS save or be Charmed or Frightened (your choice) for 1 minute, repeating the save at the end of each of its turns.',
+      text: 'You have Advantage on saves to avoid or end Charmed or Frightened. When you or a creature you can see within 120 ft succeeds on such a save, your Reaction forces another creature you can see within 120 ft to make a WIS save against your spell save DC or be Charmed or Frightened (your choice) for 1 minute, repeating the save at the end of each of its turns.',
+      grants: { mods: [{ target: 'save', value: 0, advantage: true, vs: 'charmed' }, { target: 'save', value: 0, advantage: true, vs: 'frightened' }] },
     },
     {
       id: 'fey-reinforcements',
@@ -303,7 +307,7 @@ export const gloomStalker: SubclassDef = {
       id: 'stalkers-flurry',
       name: "Stalker's Flurry",
       level: 11,
-      text: 'Your Dreadful Strike deals 2d8 Psychic, and when you use it you can add one effect: make another attack with the same weapon against a different creature within 5 ft of the target, or force the target and every creature within 10 ft of it to pass a WIS save or be Frightened until the start of your next turn.',
+      text: 'Your Dreadful Strike deals 2d8 Psychic, and when you use it you can add one effect: make another attack with the same weapon against a different creature within 5 ft of the target, or force the target and every creature within 10 ft of it to make a WIS save against your spell save DC or be Frightened until the start of your next turn.',
     },
     {
       id: 'shadowy-dodge',
@@ -338,13 +342,14 @@ export const hollowWarden: SubclassDef = {
       name: 'Wrath of the Wild',
       level: 3,
       activation: 'bonus',
-      text: 'Spend a Favored Enemy use to transform for 1 minute (ends early if you are Incapacitated, die or dismiss it). While transformed you gain +1 AC (+2 from level 11); your Reaction can make an Opportunity Attack against a creature within 5 ft that just damaged you or an ally; and when you transform and at the start of your turns, chosen creatures in a 10-ft Emanation must pass a WIS save or be Frightened until the start of your next turn.',
+      text: 'Spend a Favored Enemy use to transform for 1 minute (ends early if you are Incapacitated, die or dismiss it). While transformed you gain +1 AC (+2 from level 11); your Reaction can make an Opportunity Attack against a creature within 5 ft that just damaged you or an ally; and when you transform and at the start of your turns, chosen creatures in a 10-ft Emanation must make a WIS save against your spell save DC or be Frightened until the start of your next turn.',
     },
     {
       id: 'hungering-might',
       name: 'Hungering Might',
       level: 7,
       roll: { dice: '1d10+{mod:wis}', kind: 'heal', label: 'Transformed and Bloodied, once per turn on a hit' },
+      grants: { mods: [{ target: 'save', value: 'mod:wis', min: 1, ability: 'con' }] },
       text: 'Add your WIS mod (min +1) to Constitution saving throws. Once per turn, when you hit with an attack roll while transformed and Bloodied, you regain 1d10 + your WIS mod Hit Points.',
     },
     {
@@ -359,6 +364,7 @@ export const hollowWarden: SubclassDef = {
       level: 15,
       uses: { count: 1, recharge: 'long' },
       text: "Hitting a Frightened creature with an attack roll deals extra damage equal to your WIS mod. If you drop to 0 HP while transformed and aren't killed outright, your HP become twice your Ranger level instead (once per Long Rest, or spend a level 4+ slot to do it again). You are immune to Exhaustion.",
+      grants: { exhaustionImmunity: true },
     },
   ],
 };
@@ -411,7 +417,7 @@ export const winterWalker: SubclassDef = {
       level: 11,
       activation: 'reaction',
       uses: { count: 'mod:wis', recharge: 'long' },
-      text: 'When a creature hits you with an attack roll, your Reaction forces it to pass a WIS save or be Stunned, with Speed 0, until the end of your next turn. Uses equal to your WIS mod (min 1) per Long Rest.',
+      text: 'When a creature hits you with an attack roll, your Reaction forces it to make a WIS save against your spell save DC or be Stunned, with Speed 0, until the end of your next turn. Uses equal to your WIS mod (min 1) per Long Rest.',
     },
     {
       id: 'frozen-haunt',
@@ -484,6 +490,7 @@ export const RANGER_SUBCLASS_OPTIONALS: OptionalFeatureDef[] = [
     name: 'Beguiling Strikes',
     level: 3,
     replaces: ['dreadful-strikes'],
+    roll: { dice: '', kind: 'other', label: 'WIS save or Charmed or Frightened', onHit: { oncePerTurn: true, name: "Beguiling Strikes (Hunter's Mark target)" } },
     text: "Once per turn, when you hit the creature marked by your Hunter's Mark with a weapon, it must pass a WIS save against your spell save DC or be Charmed or Frightened (your choice) until the start of your next turn.",
   },
 
@@ -511,7 +518,7 @@ export const RANGER_SUBCLASS_OPTIONALS: OptionalFeatureDef[] = [
     name: 'Dread Ambusher (Remastered)',
     level: 3,
     replaces: ['dread-ambusher'],
-    uses: { count: 'mod:wis', recharge: 'long' },
+    uses: { count: 'mod:wis', recharge: 'long', shortRest: 1 },
     text: 'Add your WIS mod to Initiative rolls, and your Speed is 10 ft higher during your first turn of each combat. Once per turn when you hit with a weapon, you can deal an extra 2d6 Psychic damage, WIS mod (min 1) times; you regain one use on a Short Rest and all on a Long Rest.',
   },
   {
@@ -531,6 +538,6 @@ export const RANGER_SUBCLASS_OPTIONALS: OptionalFeatureDef[] = [
     name: "Stalker's Flurry (Remastered)",
     level: 11,
     replaces: ['stalkers-flurry'],
-    text: 'Your Dreadful Strike deals 2d8 Psychic, and when you use it you can add one effect: make another attack with the same weapon against a different creature within 5 ft of the target, or force the target and any creatures you choose within 10 ft of it to pass a WIS save or be Frightened until the start of your next turn.',
+    text: 'Your Dreadful Strike deals 2d8 Psychic, and when you use it you can add one effect: make another attack with the same weapon against a different creature within 5 ft of the target, or force the target and any creatures you choose within 10 ft of it to make a WIS save against your spell save DC or be Frightened until the start of your next turn.',
   },
 ];

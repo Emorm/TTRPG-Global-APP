@@ -203,9 +203,10 @@ export interface Grants {
    * `free` (a count or 'pb') and `recharge` change the free casts, `atWill` makes it cost nothing,
    * `noSlots` forbids slots (Mystic Arcanum). `free: 'feature'` makes each free cast spend one of the
    * granting feature's own uses (Favored Enemy), and `skipConcentration` lets such a cast go without
-   * Concentration (Favored Enemy, Remastered).
+   * Concentration (Favored Enemy, Remastered). `slotOnce`: the `free` count limits the casts, but each
+   * still needs a spell slot (2014 Bewitching Whispers: once per Long Rest with a Warlock slot).
    */
-  spells?: { id: string; ability?: Ability; free?: number | 'pb' | 'feature'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean; skipConcentration?: boolean }[];
+  spells?: { id: string; ability?: Ability; free?: number | 'pb' | 'feature'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean; skipConcentration?: boolean; slotOnce?: boolean }[];
   /** Changes to healing or damage numbers of spells (label defaults to the feature's name). */
   spellBonus?: Omit<SpellBonus, 'label'> & { label?: string };
   /** Added to base Speed (feet). */
@@ -215,8 +216,8 @@ export interface Grants {
    * used while unarmored and without a Shield (Martial Arts). `monkWeapons`: the same for Simple melee
    * and Light Martial melee weapons. The biggest die counts.
    */
-  /** `unarmored`: the die only counts without armor or a Shield (College of Dance). */
-  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmored?: boolean };
+  /** `unarmored`: the die only counts without armor or a Shield (College of Dance). `emptyHands`: a bigger die while you hold no weapon or Shield (Unarmed Fighting: 1d8). */
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmored?: boolean; emptyHands?: string };
   /** Medium armor lets up to this much DEX count (Medium Armor Master: 3). */
   mediumArmorDex?: number;
   /** The class it comes from casts its spells with this ability instead (Ocean Abyss: Wisdom Paladin). */
@@ -325,7 +326,8 @@ export interface FeatureDef {
 
 /**
  * Dice a feature rolls, shown with a Roll button. `dice` may hold {col:<column>} (class table),
- * {level} (class level), {pb} and {mod:<ability>}: '{col:sneak-attack}', '1d10+{level}', '{pb}d4'.
+ * {level} (class level), {half} (half the class level, rounded down), {pb} and {mod:<ability>}
+ * ({mod:str|dex}: the better of the two): '{col:sneak-attack}', '1d10+{level}', '{pb}d4'.
  * 'heal' and 'temp' offer to apply the result to your Hit Points.
  */
 export interface FeatureRoll {

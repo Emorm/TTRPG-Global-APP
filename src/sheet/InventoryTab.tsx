@@ -91,7 +91,7 @@ import { copyFromScroll, copyPlan, spellbookClass } from '@/rules/spellbook';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
 
 export function InventoryTab({ ctx }: { ctx: SheetContext }) {
-  const { ch, rules, t } = ctx;
+  const { ch, rules, t, save } = ctx;
   const c = useColors();
   const lib = useLibrary();
   const [adding, setAdding] = useState<'catalogue' | 'custom' | 'combine'>();
@@ -117,6 +117,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
           <T kind="muted">{t('inventory.attunedCount', { count: attunedCount(ch), max: maxAttuned(ch) })}</T>
         </Row>
         {loadState(weight, capacity) !== 'ok' ? <T style={{ color: c.danger }}>{t(loadState(weight, capacity) === 'drag' ? 'inventory.overDrag' : 'inventory.overMax', { max: capacity * 2 })}</T> : null}
+        <SwitchRow label={t('inventory.coinWeight')} value={!!ch.coinWeight} onChange={(on) => save({ ...ch, coinWeight: on || undefined, updatedAt: Date.now() })} />
       </Card>
 
       <ItemEffectsCard ctx={ctx} lib={lib} />

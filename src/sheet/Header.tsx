@@ -162,6 +162,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
 
       <Row style={{ flexWrap: 'nowrap', gap: Space.xs }}>
         <Button kind="secondary" label="☰" accessibilityLabel={t('layout.sections')} onPress={() => setPanel('sections')} style={{ minWidth: 44, paddingHorizontal: 0 }} />
+        <Button kind="secondary" label="🏕" accessibilityLabel={t('layout.rest')} onPress={() => (isDead(ch) ? report([t('refusals.dead')]) : setPanel('rest'))} style={{ minWidth: 44, paddingHorizontal: 0 }} />
         <View style={{ flex: 1 }}>
           <SegmentedTabs tabs={SECTIONS.map((key) => ({ key, label: sectionLabel(t, key) }))} value={section} onChange={onSection} />
         </View>
@@ -186,7 +187,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
         <DiceTray />
       </Panel>
       <Panel visible={panel === 'more'} title={ch.name} onClose={close} overlay={toast}>
-        <MenuRow label={t('layout.rest')} detail={`${t('sheet.shortRest')} · ${t('sheet.longRest')}`} onPress={() => setPanel(isDead(ch) ? null : 'rest')} />
+        <MenuRow label={t('layout.rest')} detail={`${t('sheet.shortRest')} · ${t('sheet.longRest')}`} onPress={() => (isDead(ch) ? (close(), report([t('refusals.dead')])) : setPanel('rest'))} />
         <MenuRow label={t('layout.dice')} detail={t('diceTray.hint')} onPress={() => setPanel('dice')} />
         <MenuRow label={t('builder.open')} onPress={() => go('build')} />
         <MenuRow label={t('layout.editCharacter')} onPress={() => go('edit')} />

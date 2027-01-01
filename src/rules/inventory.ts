@@ -42,11 +42,11 @@ export function wealthInGp(c: Character): number {
   return cp / 100;
 }
 
-/** Carried weight in pounds: items, coins, and Supplies if the campaign tracks them. */
+/** Carried weight in pounds: items, coins (only with the character's Coin weight switch on), and Supplies if the campaign tracks them. */
 export function carriedWeight(c: Character, includeSupplies: boolean): number {
   // What sits in a Bag of Holding (or the like) weighs nothing; the bag itself still counts.
   const items = c.inventory.reduce((n, i) => n + (weighsNothing(c, i) ? 0 : i.weight * i.quantity), 0);
-  const coins = totalCoins(c) / COINS_PER_POUND;
+  const coins = c.coinWeight ? totalCoins(c) / COINS_PER_POUND : 0;
   const supplies = includeSupplies ? c.supplies * SUPPLY_WEIGHT : 0;
   return Math.round((items + coins + supplies) * 100) / 100;
 }

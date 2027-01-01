@@ -25,6 +25,7 @@ import {
   spellAttackBonus,
   spellSaveDC,
   takeDamage,
+  reflectedDamage,
   type DamageType,
   otherSpeeds,
 } from '@/rules';
@@ -102,7 +103,9 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
       who = { ...ch, slotsUsed: used };
     }
     const w = warded ? wardAbsorb(who, dmg) : { character: who, absorbed: 0, rest: dmg };
-    apply(takeDamage(w.character, w.rest, critical));
+    // Thought Shield: the attacker takes the Psychic damage you took.
+    const back = reflectedDamage(ch, type, dmg);
+    apply(takeDamage(w.character, w.rest, critical), back ? [t('warlock.thoughtShield', { amount: back })] : undefined);
   };
 
   const act = (fn: () => void) => {

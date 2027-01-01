@@ -27,6 +27,7 @@ import {
   damageCompanion,
   familiarForms,
   familiarFromWildCompanion,
+  wildCompanionHours,
   formatCr,
   healCompanion,
   newId,
@@ -34,6 +35,10 @@ import {
   renameCompanion,
   setCompanionTempHp,
   suggestedCompanions,
+  investmentResists,
+  patronCreatures,
+  resistedDamage,
+  type PatronCreature,
   summonForSpell,
   SUMMONS,
   type Character,
@@ -133,6 +138,7 @@ function CompanionCard({
               .filter(Boolean)
               .join(' · ')}
           </Text>
+          {comp.notes ? <Text style={{ color: c.muted, fontSize: 12 }}>{comp.notes}</Text> : null}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: down ? c.danger : c.text, fontWeight: '800', fontSize: 22, fontVariant: ['tabular-nums'] }}>
@@ -145,6 +151,9 @@ function CompanionCard({
       <Field label={t('sheet.amount')} value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder="0" />
       <Row>
         <Button kind="danger" label={t('sheet.damage')} onPress={() => act(damageCompanion)} disabled={!valid} />
+        {investmentResists(ch, comp) ? (
+          <Button kind="danger" label={t('companions.damageResisted')} onPress={() => act((x, id, m) => damageCompanion(x, id, resistedDamage(m)))} disabled={!valid} />
+        ) : null}
         <Button label={t('sheet.heal')} onPress={() => act(healCompanion)} disabled={!valid} />
         <Button kind="secondary" label={t('sheet.temp')} onPress={() => act(setCompanionTempHp)} disabled={!valid} />
       </Row>
@@ -170,6 +179,8 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   const [construct, setConstruct] = useState<ArtificerConstruct>(constructs[0] ?? 'defender');
   const spirits = druidSpirits(ch);
   const [spirit, setSpirit] = useState<DruidSpirit>(spirits[0] ?? 'wildfire');
+  const patrons = patronCreatures(ch);
+  const [patron, setPatron] = useState<PatronCreature>(patrons[0] ?? 'vestige');
   const [slot, setSlot] = useState(2);
   const [maxHp, setMaxHp] = useState(10);
   const [query, setQuery] = useState('');
@@ -202,10 +213,16 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
     ...(kind === 'steed' ? { steedType: steed, slotLevel: slot } : {}),
     ...(kind === 'construct' ? { construct } : {}),
     ...(kind === 'spirit' ? { spirit } : {}),
+    ...(kind === 'patron' ? { patronCreature: patron } : {}),
     ...(kind === 'summon' && summon ? { summonId: summon.id, summonForm: summonForm ?? summon.forms[0].id, slotLevel: Math.max(slot, summon.baseLevel) } : {}),
     ...(kind === 'other' || (picksBeast && !beastId) ? { maxHpOverride: maxHp } : {}),
-    // Wild Companion: the Fey familiar vanishes when the Druid finishes a Long Rest.
-    ...(kind === 'familiar' && familiarFromWildCompanion(ch) ? { untilLongRest: true } : {}),
+    // Wild Companion: the Fey familiar vanishes when the Druid finishes a Long Rest (2024), or after
+    // half the Druid level in hours (2014: noted on it, the app keeps no clock).
+    ...(kind === 'familiar' && familiarFromWildCompanion(ch)
+      ? wildCompanionHours(ch)
+        ? { notes: t('companions.lastsHours', { hours: wildCompanionHours(ch)! }) }
+        : { untilLongRest: true }
+      : {}),
   };
   const stats = companionStats(ch, { ...preview, hp: { current: 0, max: 0, temp: 0 } }, beasts);
   const defaultName = stats?.name ?? '';
@@ -214,7 +231,7 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   return (
     <Card title={t('companions.add')}>
       <Row>
-        {COMPANION_KINDS.filter((k) => (k !== 'construct' || constructs.length) && (k !== 'spirit' || spirits.length)).map((k) => (
+        {COMPANION_KINDS.filter((k) => (k !== 'construct' || constructs.length) && (k !== 'spirit' || spirits.length) && (k !== 'patron' || patrons.length)).map((k) => (
           <Chip
             key={k}
             label={suggested.includes(k) ? `★ ${t(`companions.kinds.${k}`)}` : t(`companions.kinds.${k}`)}
@@ -248,6 +265,14 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
         <Row>
           {(spirits.length ? spirits : DRUID_SPIRITS).map((k) => (
             <Chip key={k} label={t(`companions.spirit.${k}`)} selected={spirit === k} onPress={() => setSpirit(k)} />
+          ))}
+        </Row>
+      ) : null}
+
+      {kind === 'patron' && patrons.length > 1 ? (
+        <Row>
+          {patrons.map((k) => (
+            <Chip key={k} label={t(`companions.patron.${k}`)} selected={patron === k} onPress={() => setPatron(k)} />
           ))}
         </Row>
       ) : null}

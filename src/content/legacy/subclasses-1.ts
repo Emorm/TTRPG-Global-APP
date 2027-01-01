@@ -55,6 +55,7 @@ const ancestralGuardian: SubclassDef = {
       id: 'ancestral-protectors',
       name: 'Ancestral Protectors',
       level: 3,
+      roll: { dice: '', kind: 'other', label: 'Disadvantage on attacks not against you; others it hits resist the damage', onHit: { oncePerTurn: true, whileEffect: 'rage' } },
       text: 'While raging, the first creature you hit with an attack on your turn is harried by spectral warriors until the start of your next turn: it has Disadvantage on attack rolls that are not against you, and anyone other than you that it hits has Resistance to that damage. The effect ends early if your rage ends.',
     },
     {
@@ -140,7 +141,7 @@ const beast: SubclassDef = {
     },
     {
       id: 'infectious-fury',
-      roll: { dice: '2d12', kind: 'damage', label: 'Psychic' },
+      roll: { dice: '2d12', kind: 'damage', label: 'Psychic (natural weapon hit, failed WIS save)', onHit: { spends: true, whileEffect: 'rage' } },
       name: 'Infectious Fury',
       level: 10,
       uses: { count: 'pb', recharge: 'long' },
@@ -227,7 +228,7 @@ const giant: SubclassDef = {
     },
     {
       id: 'elemental-cleaver',
-      roll: { dice: '{at:6=1d6,14=2d6}', kind: 'damage', onHit: { name: 'Elemental Cleaver (while raging)' } },
+      roll: { dice: '{at:6=1d6,14=2d6}', kind: 'damage', onHit: { name: 'Elemental Cleaver (while raging)', whileEffect: 'rage' } },
       name: 'Elemental Cleaver',
       level: 6,
       text: 'When you rage, infuse a weapon you hold with Acid, Cold, Fire, Lightning or Thunder: during the rage it deals that type, +1d6 of it on a hit, and gains the Thrown property (20/60), flying back to your hand after a throw. A Bonus Action changes the type. Suppressed while someone else wields it.',
@@ -501,7 +502,7 @@ const zealot: SubclassDef = {
   features: [
     {
       id: 'divine-fury',
-      roll: { dice: '1d6+{at:3=1,4=2,6=3,8=4,10=5,12=6,14=7,16=8,18=9,20=10}', kind: 'damage', label: 'Necrotic or Radiant', onHit: { oncePerTurn: true, name: 'Divine Fury (while raging)' } },
+      roll: { dice: '1d6+{at:3=1,4=2,6=3,8=4,10=5,12=6,14=7,16=8,18=9,20=10}', kind: 'damage', label: 'Necrotic or Radiant', onHit: { oncePerTurn: true, name: 'Divine Fury (while raging)', whileEffect: 'rage' } },
       name: 'Divine Fury',
       level: 3,
       text: 'While raging, the first creature you hit with a weapon attack on each of your turns takes an extra 1d6 + half your Barbarian level damage, Necrotic or Radiant (chosen when you gain this feature).',

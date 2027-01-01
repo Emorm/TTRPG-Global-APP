@@ -120,7 +120,7 @@ const giantUa: SubclassDef = {
     },
     {
       id: 'elemental-cleaver',
-      roll: { dice: '{at:6=1d6,14=2d6}', kind: 'damage', onHit: { name: 'Elemental Cleaver (while raging)' } },
+      roll: { dice: '{at:6=1d6,14=2d6}', kind: 'damage', onHit: { name: 'Elemental Cleaver (while raging)', whileEffect: 'rage' } },
       name: 'Elemental Cleaver',
       level: 6,
       activation: 'bonus',
@@ -1229,6 +1229,7 @@ const cavalierUa: SubclassDef = {
       name: 'Unwavering Mark',
       level: 3,
       uses: { count: SUPERIORITY_DICE, recharge: 'short' },
+      roll: { dice: '{at:3=1d8,10=1d10,18=1d12}', kind: 'other', label: 'Superiority Die' },
       text: 'You have four Superiority Dice (d8s; five at level 7, six at 15), regained on a Short or Long Rest, and know four maneuvers (one per attack). Control Mount: add the die to an Animal Handling check to influence a ridden mount. Precision Attack: add the die to a weapon attack roll. Trip Attack: on a hit add the die to damage; a Large or smaller target makes a STR save (DC 8 + PB + STR modifier) or falls Prone. Warding Maneuver (Reaction, holding a weapon or shield): when you or a creature within 5 feet is hit, add the die to its AC; if still hit, it has Resistance to the damage.',
     },
     {
@@ -1321,6 +1322,7 @@ const monsterHunterUa: SubclassDef = {
       name: 'Combat Superiority',
       level: 3,
       uses: { count: SUPERIORITY_DICE, recharge: 'short' },
+      roll: { dice: '{at:3=1d8,10=1d10,18=1d12}', kind: 'other', label: 'Superiority Die' },
       text: 'You have four Superiority Dice (d8s; five at level 7, six at 15), regained on a Short or Long Rest. Precision Attack: add a die to a weapon attack roll. Sharpened Attack: add a die to weapon damage; a concentration save it causes has Disadvantage. Sharpened Senses: add a die to a Perception check to find something hidden or an Insight check to spot a lie. Superior Willpower: add a die to an INT, WIS or CHA save.',
     },
     {
@@ -1602,6 +1604,7 @@ const scoutUa: SubclassDef = {
       name: 'Combat Superiority',
       level: 3,
       uses: { count: SUPERIORITY_DICE, recharge: 'short' },
+      roll: { dice: '{at:3=1d8,10=1d10,18=1d12}', kind: 'other', label: 'Superiority Die' },
       text: "You have four Superiority Dice (d8s; five at level 7, six at 15), regained on a Short or Long Rest. Survival Superiority: add half a die (round up) to a check using Athletics, Nature, Perception, Stealth or Survival proficiency. Precision Attack: add a die to a weapon attack roll. Scout's Evasion (Reaction, light or medium armor): when hit, add a die to AC; if still hit, take half damage.",
     },
     {

@@ -52,7 +52,6 @@ export const ranger: ClassDef = {
       name: 'Favored Enemy',
       level: 1,
       uses: { count: 'col:favored-enemy', recharge: 'long' },
-      roll: { dice: '{at:1=1d6,20=1d10}', kind: 'damage', label: 'Force', onHit: { name: "Hunter's Mark (marked target)" } },
       text: "You always have Hunter's Mark prepared. You can cast it without a spell slot a number of times shown in the Favored Enemy column (2 at level 1, up to 6 at level 17), regaining all uses on a Long Rest.",
       grants: { spells: [{ id: 'hunters-mark', free: 'feature' }] },
     },

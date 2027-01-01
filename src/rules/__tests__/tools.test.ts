@@ -25,6 +25,10 @@ describe('tool checks (2024)', () => {
     const c = { ...newCharacter({ name: 'T' }), level: 5 };
     const dex = { ...c, abilities: { ...c.abilities, dex: 16 } };
     expect(toolCheck(dex, 'dex').modifier).toBe(3 + 3);
+    // Rune Knight's Fire Rune doubles it.
+    const rune = { ...dex, features: [{ id: 'b:x/fire-rune', name: 'Fire Rune', source: 'Rune Knight', description: 'Double your Proficiency Bonus on checks using a tool proficiency. Invoke…' }] } as typeof dex;
+    expect(toolCheck(rune, 'dex').modifier).toBe(3 + 6);
+    expect(toolCheck(rune, 'dex', false).modifier).toBe(3);
   });
 });
 

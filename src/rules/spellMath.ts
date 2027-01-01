@@ -11,6 +11,7 @@
 import { abilityModifier, spellcastingAbility } from './abilities';
 import { roll, type Rng } from './dice';
 import { arcaneFirearmActive } from './replicate';
+import { fiendishVigorMax } from './warlock';
 import type { Ability, Character, DamageType, Spell, SpellBonus } from './types';
 import { DAMAGE_TYPES } from './types';
 
@@ -265,6 +266,11 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
           parts.push({ label: b.label, value: amount });
         }
       }
+    }
+    // Fiendish Vigor (2024): False Life cast without a slot gives its highest Temporary Hit Points.
+    if (base.kind === 'temp' && count && fiendishVigorMax(c, spell, withSlot)) {
+      maxDice = true;
+      parts.push({ label: 'Fiendish Vigor', value: 'max' });
     }
     // Items that add dice to healing spells (Moon Sickle: 1d4).
     if (base.kind === 'heal') {

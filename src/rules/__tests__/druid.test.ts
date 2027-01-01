@@ -6,13 +6,14 @@ import { PREMADES } from '../../content/premades';
 import type { BeastDef } from '../../content/types';
 import { abilityModifier, spellSaveDC } from '../abilities';
 import { damageTypeChoices, featureRollExpression, hitExtras } from '../attacks';
-import { applyBuild, applyStartingEquipment, buildLibrary, newBuild, premadeBuild, refreshCharacter, type Build } from '../builder';
+import { applyBuild, applyStartingEquipment, buildLibrary, newBuild, premadeBuild, refreshCharacter, setChoice, type Build } from '../builder';
 import { castingBlocked, castSpell, castWays, concentrationSaveBonus } from '../casting';
 import { regainOwner, regainWithFeature } from '../cleric';
-import { companionStats, familiarForms, familiarFromWildCompanion, restCompanions, suggestedCompanions } from '../companions';
+import { companionStats, familiarForms, familiarFromWildCompanion, restCompanions, suggestedCompanions, wildCompanionHours } from '../companions';
 import { featureFoci } from '../components';
 import {
   canShapeForSlot,
+  cosmicOmen,
   natureMagician,
   natureMagicianOptions,
   naturalRecoveryFor,
@@ -21,7 +22,7 @@ import {
   slotForWildShape,
   wildShapeForSlot,
 } from '../druid';
-import { featureEffect, startEffect } from '../effects';
+import { endEffectsOnAttack, featureEffect, startEffect } from '../effects';
 import { newCharacter } from '../factory';
 import { FORM_ATTACK_PREFIX, WEAPON_ATTACK_PREFIX } from '../items';
 import { activeMods, sumMods } from '../modifiers';
@@ -351,6 +352,15 @@ describe('Circle of the Moon', { timeout: 60_000 }, () => {
     const lunar = hitExtras(shaped, shaped.attacks.find((a) => a.id.startsWith(FORM_ATTACK_PREFIX))!).find((x) => x.name === 'Lunar Form')!;
     expect(lunar).toMatchObject({ dice: '2d10', label: 'Radiant', oncePerTurn: true });
   });
+
+  it('Moonlight Step gives Advantage on attack rolls until the next attack roll', () => {
+    const c = druid('moon', 10);
+    const on = startEffect(c, featureEffect(c, feat(c, 'Moonlight Step'))!);
+    expect(sumMods(on, 'attack').advantage).toBe(true);
+    const after = endEffectsOnAttack(on);
+    expect(after.effects ?? []).toHaveLength(0);
+    expect(sumMods(after, 'attack').advantage).toBeFalsy();
+  });
 });
 
 describe('Circle of the Sea', { timeout: 60_000 }, () => {
@@ -376,6 +386,17 @@ describe('Circle of the Sea', { timeout: 60_000 }, () => {
 });
 
 describe('Circle of the Stars', { timeout: 60_000 }, () => {
+  it('Cosmic Omen: even d6 = Weal, odd = Woe, set on the build choice; the sheet shows it after a rebuild', () => {
+    const c = druid('stars', 6);
+    const f = feat(c, 'Cosmic Omen');
+    expect(cosmicOmen(f, 4)?.omen).toBe('weal');
+    const o = cosmicOmen(f, 3)!;
+    expect(o.omen).toBe('woe');
+    const next = applyBuild(c, setChoice(c.build!, o.key!, ['woe']), lib);
+    expect(JSON.stringify(next.features)).toMatch(/Woe/);
+    expect(cosmicOmen(feat(c, 'Wild Shape'), 2)).toBeUndefined();
+  });
+
   it('Star Map: Guidance and Guiding Bolt prepared, WIS free Guiding Bolts per Long Rest', () => {
     const c = druid('stars', 3);
     expect(spell(c, 'guidance').level).toBe(0);
@@ -425,7 +446,7 @@ describe('Circle of the Stars', { timeout: 60_000 }, () => {
   });
 });
 
-describe('Circle of the Vermin', { timeout: 60_000 }, () => {
+describe('Circle of Vermin', { timeout: 60_000 }, () => {
   it('swarm familiars with Strengthened Swarm; Vermin Protectors comes back for a Wild Shape use', () => {
     const c3 = druid('vermin', 3);
     const forms = familiarForms(Object.values(lib.beasts), c3).map((b) => b.id);
@@ -444,6 +465,14 @@ describe('Circle of the Vermin', { timeout: 60_000 }, () => {
     expect(usesLeft(feat(back, 'Vermin Protectors'))).toBe(1);
     expect(usesLeft(feat(back, 'Wild Shape'))).toBe(feat(c10, 'Wild Shape').uses!.max - 1);
   });
+
+  it('Vermin Protectors is an effect; Swarm Defense (14) adds B/P/S Resistance while it lasts', () => {
+    const c10 = druid('vermin', 10);
+    expect(featureEffect(c10, feat(c10, 'Vermin Protectors'))?.resistances).toBeUndefined();
+    const c14 = druid('vermin', 14);
+    const on = startEffect(c14, featureEffect(c14, feat(c14, 'Vermin Protectors'))!);
+    expect(on.effects?.[0]).toMatchObject({ resistances: ['bludgeoning', 'piercing', 'slashing'] });
+  });
 });
 
 describe('Druid (2014)', { timeout: 60_000 }, () => {
@@ -451,6 +480,13 @@ describe('Druid (2014)', { timeout: 60_000 }, () => {
     const b: Build = { ...newBuild(), speciesId: 'human', size: 'medium', backgroundId: 'acolyte', base: { str: 8, dex: 14, con: 14, int: 10, wis: 16, cha: 10 }, classes: [{ classId: 'druid-2014', level }] };
     return applyBuild(newCharacter({ name: 'Old' }), b, lib);
   };
+
+  it('Wild Companion (2014): the familiar lasts half the Druid level in hours, not until a Long Rest', () => {
+    const old = make2014(7);
+    const withOpt = { ...old, features: [...old.features, { ...old.features[0], id: 'b:c:druid-2014/opt:druid-2014-wild-companion', name: 'Wild Companion' }] };
+    expect(wildCompanionHours(withOpt)).toBe(3);
+    expect(wildCompanionHours(druid('land', 7))).toBeUndefined();
+  });
 
   it('Wild Shape: 2 uses per Short Rest, unlimited at 20; the form replaces Hit Points', () => {
     const c2 = make2014(2);

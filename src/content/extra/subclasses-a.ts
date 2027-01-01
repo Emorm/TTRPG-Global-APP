@@ -3,7 +3,7 @@
  * Arcana Unleashed, Heroes of Faerûn, Ravenloft, D&D Beyond Drops, and the 2014 Oath of Conquest
  * adapted to the 2024 Paladin. Text is our own short summary of the rules.
  */
-import type { OptionDef, SubclassDef } from '../types';
+import type { FeatureRoll, OptionDef, SubclassDef } from '../types';
 
 /** Third-caster prepared spells by class level (Warrior of the Mystic Arts). */
 const THIRD_CASTER_PREPARED = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
@@ -62,7 +62,7 @@ const pathOfTheSpiritualGuardian: SubclassDef = {
       id: 'spiritual-protectors',
       name: 'Spiritual Protectors',
       level: 3,
-      roll: { dice: '1d4', kind: 'damage', label: 'Cold, Fire or Lightning', onHit: { name: 'Spiritual Protectors: Strike (while raging)' } },
+      roll: { dice: '1d4', kind: 'damage', label: 'Cold, Fire or Lightning', onHit: { name: 'Spiritual Protectors: Strike (while raging)', whileEffect: 'rage' } },
       text: "While raging, when you hit a creature with a weapon or Unarmed Strike, choose one effect. Distract: until the start of your next turn it has Disadvantage on attack rolls against anyone other than you (and other barbarians with this feature). Hinder: you can apply the Slow mastery property on top of the weapon's own mastery. Strike: it takes an extra 1d4 Cold, Fire or Lightning damage (your choice).",
     },
     {
@@ -221,6 +221,22 @@ const ARCANE_SHOTS: OptionDef[] = [
   },
 ];
 
+/** The Arcane Shot die by Fighter level (d6, d8 at 10, d10 at 15, d12 at 18), one or two of them. */
+const SHOT_DIE = (n: 1 | 2) => `{at:3=${n}d6,10=${n}d8,15=${n}d10,18=${n}d12}`;
+/** What each option rolls: extra damage on the hit (offered on ranged attack rows), or with no attack roll. */
+const SHOT_ROLL: Record<string, FeatureRoll> = {
+  'banishing-shot': { dice: SHOT_DIE(1), kind: 'damage', label: 'Psychic', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Banishing Shot' } },
+  'beguiling-shot': { dice: SHOT_DIE(2), kind: 'damage', label: 'Psychic', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Beguiling Shot' } },
+  'bursting-shot': { dice: SHOT_DIE(2), kind: 'damage', label: 'Force (the target and each creature within 10 feet)', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Bursting Shot' } },
+  'enfeebling-shot': { dice: SHOT_DIE(2), kind: 'damage', label: 'Necrotic', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Enfeebling Shot' } },
+  'grasping-shot': { dice: SHOT_DIE(1), kind: 'damage', label: 'Slashing', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Grasping Shot' } },
+  'piercing-shot': { dice: SHOT_DIE(2), kind: 'damage', label: "Piercing, on top of the weapon's damage (half on a success)" },
+  'seeking-shot': { dice: SHOT_DIE(2), kind: 'damage', label: "Force, on top of the weapon's damage (half on a success)" },
+  'shadow-shot': { dice: SHOT_DIE(1), kind: 'damage', label: 'Psychic', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Shadow Shot' } },
+};
+/** Every option spends an Arcane Shot use. */
+const SHOTS: OptionDef[] = ARCANE_SHOTS.map((o) => ({ ...o, cost: { feature: 'arcane-shot' }, roll: SHOT_ROLL[o.id] }));
+
 const arcaneArcher: SubclassDef = {
   id: 'arcane-archer',
   classId: 'fighter',
@@ -252,9 +268,9 @@ const arcaneArcher: SubclassDef = {
       name: 'Arcane Shot',
       level: 3,
       uses: { count: 'mod:int', recharge: 'short' },
-      roll: { dice: '{at:3=1d6,10=1d8,15=1d10,18=1d12}', kind: 'damage', label: 'Arcane Shot die (some shots deal 2)', onHit: { weapon: 'ranged', oncePerTurn: true, spends: true, name: 'Arcane Shot' } },
+      roll: { dice: '{at:3=1d6,10=1d8,15=1d10,18=1d12}', kind: 'other', label: 'Arcane Shot die' },
       text: 'You learn two Arcane Shot options (one more at Fighter levels 7, 10, 15 and 18; swap one whenever you learn one). Once per turn, when you make a ranged attack with an Ammunition weapon, apply one, usually on a hit. Uses equal your INT modifier (min 1), all regained on a Short or Long Rest. Your Arcane Shot die is a d6 (d8 at level 10, d10 at 15, d12 at 18); saves use DC 8 + INT modifier + Proficiency Bonus.',
-      choices: [{ id: 'shots', kind: 'option', count: 2, group: 'arcane-shots', label: 'Choose 2 Arcane Shots', options: ARCANE_SHOTS }],
+      choices: [{ id: 'shots', kind: 'option', count: 2, group: 'arcane-shots', label: 'Choose 2 Arcane Shots', options: SHOTS }],
     },
     {
       id: 'curving-shot',
@@ -276,7 +292,7 @@ const arcaneArcher: SubclassDef = {
       name: 'Additional Arcane Shot',
       level: 7,
       text: 'You learn one more Arcane Shot option.',
-      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: ARCANE_SHOTS }],
+      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: SHOTS }],
     },
     {
       id: 'ever-ready-shot',
@@ -289,7 +305,7 @@ const arcaneArcher: SubclassDef = {
       name: 'Additional Arcane Shot',
       level: 10,
       text: 'You learn one more Arcane Shot option.',
-      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: ARCANE_SHOTS }],
+      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: SHOTS }],
     },
     {
       id: 'indomitable-teleport',
@@ -302,7 +318,7 @@ const arcaneArcher: SubclassDef = {
       name: 'Additional Arcane Shot',
       level: 15,
       text: 'You learn one more Arcane Shot option.',
-      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: ARCANE_SHOTS }],
+      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: SHOTS }],
     },
     {
       id: 'masterful-shots',
@@ -316,7 +332,7 @@ const arcaneArcher: SubclassDef = {
       name: 'Additional Arcane Shot',
       level: 18,
       text: 'You learn one more Arcane Shot option.',
-      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: ARCANE_SHOTS }],
+      choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot', options: SHOTS }],
     },
   ],
 };
@@ -344,7 +360,7 @@ const banneret: SubclassDef = {
       name: 'Group Recovery',
       level: 3,
       uses: { count: 1, recharge: 'short' },
-      roll: { dice: '1d4+{level}', kind: 'heal', label: 'Each chosen ally' },
+      roll: { dice: '1d4+{level}', kind: 'other', label: 'Hit Points each chosen ally regains' },
       text: 'When you use Second Wind to regain HP, up to your CHA modifier (min 1) allies within 30 feet of you each regain 1d4 + your Fighter level HP. Once per Short or Long Rest.',
     },
     {

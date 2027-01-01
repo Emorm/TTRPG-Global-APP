@@ -9,6 +9,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   abilityModifier,
+  markCastTempHp,
+  roll as rollDice,
   breaksConcentration,
   castLevel,
   addCompanion,
@@ -27,6 +29,13 @@ import {
   componentCheck,
   freeCastSkipsMaterial,
   potentRange,
+  eldritchSpearRange,
+  thrallTempHp,
+  warlockSpellNotes,
+  spellDamageTypeChoices,
+  spellNumbersAs,
+  type DamageType,
+  skipsSomatic,
   skipsVerbal,
   spendComponents,
   formatModifier,
@@ -587,7 +596,11 @@ function SpellDetails({
   const ways = castWays(ch, spell);
   const way: CastWay | undefined = ways[Math.min(wayIdx ?? defaultWayIndex(ways), ways.length - 1)];
   const level = way ? castLevel(spell, way) : spell.level;
-  const numbers = spellNumbers(ch, spell, level, way?.kind === 'slot' || way?.kind === 'pact');
+  const baseNumbers = spellNumbers(ch, spell, level, way?.kind === 'slot' || way?.kind === 'pact');
+  // Psychic Spells (Great Old One), Necrotic (Undead): the damage can switch type.
+  const typeChoices = spellDamageTypeChoices(ch, spell, baseNumbers);
+  const [dmgType, setDmgType] = useState<DamageType | undefined>(undefined);
+  const numbers = spellNumbersAs(baseNumbers, dmgType && typeChoices.includes(dmgType) ? dmgType : undefined);
   const usable = !!way && (!('left' in way) || way.left > 0);
   // Favored Enemy (Remastered): a free cast may skip Concentration. Asked each time; the default keeps
   // what you are already concentrating on.
@@ -635,12 +648,12 @@ function SpellDetails({
   ].filter(Boolean);
   const shownComponents = def?.components ?? spell.components;
   // Improved Illusions: no Verbal component for Illusion spells.
-  const componentsLine = componentsText(shownComponents && skipsVerbal(ch, spell) ? { ...shownComponents, v: false } : shownComponents);
+  const componentsLine = componentsText(shownComponents && (skipsVerbal(ch, spell) || skipsSomatic(ch, spell)) ? { ...shownComponents, v: shownComponents.v && !skipsVerbal(ch, spell), s: shownComponents.s && !skipsSomatic(ch, spell) } : shownComponents);
   const explainTerm = useExplain();
   const facts = [
     spell.castingTime,
     // Improved Elemental Fury: Potent Spellcasting adds 300 feet to Druid cantrips.
-    potentRange(ch, spell) ?? spell.range,
+    potentRange(ch, spell) ?? eldritchSpearRange(ch, spell) ?? spell.range,
     spell.duration,
     componentsLine,
     spell.attackOrSave,
@@ -678,6 +691,13 @@ function SpellDetails({
       if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
       if (n.allyHeal) lines.push(t(n.allyHeal.aura ? 'spells.allyHealAura' : 'spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount }));
     }
+    // Hunter's Rime (Winter Walker): Temporary Hit Points when you cast Hunter's Mark.
+    const rime = markCastTempHp(ch, spell);
+    if (rime) {
+      const got = rollDice(rime.dice).total;
+      tempGained = Math.max(tempGained, got);
+      lines.push(t('ranger.rimeTemp', { name: rime.name, amount: got, expression: rime.dice }));
+    }
     for (const e of res.events) {
       if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
       else if (e.type === 'wardRaised') lines.push(t('wizard.ward.raised', { hp: e.hp }));
@@ -704,6 +724,12 @@ function SpellDetails({
         lib.beasts,
       );
       lines.push(t('companions.summoned', { name: stats?.name ?? summon.name }));
+      // Create Thrall: the Aberration arrives with Temporary Hit Points.
+      const thrall = thrallTempHp(ch, spell);
+      if (thrall) {
+        next = { ...next, companions: (next.companions ?? []).map((x, i, all) => (i === all.length - 1 ? { ...x, hp: { ...x.hp, temp: thrall } } : x)) };
+        lines.push(t('warlock.thrallTemp', { hp: thrall }));
+      }
     }
     const called = calling && withSummon && callPick.beastId ? lib.beasts[callPick.beastId] : undefined;
     if (called) {
@@ -751,9 +777,23 @@ function SpellDetails({
           {n.allyHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t(n.allyHeal.aura ? 'spells.allyHealAura' : 'spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount })}</Text> : null}
         </View>
       ))}
+      {typeChoices.length ? (
+        <Row>
+          <Chip label={t('warlock.typeNormal')} selected={!dmgType} onPress={() => setDmgType(undefined)} />
+          {typeChoices.map((x) => (
+            <Chip key={x} label={t('warlock.typeAs', { type: t(`damageTypes.${x}`) })} selected={dmgType === x} onPress={() => setDmgType(x)} />
+          ))}
+        </Row>
+      ) : null}
       {numbers.length === 0 && spell.effect ? <RulesText text={spell.effect} /> : null}
       {spell.upcast ? <RulesText kind="muted" text={`${t('spells.upcast')}: ${rulesText(spell.upcast, ctx.language, t)}`} /> : null}
       {spell.notes ? <RulesText kind="muted" text={rulesText(spell.notes, ctx.language, t)} /> : null}
+      {/* Invocations and patron features on this spell (Repelling Blast, Psychic Spells, Create Thrall…). */}
+      {warlockSpellNotes(ch, spell).map((n) => (
+        <T key={n.key} kind="muted">
+          {t(`warlock.notes.${n.key}`, n.params)}
+        </T>
+      ))}
       {area ? <Button kind="secondary" label={showArea ? t('area.hide') : `▦ ${t('area.show')}`} onPress={() => setShowArea(!showArea)} /> : null}
       {area && showArea ? <SpellAreaGrid ctx={ctx} area={area} /> : null}
 

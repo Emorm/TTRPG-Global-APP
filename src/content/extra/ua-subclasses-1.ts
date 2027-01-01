@@ -40,7 +40,7 @@ export const pathOfTheAncestralGuardian: SubclassDef = {
       id: 'spiritual-protectors',
       name: 'Spiritual Protectors',
       level: 3,
-      roll: { dice: '1d6', kind: 'damage', label: 'Acid, Cold, Fire, Force, Lightning or Thunder', onHit: { name: 'Spiritual Protectors: Strike (while raging)' } },
+      roll: { dice: '1d6', kind: 'damage', label: 'Acid, Cold, Fire, Force, Lightning or Thunder', onHit: { name: 'Spiritual Protectors: Strike (while raging)', whileEffect: 'rage' } },
       text: "While raging, a creature you hit with a weapon or Unarmed Strike suffers one effect of your choice. Distract: until the start of your next turn it has Disadvantage on attacks against anyone but you (or another Barbarian with this feature). Protect: until the end of its next turn, the next creature other than you it hits with an attack has Resistance to that attack's damage. Strike: it takes an extra 1d6 Acid, Cold, Fire, Force, Lightning or Thunder damage (your choice).",
     },
     {
@@ -129,6 +129,7 @@ export const pathOfLament: SubclassDef = {
       id: 'horrifying-strike',
       name: 'Horrifying Strike',
       level: 6,
+      roll: { dice: '', kind: 'other', label: 'WIS save or Frightened', onHit: { weapon: 'melee', oncePerTurn: true, whileEffect: 'rage' } },
       text: 'Once per turn while raging, when you hit with a Strength-based attack the target must pass a WIS save (DC 8 + CON mod + PB) or be Frightened until the start of your next turn.',
     },
     {
@@ -222,7 +223,7 @@ export const pathOfUnlight: SubclassDef = {
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
       roll: { dice: '1d12', kind: 'damage', label: 'Radiant' },
-      text: 'Your raging light grows to a 30-foot radius. As a Bonus Action, each creature you choose within 30 feet makes a CON save (DC 8 + STR mod + PB): fail, 1d12 Radiant damage and Blinded until the end of your next turn; success, half damage. Spend a use of Rage (no action) to regain this.',
+      text: 'Your raging light grows to a 30-foot radius. As a Bonus Action, each creature you choose within 30 feet makes a CON save (DC 8 + STR mod + PB): fail, 1d12 Radiant damage and Blinded until the end of your next turn; success, half damage. Spend a Rage use (no action) to regain this.',
     },
   ],
 };

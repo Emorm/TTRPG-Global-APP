@@ -1,5 +1,6 @@
 import { useLibrary } from '@/builder/useLibrary';
 import { effectKey, endEffect, featureCost, featureEffect, isActive, setFeatureUsed, spendFeature, startEffect, usesLeft, type Feature } from '@/rules';
+import { rageBlocked } from '@/rules/barbarian';
 import { bladesongBlocked } from '@/rules/wizardSchools';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, T } from '@/ui/kit';
@@ -30,6 +31,7 @@ export function EffectToggle({ ctx, feature, compact }: { ctx: SheetContext; fea
   const toggle = () => {
     if (on) return confirmThen(t('effects.endTitle'), t('effects.endAsk', { name: feature.name }), t('effects.end'), t('common.cancel'), () => save(endEffect(ch, effect.id)), false);
     if (bladesongBlocked(ch, lib, feature.name)) return report([t('effects.noArmor', { name: feature.name })]);
+    if (rageBlocked(ch, feature)) return report([t('barbarian.heavyArmor', { name: feature.name })]);
     const start = () => save(startEffect(uses ? setFeatureUsed(ch, feature.id, uses.used + 1) : ch, effect));
     if (uses) return confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: uses.max - uses.used - 1 }), t('effects.turnOn'), t('common.cancel'), start, false);
     if (paid) {

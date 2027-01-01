@@ -618,7 +618,7 @@ const celestial: SubclassDef = {
       name: 'Radiant Soul',
       level: 6,
       text: 'You have Resistance to Radiant damage. When you cast a spell that deals Radiant or Fire damage, add your CHA modifier to one Radiant or Fire damage roll of it against one target.',
-      grants: { resistances: ['radiant'] },
+      grants: { resistances: ['radiant'], spellBonus: { damage: { ability: 'cha', types: ['radiant', 'fire'], once: true } } },
     },
     {
       id: 'celestial-resistance',
@@ -631,6 +631,7 @@ const celestial: SubclassDef = {
       name: 'Searing Vengeance',
       level: 14,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d8+{mod:cha}', kind: 'damage', label: 'Radiant; Blinded until the end of the turn' },
       text: 'When you would make a Death Saving Throw at the start of your turn, you can instead regain HP equal to half your HP maximum and stand up if you like. Creatures you choose within 30 feet take 2d8 + your CHA modifier Radiant damage and are Blinded until the end of the turn. Once per Long Rest.',
     },
   ],
@@ -686,6 +687,7 @@ const fathomless: SubclassDef = {
       name: 'Grasping Tentacles',
       level: 10,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '{level}', kind: 'temp', label: 'Each time you cast Black Tentacles' },
       text: "You learn Evard's Black Tentacles (not counted against your spells known) and can cast it once per Long Rest without a slot. Whenever you cast it, you gain Temporary HP equal to your Warlock level, and damage can't break your Concentration on it.",
       grants: { spells: [{ id: 'black-tentacles' }] },
     },
@@ -737,7 +739,7 @@ const fiend: SubclassDef = {
     },
     {
       id: 'hurl-through-hell',
-      roll: { dice: '10d10', kind: 'damage', label: 'Psychic' },
+      roll: { dice: '10d10', kind: 'damage', label: 'Psychic (not a Fiend)', onHit: { spends: true } },
       name: 'Hurl Through Hell',
       level: 14,
       uses: { count: 1, recharge: 'long' },
@@ -790,6 +792,13 @@ const genie: SubclassDef = {
             grants: { listSpells: spells.map(([sid]) => sid) },
             features: [
               {
+                id: `genies-wrath-${id}`,
+                name: "Genie's Wrath",
+                level: 1,
+                text: `Once on each of your turns when you hit with an attack roll, deal extra ${type[0].toUpperCase()}${type.slice(1)} damage equal to your Proficiency Bonus.`,
+                roll: { dice: '{pb}', kind: 'damage', label: `${type[0].toUpperCase()}${type.slice(1)}`, onHit: { oncePerTurn: true } },
+              },
+              {
                 id: `elemental-gift-${id}`,
                 name: 'Elemental Gift',
                 level: 6,
@@ -807,6 +816,14 @@ const genie: SubclassDef = {
       name: "Genie's Vessel",
       level: 1,
       text: "Your patron gives you a Tiny vessel (lamp, urn, ring, bottle, statuette, lantern…) that is a Spellcasting Focus for your Warlock spells. Its AC is your spell save DC, its HP equal your Warlock level + Proficiency Bonus, and it is immune to Poison and Psychic damage. If it is lost or destroyed, a 1-hour ceremony (during a rest) brings a new one. While touching it: Bottled Respite (action, once per Long Rest): vanish into it, a comfortable 20-foot-radius, 20-foot-high cylinder from which you hear the area outside; stay up to twice your Proficiency Bonus in hours, leave as a Bonus Action, and you are expelled if you die or it is destroyed. Genie's Wrath: once on each of your turns when you hit with an attack roll, deal extra damage equal to your Proficiency Bonus of your genie's type.",
+    },
+    {
+      id: 'bottled-respite',
+      name: 'Bottled Respite',
+      level: 1,
+      activation: 'action',
+      uses: { count: 1, recharge: 'long' },
+      text: "Action, touching your Genie's Vessel: vanish into it for up to twice your Proficiency Bonus in hours (a Bonus Action lets you out). Once per Long Rest.",
     },
     {
       id: 'elemental-gift',
@@ -827,6 +844,8 @@ const genie: SubclassDef = {
       name: 'Limited Wish',
       level: 14,
       activation: 'action',
+      uses: { count: 1, recharge: 'long' },
+      roll: { dice: '1d4', kind: 'other', label: 'Long Rests before it returns' },
       text: "Action: speak to your vessel to produce the effect of any spell of level 6 or lower with a casting time of one action, from any class's list, ignoring its requirements and costly components. You then can't use this again until you finish 1d4 Long Rests.",
     },
   ],
@@ -898,6 +917,7 @@ const hexblade: SubclassDef = {
       level: 1,
       activation: 'bonus',
       uses: { count: 1, recharge: 'short' },
+      roll: { dice: '{level}+{mod:cha}', kind: 'heal', label: 'When the cursed target dies' },
       text: 'Bonus Action: curse a creature you can see within 30 feet for 1 minute (ends early if it dies, or you die or are Incapacitated). You add your Proficiency Bonus to damage rolls against it, your attacks against it crit on 19–20, and if it dies you regain HP equal to your Warlock level + CHA modifier (min 1). Once per Short or Long Rest.',
     },
     {
@@ -919,6 +939,7 @@ const hexblade: SubclassDef = {
       name: 'Armor of Hexes',
       level: 10,
       activation: 'reaction',
+      roll: { dice: '1d6', kind: 'other', label: '4 or higher: the attack misses' },
       text: 'Reaction when the target of your Hexblade\'s Curse hits you with an attack roll: roll a d6; on a 4 or higher the attack misses instead.',
     },
     {
@@ -964,6 +985,8 @@ const undead: SubclassDef = {
       name: 'Necrotic Husk',
       level: 10,
       activation: 'reaction',
+      uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d10+{level}', kind: 'damage', label: 'Necrotic' },
       text: 'You have Resistance to Necrotic damage (Immunity while in your Form of Dread). When you drop to 0 HP, you can use your Reaction to drop to 1 HP instead; creatures you choose within 30 feet take 2d10 + your Warlock level Necrotic damage, and you gain 1 level of Exhaustion. Then you can\'t do this again until you finish 1d4 Long Rests.',
       grants: { resistances: ['necrotic'] },
     },
@@ -997,7 +1020,7 @@ const undying: SubclassDef = {
       name: 'Among the Dead',
       level: 1,
       text: "You learn Spare the Dying (a Warlock cantrip for you) and have Advantage on saves against disease. When an undead targets you directly with an attack or harmful spell (not an area effect), it makes a WIS save against your spell DC or must pick another target or waste it; on a success it is immune for 24 hours, as it also is if you target it with an attack or harmful spell.",
-      grants: { spells: [{ id: 'spare-the-dying', ability: 'cha' }] },
+      grants: { spells: [{ id: 'spare-the-dying', ability: 'cha' }], mods: [{ target: 'save', value: 0, advantage: true, vs: 'disease' }] },
     },
     {
       id: 'defy-death',

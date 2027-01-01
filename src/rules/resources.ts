@@ -82,7 +82,9 @@ export function featureCost(c: Pick<Character, 'features'>, feature: Feature): (
   const g = GENERIC.exec(feature.description);
   const named = (g?.[1] ?? g?.[2])?.toLowerCase().trim();
   if (g && named && !negated(feature.description, g.index) && !modifiesOther(feature.description, g)) {
-    const owner = c.features.find((f) => f !== feature && f.uses && named.startsWith(f.name.toLowerCase()));
+    // The owner's name without a version tag: "Favored Enemy (Remastered)" pays a "Favored Enemy use".
+    const bare = (n: string) => n.toLowerCase().replace(/\s*\([^)]*\)\s*$/, '');
+    const owner = c.features.find((f) => f !== feature && f.uses && named.startsWith(f.name.toLowerCase())) ?? c.features.find((f) => f !== feature && f.uses && bare(f.name).length > 2 && named.startsWith(bare(f.name)));
     if (owner) return { featureId: owner.id, ...amountIn(g[0]), owner };
   }
   return undefined;
@@ -93,12 +95,17 @@ export function featureCost(c: Pick<Character, 'features'>, feature: Feature): (
  * Metabolism). Returns the character with that pool refilled, or unchanged.
  */
 export function refillOnUse(c: Character, feature: Feature): Character {
-  const m = /\bregain(?:s)? all (?:expended |spent |of your )?(focus points|ki points|sorcery points|superiority dice|psionic energy dice)\b/i.exec(feature.description ?? '');
-  if (!m) return c;
-  const r = RESOURCES.find((x) => x.spend.test(`spend 1 ${m[1]}`));
+  const text = feature.description ?? '';
+  const m = /\bregain(?:s)? all (?:expended |spent |of your )?(focus points|ki points|sorcery points|superiority dice|psionic energy dice)\b/i.exec(text);
+  // "regain one expended Psionic Energy Die" (Psionic Recovery, 2014 Psi Warrior): one back.
+  const one = m ? undefined : /\bregain(?:s)? one (?:expended |spent )?(focus point|ki point|sorcery point|superiority die|psionic energy die)\b/i.exec(text);
+  const what = m?.[1] ?? one?.[1];
+  if (!what) return c;
+  const r = RESOURCES.find((x) => x.spend.test(`spend 1 ${what}`));
   const owner = r && c.features.find((f) => f !== feature && f.uses && r.owner.test(f.name));
   if (!owner?.uses || owner.uses.used === 0) return c;
-  return { ...c, features: c.features.map((f) => (f === owner ? { ...f, uses: { ...owner.uses!, used: 0 } } : f)), updatedAt: Date.now() };
+  const used = m ? 0 : owner.uses.used - 1;
+  return { ...c, features: c.features.map((f) => (f === owner ? { ...f, uses: { ...owner.uses!, used } } : f)), updatedAt: Date.now() };
 }
 
 /** A refill that happens when you roll Initiative: the feature, the pool it fills, and the points before and after. */
@@ -107,6 +114,8 @@ export interface InitiativeRefill {
   owner: Feature;
   from: number;
   to: number;
+  /** It spends the feature's own use (Persistent Rage: once per Long Rest). */
+  spendsOwn?: boolean;
 }
 
 /**
@@ -114,32 +123,69 @@ export interface InitiativeRefill {
  * Points until you have 4": 3 or fewer go up to 4), Perfect Self (2014, "with no ki points left,
  * you regain 4") and Evergreen Wild Shape (Archdruid: one Wild Shape use when none are left). Never past the pool's maximum. Undefined when it gives nothing now.
  */
-export function initiativeRefill(c: Character, feature: Feature): InitiativeRefill | undefined {
+/**
+ * `manual`: the player taps the feature's button. Persistent Rage (2024: all Rage uses back, once per
+ * Long Rest) goes by itself only with no Rage left, and by the button whenever some are spent.
+ */
+export function initiativeRefill(c: Character, feature: Feature, manual = false): InitiativeRefill | undefined {
   const rule = initiativeRefillRule(feature);
   if (!rule) return undefined;
-  const { m, fromEmpty } = rule;
-  const r = RESOURCES.find((x) => x.spend.test(`spend 1 ${m[1]}`));
-  const owner = r && c.features.find((f) => f !== feature && f.uses && r.owner.test(f.name));
+  const { m, fromEmpty, plus, all, once } = rule;
+  if (once && (!feature.uses || usesLeft(feature) < 1)) return undefined;
+  const owner = poolOwner(c, feature, m[1]);
   if (!owner?.uses) return undefined;
   const from = usesLeft(owner);
-  if (fromEmpty && from > 0) return undefined;
-  const to = Math.min(owner.uses.max, Math.max(from, numberOf(m[2])));
-  return to > from ? { feature, owner, from, to } : undefined;
+  if (fromEmpty && from > 0 && !(manual && once)) return undefined;
+  const to = all ? owner.uses.max : Math.min(owner.uses.max, plus ? from + 1 : Math.max(from, numberOf(m[2])));
+  return to > from ? { feature, owner, from, to, ...(once ? { spendsOwn: true } : {}) } : undefined;
+}
+
+/** The feature that holds a pool named in text: a known resource ("Superiority Dice") or a feature by name ("Arcane Shot"). */
+function poolOwner(c: Pick<Character, 'features'>, feature: Feature, named: string): Feature | undefined {
+  const r = RESOURCES.find((x) => x.spend.test(`spend 1 ${named}`));
+  const byResource = r && c.features.find((f) => f !== feature && f.uses && r.owner.test(f.name));
+  if (byResource) return byResource;
+  const name = named.toLowerCase().trim();
+  // By name ("Arcane Shot"), or a pool that says it holds them (the playtest Cavalier's Superiority Dice sit in Unwavering Mark).
+  return c.features.find((f) => f !== feature && f.uses && f.name.toLowerCase() === name) ?? c.features.find((f) => f !== feature && f.uses && f.description.toLowerCase().includes(`you have four ${name}`));
 }
 
 /** Give the points of a refill (Perfect Focus) back: the pool ends with `to` points left. */
-export function applyRefill(c: Character, r: Pick<InitiativeRefill, 'owner' | 'to'>): Character {
-  return { ...c, features: c.features.map((x) => (x.id === r.owner.id && x.uses ? { ...x, uses: { ...x.uses, used: Math.max(0, x.uses.max - r.to) } } : x)), updatedAt: Date.now() };
+export function applyRefill(c: Character, r: Pick<InitiativeRefill, 'owner' | 'to'> & Partial<Pick<InitiativeRefill, 'feature' | 'spendsOwn'>>): Character {
+  const own = r.spendsOwn ? r.feature?.id : undefined;
+  return {
+    ...c,
+    features: c.features.map((x) =>
+      x.id === r.owner.id && x.uses ? { ...x, uses: { ...x.uses, used: Math.max(0, x.uses.max - r.to) } } : x.id === own && x.uses ? { ...x, uses: { ...x.uses, used: Math.min(x.uses.max, x.uses.used + 1) } } : x,
+    ),
+    updatedAt: Date.now(),
+  };
 }
 
-/** The feature's text gives points back when you roll Initiative (Perfect Focus), whether or not it would now. */
-export function initiativeRefillRule(feature: Pick<Feature, 'description'>): { m: RegExpExecArray; fromEmpty: boolean } | undefined {
+/**
+ * The feature's text gives points back when you roll Initiative (Perfect Focus), whether or not it would
+ * now. `fromEmpty`: only with none left (Relentless 2014, Tireless Spirit); `plus`: one more each time
+ * (Ever-Ready Shot: "you regain one expended use of Arcane Shot").
+ */
+export function initiativeRefillRule(feature: Pick<Feature, 'description'>): { m: RegExpExecArray; fromEmpty: boolean; plus?: boolean; all?: boolean; once?: boolean } | undefined {
   const text = feature.description ?? '';
+  // Persistent Rage (2024): "you can regain all expended uses of Rage", then not again until a Long Rest.
+  const allBack = /\bwhen you roll initiative, you can regain all expended (?:uses of (?:your )?(rage)|(rage) uses)\b/i.exec(text);
+  if (allBack) {
+    const m = Object.assign([allBack[0], allBack[1] ?? allBack[2], 'all'], { index: allBack.index, input: allBack.input }) as unknown as RegExpExecArray;
+    return { m, fromEmpty: true, all: true, once: true };
+  }
   const upTo = /\bregain(?:s)? (focus points|ki points)(?: \w+)? until you have (\d+|four)\b/i.exec(text);
   if (upTo) return { m: upTo, fromEmpty: false };
-  // Evergreen Wild Shape (Archdruid): "with no Wild Shape uses left, you regain one".
-  const empty = /\bwith no (focus points|ki points|wild shape)(?: uses)?(?: left)?, you regain (\d+|four|one)\b/i.exec(text);
-  return empty ? { m: empty, fromEmpty: true } : undefined;
+  // Evergreen Wild Shape (Archdruid): "with no Wild Shape uses left, you regain one"; Relentless (2014):
+  // "with no Superiority Dice left"; Tireless Spirit, Legion of One, Ever-Ready Shot (2014) the same way.
+  const empty = /\bwith no ([a-z][\w'’ ]+?)(?: uses)?(?: left)?, you regain (\d+|four|one)\b/i.exec(text);
+  if (empty) return { m: empty, fromEmpty: true };
+  const plus = /\bwhen you roll initiative, you regain (one) expended use of (?:your )?([a-z][\w'’ ]+?)[.,;]/i.exec(text);
+  if (!plus) return undefined;
+  // Keep m[1] the pool's name and m[2] the amount, like the other rules.
+  const m = Object.assign([plus[0], plus[2], plus[1]], { index: plus.index, input: plus.input }) as unknown as RegExpExecArray;
+  return { m, fromEmpty: false, plus: true };
 }
 
 /** Roll Initiative: every refill that applies (Perfect Focus), with the character after them. */

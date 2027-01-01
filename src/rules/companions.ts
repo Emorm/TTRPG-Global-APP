@@ -16,11 +16,13 @@ import type { BeastDef, StatBlockEntry } from '../content/types';
 import { abilityModifier, pbOf, spellAttackBonus, spellSaveDC } from './abilities';
 import { summonForSpell, summonStats } from './summons';
 import { callingForSpell } from './callings';
-import { druidSpirit, druidSpirits, mightySummonerHp } from './druidCircles';
+import { huntersMarkDie } from './ranger';
+import { druidLevel, druidSpirit, druidSpirits, mightySummonerHp } from './druidCircles';
 import type { Character, Companion, CompanionKind } from './types';
 import { hasVerminCompanions, hasWildCompanion, VERMIN_SWARMS } from './druid';
+import { accursedSpecterTempHp, chainFamiliarIds, investedFamiliar, patronCreature, patronCreatures } from './warlock';
 
-export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'construct', 'spirit', 'beast', 'summon', 'other'] as const satisfies readonly CompanionKind[];
+export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'construct', 'spirit', 'beast', 'summon', 'patron', 'other'] as const satisfies readonly CompanionKind[];
 
 export type PrimalForm = 'land' | 'sea' | 'sky';
 export type SteedType = 'celestial' | 'fey' | 'fiend';
@@ -41,6 +43,13 @@ export function primalCompanion(c: Character, form: PrimalForm): BeastDef {
   const atk = spellAttackBonus(c) ?? 0;
   const dc = spellSaveDC(c) ?? 10;
   const bond: StatBlockEntry = { name: 'Primal Bond', text: 'Adds your Proficiency Bonus to any ability check or saving throw it makes.' };
+  // Exceptional Training (Beast Master 7) and Bestial Fury (11) change how it fights.
+  const trained = c.features.some((f) => f.name === 'Exceptional Training' && /\bForce\b/.test(f.description ?? ''));
+  const fury = c.features.some((f) => f.name === 'Bestial Fury' && /Hunter's Mark/.test(f.description ?? ''));
+  const later: StatBlockEntry[] = [
+    ...(trained ? [{ name: 'Exceptional Training', text: 'When you command it, it can also Dash, Disengage, Dodge or Help as a Bonus Action. Its Strike can deal Force damage instead of its usual type.' }] : []),
+    ...(fury ? [{ name: 'Bestial Fury', text: `Makes Beast’s Strike twice when commanded. The first hit each turn on the creature marked by your Hunter’s Mark deals an extra ${huntersMarkDie(c)} Force.` }] : []),
+  ];
   const base = { source: 'srd' as const, type: 'Beast', cr: 0, ac: 13 + wis, senses: 'Darkvision 60 ft., Passive Perception 12', languages: 'Understands the languages you know' };
   if (form === 'sky') {
     return {
@@ -52,7 +61,7 @@ export function primalCompanion(c: Character, form: PrimalForm): BeastDef {
       hitDice: `${lvl}d6`,
       speed: { walk: 10, fly: 60 },
       abilities: { str: 6, dex: 16, con: 13, int: 8, wis: 14, cha: 11 },
-      traits: [{ name: 'Flyby', text: 'Leaving an enemy’s reach does not provoke Opportunity Attacks.' }, bond],
+      traits: [{ name: 'Flyby', text: 'Leaving an enemy’s reach does not provoke Opportunity Attacks.' }, bond, ...later],
       actions: [{ name: 'Beast’s Strike', text: 'Melee, reach 5 ft.', toHit: atk, damage: `1d4 + ${3 + wis} Slashing` }],
     };
   }
@@ -66,7 +75,7 @@ export function primalCompanion(c: Character, form: PrimalForm): BeastDef {
       hitDice: `${lvl}d8`,
       speed: { walk: 5, swim: 60 },
       abilities: { str: 14, dex: 14, con: 15, int: 8, wis: 14, cha: 11 },
-      traits: [{ name: 'Amphibious', text: 'Breathes air and water.' }, bond],
+      traits: [{ name: 'Amphibious', text: 'Breathes air and water.' }, bond, ...later],
       actions: [
         {
           name: 'Beast’s Strike',
@@ -92,6 +101,7 @@ export function primalCompanion(c: Character, form: PrimalForm): BeastDef {
         text: `After moving at least 20 ft. straight toward a target, its Strike deals an extra 1d6, and a Large or smaller target must succeed on a DC ${dc} STR save or fall Prone.`,
       },
       bond,
+      ...later,
     ],
     actions: [{ name: 'Beast’s Strike', text: 'Melee, reach 5 ft. Choose the damage type when you summon it.', toHit: atk, damage: `1d8 + ${2 + wis} Bludgeoning, Piercing or Slashing` }],
   };
@@ -337,10 +347,12 @@ export function artificerConstruct(c: Character, kind: ArtificerConstruct): Beas
   };
 }
 
-/** Beasts that can be a familiar's form: CR 0 Beasts (Circle of the Vermin adds three swarms). */
+/** Beasts that can be a familiar's form: CR 0 Beasts (Circle of Vermin adds three swarms). */
 export function familiarForms(beasts: BeastDef[], c?: Pick<Character, 'features'>): BeastDef[] {
   const swarms: readonly string[] = c && hasVerminCompanions(c) ? VERMIN_SWARMS : [];
-  return beasts.filter((b) => (b.cr === 0 && /beast/i.test(b.type)) || swarms.includes(b.id));
+  // Pact of the Chain: the special forms (Imp, Pseudodragon, Quasit, Sprite…).
+  const chain = c ? chainFamiliarIds(c) : [];
+  return beasts.filter((b) => (b.cr === 0 && /beast/i.test(b.type)) || swarms.includes(b.id) || chain.includes(b.id));
 }
 
 /** Strengthened Swarm (Vermin 6): a swarm familiar gains 3 × Druid level Hit Points and the WIS modifier to AC. */
@@ -356,6 +368,7 @@ export function companionStats(c: Character, comp: Companion, beasts: Record<str
   if (comp.kind === 'construct') return artificerConstruct(c, comp.construct ?? 'defender');
   if (comp.kind === 'steed') return otherworldlySteed(c, comp.slotLevel ?? 2, comp.steedType ?? 'celestial');
   if (comp.kind === 'spirit') return druidSpirit(c, comp.spirit ?? 'wildfire');
+  if (comp.kind === 'patron') return patronCreature(c, comp.patronCreature ?? 'vestige');
   if (comp.kind === 'summon') {
     const block = comp.summonId ? summonStats(c, comp.summonId, comp.summonForm, comp.slotLevel ?? 1) : comp.beastId ? beasts[comp.beastId] : undefined;
     // Mighty Summoner (Shepherd): Beasts and Fey from a spell have 2 more Hit Points per Hit Die.
@@ -363,7 +376,8 @@ export function companionStats(c: Character, comp: Companion, beasts: Record<str
     if (block) return extra ? { ...block, hp: block.hp + extra } : block;
   }
   const base = comp.beastId ? beasts[comp.beastId] : undefined;
-  const own = base && comp.kind === 'familiar' ? strengthenedSwarm(c, base) : base;
+  // Investment of the Chain Master: a 40-foot Fly or Swim Speed and the invocation's other benefits.
+  const own = base && comp.kind === 'familiar' ? investedFamiliar(c, strengthenedSwarm(c, base), spellSaveDC(c)) : base;
   if (comp.empowered) {
     const battle = summonStats(c, comp.empowered.summonId, comp.empowered.summonForm, comp.empowered.slotLevel);
     // Fights with the battle numbers but keeps its own Hit Points and creature type.
@@ -394,7 +408,10 @@ function update(c: Character, id: string, fn: (x: Companion) => Companion): Char
 export function addCompanion(c: Character, comp: Omit<Companion, 'hp'>, beasts: Record<string, BeastDef>): Character {
   const draft: Companion = { ...comp, hp: { current: 0, max: 0, temp: 0 } };
   const max = companionMaxHp(c, draft, beasts);
-  return { ...c, companions: [...(c.companions ?? []), { ...draft, hp: { current: max, max, temp: 0 } }] };
+  // Accursed Specter: it rises with Temporary HP (half the Warlock level) and leaves after the next Long Rest.
+  const specter = comp.kind === 'patron' && comp.patronCreature === 'specter';
+  const extra = specter ? { untilLongRest: true } : {};
+  return { ...c, companions: [...(c.companions ?? []), { ...draft, ...extra, hp: { current: max, max, temp: specter ? accursedSpecterTempHp(c) : 0 } }] };
 }
 
 export function removeCompanion(c: Character, id: string): Character {
@@ -466,6 +483,16 @@ export function familiarFromWildCompanion(c: Pick<Character, 'features' | 'spell
   return hasWildCompanion(c) && !c.spells.some((s) => /^find-familiar/.test(s.spellId ?? '') || /^find familiar$/i.test(s.name));
 }
 
+/**
+ * The 2014 Wild Companion familiar lasts hours equal to half your Druid level (not until a Long Rest,
+ * as in 2024). Undefined for the 2024 feature or without one.
+ */
+export function wildCompanionHours(c: Pick<Character, 'features' | 'classes' | 'className' | 'level'>): number | undefined {
+  const f = c.features.find((x) => /^wild companion$/i.test(x.name));
+  if (!f || !/2014/.test(`${f.id} ${f.name} ${f.source ?? ''}`)) return undefined;
+  return Math.max(1, Math.floor(druidLevel(c) / 2));
+}
+
 /** Which kinds of companion this character's features or spells suggest (for the "add" menu). */
 export function suggestedCompanions(c: Character): CompanionKind[] {
   const out = new Set<CompanionKind>();
@@ -476,6 +503,7 @@ export function suggestedCompanions(c: Character): CompanionKind[] {
   if ((c.spells ?? []).some((s) => summonForSpell(s.spellId) || callingForSpell(s.spellId))) out.add('summon');
   if (artificerConstructs(c).length) out.add('construct');
   if (druidSpirits(c).length) out.add('spirit');
+  if (patronCreatures(c).length) out.add('patron');
   if (sub.some((s) => /beast-?master|^beast$/.test(s)) || (c.classes ?? []).some((x) => /beast master/i.test(x.subclass ?? ''))) out.add('primal');
   return [...out];
 }

@@ -1,6 +1,9 @@
+import { useLibrary } from '@/builder/useLibrary';
 import {
   attackTest,
   canShapeForSlot,
+  cosmicOmen,
+  rollDie,
   formatModifier,
   natureMagician,
   natureMagicianOptions,
@@ -13,6 +16,7 @@ import {
   wildShapePool,
   type Feature,
 } from '@/rules';
+import { applyBuild, setChoice } from '@/rules/builder';
 import { Button, Row, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
@@ -28,6 +32,26 @@ const small = { minHeight: 36, paddingHorizontal: Space.sm };
 export function DruidControls({ ctx, feature }: { ctx: SheetContext; feature: Feature }) {
   const { ch, t, save, report } = ctx;
   const pool = wildShapePool(ch);
+  const lib = useLibrary();
+
+  if (cosmicOmen(feature, 2)) {
+    return (
+      <Row style={{ justifyContent: 'flex-end' }}>
+        <Button
+          kind="secondary"
+          label={t('druid.omenRoll')}
+          style={small}
+          onPress={() => {
+            const d6 = rollDie(6);
+            const o = cosmicOmen(feature, d6)!;
+            const name = t(o.omen === 'weal' ? 'druid.omenWeal' : 'druid.omenWoe');
+            if (o.key && ch.build) save(applyBuild(ch, setChoice(ch.build, o.key, [o.omen]), lib));
+            report([t('druid.omenRolled', { roll: d6, omen: name })]);
+          }}
+        />
+      </Row>
+    );
+  }
 
   if (/^wild resurgence$/i.test(feature.name)) {
     const slots = resurgenceSlots(ch);

@@ -158,21 +158,22 @@ export interface FeatureCost {
  * row offers it when the attack qualifies; a feature with uses spends one each time it is added.
  */
 export interface OnHit {
-  /** Which attacks qualify: any weapon (default), melee only, ranged only, or Finesse or ranged (Sneak Attack). */
-  weapon?: 'any' | 'melee' | 'ranged' | 'finesseOrRanged' | 'magic' | 'unarmed';
+  /** Which attacks qualify: any weapon (default), melee only, ranged only, or Finesse or ranged (Sneak Attack); 'pact': the pact weapon only (Eldritch Smite, Lifedrinker). */
+  weapon?: 'any' | 'melee' | 'ranged' | 'finesseOrRanged' | 'magic' | 'unarmed' | 'pact';
   /** Only once per turn (a reminder; the sheet does not track turns). */
   oncePerTurn?: boolean;
   /** Spend one of the feature's own uses each time (Psionic Strike). */
   spends?: boolean;
   /** Short name shown on the attack row when it differs from the feature's ('Psionic Strike'). */
   name?: string;
-  /** Only while this effect is on, by its effect key (Elemental Epitome: 'elemental-attunement'). */
-  whileEffect?: string;
+  /** Only while this effect is on, by its effect key (Elemental Epitome: 'elemental-attunement'); a list needs all of them (Frenzy: Rage and Reckless Attack). */
+  whileEffect?: string | string[];
   /**
    * Paid with a spell slot picked on the hit (2014 Divine Smite): the roll's dice for the lowest slot,
    * plus `perLevel` for each slot level above `from` (default 1), up to `maxLevel`.
    */
-  slot?: { perLevel: string; from?: number; maxLevel?: number };
+  /** `pactOnly`: only a Pact Magic slot pays (Eldritch Smite). */
+  slot?: { perLevel: string; from?: number; maxLevel?: number; pactOnly?: boolean };
   /**
    * Wild Shape form attacks: 'also' adds it to them as well as to weapons (Primal Strike), 'only' adds it
    * to them alone (Lunar Form). Left out, a Beast form's attacks get nothing.
@@ -193,6 +194,8 @@ export interface SpellCasting {
   featureId?: string;
   /** A free cast may skip Concentration (Favored Enemy, Remastered); the caster is asked. */
   skipConcentration?: boolean;
+  /** `free` counts casts that each still need a slot, none without one (2014 Bewitching Whispers). */
+  slotOnce?: boolean;
 }
 
 /**
@@ -288,6 +291,8 @@ export interface ActiveEffect {
   notes?: EffectNote[];
   /** When it ends by itself: 'short' (any rest, the default), 'long' (a Long Rest) or 'untilEnded'. */
   lasts?: EffectLasts;
+  /** Ends by itself after your next attack roll (Moonlight Step's Advantage). */
+  endsOnAttack?: boolean;
   /** Naga Gorging stage, 1 (Hulking) to 4 (Huge). */
   stage?: number;
   /** Size while it lasts ("Large"). */
@@ -304,6 +309,10 @@ export interface ActiveEffect {
   tempHp?: number;
   /** A healing spell cast with a slot also heals chosen creatures nearby by this much (Unicorn Spirit). */
   healAllies?: number;
+  /** The Temporary HP it gave vanish when it ends (Vitality of the Tree's, with the Rage). */
+  tempHpEnds?: boolean;
+  /** Choices made for this use (a Rage's 'wilds:bear'); see barbarian.ts. */
+  options?: string[];
 }
 
 export interface SpellBonus {
@@ -634,6 +643,10 @@ export interface FormStats {
   speed: number;
   abilities: Record<Ability, number>;
   attacks: { name: string; toHit: number; damage: string; text: string }[];
+  /** The stat block's skill bonuses ("Perception +5"): in Wild Shape the higher of yours and these is used. */
+  skills?: Partial<Record<Skill, number>>;
+  /** The stat block's saving throw bonuses ("STR +6"). */
+  saves?: Partial<Record<Ability, number>>;
 }
 
 export interface AcPart {
@@ -736,7 +749,8 @@ export interface Character {
   target?: { name: string; ac?: number };
   /** Unarmed Strike die and Martial Arts (from features; see Grants.unarmed). */
   /** `unarmoredDie`: a die that only counts without armor or a Shield (College of Dance). */
-  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmoredDie?: string };
+  /** `emptyHandsDie`: a die while no weapon or Shield is held (Unarmed Fighting: 1d8). */
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmoredDie?: string; emptyHandsDie?: string };
   /** Base walking speed in feet, before Exhaustion. */
   speed: number;
   hp: { max: number; current: number; temp: number };
@@ -750,6 +764,8 @@ export interface Character {
   exhaustion: number;
   conditions: Condition[];
   heroicInspiration: boolean;
+  /** Relentless Rage uses since the last rest (each adds 5 to its DC). */
+  relentlessRage?: number;
   /** Spent spell slots per spell level: index 0 = 1st level. */
   slotsUsed: number[];
   pactSlotsUsed: number;
@@ -761,6 +777,10 @@ export interface Character {
   /** Wild Shape forms the Druid knows, and the Beast form the character is in now. */
   wildShape?: {
     known: string[];
+    /** Forms learned since the last Long Rest: forgetting one of them is an undo, not the swap. */
+    learnedSinceRest?: string[];
+    /** A known form was replaced since the last Long Rest (2024: one per Long Rest). */
+    swappedSinceRest?: boolean;
     active?: {
       beastId: string;
       name: string;
@@ -805,6 +825,8 @@ export interface Character {
   crafting?: CraftProject[];
   /** Ocean Abyss Supplies: 1 = a day of food, water and fuel. */
   supplies: number;
+  /** Coins count toward carried weight (50 coins = 1 lb). Off by default: coins weigh nothing. */
+  coinWeight?: boolean;
   campaignId?: string;
   notes: string;
   createdAt: number;
@@ -827,7 +849,7 @@ export interface Campaign {
   updatedAt: number;
 }
 
-export type CompanionKind = 'familiar' | 'primal' | 'steed' | 'construct' | 'spirit' | 'beast' | 'summon' | 'other';
+export type CompanionKind = 'familiar' | 'primal' | 'steed' | 'construct' | 'spirit' | 'beast' | 'summon' | 'patron' | 'other';
 
 /** A creature at the character's side; its stat block comes from the library or the character. */
 export interface Companion {
@@ -845,6 +867,8 @@ export interface Companion {
   construct?: 'defender' | 'cannon' | 'reanimated';
   /** Druid circles: which bonded spirit (Wildfire Spirit, its playtest version, Primeval Companion). */
   spirit?: 'wildfire' | 'wildfire-ua' | 'primeval';
+  /** Warlock patrons: the Vestige Companion (Vestige Patron) or the Accursed Specter (Hexblade 2014). */
+  patronCreature?: 'vestige' | 'specter';
   /** Summoning spells: which summon (see SUMMONS) and its form; `slotLevel` is the slot it was cast with. */
   summonId?: string;
   summonForm?: string;

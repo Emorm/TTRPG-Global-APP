@@ -482,7 +482,7 @@ export const hexbladePatron: SubclassDef = {
       name: "Hexblade's Curse",
       level: 3,
       activation: 'bonus',
-      uses: { count: 'mod:cha', recharge: 'long' },
+      uses: { count: 'mod:cha', recharge: 'long', shortRest: 1, shortRestFrom: 14 },
       roll: { dice: '1d8+{mod:cha}', kind: 'heal', label: 'When the cursed target drops to 0 HP' },
       text: 'Curse a creature you can see within 30 feet for 1 minute (or as part of casting a slot spell that curses, lasting the longer duration). When it drops to 0 HP you regain 1d8 + CHA modifier HP. While unarmored and without a Shield, you have +2 AC within 10 feet of it.',
     },
@@ -490,7 +490,16 @@ export const hexbladePatron: SubclassDef = {
       id: 'unyielding-will',
       name: 'Unyielding Will',
       level: 3,
-      text: 'When you succeed on a Concentration save, creatures of your choice in a 10-foot Emanation take 2d6 Necrotic damage (once per round, until the start of your next turn). Once per Long Rest, you can turn a failed Concentration save into a success and gain 1d10 + Warlock level Temporary HP.',
+      roll: { dice: '2d6', kind: 'damage', label: 'Necrotic, 10-foot Emanation' },
+      text: 'When you succeed on a Concentration save, creatures of your choice in a 10-foot Emanation take 2d6 Necrotic damage (once per round, until the start of your next turn). Once per Long Rest, you can turn a failed Concentration save into a success and gain 1d10 + Warlock level Temporary HP (see Unyielding Will: Failed Save).',
+    },
+    {
+      id: 'unyielding-will-save',
+      name: 'Unyielding Will: Failed Save',
+      level: 3,
+      uses: { count: 1, recharge: 'long' },
+      roll: { dice: '1d10+{level}', kind: 'temp' },
+      text: 'Once per Long Rest, turn a failed Concentration save into a success and gain 1d10 + Warlock level Temporary HP.',
     },
     {
       id: 'malign-brutality',
@@ -503,14 +512,16 @@ export const hexbladePatron: SubclassDef = {
       name: 'Armor of Hexes',
       level: 10,
       activation: 'reaction',
+      roll: { dice: '{level}', kind: 'other', label: 'Damage reduced' },
       text: 'When the cursed target damages you, reduce the damage by your Warlock level.',
     },
     {
       id: 'masterful-hex',
       name: 'Masterful Hex',
       level: 14,
+      uses: { count: 1, recharge: 'long' },
       roll: { dice: '3d6', kind: 'damage', label: 'Necrotic, Psychic or Radiant' },
-      text: 'Attacks against the cursed target crit on 19-20. Once per Long Rest (or by spending a Pact Magic slot), when you damage it the curse explodes: it and creatures of your choice within 30 feet take 3d6 Necrotic, Psychic or Radiant damage and lose 10 feet of Speed until the start of your next turn. You regain one use of the curse on a Short Rest or when you use Magical Cunning.',
+      text: 'Attacks against the cursed target crit on 19-20. Once per Long Rest, when you damage it the curse explodes: it and creatures of your choice within 30 feet take 3d6 Necrotic, Psychic or Radiant damage and lose 10 feet of Speed until the start of your next turn. Expend a Pact Magic slot (no action) to regain the use. You regain one use of the curse on a Short Rest or when you use Magical Cunning.',
     },
   ],
 };
@@ -539,7 +550,7 @@ export const sorcererKingPatron: SubclassDef = {
       uses: { count: 'mod:cha', recharge: 'long' },
       activation: 'bonus',
       text: 'You gain proficiency and Expertise in Intimidation. You can cast Command as a Bonus Action without a spell slot.',
-      grants: { skills: ['intimidation'], expertise: ['intimidation'] },
+      grants: { skills: ['intimidation'], expertise: ['intimidation'], spells: [{ id: 'command', free: 'feature' }] },
     },
     {
       id: 'decisive-edict',
@@ -554,6 +565,7 @@ export const sorcererKingPatron: SubclassDef = {
       level: 10,
       activation: 'reaction',
       uses: { count: 'mod:cha', recharge: 'long' },
+      roll: { dice: '{level}', kind: 'damage', label: 'Psychic, if the reroll misses' },
       text: 'When an enemy hits you with an attack roll, it must reroll the d20 and use the new roll; if that makes it miss, it takes Psychic damage equal to your Warlock level.',
     },
     {
@@ -568,21 +580,25 @@ export const sorcererKingPatron: SubclassDef = {
 const primordialElement = (
   id: string,
   name: string,
-  damage: string,
+  damage: 'Thunder' | 'Acid' | 'Fire' | 'Cold',
   spells: [string, string[]][],
 ): OptionDef => ({
   id,
   name,
   text: `Your node and Primeval Protection use ${damage} damage. Extra spells always prepared: ${spells.map(([lvl, ids]) => `Warlock ${lvl}: ${ids.join(', ')}`).join('; ')}.`,
   grants: { spells: spellIds(spells[0][1]) },
-  features: spells.slice(1).map(([lvl, ids]) => ({
-    id: `primordial-${id}-spells-${lvl}`,
-    name: 'Elemental Spells',
-    level: Number(lvl),
-    hidden: true,
-    text: 'More element spells are always prepared.',
-    grants: { spells: spellIds(ids) },
-  })),
+  features: [
+    ...spells.slice(1).map(([lvl, ids]) => ({
+      id: `primordial-${id}-spells-${lvl}`,
+      name: 'Elemental Spells',
+      level: Number(lvl),
+      hidden: true,
+      text: 'More element spells are always prepared.',
+      grants: { spells: spellIds(ids) },
+    })),
+    // Primeval Protection (level 10): Resistance to the element's damage type.
+    { id: `primordial-${id}-protection`, name: 'Primeval Protection', level: 10, hidden: true, text: `Resistance to ${damage} damage.`, grants: { resistances: [damage.toLowerCase() as 'thunder' | 'acid' | 'fire' | 'cold'] } },
+  ],
 });
 
 export const primordialPatron: SubclassDef = {
@@ -633,6 +649,12 @@ export const primordialPatron: SubclassDef = {
       text: 'While inside your node, add your CHA modifier (min +1) to your AC. As a Bonus Action, teleport into your node or the nearest free space within 5 feet of it.',
     },
     {
+      id: 'elemental-haven-node',
+      name: 'Elemental Haven: In Your Node',
+      level: 6,
+      text: 'Switch this on while you stand inside your Elemental Node: your AC goes up by your CHA modifier (min +1). Switch it off when you leave.',
+    },
+    {
       id: 'primeval-protection',
       name: 'Primeval Protection',
       level: 10,
@@ -642,7 +664,9 @@ export const primordialPatron: SubclassDef = {
       id: 'elemental-harbinger',
       name: 'Elemental Harbinger',
       level: 14,
-      text: 'When you spend a Pact Magic slot while in your node, one creature within 30 feet of it makes a STR save or is pulled up to 15 feet toward its center. The node lasts up to 1 hour. Inside the node you can cast Planar Ally without a slot, naming your patron; then not again until you finish 2d4 Long Rests.',
+      uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d4', kind: 'other', label: 'Long Rests before you can call again' },
+      text: "When you spend a Pact Magic slot while in your node, one creature within 30 feet of it makes a STR save or is pulled up to 15 feet toward its center. The node lasts up to 1 hour. Inside the node you can call on your patron as the Planar Ally spell does, without a slot; you then can't use this again until you finish 2d4 Long Rests (roll to lock it).",
     },
   ],
 };

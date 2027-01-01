@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { applyRefill, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, isDruidConversion, slotCost, poolPerUse, poolTempPerDie, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { applyRefill, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, isPactRite, restoreOptions, restoresWithPactSlot, refillOnUse, isDruidConversion, slotCost, poolPerUse, poolTempPerDie, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 import type { SheetContext } from './context';
 import { DruidControls } from './DruidControls';
+import { WarlockControls } from './WarlockControls';
+import { FighterControls, triggeredLines } from './FighterControls';
+import { BarbarianControls } from './BarbarianControls';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
 import { isPactOfTheBlade, PactWeaponControl } from './PactWeapon';
@@ -33,7 +36,8 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   // A feature with its own uses and an effect (Holy Nimbus, Rage): the effect switch spends the use.
   const effectSpends = !!uses && !cost && !!featureEffect(ch, feature);
   // Wild Resurgence and Nature Magician trade uses and slots with buttons of their own (DruidControls).
-  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && !isDruidConversion(feature) && (cost || (uses && !pips));
+  // Persistent Rage's use is spent by its Initiative button (all Rage uses back).
+  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && !isDruidConversion(feature) && !isPactRite(feature) && !initiativeRefillRule(feature)?.once && (cost || (uses && !pips));
   // Naga features that need a bigger Gorging stage (Swallow only while Huge).
   const tooSmall = gorgingFeatureProblem(ch, feature);
   // "Spend 1 to 5 Sorcery Points": the player picks how many.
@@ -42,10 +46,12 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   const use = () => {
     const what = cost ? t('featureUse.spendsOther', { amount: pay, name: cost.owner.name, left: costLeft - pay }) : t('turn.useAsk', { name: feature.name, left: left - 1 });
     confirmThen(t('turn.useTitle'), what, t('turn.use'), t('common.cancel'), () => {
-      const next = spendFeature(ch, feature, pay);
-      if (!next) return report([t('featureUse.noneLeft', { name: cost?.owner.name ?? feature.name })]);
+      const paid = spendFeature(ch, feature, pay);
+      if (!paid) return report([t('featureUse.noneLeft', { name: cost?.owner.name ?? feature.name })]);
+      // Psionic Recovery gives a die back; Action Surge names what it sets off (Arcane Charge).
+      const next = refillOnUse(paid, feature);
       save(next);
-      report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - pay }) : t('turn.used', { name: feature.name, left: left - 1 }), ...(strikes ? [t('features.flurryStrikes', { count: strikes })] : [])]);
+      report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - pay }) : t('turn.used', { name: feature.name, left: left - 1 }), ...(strikes ? [t('features.flurryStrikes', { count: strikes })] : []), ...triggeredLines(ch, feature, t)]);
     }, false);
   };
 
@@ -98,7 +104,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
 
   // Capstones whose use comes back by expending a spell slot (Holy Nimbus: a level 5 slot).
   const restoreLevel = slotRestoreLevel(feature);
-  const restoreOk = !!restoreLevel && !!uses && uses.used > 0 && castOptions(ch, restoreLevel).length > 0;
+  const restoreOk = !!restoreLevel && !!uses && uses.used > 0 && restoreOptions(ch, feature).length > 0;
   const restore = () => {
     const r = restoreWithSlot(ch, feature);
     if (!r) return report([t('featureUse.noRestore', { name: feature.name, level: restoreLevel ?? 1 })]);
@@ -118,7 +124,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
     }, false);
 
   // Perfect Focus: after rolling Initiative at the table, top the Focus Points up (the header's roll does it by itself).
-  const refill = initiativeRefill(ch, feature);
+  const refill = initiativeRefill(ch, feature, true);
   const useRefill = () => {
     if (!refill) return;
     save(applyRefill(ch, refill));
@@ -216,13 +222,16 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
         {slotMin ? <Button label={t('featureUse.useSlotLevel', { level: slotWant ?? slotMin })} disabled={slotLevels.length === 0} onPress={useWithSlot} /> : null}
         {regainBy ? <Button kind="secondary" label={t('featureUse.regainWith', { name: regainBy.name })} disabled={!uses || uses.used === 0 || usesLeft(regainBy) < 1} onPress={regain} /> : null}
         {cost?.orSlot ? <Button kind="secondary" label={t('featureUse.useSlot')} disabled={!slotOk} onPress={useSlot} /> : null}
-        {restoreLevel ? <Button kind="secondary" label={t('featureUse.restoreSlot', { level: restoreLevel })} disabled={!restoreOk} onPress={restore} /> : null}
+        {restoreLevel ? <Button kind="secondary" label={restoresWithPactSlot(feature) ? t('featureUse.restorePact') : t('featureUse.restoreSlot', { level: restoreLevel })} disabled={!restoreOk} onPress={restore} /> : null}
         {initiativeRefillRule(feature) ? (
           <Button kind="secondary" label={t('features.initiativeRefillButton')} disabled={!refill} onPress={useRefill} />
         ) : null}
         {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={!!tooSmall || (cost ? costLeft < pay : left <= 0)} onPress={use} /> : null}
       </Row>
       <DruidControls ctx={ctx} feature={feature} />
+      <WarlockControls ctx={ctx} feature={feature} />
+      <FighterControls ctx={ctx} feature={feature} />
+      <BarbarianControls ctx={ctx} feature={feature} />
       {tooSmall ? <T style={{ fontWeight: '700' }}>{t(`gorging.needs.${tooSmall}`)}</T> : null}
       {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}
     </View>

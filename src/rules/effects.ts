@@ -5,6 +5,11 @@
  */
 import { gorgingBody } from './gorging';
 import { DRUID_CIRCLE_EFFECTS } from './druidCircles';
+import { WARLOCK_PATRON_EFFECTS } from './warlockPatrons';
+import { WARLOCK_EFFECTS } from './warlock';
+import { FIGHTER_EFFECTS } from './fighter';
+import { afterEffectEnds, BARBARIAN_EFFECTS, isRageEffect, onRageStart } from './barbarian';
+import { RANGER_EFFECTS } from './ranger';
 import type { ActiveEffect, Character, DamageType, Feature, Spell } from './types';
 
 /** What an effect does, without who started it. */
@@ -13,6 +18,30 @@ export type EffectBody = Omit<ActiveEffect, 'id' | 'name' | 'source' | 'spellId'
 /** Short reminders shown with an effect (keys of `effects.notes` in the strings). */
 export const EFFECT_NOTES = [
   'rageAdvantage',
+  // Barbarian (see barbarian.ts).
+  'rageExtend',
+  'rageLasts2014',
+  'ragePersistent',
+  'ragePersistent2014',
+  'instinctivePounce',
+  'primalKnowledge',
+  'mindlessRage',
+  'wildsEagle',
+  'wildsWolf',
+  'powerFalcon',
+  'powerLion',
+  'powerRam',
+  'totemEagle',
+  'totemTiger',
+  'totemFly',
+  'giantReach5',
+  'giantReach10',
+  'beastBite',
+  'beastClaws',
+  'beastTail',
+  'frenzy2014',
+  'rageOfTheGods',
+  'sorrowForm',
   'bladesongAdvantage',
   'pactWeapon',
   'hasteSpeed',
@@ -65,6 +94,18 @@ export const EFFECT_NOTES = [
   'intSaveDisadvantage',
   'destiny',
   'justice',
+  'formOfDread',
+  'hoverFlySpeed',
+  'hoverFly30',
+  'hexWarrior',
+  'hexCurseAc',
+  'shieldingAurora',
+  'wrathOfTheWild',
+  'frozenHaunt',
+  'twoMinds',
+  'shadowsInvisible',
+  'feyInvisible',
+  'elementalNode',
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -90,8 +131,10 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   guidance: ({ legacy }) => ({ mods: [{ target: 'check', value: '1d4' }], notes: legacy ? undefined : ['guidanceSkill'] }),
   resistance: ({ legacy }) => (legacy ? { mods: [{ target: 'save', value: '1d4' }] } : { notes: ['resistanceType'] }),
   'divine-favor': () => ({ mods: [{ target: 'damage', value: '1d4' }] }),
-  'hunters-mark': ({ c }) => ({ mods: [{ target: 'damage', value: biggerMark(c) ? '1d10' : '1d6' }], notes: ['markedTarget'] }),
-  hex: () => ({ mods: [{ target: 'damage', value: '1d6' }], notes: ['cursedTarget'] }),
+  // The extra damage is a line of its own on each hit (attacks.ts, SPELL_HIT_EXTRAS), typed and with the
+  // right die (Foe Slayer: d10); a damage modifier here would add it a second time, untyped.
+  'hunters-mark': () => ({ notes: ['markedTarget'] }),
+  hex: () => ({ notes: ['cursedTarget'] }),
   heroism: () => ({ notes: ['heroism'] }),
   'protection-from-evil-and-good': () => ({ notes: ['protection'] }),
   stoneskin: () => ({ resistances: ['bludgeoning', 'piercing', 'slashing'] }),
@@ -116,31 +159,12 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
 /** Every damage type but Force (Superior Defense, Warding Bond's 'all damage' is close enough to list). */
 const ALL_DAMAGE: ActiveEffect['resistances'] = ['acid', 'bludgeoning', 'cold', 'fire', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
 
-/** Master of the Hunt (Sax) and the 2024 Foe Slayer make the Hunter's Mark die a d10. */
-const biggerMark = (c: Character) =>
-  c.features.some((f) => { const k = effectKey(f.name); return k === 'master-of-the-hunt' || (k === 'foe-slayer' && !/2014/.test(f.name + f.source)); });
-
-/** Rage damage by Barbarian level (the same in 2014 and 2024). */
-const rageDamage = (level: number) => (level >= 16 ? 4 : level >= 9 ? 3 : 2);
-
-const classLevel = (c: Character, name: string) =>
-  (c.classes ?? []).filter((k) => k.classId.startsWith(name) || k.name.toLowerCase().startsWith(name)).reduce((n, k) => n + k.level, 0);
-
 /** The character has a feature with this name. */
 const has = (c: Character, name: string) => c.features.some((f) => f.name === name);
 
 const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   // Noble Genies: Resistance for you and allies in your aura, the type switchable each turn.
   'aura-of-elemental-shielding': () => ({ pickResistance: ['acid', 'cold', 'fire', 'lightning', 'thunder'] }),
-  rage: ({ c }) => ({
-    mods: [
-      { target: 'damage', value: rageDamage(classLevel(c, 'barbarian') || c.level), ability: 'str', weapon: 'melee' },
-      { target: 'check', value: 0, ability: 'str', advantage: true },
-      { target: 'save', value: 0, ability: 'str', advantage: true },
-    ],
-    resistances: ['bludgeoning', 'piercing', 'slashing'],
-    notes: ['rageAdvantage'],
-  }),
   // INT for weapon attack and damage rolls while it lasts (Heroes of Faerûn, and 2014).
   bladesong: () => ({
     attackAbility: 'int',
@@ -152,7 +176,6 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
     ],
     notes: ['bladesongAdvantage'],
   }),
-  'reckless-attack': () => ({ mods: [{ target: 'attack', value: 0, ability: 'str', advantage: true }], notes: ['recklessAgainst'] }),
   // The 2014 feats' −5 to hit / +10 damage, switched on before the attacks.
   'great-weapon-master': ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, property: 'Heavy', weapon: 'melee' }, { target: 'damage', value: 10, property: 'Heavy', weapon: 'melee' }], lasts: 'untilEnded' } : undefined),
   sharpshooter: ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, weapon: 'ranged' }, { target: 'damage', value: 10, weapon: 'ranged' }], lasts: 'untilEnded' } : undefined),
@@ -192,6 +215,8 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   'exalted-champion': () => ({ mods: [{ target: 'save', value: 0, ability: 'wis', advantage: true }], resistances: ['bludgeoning', 'piercing', 'slashing'] }),
   'legendary-strike': () => ({ notes: ['crit19'] }),
   // Druid circles (2024). Wrath of the Sea: Stormborn (Sea 10) adds a Fly Speed and three Resistances.
+  // Moonlight Step (Moon 10): Advantage on the next attack roll this turn; ends after that roll.
+  'moonlight-step': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], endsOnAttack: true }),
   'wrath-of-the-sea': ({ c }) => (has(c, 'Stormborn') ? { resistances: ['cold', 'lightning', 'thunder'], notes: ['flySpeed'] } : {}),
   // Starry Form (Full of Stars) and its Dragon constellation ('Starry Form: Dragon') are in druidCircles.ts.
   // Nature's Sanctuary: Half Cover inside the Cube (+2 AC and DEX saves).
@@ -201,6 +226,16 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   'slick-body': () => ({ mods: [{ target: 'save', value: 0, ability: 'dex', advantage: true }], notes: ['wetSurface'], lasts: 'untilEnded' }),
   // Druid circles (2014, playtest and extended sources); see druidCircles.ts.
   ...DRUID_CIRCLE_EFFECTS,
+  // Warlock patrons (2014 and playtest); see warlockPatrons.ts.
+  ...WARLOCK_PATRON_EFFECTS,
+  // Warlock (2024 patrons; Fiendish Resilience of both editions); see warlock.ts.
+  ...WARLOCK_EFFECTS,
+  // Fighter archetypes (Rune Knight, Samurai, Psi Warrior); see fighter.ts.
+  ...FIGHTER_EFFECTS,
+  // Barbarian (Rage with its path's additions, Reckless Attack, Rage of the Gods); see barbarian.ts.
+  ...BARBARIAN_EFFECTS,
+  // Ranger (Nature's Veil, Hide in Plain Sight, Hollow Warden, Winter Walker); see ranger.ts.
+  ...RANGER_EFFECTS,
 };
 
 /** "Hunter's Mark (2014)" → 'hunters-mark'. */
@@ -263,14 +298,24 @@ function withEffects(c: Character, effects: ActiveEffect[]): Character {
 /** Switch an effect on. The same effect again replaces the old one (effects with one name don't stack). */
 export function startEffect(c: Character, e: ActiveEffect): Character {
   const rest = (c.effects ?? []).filter((x) => x.id !== e.id && x.name !== e.name);
-  const next = withEffects(c, [...rest, e]);
+  // Entering a Rage ends Concentration (and Charmed and Frightened with Mindless Rage).
+  const next = withEffects(isRageEffect(e) ? onRageStart(c) : c, [...rest, e]);
   // Temporary Hit Points it gives (Symbiotic Entity) don't add up with others: the higher number stays.
   const temp = e.tempHp && e.tempHp > next.hp.temp ? { hp: { ...next.hp, temp: e.tempHp } } : {};
   return { ...next, ...temp, updatedAt: Date.now() };
 }
 
 export function endEffect(c: Character, id: string): Character {
-  return { ...withEffects(c, (c.effects ?? []).filter((e) => e.id !== id)), updatedAt: Date.now() };
+  const ended = (c.effects ?? []).find((e) => e.id === id);
+  const next = withEffects(c, (c.effects ?? []).filter((e) => e.id !== id));
+  // Temporary HP that vanish with it (Vitality of the Tree), the 2014 Frenzy's Exhaustion.
+  return { ...(ended ? afterEffectEnds(next, ended) : next), updatedAt: Date.now() };
+}
+
+/** After an attack roll: effects that last only for the next attack (Moonlight Step) end. */
+export function endEffectsOnAttack(c: Character): Character {
+  if (!c.effects?.some((e) => e.endsOnAttack)) return c;
+  return { ...withEffects(c, c.effects.filter((e) => !e.endsOnAttack)), updatedAt: Date.now() };
 }
 
 /** Effects that need Concentration end when Concentration on their spell ends. */

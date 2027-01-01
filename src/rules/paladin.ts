@@ -4,7 +4,7 @@
  * whose daily use comes back by expending a spell slot (Holy Nimbus, Elder Champion, Living Legend,
  * Avenging Angel; the same wording in other classes works too). Pure functions.
  */
-import { castOptions, spendSlot } from './spellcasting';
+import { castOptions, spendSlot, type CastOption } from './spellcasting';
 import { spendUses, usesLeft } from './resources';
 import type { Character, Condition, Feature } from './types';
 
@@ -53,8 +53,23 @@ export function slotRestoreLevel(f: Pick<Feature, 'description' | 'uses'>): numb
   for (let i = sentences.length - 1; i >= 0; i--) {
     const m = SLOT_RESTORE.exec(sentences[i]);
     if (m) return Number(m[1] ?? m[2]);
+    if (PACT_RESTORE.test(sentences[i])) return 1;
   }
   return undefined;
+}
+
+/** "Expend a Pact Magic slot (no action) to regain the use" (Hurl Through Hell, Beguiling Defenses, Clairvoyant Combatant). */
+const PACT_RESTORE = /\b(?:ex|s)pend\w* (?:a|one) Pact Magic slot\b[^.]*?\b(?:restore|regain)\w*\b[^.]*?\buses?\b|\b(?:restore|regain)\w*\b[^.]*?\buses?\b[^.]*?\bPact Magic slot\b/i;
+
+/** Only a Pact Magic slot gives the use back (the 2024 Warlock patrons' wording). */
+export const restoresWithPactSlot = (f: Pick<Feature, 'description' | 'uses'>): boolean => !!f.uses && PACT_RESTORE.test(f.description ?? '');
+
+/** The slots that can give this feature's use back now, lowest first. */
+export function restoreOptions(c: Character, f: Feature): CastOption[] {
+  const min = slotRestoreLevel(f);
+  if (!min) return [];
+  const pactOnly = restoresWithPactSlot(f);
+  return castOptions(c, min).filter((o) => !pactOnly || o.kind === 'pact');
 }
 
 /**
@@ -65,7 +80,7 @@ export function restoreWithSlot(c: Character, f: Feature): { character: Characte
   const min = slotRestoreLevel(f);
   const own = c.features.find((x) => x.id === f.id);
   if (!min || !own?.uses || own.uses.used === 0 || usesLeft(own) >= own.uses.max) return undefined;
-  const option = castOptions(c, min)[0];
+  const option = restoreOptions(c, own)[0];
   const paid = option ? spendSlot(c, option) : undefined;
   if (!option || !paid) return undefined;
   return { character: { ...paid, features: paid.features.map((x) => (x.id === f.id && x.uses ? { ...x, uses: { ...x.uses, used: x.uses.used - 1 } } : x)), updatedAt: Date.now() }, level: option.level };

@@ -93,7 +93,7 @@ export interface ResolvedSpell {
   /** Feature, trait or feat that gives it. */
   from?: string;
   /** How a granted spell is cast, if the content says (see Grants.spells). */
-  cast?: { free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean; featureId?: string; skipConcentration?: boolean };
+  cast?: { free?: number | 'pb'; recharge?: Recharge; atWill?: boolean; noSlots?: boolean; featureId?: string; skipConcentration?: boolean; slotOnce?: boolean };
   /** Casting ability override (lineage, feat or class). */
   ability?: Ability;
   alwaysPrepared: boolean;
@@ -151,7 +151,7 @@ export interface AggregateGrants {
   vulnerabilities: Set<string>;
   exhaustionImmunity: boolean;
   senses: string[];
-  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmoredDie?: string };
+  unarmed?: { die?: string; dex?: boolean; monkWeapons?: boolean; unarmoredDie?: string; emptyHandsDie?: string };
   mediumArmorDex: number;
 }
 
@@ -327,6 +327,7 @@ function fillRoll(r: FeatureRoll, cls: ClassDef | undefined, classLevel: number)
     dice
       .replace(/\{at:([^}]+)\}/g, (_, table: string) => atLevel(table, classLevel))
       .replace(/\{level\}/g, String(classLevel))
+      .replace(/\{half\}/g, String(Math.floor(classLevel / 2)))
       .replace(/\{col:([\w-]+)\}/g, (_, id: string) => String(cls?.columns?.find((x) => x.id === id)?.values[classLevel - 1] ?? 0));
   return { ...r, dice: fill(r.dice), ...(r.also ? { also: { ...r.also, dice: fill(r.also.dice) } } : {}), ...(r.boost ? { boost: { ...r.boost, dice: fill(r.boost.dice) } } : {}) };
 }
@@ -365,6 +366,7 @@ function addGrants(g: AggregateGrants, x: Grants | undefined): void {
     g.unarmed = {
       die: x.unarmed.unarmored ? u.die : bigger(x.unarmed.die, u.die),
       unarmoredDie: x.unarmed.unarmored ? bigger(x.unarmed.die, u.unarmoredDie) : u.unarmoredDie,
+      emptyHandsDie: bigger(x.unarmed.emptyHands, u.emptyHandsDie),
       dex: u.dex || x.unarmed.dex || undefined,
       monkWeapons: u.monkWeapons || x.unarmed.monkWeapons || undefined,
     };
@@ -470,8 +472,8 @@ export function resolve(build: Build, lib: Library): Resolution {
             // "Cast it without a spell slot" on a feature with its own uses: those uses are the free casts.
             s.free === 'feature' || (s.free === undefined && !s.atWill && node.uses && FREE_WITH_USES.test(node.text ?? ''))
               ? { featureId: `b:${node.key}`, noSlots: s.noSlots, skipConcentration: s.skipConcentration }
-              : s.free !== undefined || s.atWill || s.noSlots || s.recharge
-                ? { free: s.free, recharge: s.recharge, atWill: s.atWill, noSlots: s.noSlots }
+              : s.free !== undefined || s.atWill || s.noSlots || s.recharge || s.slotOnce
+                ? { free: s.free, recharge: s.recharge, atWill: s.atWill, noSlots: s.noSlots, slotOnce: s.slotOnce }
                 : undefined,
         }),
       );

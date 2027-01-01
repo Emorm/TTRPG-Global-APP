@@ -4,6 +4,7 @@
  * a Constitution save when you take damage, lost when you drop to 0 HP or are Incapacitated).
  * Pure functions: they return a new Character and events for the UI.
  */
+import { thrallTempHp } from './warlock';
 import { sumMods } from './modifiers';
 import { featureCost, spendFeature, spendUses } from './resources';
 import { saveBonus } from './proficiency';
@@ -71,7 +72,7 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
       ways.push({ kind: 'free', level, cost, left: Math.floor(pool / cost), max: Math.floor(paid.owner.uses.max / cost) });
     }
   }
-  else if (how.mode === 'free' && how.free) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
+  else if (how.mode === 'free' && how.free && !how.slotOnce) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
   // 2024: a prepared Ritual spell can be cast as a ritual; a Wizard's Ritual Adept also casts the
   // rituals in the spellbook that aren't prepared.
   const adept = spell.classId === 'wizard' && c.features.some((f) => f.name === 'Ritual Adept');
@@ -84,6 +85,8 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   if (recovery?.uses) ways.push({ kind: 'free', left: Math.max(0, recovery.uses.max - recovery.uses.used), max: recovery.uses.max, featureId: recovery.id, featureName: recovery.name, keepsMaterial: true });
   if (how.mode === 'free' && !how.slots) return ways;
   if (!slotReady(spell)) return ways;
+  // Once per Long Rest with a slot (2014 Bewitching Whispers): no slot ways once the use is spent.
+  if (how.slotOnce && how.free && how.free.used >= how.free.max) return ways;
   const pact = pactSlots(c);
   if (pact.count > 0 && pact.level >= spell.level) ways.push({ kind: 'pact', level: pact.level, left: pactSlotsAvailable(c) });
   spellSlots(c).forEach((max, i) => {
@@ -101,7 +104,8 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
  * adds those without a cost. Undefined when casting is fine.
  */
 export function castingBlocked(c: Character, material?: string, spell?: Pick<Spell, 'from'>): 'rage' | 'wildShape' | 'polymorph' | undefined {
-  if ((c.effects ?? []).some((e) => /^rage\b/i.test(e.name))) return 'rage';
+  // The Rage itself, not Rage of the Gods.
+  if ((c.effects ?? []).some((e) => /^rage(?: \(2014\))?$/i.test(e.name))) return 'rage';
   const form = c.wildShape?.active;
   if (!form) return undefined;
   if (form.how === 'polymorph') return 'polymorph';
@@ -155,6 +159,8 @@ export function breaksConcentration(c: Character, spell: Spell): string | undefi
 
 /** This way of casting may go without Concentration (a free cast of Favored Enemy, Remastered). */
 export function canSkipConcentration(c: Character, spell: Spell, way: CastWay): boolean {
+  // Create Thrall (Great Old One 14): Summon Aberration without Concentration, however it is cast.
+  if (spell.concentration && thrallTempHp(c, spell) !== undefined) return true;
   return !!spell.concentration && way.kind === 'free' && !!spellCasting(c, spell).skipConcentration;
 }
 
@@ -191,6 +197,9 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
     used[way.level - 1] += 1;
     next.slotsUsed = used;
   }
+  // Once per Long Rest with a slot: the slot paid, the use is spent too.
+  const howCast = spellCasting(c, spell);
+  if ((way.kind === 'pact' || way.kind === 'slot') && howCast.slotOnce && howCast.free) next.spells = (next.spells ?? c.spells).map((s) => (s.id === spellId ? { ...s, cast: { ...howCast, free: { ...howCast.free!, used: howCast.free!.used + 1 } } } : s));
   const events: CastEvent[] = [{ type: 'cast', name: spell.name, level: castLevel(spell, way), way: way.kind }];
   // Arcane Ward, Expert Divination: spells cast with a spell slot.
   const school = afterSchoolCast(next, spell, way.kind === 'slot' || way.kind === 'pact' ? castLevel(spell, way) : undefined);

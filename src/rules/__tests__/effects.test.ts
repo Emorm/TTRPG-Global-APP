@@ -6,6 +6,7 @@ import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from
 import { endConcentration } from '../casting';
 import { endEffect, featureEffect, spellEffect, startEffect } from '../effects';
 import { newCharacter } from '../factory';
+import { huntersMarkDie } from '../ranger';
 import { applyItems, itemFromDef } from '../items';
 import { bondPactWeapon } from '../pactWeapon';
 import { sumMods } from '../modifiers';
@@ -125,7 +126,9 @@ describe('optional class features that change numbers', () => {
     const b: Build = { ...newBuild(), ...origin, classes: [{ classId: 'ranger', level: 20 }], optional: { enabled: true } };
     const c = make(b);
     const mark = c.spells.find((s) => s.spellId === 'hunters-mark')!;
-    expect(spellEffect(c, mark)?.mods?.[0].value).toBe('1d10');
+    // The die is on the hit line (attacks.ts); the effect itself adds no damage modifier.
+    expect(spellEffect(c, mark)?.mods).toBeUndefined();
+    expect(huntersMarkDie(c)).toBe('1d10');
   });
 });
 

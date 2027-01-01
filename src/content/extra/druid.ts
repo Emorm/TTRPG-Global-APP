@@ -175,7 +175,7 @@ export const circleOfTheStars: SubclassDef = {
       activation: 'reaction',
       uses: { count: 'mod:wis', recharge: 'long' },
       roll: { dice: '1d6', kind: 'other', label: 'Weal adds, Woe subtracts' },
-      text: 'After each Long Rest, roll a die: even gives Weal, odd gives Woe until your next Long Rest (set it among the sheet choices). Weal: when a creature you can see within 30 feet is about to make a D20 Test, use your Reaction to roll 1d6 and add it to the total. Woe: the same, but subtract the 1d6.',
+      text: 'After each Long Rest, roll a die: even gives Weal, odd gives Woe until your next Long Rest (the Roll the omen button sets it). Weal: when a creature you can see within 30 feet is about to make a D20 Test, use your Reaction to roll 1d6 and add it to the total. Woe: the same, but subtract the 1d6.',
       choices: [
         {
           id: 'omen',
@@ -210,13 +210,13 @@ export const circleOfTheStars: SubclassDef = {
 export const circleOfTheVermin: SubclassDef = {
   id: 'vermin',
   classId: 'druid',
-  name: 'Circle of the Vermin',
+  name: 'Circle of Vermin',
   source: 'dndbDrops',
   summary: 'A friend of rats, bats and other overlooked creatures, with a biting swarm familiar and scurrying speed.',
   features: [
     {
       id: 'vermin-spells-3',
-      name: 'Circle of the Vermin Spells',
+      name: 'Circle of Vermin Spells',
       level: 3,
       text: "You always have these spells prepared. Druid 3: Animal Friendship, Animal Messenger, Expeditious Retreat, Pass without Trace. 5: Conjure Animals, Fear. 7: Conjure Vermin, Phantasmal Killer. 9: Insect Plague, Yolande's Regal Presence.",
       grants: { spells: [{ id: 'animal-friendship' }, { id: 'animal-messenger' }, { id: 'expeditious-retreat' }, { id: 'pass-without-trace' }] },

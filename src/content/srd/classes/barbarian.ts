@@ -54,7 +54,7 @@ export const barbarian: ClassDef = {
     {
       id: 'danger-sense',
       name: 'Danger Sense',
-      grants: { mods: [{ target: 'save', ability: 'dex', value: 0, advantage: true }] },
+      grants: { mods: [{ target: 'save', ability: 'dex', value: 0, advantage: true, when: 'notIncapacitated' }] },
       level: 2,
       activation: 'always',
       text: 'You have Advantage on Dexterity saving throws unless you have the Incapacitated condition.',
@@ -111,7 +111,7 @@ export const barbarian: ClassDef = {
     {
       id: 'brutal-strike',
       name: 'Brutal Strike',
-      roll: { dice: '{at:9=1d10,17=2d10}', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Brutal Strike' } },
+      roll: { dice: '{at:9=1d10,17=2d10}', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Brutal Strike', whileEffect: 'reckless-attack' } },
       level: 9,
       text: 'When you use Reckless Attack, you can give up Advantage on one Strength-based attack roll on your turn. If it hits, the target takes an extra 1d10 damage of the weapon\'s or Unarmed Strike\'s type and you apply one effect: Forceful Blow (push the target 15 ft straight away; you may move up to half your Speed toward it without provoking Opportunity Attacks) or Hamstring Blow (its Speed drops by 15 ft until the start of your next turn).',
     },
@@ -192,7 +192,7 @@ export const berserker: SubclassDef = {
       id: 'frenzy',
       name: 'Frenzy',
       level: 3,
-      roll: { dice: '{col:rage-damage}d6', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Frenzy (raging, reckless)' } },
+      roll: { dice: '{col:rage-damage}d6', kind: 'damage', onHit: { weapon: 'melee', oncePerTurn: true, name: 'Frenzy (raging, reckless)', whileEffect: ['rage', 'reckless-attack'] } },
       text: 'If you use Reckless Attack while raging, the first target you hit on your turn with a Strength-based attack takes extra damage: roll a number of d6s equal to your Rage Damage bonus, of the same damage type.',
     },
     {

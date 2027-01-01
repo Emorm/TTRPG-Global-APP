@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { CharacterMissing } from '@/ui/CharacterMissing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useMemo, useState } from 'react';
@@ -74,6 +74,19 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
   const { data: campaigns } = useCampaigns();
   // Edits stay local until Save, so Cancel throws them away.
   const [draft, setDraft] = useState<Character>(initial);
+  // Leaving with unsaved edits asks first (same pattern as the builder). Save, Cancel and Delete
+  // turn the guard off, then navigate a moment later so the router sees it off.
+  const navigation = useNavigation();
+  const disablePrevention = usePreventRemove(draft !== initial, ({ data }) => {
+    showAlert(t('edit.leaveTitle'), t('edit.leaveText'), [
+      { text: t('builder.discardKeep'), style: 'cancel' },
+      { text: t('builder.discard'), style: 'destructive', onPress: () => leaveThen(() => navigation.dispatch(data.action)) },
+    ]);
+  });
+  function leaveThen(go: () => void) {
+    disablePrevention();
+    setTimeout(go, 100);
+  }
   const lib = useLibrary();
   const { expert } = usePrefs();
   // A builder character: the builder decides class, level and the numbers. With Expert editing the
@@ -114,7 +127,7 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
       hitDice: { ...d.hitDice, spent: Math.min(d.hitDice.spent, level) },
     };
     await update(built ? saveStatEdits(initial, next, lib) : next);
-    router.back();
+    leaveThen(() => router.back());
   }
 
   function confirmDelete() {
@@ -125,7 +138,7 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
         style: 'destructive',
         onPress: async () => {
           await deleteCharacter(db, draft.id);
-          router.dismissAll();
+          leaveThen(() => router.dismissAll());
         },
       },
     ]);

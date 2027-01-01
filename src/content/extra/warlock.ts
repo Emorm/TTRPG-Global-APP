@@ -100,7 +100,7 @@ export const celestialPatron: SubclassDef = {
       name: 'Radiant Soul',
       level: 6,
       text: 'You have Resistance to Radiant damage. Once per turn, when a spell you cast deals Radiant or Fire damage, add your CHA modifier to that damage against one target.',
-      grants: { resistances: ['radiant'] },
+      grants: { resistances: ['radiant'], spellBonus: { damage: { ability: 'cha', types: ['radiant', 'fire'], once: true } } },
     },
     {
       id: 'celestial-resilience',

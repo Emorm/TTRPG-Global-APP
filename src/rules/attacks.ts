@@ -11,6 +11,7 @@ import { abilityModifier, pbOf } from './abilities';
 import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell } from './types';
 import { sumMods } from './modifiers';
 import { featureSaveDc } from './featureDc';
+import { huntersMarkActive, huntersMarkDie } from './ranger';
 import { featureCost } from './resources';
 import { castOptions, spendSlot, type CastOption } from './spellcasting';
 import { itemHitExtras } from './customItems';
@@ -152,6 +153,8 @@ export interface HitExtra {
   slot?: CastOption;
   /** Paid with a free cast of this sheet spell (Paladin's Smite: Divine Smite once per Long Rest). */
   freeSpellId?: string;
+  /** The save DC the hit forces along with the dice (Trip Attack, Despairing Strikes). */
+  dc?: number;
 }
 
 /** 'NdS' with `extra` more dice ('2d8' + 2 → '4d8'). */
@@ -163,9 +166,9 @@ const moreDice = (dice: string, extra: number, per: string): string => {
 };
 
 /** Each slot level the character can spend now, lowest first, one option per level (slots before Pact slots). */
-function slotLevels(c: Character, min: number): CastOption[] {
+function slotLevels(c: Character, min: number, pactOnly = false): CastOption[] {
   const seen = new Set<number>();
-  return castOptions(c, min).filter((o) => !seen.has(o.level) && seen.add(o.level));
+  return castOptions(c, min).filter((o) => (!pactOnly || o.kind === 'pact') && !seen.has(o.level) && seen.add(o.level));
 }
 
 /**
@@ -198,8 +201,10 @@ function smiteWays(c: Character, s: Character['spells'][number], label: string):
 }
 
 /** Whether a weapon row qualifies for an extra (unknown attacks typed in by hand always do). */
-function attackFits(attack: Attack, weapon: OnHit['weapon']): boolean {
+function attackFits(attack: Attack, weapon: OnHit['weapon'], c?: Pick<Character, 'inventory'>): boolean {
   if (weapon === 'magic') return !!attack.magic;
+  // The pact weapon's rows (its one- and two-handed rows too); a row typed in by hand can't be told apart.
+  if (weapon === 'pact') return !attack.id.startsWith(WEAPON_ATTACK_PREFIX) || !!c?.inventory.some((i) => i.pact && (attack.id === `${WEAPON_ATTACK_PREFIX}${i.id}` || attack.id.startsWith(`${WEAPON_ATTACK_PREFIX}${i.id}:`)));
   if (weapon === 'unarmed') return attack.id === `${WEAPON_ATTACK_PREFIX}unarmed`;
   if (!weapon || weapon === 'any' || !attack.id.startsWith(WEAPON_ATTACK_PREFIX)) return true;
   const ranged = /Ammunition/i.test(attack.notes);
@@ -210,8 +215,7 @@ function attackFits(attack: Attack, weapon: OnHit['weapon']): boolean {
 
 /**
  * Spells that add damage to your hits while you concentrate on them. Ids match the 2024 spell and its
- * 2014 copy ('-2014'). A class feature that already adds the same damage (the 2024 Ranger's Favored
- * Enemy) takes the place of the spell's own line.
+ * 2014 copy ('-2014'). A feature line with the same name takes the place of the spell's own line.
  */
 export const SPELL_HIT_EXTRAS: { spellId: string; name: string; dice: string; label?: string; weapon?: OnHit['weapon'] }[] = [
   { spellId: 'hunters-mark', name: "Hunter's Mark", dice: '1d6', label: 'Force' },
@@ -219,15 +223,18 @@ export const SPELL_HIT_EXTRAS: { spellId: string; name: string; dice: string; la
 ];
 
 function spellHitExtras(c: Character, attack: Attack, have: HitExtra[]): HitExtra[] {
-  const key = c.concentration?.spellId;
-  if (!key) return [];
   // The sheet spell's content id, or the spell cast from an item ('item:<item>:<spell>').
-  const contentId = c.spells.find((x) => x.id === key)?.spellId ?? key.split(':').pop();
-  const id = contentId?.replace(/-2014$/, '');
-  return SPELL_HIT_EXTRAS.filter((x) => x.spellId === id && attackFits(attack, x.weapon) && !have.some((h) => h.name.startsWith(x.name))).map((x) => ({
+  const contentId = (key: string) => (c.spells.find((x) => x.id === key)?.spellId ?? key.split(':').pop())?.replace(/-2014$/, '');
+  // On while you concentrate on it, or while its effect runs (a Favored Enemy (Remastered) cast without Concentration).
+  const on = new Set<string>();
+  if (c.concentration?.spellId) on.add(contentId(c.concentration.spellId) ?? '');
+  for (const e of c.effects ?? []) on.add(e.spellId ? (contentId(e.spellId) ?? '') : effectKey(e.name));
+  if (huntersMarkActive(c)) on.add('hunters-mark');
+  return SPELL_HIT_EXTRAS.filter((x) => on.has(x.spellId) && attackFits(attack, x.weapon) && !have.some((h) => h.name.startsWith(x.name))).map((x) => ({
     featureId: `spell:${x.spellId}`,
     name: x.name,
-    dice: x.dice,
+    // Foe Slayer (2024) and Master of the Hunt: a d10.
+    dice: x.spellId === 'hunters-mark' ? huntersMarkDie(c) : x.dice,
     label: x.label,
     oncePerTurn: false,
     spends: false,
@@ -247,20 +254,22 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
   for (const f of c.features) {
     const r = f.roll;
     // Damage dice, or an effect without dice (Stunning Strike: roll kind 'other', no dice).
-    const rider = r?.kind === 'other' && !r.dice;
+    // No dice (yet): a rider only (Banishing Arrow adds its 2d6 Force from Fighter level 18).
+    const rider = (r?.kind === 'other' || r?.kind === 'damage') && !r.dice;
     if (!r?.onHit || (r.kind !== 'damage' && !rider)) continue;
-    if (form ? !r.onHit.beastForm : r.onHit.beastForm === 'only' || !attackFits(attack, r.onHit.weapon)) continue;
+    if (form ? !r.onHit.beastForm : r.onHit.beastForm === 'only' || !attackFits(attack, r.onHit.weapon, c)) continue;
     // Only while an effect is on (Elemental Epitome needs Elemental Attunement).
     if (r.onHit.whileEffect && !effectOn(c, r.onHit.whileEffect)) continue;
     // An extra that needs an effect on was paid for when the effect started (Symbiotic Entity's Wild Shape use).
     const payer = r.onHit.spends && f.uses ? f : r.onHit.whileEffect ? undefined : featureCost(c, f)?.owner;
-    const dc = rider ? featureSaveDc(c, f)?.dc : undefined;
+    // The save the hit forces (a rider's, or a maneuver's: Trip Attack, DC 8 + PB + STR or DEX).
+    const dc = featureSaveDc(c, f)?.dc;
     // Paid with a slot picked on the hit (2014 Divine Smite: 2d8, +1d8 per level above 1st, up to 5d8).
     const perSlot = r.onHit.slot;
     if (perSlot) {
       const name = r.onHit.name ?? f.name;
       const base = featureRollExpression(c, r);
-      for (const o of slotLevels(c, perSlot.from ?? 1))
+      for (const o of slotLevels(c, perSlot.from ?? 1, perSlot.pactOnly))
         out.push({ featureId: `${f.id}:${o.kind}${o.level}`, name, dice: moreDice(base, Math.min(o.level, perSlot.maxLevel ?? 9) - (perSlot.from ?? 1), perSlot.perLevel), label: r.label, oncePerTurn: !!r.onHit.oncePerTurn, spends: false, notWith: [name], slot: o });
       continue;
     }
@@ -274,6 +283,7 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
       spends: !!payer,
       payerId: payer?.id,
       left: payer?.uses ? payer.uses.max - payer.uses.used : undefined,
+      ...(!rider && dc ? { dc } : {}),
     });
   }
   if (form) return out;
@@ -281,9 +291,12 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
   return [...out, ...smiteSpellExtras(c, attack), ...spellHitExtras(c, attack, out), ...items];
 }
 
-/** An effect with this key (a feature or spell name made into a key: 'elemental-attunement') is on. */
-export function effectOn(c: Pick<Character, 'effects'>, key: string): boolean {
-  return (c.effects ?? []).some((e) => effectKey(e.name) === key);
+/**
+ * An effect with this key (a feature or spell name made into a key: 'elemental-attunement') is on. A
+ * list of keys needs every one of them on (Frenzy: Rage and Reckless Attack).
+ */
+export function effectOn(c: Pick<Character, 'effects'>, key: string | string[]): boolean {
+  return (Array.isArray(key) ? key : [key]).every((k) => (c.effects ?? []).some((e) => effectKey(e.name) === k));
 }
 
 /** The five elements Elemental Attunement strikes with (2024 Warrior of the Elements). */
@@ -331,6 +344,8 @@ export interface ExtraRoll {
   total: number;
   expression: string;
   label?: string;
+  /** The save DC the hit forces (Trip Attack). */
+  dc?: number;
 }
 
 /** Roll the chosen extras (dice doubled on a Critical Hit) and spend the uses they cost. */
@@ -363,7 +378,7 @@ export function rollHitExtras(c: Character, extras: HitExtra[], crit = false, rn
     let total = 0;
     if (d) for (const term of parseDice(d.expression)) total += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => rollDie(term.sides, rng)).reduce((a, b) => a + b, 0);
     else total = parseInt(x.dice, 10) || 0;
-    rolls.push({ name: x.name, total, expression: d?.expression ?? x.dice, label: x.label });
+    rolls.push({ name: x.name, total, expression: d?.expression ?? x.dice, label: x.label, ...(x.dc ? { dc: x.dc } : {}) });
   }
   return { character: character === c ? c : { ...character, updatedAt: Date.now() }, rolls };
 }
@@ -564,8 +579,9 @@ export function featureRollExpression(c: Character, roll: NonNullable<Feature['r
   const dice = roll.boost && effectOn(c, roll.boost.whileEffect) ? roll.boost.dice : roll.dice;
   return dice
     .replace(/\{pb\}/g, String(pbOf(c)))
-    .replace(/([+-]?)\{mod:(\w+)\}(?=([+-]?))/g, (_, sign: string, a: string, next: string) => {
-      const mod = abilityModifier(c.abilities[a as Ability] ?? 10);
+    .replace(/([+-]?)\{mod:([\w|]+)\}(?=([+-]?))/g, (_, sign: string, a: string, next: string) => {
+      // '{mod:str|dex}': the better of the two (Parry: STR or DEX modifier).
+      const mod = Math.max(...a.split('|').map((x) => abilityModifier(c.abilities[x as Ability] ?? 10)));
       return sign || next ? `${sign}${mod}` : String(Math.max(1, mod));
     })
     .replace(/\+-/g, '-')

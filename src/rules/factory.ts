@@ -1,4 +1,5 @@
 import { abilityModifier } from './abilities';
+import { conditionEndsRage, endRage } from './barbarian';
 import { concentrationLost } from './casting';
 import { ammoFromCounters } from './customItemDefs';
 import { isPortrait } from './portrait';
@@ -159,9 +160,11 @@ export function newCampaign(name: string, modules: string[] = []): Campaign {
   };
 }
 
-/** Adding an Incapacitating condition (Paralyzed, Stunned, Unconscious…) also ends Concentration. */
+/** Adding an Incapacitating condition (Paralyzed, Stunned, Unconscious…) also ends Concentration, and a Rage. */
 export function toggleCondition(c: Character, condition: Condition): Character {
   const has = c.conditions.includes(condition);
-  const next: Character = { ...c, conditions: has ? c.conditions.filter((x) => x !== condition) : [...c.conditions, condition], updatedAt: Date.now() };
+  let next: Character = { ...c, conditions: has ? c.conditions.filter((x) => x !== condition) : [...c.conditions, condition], updatedAt: Date.now() };
+  // Incapacitated ends a Rage (2024; only Unconscious with Persistent Rage, and in 2014).
+  if (!has && conditionEndsRage(c, condition)) next = endRage(next);
   return next.concentration && concentrationLost(next) ? { ...next, concentration: undefined } : next;
 }

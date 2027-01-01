@@ -50,13 +50,15 @@ const INVOCATIONS: OptionDef[] = [
     id: 'eldritch-mind',
     name: 'Eldritch Mind',
     text: 'You have Advantage on CON saving throws to maintain Concentration.',
+    grants: { mods: [{ target: 'concentration', value: 0, advantage: true }] },
   },
   {
     id: 'eldritch-smite',
     name: 'Eldritch Smite',
     text: 'Prerequisite: level 5+ Warlock, Pact of the Blade. Once per turn when you hit with your pact weapon, expend a Pact Magic slot to deal an extra 1d8 Force damage plus 1d8 per slot level, and you can knock a Huge or smaller target Prone.',
     prerequisite: { level: 5, options: ['pact-of-the-blade'] },
-    roll: { dice: '{at:5=4d8,7=5d8,9=6d8}', kind: 'damage', label: 'Force (full-level Pact slot)', onHit: { oncePerTurn: true, name: 'Eldritch Smite (spend a Pact slot)' } },
+    // 1d8 + 1d8 per slot level, paid with a Pact Magic slot picked on the hit.
+    roll: { dice: '2d8', kind: 'damage', label: 'Force (Huge or smaller: can knock Prone)', onHit: { weapon: 'pact', oncePerTurn: true, name: 'Eldritch Smite', slot: { perLevel: '1d8', from: 1, pactOnly: true } } },
   },
   {
     id: 'eldritch-spear',
@@ -92,12 +94,26 @@ const INVOCATIONS: OptionDef[] = [
     name: 'Gift of the Protectors',
     text: 'Prerequisite: level 9+ Warlock, Pact of the Tome. Your Book of Shadows gains a page that up to your CHA modifier (min 1) willing creatures can sign as an action. When a listed creature drops to 0 HP without dying outright, it goes to 1 HP instead; this works once per Long Rest. Erase a name as a Magic action.',
     prerequisite: { level: 9, options: ['pact-of-the-tome'] },
+    uses: { count: 1, recharge: 'long' },
   },
   {
     id: 'investment-of-the-chain-master',
     name: 'Investment of the Chain Master',
     text: 'Prerequisite: level 5+ Warlock, Pact of the Chain. Your familiar gains a 40-foot Fly or Swim Speed, can attack when you command it as a Bonus Action, can turn its Bludgeoning/Piercing/Slashing damage into Necrotic or Radiant, uses your spell save DC, and you can use your Reaction to give it Resistance to damage it takes.',
     prerequisite: { level: 5, options: ['pact-of-the-chain'] },
+    choices: [
+      {
+        id: 'speed',
+        kind: 'option',
+        count: 1,
+        label: 'Your familiar gains',
+        tr: { label: 'Familyarın kazanır' },
+        options: [
+          { id: 'fly', name: 'Fly 40 ft', text: 'Your familiar has a Fly Speed of 40 feet.', tr: { name: 'Uçma 40 ft', text: 'Familyarının 40 ft [Fly Speed] değeri olur.' } },
+          { id: 'swim', name: 'Swim 40 ft', text: 'Your familiar has a Swim Speed of 40 feet.', tr: { name: 'Yüzme 40 ft', text: 'Familyarının 40 ft [Swim Speed] değeri olur.' } },
+        ],
+      },
+    ],
   },
   {
     id: 'lessons-of-the-first-ones',
@@ -112,7 +128,7 @@ const INVOCATIONS: OptionDef[] = [
     name: 'Lifedrinker',
     text: 'Prerequisite: level 9+ Warlock, Pact of the Blade. Once per turn when you hit with your pact weapon, deal an extra 1d6 Necrotic, Psychic or Radiant damage, and you can spend a Hit Point Die to heal its roll + CON modifier (min 1).',
     prerequisite: { level: 9, options: ['pact-of-the-blade'] },
-    roll: { dice: '1d6', kind: 'damage', label: 'Necrotic, Psychic or Radiant', onHit: { oncePerTurn: true, name: 'Lifedrinker (pact weapon)' } },
+    roll: { dice: '1d6', kind: 'damage', label: 'Necrotic, Psychic or Radiant', onHit: { weapon: 'pact', oncePerTurn: true, name: 'Lifedrinker' } },
   },
   {
     id: 'mask-of-many-faces',
@@ -158,7 +174,7 @@ const INVOCATIONS: OptionDef[] = [
   {
     id: 'pact-of-the-chain',
     name: 'Pact of the Chain',
-    text: 'You learn Find Familiar and can cast it as a Magic action without a spell slot. Your familiar can also take a special form: Imp, Pseudodragon, Quasit, Skeleton, Sphinx of Wonder, Sprite or Venomous Snake. When you take the Attack action, you can forgo one attack to let your familiar attack with its Reaction.',
+    text: 'You learn Find Familiar and can cast it as a Magic action without a spell slot. Your familiar can also take a special form: Imp, Pseudodragon, Quasit, Skeleton, Slaad Tadpole, Sphinx of Wonder, Sprite or Venomous Snake. When you take the Attack action, you can forgo one attack to let your familiar attack with its Reaction.',
     grants: { spells: [{ id: 'find-familiar', atWill: true }] },
   },
   {
@@ -167,7 +183,7 @@ const INVOCATIONS: OptionDef[] = [
     text: 'At the end of a Short or Long Rest you can conjure a Book of Shadows. While it is on you, you have three cantrips and two level 1 Ritual spells (from any class’s list) prepared as Warlock spells, and you can use the book as a Spellcasting Focus. You can re-pick the spells when the book appears.',
     choices: [
       { id: 'cantrips', kind: 'cantrip', count: 3, alwaysPrepared: true, label: 'Choose 3 cantrips from any class' },
-      { id: 'rituals', kind: 'spell', count: 2, maxSpellLevel: 1, alwaysPrepared: true, label: 'Choose 2 level 1 spells with the Ritual tag, from any class' },
+      { id: 'rituals', kind: 'spell', count: 2, maxSpellLevel: 1, ritual: true, alwaysPrepared: true, label: 'Choose 2 level 1 spells with the Ritual tag, from any class' },
     ],
   },
   {

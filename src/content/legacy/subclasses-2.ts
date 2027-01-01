@@ -4,6 +4,7 @@
  * feature below the class's subclass level up to it. Text is our own short summary of the rules.
  */
 import { ARTISANS_TOOLS } from '../srd/equipment';
+import type { Skill } from '../../rules/types';
 import type { FeatureDef, OptionDef, SubclassDef } from '../types';
 
 /** Class levels 1–20, for pools that equal your level. */
@@ -459,6 +460,21 @@ const ARCANE_SHOTS: OptionDef[] = [
   { id: 'shadow-arrow', name: 'Shadow Arrow', text: "The target takes +2d6 Psychic and makes a WIS save or can't see beyond 5 feet until the start of your next turn. 4d6 at Fighter level 18." },
 ];
 
+/** What each 2014 option rolls (2d6, 4d6 at Fighter level 18), spending an Arcane Shot use. */
+const ARROW = (low: string, high: string) => `{at:3=${low},18=${high}}`;
+const ARROW_ROLL: Record<string, NonNullable<FeatureDef['roll']>> = {
+  // Before level 18 only the save (a rider); from 18 it also deals 2d6 Force, rolled on the hit.
+  'banishing-arrow': { dice: ARROW('', '2d6'), kind: 'damage', label: 'Force; CHA save or banished to the Feywild until the end of its next turn', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Banishing Arrow' } },
+  'beguiling-arrow': { dice: ARROW('2d6', '4d6'), kind: 'damage', label: 'Psychic', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Beguiling Arrow' } },
+  'bursting-arrow': { dice: ARROW('2d6', '4d6'), kind: 'damage', label: 'Force (the target and each creature within 10 feet)', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Bursting Arrow' } },
+  'enfeebling-arrow': { dice: ARROW('2d6', '4d6'), kind: 'damage', label: 'Necrotic', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Enfeebling Arrow' } },
+  'grasping-arrow': { dice: ARROW('2d6', '4d6'), kind: 'damage', label: 'Poison', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Grasping Arrow' } },
+  'piercing-arrow': { dice: ARROW('1d6', '2d6'), kind: 'damage', label: "Piercing, on top of the arrow's damage (half on a success)" },
+  'seeking-arrow': { dice: ARROW('1d6', '2d6'), kind: 'damage', label: "Force, on top of the arrow's damage (half on a success)" },
+  'shadow-arrow': { dice: ARROW('2d6', '4d6'), kind: 'damage', label: 'Psychic', onHit: { weapon: 'ranged', oncePerTurn: true, name: 'Shadow Arrow' } },
+};
+const ARROWS: OptionDef[] = ARCANE_SHOTS.map((o) => ({ ...o, cost: { feature: 'arcane-shot' }, roll: ARROW_ROLL[o.id] }));
+
 const arcaneArcher2014: SubclassDef = {
   id: 'arcane-archer-2014',
   classId: 'fighter',
@@ -482,7 +498,7 @@ const arcaneArcher2014: SubclassDef = {
       level: 3,
       uses: { count: 2, recharge: 'short' },
       text: 'You learn two Arcane Shot options (one more at Fighter levels 7, 10, 15 and 18). Once per turn, when you fire an arrow from a Shortbow or Longbow as part of the Attack action, apply one option (decided on a hit, unless it needs no attack roll). Two uses per Short or Long Rest. Saves use DC 8 + Proficiency Bonus + INT modifier. Options improve at Fighter level 18.',
-      choices: [{ id: 'shots', kind: 'option', count: 2, group: 'arcane-shots', label: 'Choose 2 Arcane Shot options', options: ARCANE_SHOTS }],
+      choices: [{ id: 'shots', kind: 'option', count: 2, group: 'arcane-shots', label: 'Choose 2 Arcane Shot options', options: ARROWS }],
     },
     {
       id: 'magic-arrow',
@@ -497,16 +513,16 @@ const arcaneArcher2014: SubclassDef = {
       activation: 'bonus',
       text: 'When you miss with a magic arrow, use a Bonus Action to reroll the attack against another target within 60 feet of the first.',
     },
-    { id: 'arcane-shot-7', name: 'Arcane Shot Option', level: 7, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARCANE_SHOTS }] },
-    { id: 'arcane-shot-10', name: 'Arcane Shot Option', level: 10, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARCANE_SHOTS }] },
+    { id: 'arcane-shot-7', name: 'Arcane Shot Option', level: 7, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARROWS }] },
+    { id: 'arcane-shot-10', name: 'Arcane Shot Option', level: 10, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARROWS }] },
     {
       id: 'ever-ready-shot',
       name: 'Ever-Ready Shot',
       level: 15,
       text: 'When you roll Initiative with no Arcane Shot uses left, you regain one.',
     },
-    { id: 'arcane-shot-15', name: 'Arcane Shot Option', level: 15, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARCANE_SHOTS }] },
-    { id: 'arcane-shot-18', name: 'Arcane Shot Option', level: 18, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARCANE_SHOTS }] },
+    { id: 'arcane-shot-15', name: 'Arcane Shot Option', level: 15, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARROWS }] },
+    { id: 'arcane-shot-18', name: 'Arcane Shot Option', level: 18, hidden: true, text: 'You learn another Arcane Shot option.', choices: [{ id: 'shots', kind: 'option', count: 1, group: 'arcane-shots', label: 'Choose 1 Arcane Shot option', options: ARROWS }] },
   ],
 };
 
@@ -574,28 +590,59 @@ const MANEUVER_LIST_2014: OptionDef[] = [
 /** Superiority Die size by Fighter level. */
 const SUPERIORITY_DIE = '{at:3=1d8,10=1d10,18=1d12}';
 
-/**
- * Maneuvers you use as a Bonus Action or Reaction (or that replace an attack with one): each also gets
- * a small feature so it shows among your actions and spends a Superiority Die when used.
- */
-const MANEUVER_USE: Record<string, { activation: 'bonus' | 'reaction'; roll?: FeatureDef['roll'] }> = {
-  'commanders-strike': { activation: 'bonus' },
-  'feinting-attack': { activation: 'bonus' },
-  parry: { activation: 'reaction', roll: { dice: `${SUPERIORITY_DIE}+{mod:dex}`, kind: 'other', label: 'Damage prevented' } },
-  rally: { activation: 'bonus', roll: { dice: `${SUPERIORITY_DIE}+{mod:cha}`, kind: 'temp', label: 'For an ally' } },
-  riposte: { activation: 'reaction' },
-  brace: { activation: 'reaction' },
-  'grappling-strike': { activation: 'bonus' },
-  'quick-toss': { activation: 'bonus' },
+/** Maneuvers you use as a Bonus Action or Reaction show among those actions. */
+const MANEUVER_ACTION_2014: Record<string, 'bonus' | 'reaction'> = {
+  'commanders-strike': 'bonus',
+  'feinting-attack': 'bonus',
+  parry: 'reaction',
+  riposte: 'reaction',
+  brace: 'reaction',
+  'grappling-strike': 'bonus',
+  'quick-toss': 'bonus',
+};
+/** Maneuvers that add the die to the damage of the hit itself: offered on the attack rows, paid there. */
+const ON_HIT_2014: Record<string, NonNullable<FeatureDef['roll']>['onHit']> = {
+  'disarming-attack': { name: 'Disarming Attack' },
+  'distracting-strike': { name: 'Distracting Strike' },
+  'goading-attack': { name: 'Goading Attack' },
+  'maneuvering-attack': { name: 'Maneuvering Attack' },
+  'menacing-attack': { name: 'Menacing Attack' },
+  'pushing-attack': { name: 'Pushing Attack' },
+  'trip-attack': { name: 'Trip Attack' },
+  'lunging-attack': { name: 'Lunging Attack', weapon: 'melee' },
+  'sweeping-attack': { name: 'Sweeping Attack', weapon: 'melee' },
+};
+/** What the die of every other maneuver is rolled for (the roll spends the die). */
+const ROLL_2014: Record<string, NonNullable<FeatureDef['roll']>> = {
+  'commanders-strike': { dice: SUPERIORITY_DIE, kind: 'damage', label: "Added to the ally's damage" },
+  'evasive-footwork': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to AC while you move' },
+  'feinting-attack': { dice: SUPERIORITY_DIE, kind: 'damage', label: 'Added to the damage if the attack hits' },
+  parry: { dice: `${SUPERIORITY_DIE}+{mod:dex}`, kind: 'other', label: 'Damage prevented' },
+  'precision-attack': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the attack roll' },
+  rally: { dice: `${SUPERIORITY_DIE}+{mod:cha}`, kind: 'temp', label: 'Temporary Hit Points for an ally' },
+  riposte: { dice: SUPERIORITY_DIE, kind: 'damage', label: 'Added to the damage if the attack hits' },
+  ambush: { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the Stealth check or Initiative' },
+  'bait-and-switch': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to AC' },
+  brace: { dice: SUPERIORITY_DIE, kind: 'damage', label: 'Added to the damage if the attack hits' },
+  'commanding-presence': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the check' },
+  'grappling-strike': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the Athletics check' },
+  'quick-toss': { dice: SUPERIORITY_DIE, kind: 'damage', label: 'Added to the damage if the attack hits' },
+  'tactical-assessment': { dice: SUPERIORITY_DIE, kind: 'other', label: 'Added to the check' },
 };
 
+/** Every maneuver spends a Superiority Die; its die is rolled from the maneuver, or on the attack row for a hit. */
 const MANEUVERS_2014: OptionDef[] = MANEUVER_LIST_2014.map((o) => {
-  const use = MANEUVER_USE[o.id];
-  if (!use) return o;
-  const name = o.name.replace(' (TCE)', '');
-  const feature: FeatureDef = { id: `maneuver-${o.id}`, name: `Maneuver: ${name}`, level: 3, activation: use.activation, text: `Expend one Superiority Die. ${o.text}`, ...(use.roll ? { roll: use.roll } : {}) };
-  return { ...o, features: [feature] };
+  const onHit = ON_HIT_2014[o.id];
+  const roll: FeatureDef['roll'] = onHit ? { dice: SUPERIORITY_DIE, kind: 'damage', label: o.id === 'sweeping-attack' ? 'To a second creature' : undefined, onHit } : ROLL_2014[o.id];
+  return { ...o, activation: MANEUVER_ACTION_2014[o.id], cost: { feature: 'combat-superiority' }, roll };
 });
+
+/** Superior Technique (2014 fighting style): one maneuver, paid with the style's own d6 Superiority Die. */
+export const SUPERIOR_TECHNIQUE_MANEUVERS: OptionDef[] = MANEUVERS_2014.map((o) => ({
+  ...o,
+  cost: { feature: 'superior-technique' },
+  roll: o.roll ? { ...o.roll, dice: o.roll.dice.split(SUPERIORITY_DIE).join('1d6') } : o.roll,
+}));
 
 const battleMaster2014: SubclassDef = {
   id: 'battle-master-2014',
@@ -609,7 +656,7 @@ const battleMaster2014: SubclassDef = {
       name: 'Combat Superiority',
       level: 3,
       uses: { count: [0, 0, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6], recharge: 'short' },
-      roll: { dice: '{at:3=1d8,10=1d10,18=1d12}', kind: 'damage', onHit: { spends: true, name: 'Maneuver (Superiority Die)' } },
+      roll: { dice: SUPERIORITY_DIE, kind: 'other', label: 'Superiority Die' },
       text: 'You learn three maneuvers (two more at Fighter levels 7, 10 and 15; each time you can also swap one). You have four Superiority Dice (d8s), five at level 7 and six at level 15, regained on a Short or Long Rest; one maneuver per attack. Save DC = 8 + Proficiency Bonus + STR or DEX modifier. Maneuvers marked TCE are the optional ones from Tasha\'s.',
       choices: [{ id: 'maneuvers', kind: 'option', count: 3, group: 'maneuvers', label: 'Choose 3 maneuvers', options: MANEUVERS_2014 }],
     },
@@ -680,6 +727,7 @@ const cavalier2014: SubclassDef = {
       name: 'Unwavering Mark',
       level: 3,
       uses: { count: 'mod:str', recharge: 'long' },
+      roll: { dice: '{half}', kind: 'damage', label: 'Added to the Bonus Action attack (with Advantage)' },
       text: 'When you hit a creature with a melee weapon attack, mark it until the end of your next turn. While within 5 feet of you it has Disadvantage on attacks not aimed at you. If it damages someone else, on your next turn you can make a Bonus Action melee weapon attack against it with Advantage, adding half your Fighter level to the damage. That special attack can be used STR modifier times (minimum 1) per Long Rest.',
     },
     {
@@ -833,6 +881,7 @@ const eldritchKnight2014: SubclassDef = {
       id: 'weapon-bond',
       name: 'Weapon Bond',
       level: 3,
+      activation: 'bonus',
       text: "A 1-hour ritual (possible during a Short Rest) bonds you to a weapon within reach; you can have two. You can't be disarmed of a bonded weapon unless Incapacitated, and as a Bonus Action you can teleport one to your hand if it's on the same plane.",
     },
     {
@@ -875,7 +924,7 @@ const psiWarrior2014: SubclassDef = {
       id: 'psionic-power',
       name: 'Psionic Power',
       level: 3,
-      uses: { count: [4, 4, 4, 4, 6, 6, 6, 6, 8, 8, 8, 8, 10, 10, 10, 10, 12, 12, 12, 12], recharge: 'long' },
+      uses: { count: 'f:2*pb', recharge: 'long' },
       roll: { dice: '{at:3=1d6,5=1d8,11=1d10,17=1d12}+{mod:int}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true, name: 'Psionic Strike' } },
       text: 'You have Psionic Energy Dice equal to twice your Proficiency Bonus: d6, d8 at Fighter level 5, d10 at 11, d12 at 17. All return after a Long Rest; once per Short Rest you can regain one as a Bonus Action. Protective Field: when you or a creature within 30 feet takes damage, use your Reaction and a die to reduce it by the roll + INT modifier (minimum 1). Psionic Strike: once per turn, right after you hit a target within 30 feet with a weapon, spend a die to add the roll + INT modifier as Force damage. Telekinetic Movement: as an action, move a Large or smaller loose object or willing creature within 30 feet up to 30 feet (or a Tiny object to or from your hand); once per Short Rest, or spend a die to do it again.',
     },
@@ -886,6 +935,14 @@ const psiWarrior2014: SubclassDef = {
       activation: 'reaction',
       roll: { dice: '{at:3=1d6,5=1d8,11=1d10,17=1d12}+{mod:int}', kind: 'other', label: 'Damage prevented' },
       text: 'When you or a creature you can see within 30 feet takes damage, use your Reaction and expend one Psionic Energy Die: the damage drops by the roll + your INT modifier (minimum 1).',
+    },
+    {
+      id: 'psionic-recovery',
+      name: 'Psionic Recovery',
+      level: 3,
+      activation: 'bonus',
+      uses: { count: 1, recharge: 'short' },
+      text: 'Part of Psionic Power. As a Bonus Action, regain one expended Psionic Energy Die. Once per Short or Long Rest.',
     },
     {
       id: 'telekinetic-movement',
@@ -913,7 +970,7 @@ const psiWarrior2014: SubclassDef = {
       id: 'guarded-mind',
       name: 'Guarded Mind',
       level: 10,
-      text: 'You have Resistance to Psychic damage. If you start your turn Charmed or Frightened, you can spend a die to end every such effect on you.',
+      text: 'You have Resistance to Psychic damage. If you start your turn Charmed or Frightened, you can spend a Psionic Energy Die to end every such effect on you.',
       grants: { resistances: ['psychic'] },
     },
     {
@@ -922,26 +979,29 @@ const psiWarrior2014: SubclassDef = {
       level: 15,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
-      text: 'As a Bonus Action, up to INT modifier (minimum 1) creatures you can see within 30 feet, you included, gain Half Cover for 1 minute or until you\'re Incapacitated. Once per Long Rest, or spend a die to repeat.',
+      text: 'As a Bonus Action, up to INT modifier (minimum 1) creatures you can see within 30 feet, you included, gain Half Cover for 1 minute or until you\'re Incapacitated. Once per Long Rest, or spend a Psionic Energy Die to use it again.',
     },
     {
       id: 'telekinetic-master',
       name: 'Telekinetic Master',
       level: 18,
       uses: { count: 1, recharge: 'long' },
-      text: 'You can cast Telekinesis with no components, using Intelligence; on each turn you concentrate on it, you can make one weapon attack as a Bonus Action. Once per Long Rest, or spend a die to cast it again.',
-      grants: { spells: [{ id: 'telekinesis', ability: 'int' }] },
+      text: 'You can cast Telekinesis with no components, using Intelligence; on each turn you concentrate on it, you can make one weapon attack as a Bonus Action. Once per Long Rest, or spend a Psionic Energy Die to cast it again.',
+      grants: { spells: [{ id: 'telekinesis', ability: 'int', free: 'feature' }] },
     },
   ],
 };
 
+/** Each rune is invoked once per Short or Long Rest, twice from Fighter level 15 (Master of Runes). */
+const RUNE_USES = { count: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2], recharge: 'short' as const };
+const adv = (skill: Skill) => ({ target: 'check' as const, value: 0, skill, advantage: true });
 const RUNES: OptionDef[] = [
-  { id: 'cloud-rune', name: 'Cloud Rune', text: 'Advantage on DEX (Sleight of Hand) and CHA (Deception) checks. Invoke (Reaction, once per Short Rest): when you or a creature within 30 feet is hit by an attack, redirect it to another creature within 30 feet (not the attacker), using the same roll.' },
-  { id: 'fire-rune', name: 'Fire Rune', text: 'Double your Proficiency Bonus on checks using a tool proficiency. Invoke (once per Short Rest): when you hit with a weapon, the target takes +2d6 Fire and makes a STR save or is Restrained by fiery shackles for 1 minute, taking 2d6 Fire at the start of each of its turns (save again at the end of each turn).' },
-  { id: 'frost-rune', name: 'Frost Rune', text: 'Advantage on WIS (Animal Handling) and CHA (Intimidation) checks. Invoke (Bonus Action, once per Short Rest): +2 to STR and CON checks and saves for 10 minutes.' },
-  { id: 'stone-rune', name: 'Stone Rune', text: 'Advantage on WIS (Insight) checks and Darkvision 120 feet. Invoke (Reaction, once per Short Rest): a creature that ends its turn within 30 feet makes a WIS save or is Charmed for 1 minute (Speed 0, Incapacitated), saving again at the end of each turn.', grants: { darkvision: 120 } },
-  { id: 'hill-rune', name: 'Hill Rune', text: 'Advantage on saves against being Poisoned and Resistance to Poison damage. Invoke (Bonus Action, once per Short Rest): Resistance to Bludgeoning, Piercing and Slashing damage for 1 minute.', prerequisite: { level: 7 }, grants: { resistances: ['poison'] } },
-  { id: 'storm-rune', name: 'Storm Rune', text: "Advantage on INT (Arcana) checks and you can't be surprised unless Incapacitated. Invoke (Bonus Action, once per Short Rest): for 1 minute, when you or a creature within 60 feet makes an attack roll, save or check, use your Reaction to give it Advantage or Disadvantage.", prerequisite: { level: 7 } },
+  { id: 'cloud-rune', name: 'Cloud Rune', activation: 'reaction', uses: RUNE_USES, grants: { mods: [adv('sleightOfHand'), adv('deception')] }, text: 'Advantage on DEX (Sleight of Hand) and CHA (Deception) checks. Invoke (Reaction, once per Short Rest): when you or a creature within 30 feet is hit by an attack, redirect it to another creature within 30 feet (not the attacker), using the same roll.' },
+  { id: 'fire-rune', name: 'Fire Rune', uses: RUNE_USES, roll: { dice: '2d6', kind: 'damage', label: 'Fire', onHit: { name: 'Fire Rune', spends: true } }, text: 'Double your Proficiency Bonus on checks using a tool proficiency. Invoke (once per Short Rest): when you hit with a weapon, the target takes +2d6 Fire and makes a STR save or is Restrained by fiery shackles for 1 minute, taking 2d6 Fire at the start of each of its turns (save again at the end of each turn).' },
+  { id: 'frost-rune', name: 'Frost Rune', activation: 'bonus', uses: RUNE_USES, grants: { mods: [adv('animalHandling'), adv('intimidation')] }, text: 'Advantage on WIS (Animal Handling) and CHA (Intimidation) checks. Invoke (Bonus Action, once per Short Rest): +2 to STR and CON checks and saves for 10 minutes.' },
+  { id: 'stone-rune', name: 'Stone Rune', activation: 'reaction', uses: RUNE_USES, text: 'Advantage on WIS (Insight) checks and Darkvision 120 feet. Invoke (Reaction, once per Short Rest): a creature that ends its turn within 30 feet makes a WIS save or is Charmed for 1 minute (Speed 0, Incapacitated), saving again at the end of each turn.', grants: { darkvision: 120, mods: [adv('insight')] } },
+  { id: 'hill-rune', name: 'Hill Rune', activation: 'bonus', uses: RUNE_USES, text: 'Advantage on saves against being Poisoned and Resistance to Poison damage. Invoke (Bonus Action, once per Short Rest): Resistance to Bludgeoning, Piercing and Slashing damage for 1 minute.', prerequisite: { level: 7 }, grants: { resistances: ['poison'], mods: [{ target: 'save', value: 0, advantage: true, vs: 'poisoned' }] } },
+  { id: 'storm-rune', name: 'Storm Rune', activation: 'bonus', uses: RUNE_USES, text: "Advantage on INT (Arcana) checks and you can't be surprised unless Incapacitated. Invoke (Bonus Action, once per Short Rest): for 1 minute, when you or a creature within 60 feet makes an attack roll, save or check, use your Reaction to give it Advantage or Disadvantage.", prerequisite: { level: 7 }, grants: { mods: [adv('arcana')] } },
 ];
 
 const runeKnight: SubclassDef = {
@@ -967,7 +1027,7 @@ const runeKnight: SubclassDef = {
     },
     {
       id: 'giants-might',
-      roll: { dice: '{at:3=1d6,10=1d8,18=1d10}', kind: 'damage', onHit: { oncePerTurn: true, name: "Giant's Might (while active)" } },
+      roll: { dice: '{at:3=1d6,10=1d8,18=1d10}', kind: 'damage', onHit: { oncePerTurn: true, name: "Giant's Might", whileEffect: 'giants-might' } },
       name: "Giant's Might",
       level: 3,
       activation: 'bonus',
@@ -1032,7 +1092,6 @@ const samurai: SubclassDef = {
     },
     {
       id: 'fighting-spirit',
-      roll: { dice: '{at:3=5,10=10,15=15}', kind: 'temp' },
       name: 'Fighting Spirit',
       level: 3,
       activation: 'bonus',

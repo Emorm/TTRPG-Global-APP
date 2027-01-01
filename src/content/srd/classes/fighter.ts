@@ -91,6 +91,7 @@ export const fighter: ClassDef = {
       name: 'Indomitable',
       level: 9,
       uses: { count: 'col:indomitable', recharge: 'long' },
+      roll: { dice: '1d20+{level}', kind: 'other', label: "New saving throw: add the save's own bonus too" },
       text: 'When you fail a saving throw, reroll it with a bonus equal to your Fighter level; you must use the new roll. One use per Long Rest (two at level 13, three at level 17).',
     },
     {
@@ -174,6 +175,8 @@ export const champion: SubclassDef = {
       id: 'survivor',
       name: 'Survivor',
       level: 18,
+      grants: { mods: [{ target: 'deathSave', value: 0, advantage: true }] },
+      roll: { dice: '5+{mod:con}', kind: 'heal', label: 'Heroic Rally' },
       text: 'Defy Death: you have Advantage on Death Saving Throws, and a roll of 18–20 on one counts as a 20. Heroic Rally: at the start of each of your turns, if you are Bloodied and have at least 1 HP, regain 5 + your Constitution modifier Hit Points.',
     },
   ],

@@ -106,10 +106,14 @@ export function craftItem(name: string, items: ItemDef[]): ItemDef | undefined {
   );
 }
 
-/** A tool check (2024): an ability check that adds your Proficiency Bonus for a tool you are trained with. */
+/** A feature that doubles the Proficiency Bonus on tool checks (Rune Knight's Fire Rune). */
+export const doublesToolPb = (c: Pick<Character, 'features'>): boolean =>
+  c.features.some((f) => /\bdouble your proficiency bonus (?:on|for) (?:any )?(?:ability )?checks? (?:using|that uses?) (?:a |your )?tool/i.test(f.description ?? ''));
+
+/** A tool check (2024): an ability check that adds your Proficiency Bonus for a tool you are trained with (twice with Fire Rune). */
 export function toolCheck(c: Character, ability: Ability, trained = true): D20TestInfo {
   const base = abilityCheck(c, ability);
-  return trained ? { ...base, modifier: base.modifier + pbOf(c) } : base;
+  return trained ? { ...base, modifier: base.modifier + pbOf(c) * (doublesToolPb(c) ? 2 : 1) } : base;
 }
 
 /** The tool catalogue entry a name means ("Thieves' Tools", "Lute"). */

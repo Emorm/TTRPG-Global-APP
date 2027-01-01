@@ -1,5 +1,6 @@
 /** Skills, saving throws and the numbers derived from them. */
 import { abilityModifier, pbOf } from './abilities';
+import { indomitableMinD20, rageSkillAbility } from './barbarian';
 import type { D20Mode } from './dice';
 import { sumMods, type ModSum, type Reminder } from './modifiers';
 import { exhaustionD20Penalty } from './vitals';
@@ -128,13 +129,24 @@ export function skillProficiency(c: Character, skill: Skill): number {
 }
 
 /** Modifiers for a skill check (and for checks of its ability), e.g. Ring of Candor, Jack of All Trades. */
+/** The ability a skill check uses now: its own, or Strength while raging with Primal Knowledge (2024). */
+const skillAbility = (c: Character, skill: Skill): Ability => rageSkillAbility(c, skill, SKILLS[skill]) ?? SKILLS[skill];
+
+/** The higher of two lowest-d20 floors (Reliable Talent, Indomitable Might). */
+const floorOf = (a: number | undefined, b: number | undefined): number | undefined => (a || b ? Math.max(a ?? 0, b ?? 0) : undefined);
+
 export function skillMods(c: Character, skill: Skill) {
-  return sumMods(c, 'check', { ability: SKILLS[skill], skill, ctx: { proficient: (c.skills[skill] ?? 0) > 0 } });
+  return sumMods(c, 'check', { ability: skillAbility(c, skill), skill, ctx: { proficient: (c.skills[skill] ?? 0) > 0 } });
 }
 
 /** Bonus shown on the sheet (no Exhaustion), like a printed character sheet. */
+/** In Wild Shape (2024) you keep your proficiencies; where the Beast's stat block bonus is higher, it is used. */
+const beastBonus = (c: Character, own: number, beast: number | undefined) =>
+  c.wildShape?.active?.how === 'wildShape' && beast !== undefined && beast > own ? beast : own;
+
 export function skillBonus(c: Character, skill: Skill): number {
-  return abilityModifier(c.abilities[SKILLS[skill]]) + skillProficiency(c, skill) + skillMods(c, skill).flat;
+  const own = abilityModifier(c.abilities[skillAbility(c, skill)]) + skillProficiency(c, skill) + skillMods(c, skill).flat;
+  return beastBonus(c, own, c.wildShape?.active?.stats?.skills?.[skill]);
 }
 
 export function saveMods(c: Character, ability: Ability) {
@@ -142,23 +154,30 @@ export function saveMods(c: Character, ability: Ability) {
 }
 
 export function saveBonus(c: Character, ability: Ability): number {
-  return abilityModifier(c.abilities[ability]) + (c.savingThrows.includes(ability) ? pbOf(c) : 0) + (c.itemEffects?.saves ?? 0) + saveMods(c, ability).flat;
+  const own = abilityModifier(c.abilities[ability]) + (c.savingThrows.includes(ability) ? pbOf(c) : 0) + (c.itemEffects?.saves ?? 0) + saveMods(c, ability).flat;
+  return beastBonus(c, own, c.wildShape?.active?.stats?.saves?.[ability]);
 }
 
 export function abilityCheck(c: Character, ability: Ability): D20TestInfo {
   const mods = sumMods(c, 'check', { ability, ctx: { proficient: false } });
-  return { modifier: abilityModifier(c.abilities[ability]) + mods.flat + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, minD20: mods.minD20, ...rollMode(c, 'check', ability, mods) };
+  const modifier = abilityModifier(c.abilities[ability]) + mods.flat + exhaustionD20Penalty(c.exhaustion);
+  // Indomitable Might: a Strength check totals at least the Strength score.
+  return { modifier, dice: mods.dice, minD20: floorOf(mods.minD20, indomitableMinD20(c, 'check', ability, modifier)), ...rollMode(c, 'check', ability, mods) };
 }
 
 export function skillCheck(c: Character, skill: Skill): D20TestInfo {
   const mods = skillMods(c, skill);
-  return { modifier: skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, minD20: mods.minD20, ...rollMode(c, 'check', SKILLS[skill], mods, skill) };
+  const ability = skillAbility(c, skill);
+  const modifier = skillBonus(c, skill) + exhaustionD20Penalty(c.exhaustion);
+  return { modifier, dice: mods.dice, minD20: floorOf(mods.minD20, indomitableMinD20(c, 'check', ability, modifier)), ...rollMode(c, 'check', ability, mods, skill) };
 }
 
 export function savingThrow(c: Character, ability: Ability): D20TestInfo {
   const mods = saveMods(c, ability);
-  // A floor on the d20 (Impeccable Physicality: a 9 or lower on DEX saves counts as 10).
-  return { modifier: saveBonus(c, ability) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, ...(mods.minD20 ? { minD20: mods.minD20 } : {}), ...rollMode(c, 'save', ability, mods) };
+  const modifier = saveBonus(c, ability) + exhaustionD20Penalty(c.exhaustion);
+  // A floor on the d20 (Impeccable Physicality: a 9 or lower on DEX saves counts as 10; Indomitable Might: the STR score).
+  const minD20 = floorOf(mods.minD20, indomitableMinD20(c, 'save', ability, modifier));
+  return { modifier, dice: mods.dice, ...(minD20 ? { minD20 } : {}), ...rollMode(c, 'save', ability, mods) };
 }
 
 /** The CON save to keep Concentration: a Constitution save plus Concentration-only bonuses (War Caster, Bladesong). */

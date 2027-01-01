@@ -245,7 +245,8 @@ describe('Wild Shape', () => {
     expect(c.wildShape?.active?.name).toBe(wolf.name);
     expect(c.hp.temp).toBe(2);
     expect(wildShapeUsesLeft(c)!.left).toBe(before.left - 1);
-    expect(revertShape(c).wildShape).toEqual({ known: ['wolf', 'cat', 'rat', 'owl'] });
+    // Reverting keeps the forms and the Long Rest swap bookkeeping; only the active form goes.
+    expect(revertShape(c).wildShape).toEqual({ known: ['wolf', 'cat', 'rat', 'owl'], learnedSinceRest: ['wolf', 'cat', 'rat', 'owl'] });
   });
 
   it('2024 Polymorph gives Temporary Hit Points equal to the form\'s HP', () => {

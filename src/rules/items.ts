@@ -6,6 +6,7 @@
  * Stored numbers stay simple: applyItems adds the item effects to the character and remembers what it
  * added in `itemEffects`, so stripItems can take them off again before anything is recomputed.
  */
+import { pactWeaponNote } from './warlock';
 import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
 import { abilityModifier, formatModifier, pbOf, spellcastingAbility } from './abilities';
 import { customItem, startCounters } from './customItemDefs';
@@ -622,7 +623,9 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const dmgMods = sumMods(c, 'damage', { ctx, ability });
     const proficient = !!r.item.pact || c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
     if (!proficient) warnings.push({ type: 'weaponUntrained', item: r.item.name });
-    const magic = r.active ? (r.effects?.bonus ?? 0) : 0;
+    // Improved Pact Weapon (2014, XGE): a pact weapon without a bonus of its own gets +1 to attack and damage.
+    const improvedPact = r.item.pact?.conjured && !(r.active && r.effects?.bonus) && c.features.some((f) => /(?:^|: )improved pact weapon$/i.test(f.name)) ? 1 : 0;
+    const magic = r.active ? (r.effects?.bonus ?? 0) || improvedPact : improvedPact;
     const range = w.properties.find((p) => p.startsWith('Ammunition') || p.startsWith('Thrown'))?.replace(/^\D+/, '').replace(')', '') ?? (w.properties.includes('Reach') ? '10 ft' : '5 ft');
     const mastered = masteries.has(baseName.toLowerCase());
     // Loading (crossbows, firearms): one shot per action, Bonus Action or Reaction, so Extra Attack adds no shots.
@@ -639,6 +642,8 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       ...w.properties,
       mastered ? `Mastery: ${w.mastery[0].toUpperCase()}${w.mastery.slice(1)}` : '',
       loadingLimits ? 'Loading: one shot per action, Bonus Action or Reaction, even with Extra Attack' : '',
+      // Thirsting Blade / Devouring Blade: Extra Attack with the pact weapon only.
+      r.item.pact ? pactWeaponNote(c) : '',
       needsFreeHand && !twoHandedAmmo ? 'Loading it needs a free hand (Crossbow Expert ignores this for crossbows)' : '',
     ]
       .filter(Boolean)
@@ -756,6 +761,9 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const always = ua?.die && (!ua.dex || martialArtsOk || !ua.monkWeapons) ? ua.die : undefined;
     const unarmored = martialArtsOk ? ua?.unarmoredDie : undefined;
     let die = dieAvg(unarmored) > dieAvg(always) ? unarmored : always;
+    // Unarmed Fighting: 1d8 while you hold no weapon and no Shield.
+    const emptyHands = !items.some((x) => x.item.equipped && (x.weapon || x.armor?.category === 'shield'));
+    if (emptyHands && dieAvg(ua?.emptyHandsDie) > dieAvg(die)) die = ua!.emptyHandsDie;
     // Items that give Unarmed Strikes a die (Demon Armor: 1d8 Slashing) count when that die is better.
     let unarmedType = 'Bludgeoning';
     for (const u of unarmedItems) {

@@ -285,9 +285,33 @@ export function freeCastSkipsMaterial(c: Pick<Character, 'features'>, spell: Pic
   return !!f && /\b(?:no|without)\b[^.]{0,60}\bMaterial components?\b/i.test(f.description ?? '');
 }
 
-/** Illusionist (2024) Improved Illusions: your Illusion spells need no Verbal component. */
-export function skipsVerbal(c: Pick<Character, 'features'>, spell: Pick<Spell, 'school'>): boolean {
-  return (spell.school ?? '').toLowerCase() === 'illusion' && c.features.some((f) => f.name === 'Improved Illusions' && /no Verbal components?/i.test(f.description));
+/**
+ * Illusionist (2024) Improved Illusions: your Illusion spells need no Verbal component. Great Old One
+ * (2024) Psychic Spells: your Warlock Enchantment and Illusion spells need neither Verbal nor Somatic.
+ */
+export function skipsVerbal(c: Pick<Character, 'features'> & Partial<Pick<Character, 'effects'>>, spell: Pick<Spell, 'school'> & Partial<Pick<Spell, 'classId'>>): boolean {
+  if ((spell.school ?? '').toLowerCase() === 'illusion' && c.features.some((f) => f.name === 'Improved Illusions' && /no Verbal components?/i.test(f.description))) return true;
+  return psychicSpellsFree(c, spell) || profaneCasting(c, spell);
+}
+
+/** Psychic Spells (Great Old One 2024): Somatic components too. */
+export const skipsSomatic = (c: Pick<Character, 'features'> & Partial<Pick<Character, 'effects'>>, spell: Pick<Spell, 'school'> & Partial<Pick<Spell, 'classId'>>): boolean => psychicSpellsFree(c, spell) || profaneCasting(c, spell);
+
+/**
+ * Superior Dread (Undead Patron, Ravenloft): while Form of Dread is on, your Warlock Conjuration and
+ * Necromancy spells need no components but costly or consumed Materials.
+ */
+export function profaneCasting(c: Pick<Character, 'features'> & Partial<Pick<Character, 'effects'>>, spell: Pick<Spell, 'school'> & Partial<Pick<Spell, 'classId'>>): boolean {
+  const school = (spell.school ?? '').toLowerCase();
+  if (school !== 'conjuration' && school !== 'necromancy') return false;
+  if (spell.classId && !/^warlock/.test(spell.classId)) return false;
+  if (!(c.effects ?? []).some((e) => /^form of dread$/i.test(e.name))) return false;
+  return c.features.some((f) => f.name === 'Superior Dread' && /need no components except costly/i.test(f.description ?? ''));
+}
+
+function psychicSpellsFree(c: Pick<Character, 'features'>, spell: Pick<Spell, 'school'> & Partial<Pick<Spell, 'classId'>>): boolean {
+  const school = (spell.school ?? '').toLowerCase();
+  return (school === 'enchantment' || school === 'illusion') && /^warlock/.test(spell.classId ?? '') && c.features.some((f) => f.name === 'Psychic Spells' && /no Verbal or Somatic components?/i.test(f.description));
 }
 
 /** Can `spell` be cast now as far as its components go? `items` is the content library's. */
@@ -301,9 +325,11 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
   const verbal = (comp ? comp.v : !!spell.components?.v) && !skipsVerbal(c, spell);
   if (verbal && (c.conditions.includes('silenced') || (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name)))) out.silenced = true;
   // A way of casting without a Material component (Divine Intervention).
-  const text = opts.noMaterial ? undefined : comp?.m;
+  // Superior Dread skips a Material with no cost that isn't used up.
+  const freeMaterial = !!comp?.m && profaneCasting(c, spell) && !materialCost(comp.m).gp && !materialCost(comp.m).consumed;
+  const text = opts.noMaterial || freeMaterial ? undefined : comp?.m;
   const res = materialPart(c, spell, def, items, opts, out, text);
-  const hands = handsFull(c, items, verbal, comp ? comp.s : !!spell.components?.s, res);
+  const hands = handsFull(c, items, verbal, (comp ? comp.s : !!spell.components?.s) && !skipsSomatic(c, spell), res);
   return hands ? { ...res, handsFull: hands.names, heldWeapons: hands.weapons } : res;
 }
 

@@ -62,7 +62,8 @@ export function Conditions({ ctx }: { ctx: SheetContext }) {
           />
         ))}
       </Row>
-      <Button kind="secondary" label={picking ? t('common.done') : t('sheet.addCondition')} onPress={() => setPicking(!picking)} />
+      {picking ? <T kind="muted">{t('sheet.conditionsHint')}</T> : null}
+      <Button kind="secondary" label={picking ? t('common.done') : ch.conditions.length ? t('sheet.changeConditions') : t('sheet.addCondition')} onPress={() => setPicking(!picking)} />
 
       <View style={{ height: 1, backgroundColor: c.border }} />
       <TermText kind="label" text={t('sheet.exhaustion')} />
@@ -189,6 +190,19 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
     setLog([]);
     onClose();
   }
+  const finish = () => {
+    apply(...withItemCharges(lib, shortRest(ch), 'short', t));
+    close();
+  };
+  // Hit Dice already spent: leaving without finishing would skip the rest's other recoveries (Pact slots, uses).
+  const leave = () =>
+    log.length
+      ? showAlert(t('shortRestModal.leaveTitle'), t('shortRestModal.leaveAsk'), [
+          { text: t('shortRestModal.keepResting'), style: 'cancel' },
+          { text: t('shortRestModal.leaveWithout'), style: 'destructive', onPress: close },
+          { text: t('shortRestModal.finish'), onPress: finish },
+        ])
+      : close();
 
   function spend(die: HitDie) {
     const roll = rollDie(die);
@@ -200,8 +214,8 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={close} style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: Space.lg }}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={leave}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={leave} style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: Space.lg }}>
         <Pressable onPress={() => {}} style={{ backgroundColor: c.surface, borderRadius: Radius.lg, padding: Space.lg, gap: Space.md }}>
           <T kind="big">{t('shortRestModal.title')}</T>
           <T kind="muted">{t('shortRestModal.hint')}</T>
@@ -234,12 +248,9 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
           <Row>
             <Button
               label={t('shortRestModal.finish')}
-              onPress={() => {
-                apply(...withItemCharges(lib, shortRest(ch), 'short', t));
-                close();
-              }}
+              onPress={finish}
             />
-            <Button kind="secondary" label={t('common.close')} onPress={close} />
+            <Button kind="secondary" label={t('shortRestModal.cancel')} onPress={leave} />
           </Row>
         </Pressable>
       </Pressable>
