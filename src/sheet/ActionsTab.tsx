@@ -61,7 +61,7 @@ import { rulesText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import { rollTest, type RollLines, type SheetContext } from './context';
 import { FeatureControls } from './FeatureControls';
-import { SpellRow } from './SpellsTab';
+import { SpellRow, usePreparedSetter } from './SpellsTab';
 import { ItemRow } from './InventoryTab';
 import { chooseShot, shotChoices, shotResult, withShot } from '@/rules/customItems';
 
@@ -151,6 +151,7 @@ function ItemActions({ ctx }: { ctx: SheetContext }) {
 /** Spells you can cast now, by the part of the turn they take: cast and roll them right here. */
 function SpellActions({ ctx }: { ctx: SheetContext }) {
   const { ch, t } = ctx;
+  const { setPrepared } = usePreparedSetter(ctx);
   const groups = TURN_SECTIONS.map((k) => ({ k, spells: ch.spells.filter((s) => readySpell(s) && castAs(s) === k).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)) })).filter((g) => g.spells.length);
   if (!groups.length) return null;
   return (
@@ -159,7 +160,7 @@ function SpellActions({ ctx }: { ctx: SheetContext }) {
         <View key={k} style={{ gap: Space.xs }}>
           <T kind="label">{t(`turn.${k}`)}</T>
           {spells.map((s) => (
-            <SpellRow key={s.id} ctx={ctx} spell={s} setPrepared={() => false} />
+            <SpellRow key={s.id} ctx={ctx} spell={s} setPrepared={setPrepared} />
           ))}
         </View>
       ))}
@@ -274,6 +275,7 @@ function ActionFeatureRow({ ctx, feature }: { ctx: SheetContext; feature: Featur
 /** What one "My turn" option does, and a way to use it right there (spending a use asks first). */
 function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
   const { ch, t } = ctx;
+  const { setPrepared } = usePreparedSetter(ctx);
   if (item.kind === 'basic') return <T>{t('turn.basicHelp.opportunityAttack')}</T>;
   if (item.kind === 'attack') {
     const attack = ch.attacks.find((a) => a.id === item.id);
@@ -289,7 +291,7 @@ function TurnItemDetail({ ctx, item }: { ctx: SheetContext; item: TurnItem }) {
     const spell = ch.spells.find((s) => s.id === item.id);
     if (!spell) return null;
     // The same row as on the Spells tab, already open: Cast picks the slot or free use.
-    return <SpellRow ctx={ctx} spell={spell} setPrepared={() => false} startOpen />;
+    return <SpellRow ctx={ctx} spell={spell} setPrepared={setPrepared} startOpen />;
   }
   const feature = ch.features.find((f) => f.id === item.id);
   if (!feature) return null;

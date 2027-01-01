@@ -36,7 +36,7 @@ import {
   type BastionTurnLog,
   type Character,
 } from '@/rules';
-import { showAlert } from '@/ui/alert';
+import { confirmThen, showAlert } from '@/ui/alert';
 import { Button, Card, Chip, CommitField, Row, Screen, Stepper, SwitchRow, T, Toast } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
@@ -251,7 +251,11 @@ function BasicRooms({ b, t, onChange }: { b: Bastion; t: TFn; onChange: (b: Bast
             <T>{`${t(`bastion.room.${r.kind}`)} · ${t(`bastion.space.${r.size}`)}`}</T>
             <Row>
               {up ? <Button label={t('bastion.enlarge', { gp: up.gp, days: up.days })} kind="secondary" onPress={() => onChange(enlargeBasicRoom(b, r.key))} /> : null}
-              <Button label={t('common.delete')} kind="secondary" onPress={() => onChange(removeBasicRoom(b, r.key))} />
+              <Button
+                label={t('common.delete')}
+                kind="secondary"
+                onPress={() => confirmThen(t('common.delete'), t('common.deleteAsk', { name: t(`bastion.room.${r.kind}`) }), t('common.delete'), t('common.cancel'), () => onChange(removeBasicRoom(b, r.key)))}
+              />
             </Row>
           </Row>
         );

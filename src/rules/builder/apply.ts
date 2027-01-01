@@ -152,7 +152,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     });
   };
   for (const c of res.choices) {
-    if (c.key.endsWith('/spellbook')) for (const id of c.picks) addSpell(id, { prepared: false, alwaysPrepared: false, origin: 'class', source: c.owner, classId: c.classId, from: c.owner });
+    if (c.key.endsWith('/spellbook') || c.key.endsWith('/copied')) for (const id of c.picks) addSpell(id, { prepared: false, alwaysPrepared: false, origin: 'class', source: c.owner, classId: c.classId, from: c.owner });
   }
   for (const s of res.spells) {
     const fromClassList = s.choiceKey?.endsWith('/prepared') || s.choiceKey?.endsWith('/cantrips');
@@ -250,7 +250,12 @@ export function startingEquipment(build: Build, lib: Library): { items: Item[]; 
     for (const raw of eq.items) {
       // "Gaming Set (same as above)" and the like become the tool the player picked.
       const toolPick = build.choices['bg/tool']?.[0];
-      const it = toolPick && /same as above/i.test(raw.name) ? { ...raw, name: toolPick } : raw;
+      // "Musical Instrument (your choice)" (a Bard's kit): one of the class's own picks not already packed.
+      const classId = build.classes[0]?.classId;
+      const ownPick = /\(your choice\)/i.test(raw.name)
+        ? [...(build.choices[`c:${classId}/instruments`] ?? []), ...(build.choices[`c:${classId}/tool`] ?? [])].find((n) => !items.some((i) => i.name === n))
+        : undefined;
+      const it = ownPick ? { ...raw, name: ownPick } : toolPick && /same as above/i.test(raw.name) ? { ...raw, name: toolPick } : raw;
       const armor = findArmor(it.name);
       const weapon = findWeapon(it.name);
       const def = findItemDef(lib, it);

@@ -40,7 +40,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'acolyte',
     base: { str: 13, dex: 8, con: 14, int: 10, wis: 15, cha: 12 },
     bgBonus: { wis: 2, cha: 1 },
-    prefer: ['protector', 'insight', 'medicine', 'guidance', 'sacred-flame', 'thaumaturgy', 'bless', 'cure-wounds', 'healing-word', 'guiding-bolt', 'shield-of-faith', 'ability-score-improvement', 'wis', 'con'],
+    prefer: ['protector', 'insight', 'medicine', 'guidance', 'sacred-flame', 'thaumaturgy', 'bless', 'cure-wounds', 'healing-word', 'guiding-bolt', 'shield-of-faith', 'spiritual-weapon', 'aid', 'lesser-restoration', 'spirit-guardians', 'revivify', 'mass-healing-word', 'banishment', 'guardian-of-faith', 'death-ward', 'greater-restoration', 'mass-cure-wounds', 'flame-strike', 'heal', 'word-of-recall', 'holy-aura', 'mass-heal', 'ability-score-improvement', 'wis', 'con'],
   },
   {
     id: 'wizard',
@@ -52,7 +52,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'sage',
     base: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 },
     bgBonus: { int: 2, con: 1 },
-    prefer: ['arcana', 'investigation', 'history', 'fire-bolt', 'mage-hand', 'light', 'prestidigitation', 'magic-missile', 'shield', 'mage-armor', 'sleep', 'detect-magic', 'find-familiar', 'burning-hands', 'ability-score-improvement', 'int', 'con'],
+    prefer: ['arcana', 'investigation', 'history', 'fire-bolt', 'mage-hand', 'light', 'prestidigitation', 'magic-missile', 'shield', 'mage-armor', 'sleep', 'detect-magic', 'find-familiar', 'burning-hands', 'misty-step', 'scorching-ray', 'hold-person', 'invisibility', 'fireball', 'counterspell', 'haste', 'fly', 'lightning-bolt', 'greater-invisibility', 'polymorph', 'banishment', 'wall-of-force', 'cone-of-cold', 'disintegrate', 'chain-lightning', 'delayed-blast-fireball', 'teleport', 'sunburst', 'power-word-stun', 'meteor-swarm', 'wish', 'ability-score-improvement', 'int', 'con'],
   },
   {
     id: 'druid',
@@ -64,7 +64,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'sage',
     base: { str: 8, dex: 13, con: 14, int: 12, wis: 15, cha: 10 },
     bgBonus: { wis: 2, con: 1 },
-    prefer: ['warden', 'nature', 'perception', 'animal-handling', 'shillelagh', 'produce-flame', 'druidcraft', 'cure-wounds', 'healing-word', 'entangle', 'thunderwave', 'faerie-fire', 'ability-score-improvement', 'wis', 'con'],
+    prefer: ['warden', 'nature', 'perception', 'animal-handling', 'shillelagh', 'produce-flame', 'druidcraft', 'cure-wounds', 'healing-word', 'entangle', 'thunderwave', 'faerie-fire', 'moonbeam', 'pass-without-trace', 'lesser-restoration', 'call-lightning', 'conjure-animals', 'polymorph', 'ice-storm', 'wall-of-stone', 'mass-cure-wounds', 'sunbeam', 'heal', 'fire-storm', 'sunburst', 'foresight', 'ability-score-improvement', 'wis', 'con'],
   },
   {
     id: 'barbarian',
@@ -88,7 +88,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'entertainer',
     base: { str: 8, dex: 14, con: 13, int: 10, wis: 12, cha: 15 },
     bgBonus: { cha: 2, dex: 1 },
-    prefer: ['infernal', 'rapier', 'persuasion', 'performance', 'deception', 'insight', 'perception', 'vicious-mockery', 'minor-illusion', 'healing-word', 'dissonant-whispers', 'charm-person', 'faerie-fire', 'thunderwave', 'ability-score-improvement', 'cha', 'dex'],
+    prefer: ['Lute', 'Flute', 'Lyre', 'Drum', 'Horn', 'Viol', 'infernal', 'rapier', 'persuasion', 'performance', 'deception', 'insight', 'perception', 'vicious-mockery', 'minor-illusion', 'healing-word', 'dissonant-whispers', 'charm-person', 'faerie-fire', 'thunderwave', 'heat-metal', 'invisibility', 'hypnotic-pattern', 'dispel-magic', 'polymorph', 'greater-invisibility', 'synaptic-static', 'mass-suggestion', 'forcecage', 'mind-blank', 'power-word-kill', 'ability-score-improvement', 'cha', 'dex'],
   },
   {
     id: 'monk',
@@ -112,7 +112,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'noble',
     base: { str: 15, dex: 10, con: 13, int: 8, wis: 12, cha: 14 },
     bgBonus: { str: 2, cha: 1 },
-    prefer: ['gold', 'defense', 'longsword', 'javelin', 'athletics', 'persuasion', 'insight', 'religion', 'bless', 'cure-wounds', 'divine-smite', 'shield-of-faith', 'command', 'ability-score-improvement', 'str', 'cha'],
+    prefer: ['gold', 'defense', 'longsword', 'javelin', 'athletics', 'persuasion', 'insight', 'religion', 'bless', 'cure-wounds', 'divine-smite', 'shield-of-faith', 'command', 'aid', 'find-steed', 'shining-smite', 'magic-weapon', 'revivify', 'aura-of-vitality', 'banishment', 'death-ward', 'circle-of-power', 'destructive-wave', 'ability-score-improvement', 'str', 'cha'],
   },
   {
     id: 'ranger',
@@ -124,7 +124,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'guide',
     base: { str: 12, dex: 15, con: 13, int: 10, wis: 14, cha: 8 },
     bgBonus: { dex: 2, wis: 1 },
-    prefer: ['archery', 'longbow', 'scimitar', 'shortsword', 'stealth', 'survival', 'perception', 'nature', 'cure-wounds', 'goodberry', 'ensnaring-strike', 'colossus-slayer', 'ability-score-improvement', 'dex', 'wis'],
+    prefer: ['archery', 'longbow', 'scimitar', 'shortsword', 'stealth', 'survival', 'perception', 'nature', 'cure-wounds', 'goodberry', 'ensnaring-strike', 'colossus-slayer', 'pass-without-trace', 'spike-growth', 'lesser-restoration', 'conjure-barrage', 'lightning-arrow', 'conjure-animals', 'freedom-of-movement', 'swift-quiver', 'steel-wind-strike', 'ability-score-improvement', 'dex', 'wis'],
   },
   {
     id: 'sorcerer',
@@ -136,7 +136,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'wayfarer',
     base: { str: 8, dex: 14, con: 13, int: 10, wis: 12, cha: 15 },
     bgBonus: { cha: 2, dex: 1 },
-    prefer: ['red', 'arcana', 'persuasion', 'deception', 'fire-bolt', 'mage-hand', 'prestidigitation', 'light', 'shocking-grasp', 'magic-missile', 'shield', 'burning-hands', 'chromatic-orb', 'ability-score-improvement', 'cha', 'con'],
+    prefer: ['red', 'arcana', 'persuasion', 'deception', 'fire-bolt', 'mage-hand', 'prestidigitation', 'light', 'shocking-grasp', 'magic-missile', 'shield', 'burning-hands', 'chromatic-orb', 'scorching-ray', 'misty-step', 'fireball', 'haste', 'counterspell', 'polymorph', 'greater-invisibility', 'cone-of-cold', 'chain-lightning', 'delayed-blast-fireball', 'sunburst', 'meteor-swarm', 'ability-score-improvement', 'cha', 'con'],
   },
   {
     id: 'warlock',
@@ -148,7 +148,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'charlatan',
     base: { str: 8, dex: 14, con: 13, int: 10, wis: 12, cha: 15 },
     bgBonus: { cha: 2, con: 1 },
-    prefer: ['infernal', 'pact-of-the-blade', 'agonizing-blast', 'thirsting-blade', 'eldritch-blast', 'prestidigitation', 'hex', 'armor-of-agathys', 'hellish-rebuke', 'charm-person', 'deception', 'intimidation', 'arcana', 'ability-score-improvement', 'cha', 'con'],
+    prefer: ['infernal', 'pact-of-the-blade', 'agonizing-blast', 'thirsting-blade', 'eldritch-blast', 'prestidigitation', 'hex', 'armor-of-agathys', 'hellish-rebuke', 'charm-person', 'deception', 'intimidation', 'arcana', 'misty-step', 'hold-person', 'hunger-of-hadar', 'counterspell', 'banishment', 'dimension-door', 'synaptic-static', 'hold-monster', 'ability-score-improvement', 'cha', 'con'],
   },
   {
     id: 'artificer',
@@ -160,6 +160,6 @@ export const PREMADES: Premade[] = [
     backgroundId: 'artisan',
     base: { str: 10, dex: 13, con: 14, int: 15, wis: 12, cha: 8 },
     bgBonus: { int: 2, dex: 1 },
-    prefer: ['arcana', 'investigation', 'mending', 'guidance', 'cure-wounds', 'faerie-fire', 'ability-score-improvement', 'int', 'con'],
+    prefer: ['arcana', 'investigation', 'mending', 'guidance', 'cure-wounds', 'faerie-fire', 'aid', 'lesser-restoration', 'heat-metal', 'haste', 'fly', 'dispel-magic', 'revivify', 'freedom-of-movement', 'greater-restoration', 'wall-of-stone', 'ability-score-improvement', 'int', 'con'],
   },
 ];

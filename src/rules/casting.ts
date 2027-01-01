@@ -31,6 +31,14 @@ export function spellCasting(c: Character, spell: Spell): SpellCasting {
 }
 
 /**
+ * Slots cast only prepared spells (2024): an unprepared spellbook ritual is ritual-only. Always-prepared
+ * spells and spells a feature lets you cast free or with slots (Magic Initiate) are ready too.
+ */
+export function slotReady(spell: Spell): boolean {
+  return spell.level === 0 || spell.prepared || !!spell.alwaysPrepared || spell.cast?.mode === 'free' || spell.cast?.mode === 'atWill';
+}
+
+/**
  * Every way the spell can be cast right now, cheapest first: at will, free use, ritual (if it has the
  * tag; costs 10 extra minutes), then Pact slots and spell slots at each level from the spell's own.
  * In 2024 rules Pact slots and spell slots can both cast any spell you have prepared.
@@ -47,6 +55,7 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   const adept = spell.classId === 'wizard' && c.features.some((f) => f.name === 'Ritual Adept');
   if (spell.ritual && (spell.prepared || adept)) ways.push({ kind: 'ritual' });
   if (how.mode === 'free' && !how.slots) return ways;
+  if (!slotReady(spell)) return ways;
   const pact = pactSlots(c);
   if (pact.count > 0 && pact.level >= spell.level) ways.push({ kind: 'pact', level: pact.level, left: pactSlotsAvailable(c) });
   spellSlots(c).forEach((max, i) => {
@@ -69,6 +78,17 @@ export function castingBlocked(c: Character, material?: string): 'rage' | 'wildS
   const beastSpells = c.features.some((f) => /^beast spells\b/i.test(f.name));
   const costly = /\d[\d,]*\+?\s*GP/i.test(material ?? '');
   return beastSpells && !costly ? undefined : 'wildShape';
+}
+
+/**
+ * The way to offer first: one that can be used now, a normal casting before a ritual (which takes
+ * 10 minutes longer); the first way when none can be used.
+ */
+export function defaultWayIndex(ways: CastWay[]): number {
+  const ok = (w: CastWay) => !('left' in w) || w.left > 0;
+  const i = ways.findIndex((w) => ok(w) && w.kind !== 'ritual');
+  if (i >= 0) return i;
+  return Math.max(0, ways.findIndex(ok));
 }
 
 /** Ways that can be used now (a free use or slot left). */

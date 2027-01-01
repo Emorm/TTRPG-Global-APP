@@ -26,7 +26,7 @@ import { featureRollExpression, parseAttackBonus, damageRoll } from '../../rules
 import { applyStartingEquipment, buildLibrary, premadeBuild, refreshCharacter } from '../../rules/builder';
 import { fixedMaxHp } from '../../rules/factory';
 import { combineItems, itemFromDef, stripItems, summarizeItems } from '../../rules/items';
-import { canAttune } from '../../rules/inventory';
+import { canAttune, maxAttuned } from '../../rules/inventory';
 import { pactSlots, spellSlots } from '../../rules/spellcasting';
 import { toOceanAbyss } from '../ocean/toOcean';
 import { buildSheetHtml, defaultPrintOptions, presetOptions } from '../sheet';
@@ -92,7 +92,9 @@ describe.each(PREMADES.map((p) => p.id))('%s at every level', (id) => {
       check(!seen.has(key), `spell ${s.name} listed twice`);
       seen.add(key);
       if (s.spellId) check(!!lib.spells[s.spellId], `spell ${s.name} (${s.spellId}) not in the library`);
-      if (s.origin === 'class' && s.level > 0) check(s.level <= top, `${s.name} (level ${s.level}) above the highest slot ${top}`);
+      // Mystic Arcanum: one free cast a day, no slot, so above the slots is right.
+      const arcanum = s.cast?.mode === 'free' && !s.cast.slots;
+      if (s.origin === 'class' && s.level > 0 && !arcanum) check(s.level <= top, `${s.name} (level ${s.level}) above the highest slot ${top}`);
       check(!!s.name.trim(), 'a spell without a name');
     }
 
@@ -230,13 +232,16 @@ describe.each(PREMADES.map((p) => p.id))('%s with items', (id) => {
       check(flat(mr.damage) === flat(p.damage) + 1, `+1 longsword damage ${mr.damage} vs ${p.damage}`);
     } else check(false, 'longsword rows missing');
 
-    // Three attuned items at most: the attune button refuses a fourth, and a fourth set by hand is warned about.
-    const three = wear(ch, [item('ring-of-protection'), item('cloak-of-protection'), item('amulet-of-health')], { keepArmor: true });
-    const fourth = { ...item('gauntlets-of-ogre-power'), equipped: true };
-    const withFourth = { ...three, inventory: [...three.inventory, fourth] };
-    check(!canAttune(withFourth, fourth), 'a fourth attunement is allowed');
-    const four = wear(ch, [item('ring-of-protection'), item('cloak-of-protection'), item('amulet-of-health'), item('gauntlets-of-ogre-power')], { keepArmor: true });
-    check(summarizeItems(stripItems(four), lib).warnings.some((w) => w.type === 'attunedMax'), 'no warning for four attuned items');
+    // Attuned items up to the cap (3, more for an Artificer's Magic Item Adept/Savant/Master): the attune
+    // button refuses one more, and one more set by hand is warned about.
+    const cap = maxAttuned(ch);
+    const named = ['ring-of-protection', 'cloak-of-protection', 'amulet-of-health', 'gauntlets-of-ogre-power'];
+    const pool = [...named, ...Object.values(lib.items).filter((d) => d.attunement === true && !named.includes(d.id)).map((d) => d.id)];
+    const full = wear(ch, pool.slice(0, cap).map(item), { keepArmor: true });
+    const extra = { ...item(pool[cap]!), equipped: true };
+    check(!canAttune({ ...full, inventory: [...full.inventory, extra] }, extra), `attunement number ${cap + 1} is allowed`);
+    const over = wear(ch, pool.slice(0, cap + 1).map(item), { keepArmor: true });
+    check(summarizeItems(stripItems(over), lib).warnings.some((w) => w.type === 'attunedMax'), `no warning for ${cap + 1} attuned items`);
 
     expect(problems).toEqual([]);
   }, 60_000);

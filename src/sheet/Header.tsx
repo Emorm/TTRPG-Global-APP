@@ -49,7 +49,7 @@ import { rollTest, type RollLines, type SheetContext } from './context';
 import { HitPoints } from './Overview';
 import { SECTIONS, sectionLabel, type Section } from './sections';
 import { PortraitBadge } from './Portrait';
-import { SpellRow } from './SpellsTab';
+import { SpellRow, usePreparedSetter } from './SpellsTab';
 import { Conditions, Rests } from './Status';
 
 type PanelKey = 'hp' | 'conditions' | 'rest' | 'dice' | 'more' | 'sections' | 'ac' | 'init';
@@ -238,6 +238,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
  */
 function ConcentrationDetail({ ctx }: { ctx: SheetContext }) {
   const { ch, t, report } = ctx;
+  const { setPrepared } = usePreparedSetter(ctx);
   const conc = ch.concentration;
   const spell = conc ? ch.spells.find((s) => s.id === conc.spellId) : undefined;
   if (!conc || !spell) return <T kind="muted">{t('concentration.noDetail')}</T>;
@@ -259,7 +260,7 @@ function ConcentrationDetail({ ctx }: { ctx: SheetContext }) {
           <T kind="muted">{t('concentration.rollAgainHint')}</T>
         </>
       ) : null}
-      <SpellRow ctx={ctx} spell={spell} setPrepared={() => false} startOpen />
+      <SpellRow ctx={ctx} spell={spell} setPrepared={setPrepared} startOpen />
     </>
   );
 }

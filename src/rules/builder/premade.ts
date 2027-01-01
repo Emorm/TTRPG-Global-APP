@@ -35,7 +35,7 @@ export function fillChoices(build: Build, lib: Library, prefer: string[]): Build
   const skipped = new Set<string>();
   // One choice at a time, then look again: picks open new choices (a feat's own) and narrow others
   // (a Wizard prepares from the spellbook, so prepared lists go last).
-  for (let step = 0; step < 60; step++) {
+  for (let step = 0; step < 200; step++) {
     const res = resolve(b, lib);
     const all = res.choices;
     // Cantrips before options (Agonizing Blast needs a damage cantrip to pick), prepared spells last
@@ -78,12 +78,14 @@ export function fillChoices(build: Build, lib: Library, prefer: string[]): Build
     // goes in the level-5 invocations, not the level-2 ones), unless nothing else is left.
     const late = (v: string) => (choice.def.options?.find((o) => o.id === v)?.prerequisite?.level ?? 0) > choice.level;
     const rest = free.filter((v) => !prefer.includes(v));
-    const ranked = [
+    // Spells from the core book (SRD / 2024 PHB) before other books' spells (homebrew, Drops, Arcana Unleashed…).
+    const coreSpell = (v: string) => !lib.spells[v] || lib.spells[v].source === 'srd' || lib.spells[v].source === 'phb2024';
+    const main = [
       ...prefer.filter((v) => free.includes(v) && !late(v)),
-      ...rest.filter((v) => !older(v) && !late(v)),
-      ...rest.filter((v) => older(v) && !late(v)),
-      ...free.filter(late),
+      ...rest.filter((v) => !older(v) && !late(v) && coreSpell(v)),
+      ...rest.filter((v) => !older(v) && !late(v) && !coreSpell(v)),
     ];
+    const ranked = [...(choice.def.kind === 'spell' ? spreadByLevel(main, lib) : main), ...rest.filter((v) => older(v) && !late(v)), ...free.filter(late)];
     const add = ranked.slice(0, choice.remaining);
     if (!add.length) {
       skipped.add(choice.key);
@@ -92,6 +94,27 @@ export function fillChoices(build: Build, lib: Library, prefer: string[]): Build
     b = setChoice(b, choice.key, [...choice.picks, ...add]);
   }
   return b;
+}
+
+/**
+ * Spells taken in turns from the highest level down (keeping the ranking within a level), so a
+ * level 5 Wizard's book and prepared list hold level 3 and 2 spells too, not only level 1 ones.
+ */
+function spreadByLevel(ranked: string[], lib: Library): string[] {
+  const byLevel = new Map<number, string[]>();
+  for (const v of ranked) {
+    const lvl = lib.spells[v]?.level ?? 0;
+    byLevel.set(lvl, [...(byLevel.get(lvl) ?? []), v]);
+  }
+  const levels = [...byLevel.keys()].sort((a, b) => b - a);
+  const out: string[] = [];
+  while (out.length < ranked.length) {
+    for (const l of levels) {
+      const next = byLevel.get(l)!.shift();
+      if (next) out.push(next);
+    }
+  }
+  return out;
 }
 
 /** Levels offered when making a premade character. */

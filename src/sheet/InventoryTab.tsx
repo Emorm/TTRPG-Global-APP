@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 import { realWorldLink } from '@/rules/realWorld';
 import { checkLastCharge } from '@/rules/lastCharge';
@@ -27,6 +27,7 @@ import {
   itemUse,
   readScroll,
   recoverAmmo,
+  highestSlotLevel,
   scrollLevel,
   scrollNumbers,
   scrollSpellChoices,
@@ -40,7 +41,7 @@ import {
   COINS,
   DAMAGE_TYPES,
   ITEM_KINDS,
-  MAX_ATTUNED,
+  maxAttuned,
   newId,
   removeItem,
   toggleAttunement,
@@ -80,6 +81,7 @@ import { gpText, WorthControls } from './WorthControls';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
 import { ItemTableCard } from './ItemTables';
+import { copyFromScroll, copyPlan, spellbookClass } from '@/rules/spellbook';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
 
 export function InventoryTab({ ctx }: { ctx: SheetContext }) {
@@ -252,7 +254,15 @@ function ItemEffectsCard({ ctx, lib }: { ctx: SheetContext; lib: Library }) {
 function Coins({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save } = ctx;
   const c = useColors();
-  const setCoin = (coin: Coin, value: number) => save({ ...ch, currency: { ...ch.currency, [coin]: Math.max(0, value) } });
+  // Typed text per coin; saved when editing ends or the field loses focus (the web has no end-editing event).
+  const typed = useRef<Partial<Record<Coin, string>>>({});
+  const setCoin = (coin: Coin) => {
+    const text = typed.current[coin];
+    if (text === undefined) return;
+    delete typed.current[coin];
+    const value = Math.max(0, Number(text.replace(/[^0-9]/g, '')) || 0);
+    if (value !== ch.currency[coin]) save({ ...ch, currency: { ...ch.currency, [coin]: value } });
+  };
 
   return (
     <Card title={t('inventory.currency')}>
@@ -266,7 +276,11 @@ function Coins({ ctx }: { ctx: SheetContext }) {
               selectTextOnFocus
               defaultValue={String(ch.currency[coin])}
               key={`${coin}-${ch.currency[coin]}`}
-              onEndEditing={(e) => setCoin(coin, Number(e.nativeEvent.text.replace(/[^0-9]/g, '')) || 0)}
+              onChangeText={(text) => {
+                typed.current[coin] = text;
+              }}
+              onEndEditing={() => setCoin(coin)}
+              onBlur={() => setCoin(coin)}
               style={{
                 width: '100%',
                 minHeight: 44,
@@ -412,6 +426,34 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           ) : null}
           {sLevel !== undefined ? <ScrollPicker ctx={ctx} lib={lib} item={item} level={sLevel} /> : null}
           <ItemTableCard ctx={ctx} item={item} def={def} spent={spent} />
+          {sLevel !== undefined && item.scrollSpellId && spellbookClass(ch, lib) && lib.spells[item.scrollSpellId]?.classes.includes(spellbookClass(ch, lib)!) ? (
+            (() => {
+              const plan = copyPlan(ch, lib, item.scrollSpellId!, highestSlotLevel(ch));
+              const dc = 10 + sLevel;
+              return (
+                <View style={{ gap: Space.xs }}>
+                  <T kind="muted">{t('spellbook.fromScrollHint', { dc, gp: plan.gp, hours: plan.hours })}</T>
+                  {plan.problems.map((p) => (
+                    <T key={p} style={{ color: c.danger }}>
+                      {t(`spellbook.problem.${p}`, { gp: plan.gp })}
+                    </T>
+                  ))}
+                  <Button
+                    kind="secondary"
+                    label={`📖 ${t('spellbook.fromScroll')}`}
+                    disabled={plan.problems.length > 0}
+                    onPress={() => {
+                      const r = copyFromScroll(ch, lib, item.id, highestSlotLevel(ch));
+                      if (!r) return;
+                      save(r.character);
+                      const name = lib.spells[item.scrollSpellId!].name;
+                      report([t(r.success ? 'spellbook.scrollCopied' : 'spellbook.scrollFailed', { total: r.total, dc: r.dc, name, gp: plan.gp })]);
+                    }}
+                  />
+                </View>
+              );
+            })()
+          ) : null}
           {spells.length ? (
             <View style={{ gap: Space.xs }}>
               <T kind="label">{t('items.castsSpells')}</T>
@@ -510,7 +552,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           />
           {item.requiresAttunement ? (
             <SwitchRow
-              label={`${t('inventory.attuned')} (${attunedCount(ch)}/${MAX_ATTUNED})`}
+              label={`${t('inventory.attuned')} (${attunedCount(ch)}/${maxAttuned(ch)})`}
               value={item.attuned}
               onChange={() => {
                 if (!item.attuned && !canAttune(ch, item)) {

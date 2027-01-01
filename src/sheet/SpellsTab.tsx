@@ -21,6 +21,8 @@ import {
   summonStats,
   startEffect,
   castWays,
+  defaultWayIndex,
+  slotReady,
   castingBlocked,
   componentCheck,
   spendComponents,
@@ -51,6 +53,10 @@ import {
 } from '@/rules';
 import { isOnHitSpell } from '@/rules/attacks';
 import { scribePlan, scribeScroll } from '@/rules/scribe';
+import { spellbookClass } from '@/rules/spellbook';
+import { SpellbookCard } from './SpellbookCard';
+import { SpellFilterBar } from './SpellFilterBar';
+import { filterCount, matchesSpellFilter, type SpellFilter, type SpellLike } from '@/rules/spellInfo';
 import type { SpellDef } from '@/content/types';
 import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { TERM_STYLE, useExplain } from '@/ui/Terms';
@@ -79,6 +85,11 @@ type TFn = SheetContext['t'];
 type Filter = number | 'all' | 'free';
 
 /** Spells cast without a slot (at will or with free uses), not counting cantrips. */
+/** A sheet spell for the filters: the catalogue's facts when it has an entry, else its own. */
+function sheetSpellLike(s: Spell, def: SpellDef | undefined): SpellLike {
+  return def ?? { source: 'homebrew', school: s.school ?? '', castingTime: s.castingTime ?? '', components: { v: !!s.components?.v, s: !!s.components?.s, m: s.components?.m ? 'yes' : undefined }, concentration: !!s.concentration, ritual: !!s.ritual };
+}
+
 function isFreeSpell(ch: Character, s: Spell): boolean {
   const mode = spellCasting(ch, s).mode;
   return s.level > 0 && (mode === 'atWill' || mode === 'free');
@@ -86,6 +97,8 @@ function isFreeSpell(ch: Character, s: Spell): boolean {
 
 function resourceLabel(t: TFn, ch: Character, spell: Spell): string {
   const how = spellCasting(ch, spell);
+  // Not prepared: no slot, only a Ritual (if it is one).
+  if (!slotReady(spell)) return spell.ritual ? t('spells.ritualOnlyRow') : t('spells.show.unprepared');
   if (how.mode === 'atWill') return t('spells.atWill');
   if (how.mode === 'pact') return t('spells.pactSlot');
   if (how.mode === 'slot' || !how.free) return t('spells.spellSlot');
@@ -159,36 +172,24 @@ function howText(t: TFn, n: SpellNumbers, r: NumbersRoll): string {
   return `${bits.join(' · ')} = ${r.total}`;
 }
 
-export function SpellsTab({ ctx }: { ctx: SheetContext }) {
+/**
+ * A character made in the builder prepares from its class list: the builder's "prepared" choices.
+ * `setPrepared` prepares or unprepares a builder spell through its class's list and returns false
+ * for a spell that isn't on one (then the spell's own flag is changed). Used wherever a spell can be
+ * prepared: the Spells tab, the Actions tab and the concentration spell in the header.
+ */
+export function usePreparedSetter(ctx: SheetContext) {
   const { ch, t, save, report } = ctx;
-  const slots = spellSlots(ch);
-  const pact = pactSlots(ch);
-  const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
-  const [only, setOnly] = useState<Filter>('all');
-  const [explain, setExplain] = useState<'dc' | 'attack' | null>(null);
-  const explainTerm = useExplain();
-  const levels = LEVELS.filter((l) => ch.spells.some((s) => s.level === l));
-  const hasFree = ch.spells.some((s) => isFreeSpell(ch, s));
-  const preparedCount = ch.spells.filter((s) => s.level > 0 && s.prepared && !s.alwaysPrepared).length;
-  const ability = spellcastingAbility(ch);
-  const dc = spellSaveDC(ch);
-  const attack = spellAttackBonus(ch);
-  const levelName = (l: number) => (l === 0 ? t('spells.cantrips') : t('spells.levelN', { level: l }));
-  const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name);
-
-  // A character made in the builder prepares from its class list: the builder's "prepared" choices.
   const lib = useLibrary();
   const build = ch.build;
   const res = useMemo(() => (build ? resolve(build, lib) : undefined), [build, lib]);
   const prepChoices = res?.choices.filter((x) => x.key.endsWith('/prepared')) ?? [];
-  const [preparing, setPreparing] = useState(false);
   const changePrepared = (key: string, picks: string[]) => {
     if (build) save(applyBuild(ch, setChoice(build, key, picks), lib));
   };
   /** The prepared choice a builder spell belongs to (its class's), if any. */
   const prepChoiceOf = (spell: Spell): ResolvedChoice | undefined =>
     spell.id.startsWith(BUILD_PREFIX) && spell.spellId ? prepChoices.find((x) => x.classId === spell.classId && (x.picks.includes(spell.spellId!) || x.available.includes(spell.spellId!))) : undefined;
-  /** Prepare or unprepare a builder spell through its class's list; false when that list is full. */
   const setPrepared = (spell: Spell, prepared: boolean): boolean => {
     const choice = prepChoiceOf(spell);
     if (!choice || !spell.spellId) return false;
@@ -200,6 +201,41 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
     changePrepared(choice.key, togglePick(choice, spell.spellId));
     return true;
   };
+  return { prepChoices, changePrepared, setPrepared };
+}
+
+export function SpellsTab({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, save, report } = ctx;
+  const slots = spellSlots(ch);
+  const pact = pactSlots(ch);
+  const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
+  const [only, setOnly] = useState<Filter>('all');
+  // School, casting time, Concentration, Ritual… (the same filters as the compendium), and prepared or not.
+  const [filter, setFilter] = useState<SpellFilter>({});
+  const [prep, setPrep] = useState<'all' | 'prepared' | 'unprepared'>('all');
+  const [explain, setExplain] = useState<'dc' | 'attack' | null>(null);
+  const explainTerm = useExplain();
+  const levels = LEVELS.filter((l) => ch.spells.some((s) => s.level === l));
+  const libSpells = useLibrary().spells;
+  const shown = ch.spells.filter((s) => {
+    if (prep === 'prepared' && s.level > 0 && !slotReady(s)) return false;
+    if (prep === 'unprepared' && (s.level === 0 || slotReady(s))) return false;
+    return !filterCount(filter) || matchesSpellFilter(sheetSpellLike(s, s.spellId ? libSpells[s.spellId] : undefined), filter);
+  });
+  const sheetBooks = [...new Set(ch.spells.map((s) => (s.spellId ? libSpells[s.spellId]?.source : undefined)).filter((x): x is string => !!x))];
+  const hasFree = ch.spells.some((s) => isFreeSpell(ch, s));
+  const preparedCount = ch.spells.filter((s) => s.level > 0 && s.prepared && !s.alwaysPrepared).length;
+  const ability = spellcastingAbility(ch);
+  const dc = spellSaveDC(ch);
+  const attack = spellAttackBonus(ch);
+  const levelName = (l: number) => (l === 0 ? t('spells.cantrips') : t('spells.levelN', { level: l }));
+  const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name);
+
+  const lib = useLibrary();
+  const { prepChoices, changePrepared, setPrepared } = usePreparedSetter(ctx);
+  const [preparing, setPreparing] = useState(false);
+  const [booking, setBooking] = useState(false);
+  const hasBook = !!spellbookClass(ch, lib);
 
   return (
     <>
@@ -270,11 +306,13 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
       ) : (
         <Row>
           {prepChoices.length ? <Button label={t('spells.prepare')} onPress={() => setPreparing(!preparing)} /> : null}
+          {hasBook ? <Button kind="secondary" label={`📖 ${t('spellbook.title')}`} onPress={() => setBooking(!booking)} /> : null}
           <Button kind={prepChoices.length ? 'secondary' : 'primary'} label={`+ ${t('spells.fromList')}`} onPress={() => setAdding('list')} />
           <Button kind="secondary" label={`+ ${t('spells.custom')}`} onPress={() => setAdding('custom')} />
         </Row>
       )}
 
+      {booking && hasBook ? <SpellbookCard ctx={ctx} onClose={() => setBooking(false)} /> : null}
       {preparing && prepChoices.length ? (
         <Card title={t('spells.prepare')}>
           <T kind="muted">{t('spells.prepareHint')}</T>
@@ -286,6 +324,20 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
       ) : null}
 
       {ch.spells.length === 0 ? <T kind="muted">{t('spells.noSpells')}</T> : <T kind="muted">{t('spells.preparedCount', { count: preparedCount })}</T>}
+
+      {ch.spells.length > 0 ? (
+        <>
+          <SpellFilterBar filter={filter} onChange={setFilter} books={sheetBooks} packs={lib.packs} />
+          {ch.spells.some((s) => s.level > 0 && !slotReady(s)) ? (
+            <Row>
+              {(['all', 'prepared', 'unprepared'] as const).map((k) => (
+                <Chip key={k} label={t(`spells.show.${k}`)} selected={prep === k} onPress={() => setPrep(k)} />
+              ))}
+            </Row>
+          ) : null}
+          {shown.length === 0 ? <T kind="muted">{t('spells.noneMatch')}</T> : null}
+        </>
+      ) : null}
 
       {levels.length > 1 || hasFree ? (
         <Row>
@@ -299,7 +351,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
 
       {only === 'free' ? (
         <Card title={t('spells.filterFree')}>
-          {ch.spells
+          {shown
             .filter((s) => isFreeSpell(ch, s))
             .sort(byName)
             .map((spell) => (
@@ -309,9 +361,9 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
       ) : (
         <>
           {only !== 'all' && !levels.includes(only) ? <T kind="muted">{t('layout.noSpellsAtLevel')}</T> : null}
-          {(only === 'all' ? levels : levels.filter((l) => l === only)).map((level) => (
+          {(only === 'all' ? levels : levels.filter((l) => l === only)).filter((l) => shown.some((s) => s.level === l)).map((level) => (
             <Card key={level} title={levelName(level)}>
-              {ch.spells
+              {shown
                 .filter((s) => s.level === level)
                 .sort(byName)
                 .map((spell) => (
@@ -384,7 +436,7 @@ export function SpellRow({ ctx, spell, setPrepared, startOpen = false }: { ctx: 
   const built = !!ch.build && isBuilt(spell.id);
   const edited = built && editedSpell(ch, spell.id);
   const canEdit = !built || expert;
-  const [wayIdx, setWayIdx] = useState(0);
+  const [wayIdx, setWayIdx] = useState<number | undefined>(undefined);
   const [confirm, setConfirm] = useState(false);
 
   const how = spellCasting(ch, spell);
@@ -507,7 +559,7 @@ function SpellDetails({
 }: {
   ctx: SheetContext;
   spell: Spell;
-  wayIdx: number;
+  wayIdx: number | undefined;
   setWayIdx: (i: number) => void;
   confirm: boolean;
   setConfirm: (v: boolean) => void;
@@ -523,7 +575,7 @@ function SpellDetails({
   const { ch, t } = ctx;
   const c = useColors();
   const ways = castWays(ch, spell);
-  const way: CastWay | undefined = ways[Math.min(wayIdx, ways.length - 1)];
+  const way: CastWay | undefined = ways[Math.min(wayIdx ?? defaultWayIndex(ways), ways.length - 1)];
   const level = way ? castLevel(spell, way) : spell.level;
   const numbers = spellNumbers(ch, spell, level, way?.kind === 'slot' || way?.kind === 'pact');
   const usable = !!way && (!('left' in way) || way.left > 0);
@@ -684,7 +736,7 @@ function SpellDetails({
       ) : null}
 
       {ways.length === 0 ? (
-        <T style={{ color: c.danger }}>{t('spells.noSlotsLeft')}</T>
+        <T style={{ color: c.danger }}>{t(slotReady(spell) ? 'spells.noSlotsLeft' : 'spells.prepareToCast')}</T>
       ) : (
         <>
           {ways.length > 1 ? (
@@ -697,6 +749,7 @@ function SpellDetails({
               </Row>
             </>
           ) : null}
+          {!slotReady(spell) && ways.every((w) => w.kind === 'ritual') ? <T kind="muted">{t('spells.ritualOnly')}</T> : null}
           {skippable ? (
             <>
               <SwitchRow label={t('spells.concentrateOn')} value={concentrate} onChange={setConcentrate} />

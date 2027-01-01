@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Switch } from 'react-native';
 
-import { showAlert } from '@/ui/alert';
+import { confirmThen, showAlert } from '@/ui/alert';
 import { useCampaign } from '@/data/hooks';
 import { deleteCampaign } from '@/db/db';
 import { useI18n } from '@/i18n';
@@ -96,7 +96,7 @@ export default function CampaignScreen() {
               <Row>
                 <Button kind="secondary" label="−" accessibilityLabel={`${clock.label}: −1`} style={{ minWidth: 44 }} disabled={clock.filled === 0} onPress={() => setClock(i, advanceClock(clock, -1))} />
                 <Button kind="secondary" label="+" accessibilityLabel={`${clock.label}: +1`} style={{ minWidth: 44 }} disabled={isClockFull(clock)} onPress={() => setClock(i, advanceClock(clock, 1))} />
-                <Button kind="secondary" label={t('common.delete')} onPress={() => setClock(i, undefined)} />
+                <Button kind="secondary" label={t('common.delete')} onPress={() => confirmThen(t('common.delete'), t('common.deleteAsk', { name: clock.label }), t('common.delete'), t('common.cancel'), () => setClock(i, undefined))} />
               </Row>
             </Card>
           ))}

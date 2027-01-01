@@ -13,7 +13,7 @@ import { amalgamate, customItemName, mergeEffects } from './amalgam';
 import type { Library } from './builder/library';
 import { newId } from './factory';
 import { gorgingInfo } from './gorging';
-import { MAX_ATTUNED } from './inventory';
+import { maxAttuned } from './inventory';
 import { sumMods, type ModContext, type ModSum } from './modifiers';
 import { ABILITIES, DAMAGE_TYPES, type Ability, type AbilityScores, type Attack, type AcPart, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
 import { noteMods, textMods } from './textMods';
@@ -480,7 +480,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
   }
   for (const [slot, names] of bySlot) if (names.length > SLOT_LIMITS[slot]) warnings.push({ type: 'slot', slot, items: names, max: SLOT_LIMITS[slot] });
   const attuned = items.filter((r) => r.item.attuned);
-  if (attuned.length > MAX_ATTUNED) warnings.push({ type: 'attunedMax', count: attuned.length });
+  if (attuned.length > maxAttuned(c)) warnings.push({ type: 'attunedMax', count: attuned.length });
   for (const r of items) {
     if (r.item.attuned) {
       const rule = attunementProblem(c, r.def?.attunement);

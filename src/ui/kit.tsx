@@ -665,6 +665,7 @@ export function CommitField({ label, value, onCommit, multiline, placeholder }: 
         pending.current = text;
       }}
       onEndEditing={flush}
+      onBlur={flush}
       style={multiline ? { minHeight: 88, textAlignVertical: 'top', paddingTop: Space.sm } : undefined}
     />
   );

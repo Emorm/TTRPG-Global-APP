@@ -5,6 +5,17 @@ import { carryMultiplier } from './gorging';
 import { COINS, type Character, type Coin, type Item } from './types';
 
 export const MAX_ATTUNED = 3;
+
+/**
+ * How many items the character can attune to: 3, or more from a feature that says "attune to up to
+ * N magic items" (an Artificer's Magic Item Adept 4, Savant 5, Master 6).
+ */
+export function maxAttuned(c: Pick<Character, 'features'>): number {
+  return (c.features ?? []).reduce((n, f) => {
+    const m = /attune to up to (\d+) magic items/i.exec(f.description ?? '');
+    return m ? Math.max(n, Number(m[1])) : n;
+  }, MAX_ATTUNED);
+}
 /** Ocean Abyss: one Supply weighs 5 lb. */
 export const SUPPLY_WEIGHT = 5;
 /** 50 coins weigh 1 lb. */
@@ -18,7 +29,7 @@ export function attunedCount(c: Character): number {
 }
 
 export function canAttune(c: Character, item: Item): boolean {
-  return item.requiresAttunement && !item.attuned && attunedCount(c) < MAX_ATTUNED;
+  return item.requiresAttunement && !item.attuned && attunedCount(c) < maxAttuned(c);
 }
 
 export function totalCoins(c: Character): number {

@@ -403,7 +403,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a ruby worth 1,000 GP' },
     duration: 'Instantaneous', concentration: false, ritual: false,
     attackOrSave: 'DEX save', effect: '4d6 Fire + 2d10 Force',
-    text: 'One creature makes a DEX save. On a failure it takes 4d6 Fire, is flung 15 feet, then takes 2d10 Force and can be driven up to 30 feet through solid terrain; ending inside matter Restrains it and deals 5d10 Force. On a success it takes half the Fire damage and falls Prone.',
+    text: 'One creature makes a DEX save. On a failure it takes 4d6 Fire, is flung 15 feet, then takes 2d10 Force and can be driven up to 30 feet through solid terrain; ending inside matter Restrains it and deals 5d10 Force. On a success it takes half the Fire damage and falls Prone. Unattended flammable objects in its path catch fire.',
   },
   {
     id: 'shattering-star', name: 'Shattering Star', source: 'wow', level: 5, school: 'evocation',
@@ -440,7 +440,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
     attackOrSave: 'CON save', effect: 'Teleport 300 ft; 5d10 Force if in matter',
-    text: 'A touched creature or object (up to 500 lb) swaps places with a spot within 300 feet you can see or describe, unless it passes a CON save. If it lands in solid matter it is Restrained, takes 5d10 Force and 2d10 Force each turn, and can escape with STR (Athletics) or a DEX save against your DC at the end of its turn.',
+    text: 'A touched creature or object (up to 500 lb) swaps places with a spot within 300 feet you can see or describe, unless it passes a CON save (a willing creature can choose to fail); whatever was at that spot appears where the target stood. If it lands in solid matter it is Restrained, takes 5d10 Force and 2d10 Force each turn, and can escape with STR (Athletics) or a DEX save against your DC at the end of its turn.',
     upcast: 'One more creature or object per slot level above 5.',
   },
   {

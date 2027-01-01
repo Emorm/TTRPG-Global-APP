@@ -710,7 +710,10 @@ export function resolve(build: Build, lib: Library): Resolution {
         const allowed = new Set(staticValues(bookDef, lib));
         const picks = [...new Set((build.choices[`${prefix}/spellbook`] ?? []).filter((p) => allowed.has(p)))].slice(0, book);
         rawChoices.push({ key: `${prefix}/spellbook`, def: bookDef, owner: cls.name, origin: 'class', level: 1, classId: cls.id, gate: cl.level, picks });
-        preparedFrom = picks;
+        // Spells copied into the book (from scrolls or other books, 50 GP and 2 hours per level): no limit.
+        const copied = [...new Set((build.choices[`${prefix}/copied`] ?? []).filter((p) => allowed.has(p) && !picks.includes(p)))];
+        if (copied.length) rawChoices.push({ key: `${prefix}/copied`, def: { ...bookDef, id: 'copied', count: copied.length, label: 'Copied into the spellbook' }, owner: cls.name, origin: 'class', level: 1, classId: cls.id, gate: cl.level, picks: copied });
+        preparedFrom = [...picks, ...copied];
       }
       const prepared = sc.prepared[cl.level - 1] ?? 0;
       if (prepared > 0) {
@@ -851,7 +854,8 @@ export function resolve(build: Build, lib: Library): Resolution {
       case 'spell': {
         // A spell known from one source can't be learned again from another of the same class.
         // (A Wizard's prepared spells come from the spellbook: preparing one doesn't make it a duplicate there.)
-        const preparedKey = c.key.endsWith('/spellbook') ? `${c.key.slice(0, -'/spellbook'.length)}/prepared` : undefined;
+        const book = /\/(spellbook|copied)$/.exec(c.key);
+        const preparedKey = book ? `${c.key.slice(0, -book[0].length)}/prepared` : undefined;
         const taken = new Set(spells.filter((s) => s.choiceKey !== c.key && s.choiceKey !== preparedKey && s.classId === c.classId).map((s) => s.id));
         available = available.filter((v) => !taken.has(v));
         break;
@@ -927,8 +931,11 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
     if (c.def.kind === 'spell' || (c.def.kind === 'cantrip' && !c.def.fromKnown)) {
       // A spell you already have from somewhere else (Infernal Legacy's Hellish Rebuke, Magic Initiate…).
+      // A Wizard's spellbook, copied and prepared picks are one source: preparing a book spell isn't "having it twice".
+      const bookGroup = /^(.*)\/(spellbook|copied|prepared)$/.exec(c.key ?? '');
+      const sameBook = (k: string | undefined) => !!bookGroup && !!k && [`${bookGroup[1]}/spellbook`, `${bookGroup[1]}/copied`, `${bookGroup[1]}/prepared`].includes(k);
       for (const v of available) {
-        const other = spells.find((s) => s.id === v && s.choiceKey !== c.key);
+        const other = spells.find((s) => s.id === v && s.choiceKey !== c.key && !sameBook(s.choiceKey));
         if (other && !notes[v]) notes[v] = { kind: 'alreadyHave', from: other.source };
       }
     }

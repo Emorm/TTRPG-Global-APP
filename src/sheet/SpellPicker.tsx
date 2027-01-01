@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n';
 import { newId, type Character, type Spell } from '@/rules';
 import { offSources, spellFields, type Library } from '@/rules/builder';
 import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { spellbookClass } from '@/rules/spellbook';
 import { newerVersion, otherVersionOf } from '@/rules/versions';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -21,6 +22,8 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
   const c = useColors();
   const top = useRevealOnMount();
   const [query, setQuery] = useState('');
+  // A builder Wizard learns spells through the spellbook, not by adding them here.
+  const bookClass = spellbookClass(ch, lib);
   const [level, setLevel] = useState<number | 'all'>('all');
   // The character's class spell lists (class ids); "all" shows every spell.
   const lists = useMemo(
@@ -85,7 +88,9 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
               : t('versions.have', { name: other.name })
             : newer
               ? t('versions.older', { name: newer.name })
-              : undefined;
+              : bookClass && s.level > 0 && s.classes.includes(bookClass)
+                ? t('spellbook.useBook')
+                : undefined;
           return (
             <View key={s.id} style={{ borderRadius: Radius.md, backgroundColor: expanded ? c.surfaceAlt : 'transparent' }}>
               <Pressable
