@@ -2,7 +2,7 @@
 import { abilityModifier, pbOf } from './abilities';
 import { indomitableMinD20, rageSkillAbility } from './barbarian';
 import type { D20Mode } from './dice';
-import { sumMods, type ModSum, type Reminder } from './modifiers';
+import { activeMods, sumMods, type ModSum, type Reminder } from './modifiers';
 import { exhaustionD20Penalty } from './vitals';
 import { SKILLS, type Ability, type Character, type Condition, type Skill } from './types';
 
@@ -215,7 +215,9 @@ export function deathSaveMods(c: Character): ModSum {
 }
 
 export function initiativeMods(c: Character) {
-  return sumMods(c, 'initiative', { ability: 'dex' });
+  // Initiative is a DEX check: Jack of All Trades ('notProficient') stops once Alert adds the Proficiency Bonus.
+  const proficient = activeMods(c).some((m) => m.target === 'initiative' && m.value === 'pb');
+  return sumMods(c, 'initiative', { ability: 'dex', ctx: { proficient } });
 }
 
 export function initiativeBonus(c: Character): number {

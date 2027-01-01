@@ -9,7 +9,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   abilityModifier,
+  bardCastNotes,
+  featureSaveDc,
   markCastTempHp,
+  sharesSpell,
   roll as rollDice,
   breaksConcentration,
   castLevel,
@@ -68,6 +71,7 @@ import { isOnHitSpell } from '@/rules/attacks';
 import { scribePlan, scribeScroll } from '@/rules/scribe';
 import { spellbookClass } from '@/rules/spellbook';
 import { SpellbookCard } from './SpellbookCard';
+import { bardCastLines } from './BardControls';
 import { SpellFilterBar } from './SpellFilterBar';
 import { SpellStoringCard } from './SpellStoringCard';
 import { filterCount, matchesSpellFilter, sortSpells, type SpellFilter, type SpellLike } from '@/rules/spellInfo';
@@ -92,6 +96,7 @@ import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
 import { SpellAreaGrid } from './SpellAreaGrid';
 import { SlotRecoveryCard } from './SlotRecovery';
+import { afterSorcererCast, payForCast, SorcererCastPanel, useSorcererCast } from './SorcererControls';
 import { CallingPicker, type CallingPick } from './CallingPicker';
 import { useCurseGuard } from './curseGuard';
 
@@ -595,12 +600,15 @@ function SpellDetails({
   const c = useColors();
   const ways = castWays(ch, spell);
   const way: CastWay | undefined = ways[Math.min(wayIdx ?? defaultWayIndex(ways), ways.length - 1)];
-  const level = way ? castLevel(spell, way) : spell.level;
+  const wayLevel = way ? castLevel(spell, way) : spell.level;
+  // Sorcerer: Metamagic picked for this cast (Twinned raises the level), the surge check.
+  const sorc = useSorcererCast(ch, spell, way, wayLevel);
+  const level = sorc.level;
   const baseNumbers = spellNumbers(ch, spell, level, way?.kind === 'slot' || way?.kind === 'pact');
   // Psychic Spells (Great Old One), Necrotic (Undead): the damage can switch type.
   const typeChoices = spellDamageTypeChoices(ch, spell, baseNumbers);
   const [dmgType, setDmgType] = useState<DamageType | undefined>(undefined);
-  const numbers = spellNumbersAs(baseNumbers, dmgType && typeChoices.includes(dmgType) ? dmgType : undefined);
+  const numbers = spellNumbersAs(baseNumbers, sorc.transmute ?? (dmgType && typeChoices.includes(dmgType) ? dmgType : undefined));
   const usable = !!way && (!('left' in way) || way.left > 0);
   // Favored Enemy (Remastered): a free cast may skip Concentration. Asked each time; the default keeps
   // what you are already concentrating on.
@@ -635,7 +643,7 @@ function SpellDetails({
   const [pick, setPick] = useState<string | undefined>(undefined);
   // Divine Intervention casts need no Material component (Natural Recovery's free cast still does).
   const noMaterial = way?.kind === 'free' && ((!!way.featureId && !way.keepsMaterial) || freeCastSkipsMaterial(ch, spell));
-  const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents, pick, noMaterial }), [ch, spell, def, lib.items, ctx.rules.skipComponents, pick, noMaterial]);
+  const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents, pick, noMaterial, subtle: sorc.subtle }), [ch, spell, def, lib.items, ctx.rules.skipComponents, pick, noMaterial, sorc.subtle]);
   const picked = comps.material?.use?.[0]?.itemId ?? pick;
   const [useUp, setUseUp] = useState(true);
   const { guard, panel: cursePanel } = useCurseGuard(ctx);
@@ -662,13 +670,18 @@ function SpellDetails({
 
   const cast = () => {
     if (!way) return;
-    const res = castSpell(ch, spell.id, way, { concentrate: skippable ? concentrate : undefined, circleNoConcentration: circleNoConc });
+    // Metamagic's Sorcery Points first.
+    const paidMeta = payForCast(ch, sorc, wayLevel);
+    if (!paidMeta) return ctx.report([t('sorcerer.metaShort', { cost: sorc.cost })]);
+    const res = castSpell(paidMeta, spell.id, way, { concentrate: skippable ? concentrate : undefined, circleNoConcentration: circleNoConc });
     if (!res) return;
     const lines = [t('spells.castDone', { name: spell.name, how: paidLabel(t, way) })];
     if (circleOn) lines.push(t('spells.circleCast', { helpers, level: circleDef!.helperSlot }));
     let tempGained = 0;
+    const damageDice: { dice: number[]; sides: number }[] = [];
     for (const n of numbers) {
       const detail = rollNumbersDetailed(n);
+      if (n.kind === 'damage' && n.dice.sides) for (const r of detail) damageDice.push({ dice: r.dice, sides: n.dice.sides });
       const rolled = detail.map((r) => r.total);
       const rolls = rolled.join(', ');
       const how = () => {
@@ -692,12 +705,16 @@ function SpellDetails({
       if (n.allyHeal) lines.push(t(n.allyHeal.aura ? 'spells.allyHealAura' : 'spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount }));
     }
     // Hunter's Rime (Winter Walker): Temporary Hit Points when you cast Hunter's Mark.
+    // Bard: Beguiling Magic's save, Battle Magic, Words of Creation, Empowered Channeling's d6, Lunar Vitality.
+    lines.push(...bardCastLines(t, bardCastNotes(ch, spell, way.kind === 'slot' || way.kind === 'pact', numbers.map((n) => n.kind)), (f) => featureSaveDc(ch, f)?.dc));
     const rime = markCastTempHp(ch, spell);
     if (rime) {
       const got = rollDice(rime.dice).total;
       tempGained = Math.max(tempGained, got);
       lines.push(t('ranger.rimeTemp', { name: rime.name, amount: got, expression: rime.dice }));
     }
+    // Share Spells (Beast Master 15): a spell on yourself can also affect your beast within 30 feet.
+    if (sharesSpell(ch, spell)) lines.push(t('ranger.shareSpells', { name: spell.name }));
     for (const e of res.events) {
       if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
       else if (e.type === 'wardRaised') lines.push(t('wizard.ward.raised', { hp: e.hp }));
@@ -746,6 +763,10 @@ function SpellDetails({
       next = startEffect(next, skip ? { ...effect, concentration: undefined, lasts: 'short' } : effect);
       lines.push(t('effects.started', { name: spell.name }));
     }
+    // Sorcerer: Metamagic reminders and rerolls, Tides of Chaos and the surge, subclass hooks.
+    const sorcAfter = afterSorcererCast(ctx, next, spell, sorc, { withSlot: way.kind === 'slot' || way.kind === 'pact', level, damage: damageDice, damageType: numbers.find((n) => n.kind === 'damage')?.type });
+    next = sorcAfter.character;
+    lines.push(...sorcAfter.lines);
     setConfirm(false);
     onCast(lines, next);
   };
@@ -837,6 +858,7 @@ function SpellDetails({
               ) : null}
             </>
           ) : null}
+          <SorcererCastPanel ctx={ctx} spell={spell} sorc={sorc} numbers={baseNumbers} withSlot={way?.kind === 'slot' || way?.kind === 'pact'} />
           {effect ? <SwitchRow label={t('effects.onMe')} value={withEffect} onChange={setWithEffect} /> : null}
           {summon ? (
             <>
@@ -915,7 +937,7 @@ function SpellDetails({
           ) : (
             <Button
               label={`${t('spells.cast')}${ways.length === 1 && way ? ` · ${wayLabel(t, way)}` : ''}`}
-              disabled={!usable || !!blocked}
+              disabled={!usable || !!blocked || !sorc.affordable}
               onPress={() => (warnings.length ? setConfirm(true) : cast())}
             />
           )}

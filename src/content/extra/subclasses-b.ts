@@ -123,6 +123,7 @@ export const scionOfTheThree: SubclassDef = {
       id: 'aura-of-malevolence',
       name: 'Aura of Malevolence',
       level: 13,
+      roll: { dice: '{mod:int}', kind: 'damage', label: 'Dread Allegiance type, ignores Resistance' },
       text: 'When you teleport with Bloodthirst, pick the space you left or the one you arrived in: each creature of your choice within 10 feet of it takes damage equal to your INT modifier, of your Dread Allegiance Resistance type. This damage ignores Resistance.',
     },
     {

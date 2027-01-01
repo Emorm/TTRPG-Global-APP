@@ -21,6 +21,7 @@ import { druidLevel, druidSpirit, druidSpirits, mightySummonerHp } from './druid
 import type { Character, Companion, CompanionKind } from './types';
 import { hasVerminCompanions, hasWildCompanion, VERMIN_SWARMS } from './druid';
 import { accursedSpecterTempHp, chainFamiliarIds, investedFamiliar, patronCreature, patronCreatures } from './warlock';
+import { isLoreholdSpirit, loreholdSpirit, loreholdSpirits } from './strixhaven';
 
 export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'construct', 'spirit', 'beast', 'summon', 'patron', 'other'] as const satisfies readonly CompanionKind[];
 
@@ -367,7 +368,7 @@ export function companionStats(c: Character, comp: Companion, beasts: Record<str
   if (comp.kind === 'primal') return primalCompanion(c, comp.primalForm ?? 'land');
   if (comp.kind === 'construct') return artificerConstruct(c, comp.construct ?? 'defender');
   if (comp.kind === 'steed') return otherworldlySteed(c, comp.slotLevel ?? 2, comp.steedType ?? 'celestial');
-  if (comp.kind === 'spirit') return druidSpirit(c, comp.spirit ?? 'wildfire');
+  if (comp.kind === 'spirit') return isLoreholdSpirit(comp.spirit) ? loreholdSpirit(c, comp.spirit) : druidSpirit(c, comp.spirit ?? 'wildfire');
   if (comp.kind === 'patron') return patronCreature(c, comp.patronCreature ?? 'vestige');
   if (comp.kind === 'summon') {
     const block = comp.summonId ? summonStats(c, comp.summonId, comp.summonForm, comp.slotLevel ?? 1) : comp.beastId ? beasts[comp.beastId] : undefined;
@@ -502,7 +503,7 @@ export function suggestedCompanions(c: Character): CompanionKind[] {
   if (spells.has('find-steed') || spells.has('find steed')) out.add('steed');
   if ((c.spells ?? []).some((s) => summonForSpell(s.spellId) || callingForSpell(s.spellId))) out.add('summon');
   if (artificerConstructs(c).length) out.add('construct');
-  if (druidSpirits(c).length) out.add('spirit');
+  if (druidSpirits(c).length || loreholdSpirits(c).length) out.add('spirit');
   if (patronCreatures(c).length) out.add('patron');
   if (sub.some((s) => /beast-?master|^beast$/.test(s)) || (c.classes ?? []).some((x) => /beast master/i.test(x.subclass ?? ''))) out.add('primal');
   return [...out];

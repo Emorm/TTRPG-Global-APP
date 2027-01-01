@@ -34,6 +34,8 @@ import {
   initiativeTest,
   isDead,
   onInitiative,
+  bardInitiativeNotes,
+  rangerInitiativeNotes,
   poolExpression,
   roll,
   rollNumbers,
@@ -436,6 +438,10 @@ function InitiativeBreakdown({ ctx }: { ctx: SheetContext }) {
       save(topUp.character);
       for (const r of topUp.refills) lines.push(t('features.initiativeRefill', { name: r.feature.name, owner: r.owner.name, from: r.from, to: r.to }));
     }
+    // Dread Ambusher, Underdark Scout: what your first turn brings.
+    lines.push(...rangerInitiativeNotes(ch).map((k) => t(`ranger.initiative.${k}`)));
+    // Tandem Footwork: a Bardic Inspiration use can add the die to everyone's Initiative.
+    lines.push(...bardInitiativeNotes(ch).map((k) => t(`bard.initiative.${k}`)));
     report(lines);
   };
   return (

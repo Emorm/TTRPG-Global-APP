@@ -202,7 +202,7 @@ export function featureFoci(features: Feature[]): { weapon: Feature[]; granted: 
       else if (/\barmor\b[^.;]*\bworks as a Spellcasting Focus/i.test(s)) armor.push(f);
       // Arcane Firearm's carved item: "It is a Spellcasting Focus for Artificer spells".
       else if (/^It is a Spellcasting Focus\b/i.test(s)) granted.push(f);
-      else if (/\b(you (have|get|own|make|gain)|your patron gives|the book|your spellbook|spellbook|deck of cards|card deck|playing cards|star (chart|map)|vessel|stone|pot)\b/i.test(s)) granted.push(f);
+      else if (/\b(you (have|get|own|make|gain)|your patron gives|the book|your spellbook|spellbook|deck of cards|card deck|playing cards|star (chart|map)|vessel|stone|pot|candle|crystal ball|tarokka deck|talking board)\b/i.test(s)) granted.push(f);
     }
   }
   return { weapon: [...new Set(weapon)], granted: [...new Set(granted)], armor: [...new Set(armor)] };
@@ -315,21 +315,25 @@ function psychicSpellsFree(c: Pick<Character, 'features'>, spell: Pick<Spell, 's
 }
 
 /** Can `spell` be cast now as far as its components go? `items` is the content library's. */
-export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean; pick?: string; noMaterial?: boolean } = {}): ComponentCheck {
+/**
+ * `subtle`: cast with no Verbal or Somatic component, and no Material one unless it has a cost or is
+ * used up (Subtle Spell; a Psionic Sorcery cast).
+ */
+export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean; pick?: string; noMaterial?: boolean; subtle?: boolean } = {}): ComponentCheck {
   if (opts.skip) return { exempt: 'rule' };
   // A feature that casts it with no components at all (Shadow Arts: Darkness).
   const from = spell.from ? c.features.find((f) => f.name === spell.from) : undefined;
   if (from && /\b(?:no|without)\b[^.]{0,40}?(?<!material |verbal |somatic )components\b/i.test(from.description ?? '')) return { exempt: 'feature' };
   const comp = def?.components;
   const out: ComponentCheck = {};
-  const verbal = (comp ? comp.v : !!spell.components?.v) && !skipsVerbal(c, spell);
+  const verbal = (comp ? comp.v : !!spell.components?.v) && !skipsVerbal(c, spell) && !opts.subtle;
   if (verbal && (c.conditions.includes('silenced') || (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name)))) out.silenced = true;
   // A way of casting without a Material component (Divine Intervention).
   // Superior Dread skips a Material with no cost that isn't used up.
-  const freeMaterial = !!comp?.m && profaneCasting(c, spell) && !materialCost(comp.m).gp && !materialCost(comp.m).consumed;
+  const freeMaterial = !!comp?.m && (profaneCasting(c, spell) || !!opts.subtle) && !materialCost(comp.m).gp && !materialCost(comp.m).consumed;
   const text = opts.noMaterial || freeMaterial ? undefined : comp?.m;
   const res = materialPart(c, spell, def, items, opts, out, text);
-  const hands = handsFull(c, items, verbal, (comp ? comp.s : !!spell.components?.s) && !skipsSomatic(c, spell), res);
+  const hands = handsFull(c, items, verbal, (comp ? comp.s : !!spell.components?.s) && !skipsSomatic(c, spell) && !opts.subtle, res);
   return hands ? { ...res, handsFull: hands.names, heldWeapons: hands.weapons } : res;
 }
 

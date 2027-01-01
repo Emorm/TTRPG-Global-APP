@@ -58,4 +58,8 @@ export * from './druidCircles';
 export * from './warlock';
 export * from './fighter';
 export * from './barbarian';
+export * from './bard';
 export * from './ranger';
+export * from './rogue';
+export * from './sorcerer';
+export * from './strixhaven';

@@ -15,6 +15,16 @@ import {
   relentlessRageDc,
   setRageOption,
   wildSurgeLine,
+  rageUnlimited,
+  fanaticalFocusBonus,
+  fanaticalFocusReady,
+  markFanaticalFocus,
+  stormAuraRoll,
+  ragingElementsRoll,
+  consumingRage,
+  regainAllWithRage,
+  retaliationRow,
+  retaliationDamage,
 } from '../barbarian';
 import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from '../builder';
 import { castingBlocked } from '../casting';
@@ -239,3 +249,73 @@ describe('Barbarian paths', () => {
     expect(wildSurgeLine(f, 8)).toBe('last effect.');
   });
 });
+
+describe('Barbarian leftovers made real', () => {
+  it('Mindless Rage makes you immune to Charmed and Frightened while raging', () => {
+    const c = make('barbarian', 6, 'berserker');
+    expect(c.defenses.conditionImmunities).not.toContain('charmed');
+    expect(on(c, 'Rage').defenses.conditionImmunities).toEqual(expect.arrayContaining(['charmed', 'frightened']));
+  });
+
+  it('Form of the Beast gives a Bite attack row, with the Rage Damage', () => {
+    const c = make('barbarian-2014', 3, 'beast');
+    const bite = refreshCharacter(setRageOption(on(c, 'Rage'), 'beast', 'bite'), lib);
+    expect(row(bite, 'Bite').damage).toBe(`1d8+${abilityModifier(c.abilities.str) + 2} Piercing`);
+    const tail = refreshCharacter(setRageOption(bite, 'beast', 'tail'), lib);
+    expect(tail.attacks.some((a) => a.name === 'Bite')).toBe(false);
+    expect(row(tail, 'Tail').range).toBe('10 ft');
+  });
+
+  it('2014 Rage is unlimited at level 20 only', () => {
+    expect(rageUnlimited(make('barbarian-2014', 20), feat(make('barbarian-2014', 20), 'Rage'))).toBe(true);
+    expect(rageUnlimited(make('barbarian-2014', 19), feat(make('barbarian-2014', 19), 'Rage'))).toBe(false);
+    expect(rageUnlimited(make('barbarian', 20), feat(make('barbarian', 20), 'Rage'))).toBe(false);
+  });
+
+  it('Fanatical Focus: once per Rage, +Rage Damage bonus (2024)', () => {
+    const c = on(make('barbarian', 6, 'zealot'), 'Rage');
+    expect(fanaticalFocusBonus(c)).toBe(2);
+    expect(fanaticalFocusReady(c)).toBe(true);
+    expect(fanaticalFocusReady(markFanaticalFocus(c))).toBe(false);
+    expect(fanaticalFocusReady(make('barbarian', 6, 'zealot'))).toBe(false);
+  });
+
+  it('Storm Aura (playtest): dice by the Rage Damage bonus, DC 8 + PB + CON', () => {
+    const c = on(make('barbarian', 3, 'storm-herald'), 'Rage');
+    expect(stormAuraRoll(c)).toBeUndefined();
+    const sea = stormAuraRoll(setRageOption(c, 'storm', 'sea'))!;
+    expect(sea).toMatchObject({ dice: '2d6', type: 'Lightning', save: 'dex', half: true, dc: 8 + 2 + abilityModifier(c.abilities.con) });
+  });
+
+  it('Raging Elements: dice by the Rage Damage bonus, with Elemental Overload at 14', () => {
+    const c = make('barbarian', 14, 'elements-barbarian');
+    expect(ragingElementsRoll(c, 'icefury')).toMatchObject({ dice: '3d8', type: 'Cold', more: ['icefury', 'icefuryOverload'] });
+    expect(ragingElementsRoll(make('barbarian', 3, 'elements-barbarian'), 'lavaBurst').more).toEqual(['lavaBurst']);
+  });
+
+  it('Consuming Rage spends up to Rage Damage bonus Hit Dice', () => {
+    const c = make('barbarian', 14, 'irradiance');
+    const r = consumingRage(c, () => 0.5)!;
+    expect(r.rolls).toHaveLength(3);
+    expect(r.character.hitDice.spent).toBe(c.hitDice.spent + 3);
+  });
+
+  it("Banshee's Wail: all uses back for one Rage use", () => {
+    const c = make('barbarian', 3, 'lament');
+    const wail = feat(c, "Banshee's Wail");
+    const spent: Character = { ...c, features: c.features.map((f) => (f.id === wail.id ? { ...f, uses: { ...f.uses!, used: f.uses!.max } } : f)) };
+    const back = regainAllWithRage(spent, wail.id)!;
+    expect(feat(back, "Banshee's Wail").uses!.used).toBe(0);
+    expect(feat(back, 'Rage').uses!.used).toBe(1);
+  });
+
+  it('Retaliation attacks with a melee row; Unlight hits back with the Rage Damage bonus', () => {
+    const c = make('barbarian', 10, 'berserker', ['greataxe']);
+    expect(retaliationRow(c)?.name).toBe('Greataxe');
+    const u = make('barbarian', 3, 'unlight');
+    expect(retaliationDamage(u, feat(u, 'Radiant Rage'))).toBeUndefined();
+    const ur = on(u, 'Rage');
+    expect(retaliationDamage(ur, feat(ur, 'Radiant Rage'))).toEqual({ amount: 2, type: 'Radiant' });
+  });
+});
+

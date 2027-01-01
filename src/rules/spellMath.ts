@@ -8,7 +8,7 @@
  * "+1d8 damage for each slot level above 1", "rises to 2d10 at level 5…"). Spells whose text doesn't
  * follow those patterns get no numbers and the sheet shows the text instead.
  */
-import { abilityModifier, spellcastingAbility } from './abilities';
+import { abilityModifier, pbOf, spellcastingAbility } from './abilities';
 import { roll, type Rng } from './dice';
 import { arcaneFirearmActive } from './replicate';
 import { fiendishVigorMax } from './warlock';
@@ -245,7 +245,7 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     for (const b of c.spellBonuses ?? []) {
       if (base.kind === 'heal' && b.heal) {
         if (b.heal.slotOnly && !withSlot) continue;
-        const amount = (b.heal.flat ?? 0) + (b.heal.perSlotLevel ?? 0) * slot + (b.heal.ability ? Math.max(1, abilityModifier(c.abilities[b.heal.ability])) : 0);
+        const amount = (b.heal.flat ?? 0) + (b.heal.perSlotLevel ?? 0) * slot + (b.heal.ability ? Math.max(1, abilityModifier(c.abilities[b.heal.ability])) : 0) + (b.heal.pb ? pbOf(c) : 0);
         if (b.heal.self) {
           if (amount) selfHeal = { amount, label: b.label };
           continue;
@@ -260,7 +260,7 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
         }
       }
       if (base.kind === 'damage' && applies(b.damage, spell, base.type)) {
-        const amount = (b.damage!.ability ? abilityModifier(c.abilities[b.damage!.ability]) : 0) + (b.damage!.flat ?? 0);
+        const amount = (b.damage!.ability ? abilityModifier(c.abilities[b.damage!.ability]) : 0) + (b.damage!.flat ?? 0) + (b.damage!.pb ? pbOf(c) : 0);
         if (amount) {
           flat += amount;
           parts.push({ label: b.label, value: amount });

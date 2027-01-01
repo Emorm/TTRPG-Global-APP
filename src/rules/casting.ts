@@ -13,6 +13,8 @@ import type { Character, Spell, SpellCasting } from './types';
 import { afterSchoolCast, type SchoolCastEvent } from './wizardSchools';
 import { divineInterventionFor } from './cleric';
 import { naturalRecoveryFor } from './druid';
+import { psionicSorceryFor } from './sorcerer';
+import { majestyCommandFor } from './bard';
 
 export type CastWay =
   | { kind: 'atWill' }
@@ -22,7 +24,8 @@ export type CastWay =
    * `featureName`: the feature paying it, when it isn't Divine Intervention (Natural Recovery);
    * `keepsMaterial`: that cast still needs its Material components (Divine Intervention's doesn't).
    */
-  | { kind: 'free'; left: number; max: number; level?: number; cost?: number; featureId?: string; featureName?: string; keepsMaterial?: boolean }
+  /** `points`: uses of `featureId` it spends (Psionic Sorcery: Sorcery Points equal to the spell level). `noCost`: it spends nothing (Mantle of Majesty's Command). */
+  | { kind: 'free'; left: number; max: number; level?: number; cost?: number; featureId?: string; featureName?: string; keepsMaterial?: boolean; points?: number; noCost?: boolean }
   | { kind: 'slot'; level: number; left: number }
   | { kind: 'pact'; level: number; left: number };
 
@@ -83,6 +86,15 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   // Circle of the Land 6, Natural Recovery: one level 1+ Circle of the Land spell free, once per Long Rest.
   const recovery = naturalRecoveryFor(c, spell);
   if (recovery?.uses) ways.push({ kind: 'free', left: Math.max(0, recovery.uses.max - recovery.uses.used), max: recovery.uses.max, featureId: recovery.id, featureName: recovery.name, keepsMaterial: true });
+  // Mantle of Majesty (Glamour): Command without a slot while the majesty lasts.
+  const majesty = majestyCommandFor(c, spell);
+  if (majesty) ways.push({ kind: 'free', left: 1, max: 1, featureId: majesty.id, featureName: majesty.name, keepsMaterial: true, noCost: true });
+  // Psionic Sorcery (Aberrant): a Psionic Spell for Sorcery Points equal to its level (no V or S; costly Materials still needed).
+  const psionic = slotReady(spell) ? psionicSorceryFor(c, spell) : undefined;
+  if (psionic?.pool.uses) {
+    const left = Math.max(0, psionic.pool.uses.max - psionic.pool.uses.used);
+    ways.push({ kind: 'free', left: Math.floor(left / psionic.cost), max: Math.floor(psionic.pool.uses.max / psionic.cost), featureId: psionic.pool.id, featureName: psionic.feature.name, keepsMaterial: true, points: psionic.cost });
+  }
   if (how.mode === 'free' && !how.slots) return ways;
   if (!slotReady(spell)) return ways;
   // Once per Long Rest with a slot (2014 Bewitching Whispers): no slot ways once the use is spent.
@@ -174,8 +186,10 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
     (w.kind === 'free' ? w.featureId === (way as { featureId?: string }).featureId : true);
   if (!usableWays(c, spell).some(same)) return undefined;
   let next: Character = { ...c, updatedAt: Date.now() };
-  if (way.kind === 'free' && way.featureId) {
-    const spent = spendUses(next, way.featureId, 1);
+  if (way.kind === 'free' && way.noCost) {
+    // Nothing to pay (Mantle of Majesty's Command).
+  } else if (way.kind === 'free' && way.featureId) {
+    const spent = spendUses(next, way.featureId, way.points ?? 1);
     if (!spent) return undefined;
     next = spent;
   } else if (way.kind === 'free' && spellCasting(c, spell).featureId) {

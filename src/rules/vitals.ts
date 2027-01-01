@@ -11,6 +11,8 @@ import { concentrationDC, rechargeSpellUses } from './casting';
 import { restCompanions } from './companions';
 import { restItemSpells } from './attacks';
 import { endEffectsOnRest } from './effects';
+import { rogueAfterLongRest } from './rogue';
+import { steadyConcentration } from './sorcerer';
 import { wildShapeAfterLongRest } from './wildShape';
 import type { LongRestPlace, RuleSet } from './modules';
 import type { Character, DamageType, Defenses, Feature, HitDicePool, HitDie, Recharge } from './types';
@@ -145,8 +147,8 @@ export function takeDamage(c: Character, amount: number, critical = false): Vita
     if (current === 0) {
       next = { ...next, concentration: undefined };
       events.push({ type: 'concentrationLost', spell: c.concentration.name });
-    } else if (!keepsConcentrationOnDamage(c)) {
-      // Relentless Hunter: no save for Hunter's Mark.
+    } else if (!keepsConcentrationOnDamage(c) && !steadyConcentration(c)) {
+      // Relentless Hunter: no save for Hunter's Mark. Steady Spellcaster: none for Sorcerer spells.
       const dc = concentrationDC(dmg);
       next = { ...next, concentration: { ...c.concentration, checkDC: Math.max(c.concentration.checkDC ?? 0, dc) } };
       events.push({ type: 'concentrationCheck', dc, spell: c.concentration.name });
@@ -375,6 +377,8 @@ export function longRest(
   };
   // 2024 Wild Shape: a known form can be replaced again.
   next = wildShapeAfterLongRest(next);
+  // 2024 Phantom: back up to two soul trinkets.
+  next = rogueAfterLongRest(next);
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });
 
   // Proper Camp: HP only come back by spending Hit Dice. Everywhere else: full HP.

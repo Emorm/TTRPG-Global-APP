@@ -177,6 +177,9 @@ export function initiativeRefillRule(feature: Pick<Feature, 'description'>): { m
   }
   const upTo = /\bregain(?:s)? (focus points|ki points)(?: \w+)? until you have (\d+|four)\b/i.exec(text);
   if (upTo) return { m: upTo, fromEmpty: false };
+  // Superior Inspiration (2024 Bard 18): "you regain expended Bardic Inspiration uses until you have two".
+  const bardic = /\bregain(?:s)? expended (bardic inspiration) uses until you have (\d+|two)\b/i.exec(text);
+  if (bardic) return { m: bardic, fromEmpty: false };
   // Evergreen Wild Shape (Archdruid): "with no Wild Shape uses left, you regain one"; Relentless (2014):
   // "with no Superiority Dice left"; Tireless Spirit, Legion of One, Ever-Ready Shot (2014) the same way.
   const empty = /\bwith no ([a-z][\w'’ ]+?)(?: uses)?(?: left)?, you regain (\d+|four|one)\b/i.exec(text);

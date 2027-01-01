@@ -6,6 +6,7 @@
  * Text is our own short summary of the rules.
  */
 import type { FeatureDef, OptionDef, SubclassDef } from '../types';
+import type { DamageType } from '../../rules/types';
 
 type SpellRow = [number, [string, string][]];
 
@@ -87,7 +88,7 @@ const aberrantMind: SubclassDef = {
       name: 'Psychic Defenses',
       level: 6,
       text: 'You have Resistance to Psychic damage and Advantage on saves against being Charmed or Frightened.',
-      grants: { resistances: ['psychic'] },
+      grants: { resistances: ['psychic'], mods: [{ target: 'save', value: 0, advantage: true, vs: 'charmed' }, { target: 'save', value: 0, advantage: true, vs: 'frightened' }] },
     },
     {
       id: 'revelation-in-flesh',
@@ -181,7 +182,13 @@ const draconicBloodline: SubclassDef = {
           kind: 'option',
           count: 1,
           label: 'Dragon ancestor',
-          options: DRAGONS.map(([color, type]) => ({ id: color.toLowerCase(), name: `${color} (${type})`, text: `Your draconic damage type is ${type}.` })),
+          // Elemental Affinity (level 6): CHA modifier on one damage roll of a spell of this type.
+          options: DRAGONS.map(([color, type]) => ({
+            id: color.toLowerCase(),
+            name: `${color} (${type})`,
+            text: `Your draconic damage type is ${type}.`,
+            grants: { atLevel: [{ level: 6, grants: { spellBonus: { label: 'Elemental Affinity', damage: { ability: 'cha' as const, types: [type.toLowerCase() as DamageType], once: true } } } }] },
+          })),
         },
       ],
     },

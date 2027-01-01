@@ -9,7 +9,10 @@ import { WARLOCK_PATRON_EFFECTS } from './warlockPatrons';
 import { WARLOCK_EFFECTS } from './warlock';
 import { FIGHTER_EFFECTS } from './fighter';
 import { afterEffectEnds, BARBARIAN_EFFECTS, isRageEffect, onRageStart } from './barbarian';
-import { RANGER_EFFECTS } from './ranger';
+import { markNotes, RANGER_EFFECTS } from './ranger';
+import { ROGUE_EFFECT_NOTES, ROGUE_EFFECTS } from './rogue';
+import { SORCERER_EFFECTS } from './sorcerer';
+import { BARD_EFFECTS } from './bard';
 import type { ActiveEffect, Character, DamageType, Feature, Spell } from './types';
 
 /** What an effect does, without who started it. */
@@ -42,6 +45,11 @@ export const EFFECT_NOTES = [
   'frenzy2014',
   'rageOfTheGods',
   'sorrowForm',
+  'branchesOfTheTree',
+  'travelAlongTree',
+  'mightyImpel',
+  'battleragerCharge',
+  'fanaticalFocus',
   'bladesongAdvantage',
   'pactWeapon',
   'hasteSpeed',
@@ -102,10 +110,50 @@ export const EFFECT_NOTES = [
   'shieldingAurora',
   'wrathOfTheWild',
   'frozenHaunt',
+  'huntersLore',
+  'skulkersMark',
+  'tormentMark',
+  'rimeMark',
+  'multiattackDefense',
+  'hoverFly10',
+  'gatheredSwarm',
+  'writhingTideUa',
+  'guardianSoul',
+  'rootedDefense',
+  'guardianAura',
   'twoMinds',
   'shadowsInvisible',
   'feyInvisible',
   'elementalNode',
+  // Bard (see bard.ts).
+  'mantleOfMajesty',
+  'unbreakableMajesty',
+  'unbreakableMajesty2014',
+  'countercharm',
+  'mantleOfWhispers',
+  'tumblingFool',
+  // Sorcerer (see sorcerer.ts).
+  'innateSorcerer',
+  'visageAncestor',
+  'ancestralMajesty',
+  'ancestorsWard',
+  'witheringAura',
+  'abyssalRupture',
+  'sorceryIncarnate',
+  'arcaneApotheosis',
+  'revelationInFlesh',
+  'tranceOfOrder',
+  'crownOfSpellfire',
+  'faerzressForm',
+  'umbralForm',
+  'mantleOfFlame',
+  'phoenixForm',
+  'psychicAura',
+  'lunarEmpowerment',
+  'stoneSkin',
+  'telepathicLink',
+  // Rogue (see rogue.ts).
+  ...ROGUE_EFFECT_NOTES,
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -133,7 +181,8 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   'divine-favor': () => ({ mods: [{ target: 'damage', value: '1d4' }] }),
   // The extra damage is a line of its own on each hit (attacks.ts, SPELL_HIT_EXTRAS), typed and with the
   // right die (Foe Slayer: d10); a damage modifier here would add it a second time, untyped.
-  'hunters-mark': () => ({ notes: ['markedTarget'] }),
+  // Hunter's Lore, Skulker's Mark, Torment and Hunter's Rime add what the mark does for you.
+  'hunters-mark': ({ c }) => ({ notes: ['markedTarget', ...markNotes(c)] }),
   hex: () => ({ notes: ['cursedTarget'] }),
   heroism: () => ({ notes: ['heroism'] }),
   'protection-from-evil-and-good': () => ({ notes: ['protection'] }),
@@ -236,6 +285,12 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   ...BARBARIAN_EFFECTS,
   // Ranger (Nature's Veil, Hide in Plain Sight, Hollow Warden, Winter Walker); see ranger.ts.
   ...RANGER_EFFECTS,
+  // Rogue (Steady Aim, Assassinate, Psychic Veil, Ghost Walk…); see rogue.ts.
+  ...ROGUE_EFFECTS,
+  // Bard (Mantle of Majesty, Unbreakable Majesty, Countercharm 2014…); see bard.ts.
+  ...BARD_EFFECTS,
+  // Sorcerer (Innate Sorcery with its subclass additions, Trance of Order, wings and forms); see sorcerer.ts.
+  ...SORCERER_EFFECTS,
 };
 
 /** "Hunter's Mark (2014)" → 'hunters-mark'. */

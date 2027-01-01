@@ -23,9 +23,10 @@
  * - Indomitable Might: a STR check (2024: or STR save) totals at least your STR score.
  * - Wild Surge: the d8 table read from the feature's text (Controlled Surge rolls twice).
  */
-import { abilityModifier } from './abilities';
+import { abilityModifier, pbOf } from './abilities';
+import { rollDie, type Rng } from './dice';
 import type { EffectBody, EffectNote } from './effects';
-import type { Ability, ActiveEffect, Attack, Character, Condition, DamageType, Feature, Skill } from './types';
+import type { Ability, ActiveEffect, Attack, Character, Condition, DamageType, Feature, HitDicePool, Skill } from './types';
 
 type Features = Pick<Character, 'features'>;
 
@@ -106,8 +107,15 @@ export function rageBody(c: Character, legacy: boolean, options: string[] = []):
   notes.push(persistent ? (legacy || is2014(persistent) ? 'ragePersistent2014' : 'ragePersistent') : legacy ? 'rageLasts2014' : 'rageExtend');
   if (has(c, 'Instinctive Pounce')) notes.push('instinctivePounce');
   if (c.features.some((f) => f.name === 'Primal Knowledge' && PRIMAL_KNOWLEDGE_TEXT.test(f.description ?? ''))) notes.push('primalKnowledge');
-  if (has(c, 'Mindless Rage')) notes.push('mindlessRage');
-  const out: EffectBody = { mods, notes };
+  const mindless = has(c, 'Mindless Rage');
+  if (mindless) notes.push('mindlessRage');
+  // While raging: Branches of the Tree (a Reaction), Travel along the Tree, Mighty Impel, Battlerager Charge (Bonus Actions).
+  if (has(c, 'Branches of the Tree')) notes.push('branchesOfTheTree');
+  if (has(c, 'Travel along the Tree')) notes.push('travelAlongTree');
+  if (has(c, 'Mighty Impel')) notes.push('mightyImpel');
+  if (has(c, 'Battlerager Charge')) notes.push('battleragerCharge');
+  if (has(c, 'Fanatical Focus')) notes.push('fanaticalFocus');
+  const out: EffectBody = { mods, notes, ...(mindless ? { conditionImmunities: ['charmed', 'frightened'] as Condition[] } : {}) };
 
   // Vitality of the Tree (World Tree 3): Temporary HP equal to the Barbarian level, gone when the Rage ends.
   if (c.features.some((f) => f.name === 'Vitality of the Tree' && /Temporary Hit Points equal to your Barbarian level/i.test(f.description ?? ''))) {
@@ -146,7 +154,11 @@ export function rageBody(c: Character, legacy: boolean, options: string[] = []):
   const storm = pick('storm');
   if (storm && c.features.some((f) => f.name === 'Storm Soul' && /last aura/i.test(f.description ?? ''))) resist.add(storm === 'desert' ? 'fire' : storm === 'sea' ? 'lightning' : 'cold');
   const beast = pick('beast');
-  if (beast) notes.push(beast === 'bite' ? 'beastBite' : beast === 'claws' ? 'beastClaws' : 'beastTail');
+  if (beast) {
+    notes.push(beast === 'bite' ? 'beastBite' : beast === 'claws' ? 'beastClaws' : 'beastTail');
+    const w = beastWeapon(c, beast);
+    if (w) out.attacks = [w];
+  }
   if (pick('frenzy')) notes.push('frenzy2014');
 
   out.resistances = [...resist];
@@ -364,5 +376,145 @@ export const BARBARIAN_EFFECTS: Record<string, (x: { legacy: boolean; c: Charact
   // Path of the Zealot 14: a divine form for 1 minute (its own use).
   'rage-of-the-gods': () => ({ resistances: ['necrotic', 'psychic', 'radiant'], notes: ['rageOfTheGods'] }),
   // Path of Lament 14 (playtest): Undead for 1 minute.
-  'sorrow-form': () => ({ notes: ['sorrowForm'] }),
+  'sorrow-form': () => ({ notes: ['sorrowForm'], conditionImmunities: ['charmed', 'frightened'] }),
 };
+
+// ---- Form of the Beast's natural weapons ----
+
+/** The natural weapon of this Rage, read from Form of the Beast ("Bite: 1d8 Piercing", "Tail: 1d12 Piercing with Reach"). */
+export function beastWeapon(c: Features, kind: string): NonNullable<ActiveEffect['attacks']>[number] | undefined {
+  const text = feature(c, 'Form of the Beast')?.description ?? '';
+  const name = kind === 'bite' ? 'Bite' : kind === 'claws' ? 'Claws' : 'Tail';
+  const m = new RegExp(`\\b${name}: (\\d+d\\d+) (\\w+)`).exec(text);
+  if (!m) return undefined;
+  return { name, dice: m[1], type: m[2], ...(kind === 'tail' ? { reach: 10 } : {}), notes: kind === 'claws' ? 'one extra claw attack with the Attack action' : 'natural weapon' };
+}
+
+// ---- Rage at 2014 level 20, extending it, Fanatical Focus ----
+
+/** 2014 Rage at Barbarian level 20: unlimited, no use spent. */
+export function rageUnlimited(c: Pick<Character, 'classes' | 'className' | 'level'>, f: Pick<Feature, 'name' | 'source'>): boolean {
+  return /^rage$/i.test(f.name) && is2014(f) && barbarianLevel(c) >= 20;
+}
+
+/** The Rage needs extending each turn (not with Persistent Rage). */
+export const rageNeedsExtending = (c: Pick<Character, 'features' | 'effects'>): boolean => isRaging(c) && !has(c, 'Persistent Rage');
+
+/** Fanatical Focus: the reroll bonus (the Rage Damage bonus in 2024, none in 2014). */
+export function fanaticalFocusBonus(c: Character): number {
+  const f = feature(c, 'Fanatical Focus');
+  return f && /bonus equal to your Rage Damage/i.test(f.description ?? '') ? rageDamageBonus(barbarianLevel(c) || c.level) : 0;
+}
+
+/** Fanatical Focus is ready: raging, and not used during this Rage. */
+export const fanaticalFocusReady = (c: Character): boolean => has(c, 'Fanatical Focus') && isRaging(c) && !rageEffect(c)?.options?.includes('focus:used');
+
+/** Mark Fanatical Focus used for this Rage. */
+export function markFanaticalFocus(c: Character): Character {
+  const e = rageEffect(c);
+  if (!e) return c;
+  return { ...c, effects: (c.effects ?? []).map((x) => (x === e ? { ...e, options: [...(e.options ?? []), 'focus:used'] } : x)), updatedAt: Date.now() };
+}
+
+// ---- Rolls with numbers: auras, elements, retaliation ----
+
+/** A roll a Barbarian feature makes now, with what it means at the table. */
+export interface BarbarianRoll {
+  dice: string;
+  type: string;
+  /** 'damage', Temporary HP, or a penalty to the target's next damage roll. */
+  kind: 'damage' | 'temp' | 'penalty';
+  dc?: number;
+  save?: Ability;
+  /** Half damage on a successful save. */
+  half?: boolean;
+  /** An attack roll with this bonus instead of a save (Icefury). */
+  attack?: number;
+  /** Extra lines (keys under barbarian.more). */
+  more?: string[];
+}
+
+const conDc = (c: Character) => 8 + pbOf(c) + abilityModifier(c.abilities.con);
+const rageBonus = (c: Character) => rageDamageBonus(barbarianLevel(c) || c.level);
+const byLevel = (level: number) => (level >= 20 ? 6 : level >= 15 ? 5 : level >= 10 ? 4 : level >= 5 ? 3 : 2);
+
+/** The Storm Aura's roll now: the 2014 environment picked when built, or the playtest aura picked for this Rage. */
+export function stormAuraRoll(c: Character): BarbarianRoll | undefined {
+  const aura = c.features.find((f) => f.name === 'Storm Aura');
+  if (!aura) return undefined;
+  const level = barbarianLevel(c) || c.level;
+  const dc = conDc(c);
+  const playtest = /\bWhen you start a Rage, pick Desert, Sea or Tundra\b/.test(aura.description ?? '');
+  const raging = has(c, 'Raging Storm') || c.features.some((f) => f.name.startsWith('Raging Storm:'));
+  if (playtest) {
+    const env = rageOption(rageEffect(c), 'storm');
+    const n = rageBonus(c);
+    if (env === 'desert') return { dice: `${n}d4`, type: 'Fire', kind: 'damage', dc, save: 'dex', more: raging ? ['stormDesertUa'] : undefined };
+    if (env === 'sea') return { dice: `${n}d6`, type: 'Lightning', kind: 'damage', dc, save: 'dex', half: true, more: raging ? ['stormSeaUa'] : undefined };
+    if (env === 'tundra') return { dice: `${n}d4`, type: '', kind: 'penalty', dc, save: 'str', more: raging ? ['stormTundraUa'] : undefined };
+    return undefined;
+  }
+  if (has(c, 'Storm Aura: Desert')) return { dice: String(byLevel(level)), type: 'Fire', kind: 'damage', more: raging ? ['stormDesert2014'] : undefined };
+  if (has(c, 'Storm Aura: Sea')) return { dice: `${level >= 20 ? 4 : level >= 15 ? 3 : level >= 10 ? 2 : 1}d6`, type: 'Lightning', kind: 'damage', dc, save: 'dex', half: true, more: raging ? ['stormSea2014'] : undefined };
+  if (has(c, 'Storm Aura: Tundra')) return { dice: String(byLevel(level)), type: '', kind: 'temp', more: raging ? ['stormTundra2014'] : undefined };
+  return undefined;
+}
+
+export type ElementKind = 'icefury' | 'lavaBurst' | 'lightningBolt';
+
+/** Raging Elements (Path of the Elements): the option's dice (one per Rage Damage bonus), save or spell attack, and Elemental Overload. */
+export function ragingElementsRoll(c: Character, kind: ElementKind): BarbarianRoll {
+  const n = rageBonus(c);
+  const overload = has(c, 'Elemental Overload');
+  const con = abilityModifier(c.abilities.con);
+  if (kind === 'icefury') return { dice: `${n}d8`, type: 'Cold', kind: 'damage', attack: con + pbOf(c), more: ['icefury', ...(overload ? ['icefuryOverload'] : [])] };
+  if (kind === 'lavaBurst') return { dice: `${n}d4`, type: 'Fire', kind: 'damage', dc: conDc(c), save: 'dex', half: true, more: ['lavaBurst', ...(overload ? ['lavaOverload'] : [])] };
+  return { dice: `${n}d6`, type: 'Lightning', kind: 'damage', dc: conDc(c), save: 'dex', half: true, more: ['lightningBolt', ...(overload ? ['lightningOverload'] : [])] };
+}
+
+/** Damage dealt back to a creature that hits you, if a feature does it now: Unlight's Radiant Rage (raging), Spiked Retribution (raging). */
+export function retaliationDamage(c: Character, f: Pick<Feature, 'name' | 'description'>): { amount: number; type: string } | undefined {
+  if (!isRaging(c)) return undefined;
+  if (f.name === 'Radiant Rage' && /takes Radiant damage equal to your Rage Damage bonus/i.test(f.description ?? '')) return { amount: rageBonus(c), type: 'Radiant' };
+  if (f.name === 'Spiked Retribution') return { amount: 3, type: 'Piercing' };
+  return undefined;
+}
+
+/** Retaliation (Berserker): the melee row to attack with, the first melee weapon row, else the Unarmed Strike. */
+export function retaliationRow(c: Pick<Character, 'attacks'>): Attack | undefined {
+  const melee = c.attacks.filter((a) => a.id.startsWith('b:weapon:') && !/Ammunition/i.test(a.notes) && !/\((?:Light|thrown)\)$/.test(a.name));
+  return melee.find((a) => a.id !== 'b:weapon:unarmed') ?? melee.find((a) => a.id === 'b:weapon:unarmed');
+}
+
+// ---- Consuming Rage and Banshee's Wail ----
+
+/** Consuming Rage (Irradiance 14): spend up to Rage Damage bonus Hit Dice and deal their total as Radiant damage. */
+export function consumingRage(c: Character, rng: Rng = Math.random): { character: Character; rolls: number[]; total: number } | undefined {
+  const pools: HitDicePool[] = c.hitDice.pools?.length ? c.hitDice.pools.map((p) => ({ ...p })) : [{ die: c.hitDice.die, count: c.level, spent: c.hitDice.spent }];
+  const rolls: number[] = [];
+  for (let i = 0; i < rageBonus(c); i++) {
+    const p = [...pools].sort((a, b) => b.die - a.die).find((x) => x.spent < x.count);
+    if (!p) break;
+    p.spent += 1;
+    rolls.push(rollDie(p.die, rng));
+  }
+  if (!rolls.length) return undefined;
+  const spent = c.hitDice.spent + rolls.length;
+  const hitDice = c.hitDice.pools?.length ? { ...c.hitDice, spent, pools } : { ...c.hitDice, spent };
+  return { character: { ...c, hitDice, updatedAt: Date.now() }, rolls, total: rolls.reduce((a, b) => a + b, 0) };
+}
+
+/** Banshee's Wail (Lament): a Rage use brings every use back. */
+export const regainsAllWithRage = (f: Pick<Feature, 'name' | 'description' | 'uses'>): boolean => !!f.uses && /spend a use of Rage \(no action\) to regain all uses/i.test(f.description ?? '');
+
+/** Spend a Rage use to regain all of the feature's uses; undefined without a Rage use or anything to regain. */
+export function regainAllWithRage(c: Character, featureId: string): Character | undefined {
+  const f = c.features.find((x) => x.id === featureId);
+  const rage = c.features.find((x) => /^rage$/i.test(x.name) && x.uses);
+  if (!f?.uses || !f.uses.used || !rage?.uses || rage.uses.used >= rage.uses.max) return undefined;
+  return {
+    ...c,
+    features: c.features.map((x) => (x === f ? { ...f, uses: { ...f.uses!, used: 0 } } : x === rage ? { ...rage, uses: { ...rage.uses!, used: rage.uses!.used + 1 } } : x)),
+    updatedAt: Date.now(),
+  };
+}

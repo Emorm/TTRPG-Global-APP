@@ -227,6 +227,8 @@ export interface Grants {
   resistances?: DamageType[];
   immunities?: DamageType[];
   conditionImmunities?: Condition[];
+  /** When every save in `saves` is already yours, the first of these you lack instead (Iron Mind: INT, then CHA). */
+  savesOr?: Ability[];
   /** Extra max HP per character level (e.g. +1 per level). */
   hpPerLevel?: number;
   /** Without armor, AC can be `base` (default 10) + DEX (unless `noDex`) + these ability modifiers (+ Proficiency Bonus); `noShield`: only without a shield. Tortle shell: base 17, noDex. */
@@ -262,8 +264,8 @@ export interface Grants {
  */
 /**
  * A count, PB, an ability modifier (plus a number: 'mod:cha+1'), a class table column, a list by
- * class level, or a sum ('f:2*level+int'): terms are numbers, 'level' (class level), 'pb' or an
- * ability's modifier, each optionally times a number.
+ * class level, or a sum ('f:2*level+int'): terms are numbers, 'level' (class level), 'pb', an
+ * ability's modifier or 'lvN' (1 from class level N), each optionally times a number.
  */
 export type UsesCount = number | 'pb' | `mod:${Ability}` | `mod:${Ability}+${number}` | `col:${string}` | `f:${string}` | number[];
 

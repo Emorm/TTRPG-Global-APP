@@ -127,6 +127,8 @@ const rangerRevised: ClassDef = {
       id: 'favored-enemy',
       name: 'Favored Enemy',
       level: 1,
+      // +2 damage against favored enemies, +4 from Greater Favored Enemy (level 6).
+      roll: { dice: '{at:1=2,6=4}', kind: 'damage', onHit: { name: 'Favored Enemy (favored enemy target)' } },
       text: 'Choose a favored enemy type: Beasts, Fey, Humanoids, Monstrosities or Undead. You deal +2 damage with weapon attacks against creatures of that type, and you have Advantage on Wisdom (Survival) checks to track them and Intelligence checks to recall lore about them. You also learn one language of your choice.',
       choices: [
         {
@@ -218,6 +220,7 @@ const rangerRevised: ClassDef = {
       name: 'Feral Senses',
       level: 18,
       text: "Not seeing a creature doesn't give you Disadvantage on attacks against it, and you know where Invisible creatures within 30 feet are unless they hide from you or you are Blinded or Deafened.",
+      grants: { senses: ['Feral Senses: no Disadvantage against unseen creatures; you sense Invisible creatures within 30 ft'] },
     },
     asi(19),
     {
@@ -750,7 +753,7 @@ const hunterConclave: SubclassDef = {
           kind: 'option',
           count: 1,
           options: [
-            { id: 'colossus-slayer', name: 'Colossus Slayer', text: 'Once per turn, a weapon hit deals an extra 1d8 damage to a creature that is below its HP maximum.' },
+            { id: 'colossus-slayer', roll: { dice: '1d8', kind: 'damage', onHit: { oncePerTurn: true } }, name: 'Colossus Slayer', text: 'Once per turn, a weapon hit deals an extra 1d8 damage to a creature that is below its HP maximum.' },
             { id: 'giant-killer', name: 'Giant Killer', text: 'When a Large or bigger creature you can see within 5 feet hits or misses you with an attack, you can use your Reaction to attack it right after.' },
             { id: 'horde-breaker', name: 'Horde Breaker', text: 'Once on each of your turns when you make a weapon attack, you can attack another creature within 5 feet of the first target and in range with the same weapon.' },
           ],

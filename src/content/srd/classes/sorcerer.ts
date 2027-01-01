@@ -178,7 +178,8 @@ const elementalAffinity = (id: 'acid' | 'cold' | 'fire' | 'lightning' | 'poison'
   id,
   name,
   text: `Resistance to ${name} damage; add your CHA modifier to one damage roll of a spell that deals ${name} damage.`,
-  grants: { resistances: [id] },
+  // The CHA modifier goes on one damage roll of a spell of this type (sheet spell numbers).
+  grants: { resistances: [id], spellBonus: { label: 'Elemental Affinity', damage: { ability: 'cha', types: [id], once: true } } },
 });
 
 export const draconicSorcery: SubclassDef = {

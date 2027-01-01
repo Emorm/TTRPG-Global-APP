@@ -22,6 +22,7 @@ import {
   COMPANION_KINDS,
   DRUID_SPIRITS,
   druidSpirits,
+  loreholdSpirits,
   type DruidSpirit,
   companionStats,
   damageCompanion,
@@ -177,7 +178,8 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   const [steed, setSteed] = useState<SteedType>('celestial');
   const constructs = artificerConstructs(ch);
   const [construct, setConstruct] = useState<ArtificerConstruct>(constructs[0] ?? 'defender');
-  const spirits = druidSpirits(ch);
+  // Druid circle spirits, and the Lorehold Ancient Companion's (Mages of Strixhaven).
+  const spirits = [...druidSpirits(ch), ...loreholdSpirits(ch)];
   const [spirit, setSpirit] = useState<DruidSpirit>(spirits[0] ?? 'wildfire');
   const patrons = patronCreatures(ch);
   const [patron, setPatron] = useState<PatronCreature>(patrons[0] ?? 'vestige');

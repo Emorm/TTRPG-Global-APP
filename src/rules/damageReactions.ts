@@ -9,8 +9,8 @@ export interface DamageReaction {
   /** The feature's id. */
   id: string;
   name: string;
-  /** 'slot': spend a spell slot to take off `perLevel` × its level (Song of Defense). */
-  kind: 'halve' | 'reduce' | 'slot';
+  /** 'slot': spend a spell slot to take off `perLevel` × its level (Song of Defense). 'none': no damage (Evasion on a made save). */
+  kind: 'halve' | 'reduce' | 'slot' | 'none';
   /** Damage taken off, for 'reduce'. */
   amount?: number;
   /** Damage taken off per slot level, for 'slot'. */
@@ -20,10 +20,17 @@ export interface DamageReaction {
 const NUMBERS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, ten: 10 };
 
 /** The damage-cutting reactions this character has. */
-export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'level'> & Partial<Pick<Character, 'effects'>>): DamageReaction[] {
+export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'level'> & Partial<Pick<Character, 'effects' | 'conditions'>>): DamageReaction[] {
   const out: DamageReaction[] = [];
+  // Evasion (Rogue, Monk, Hunter): a DEX save for half damage deals none on a success and half on a
+  // failure; not while Incapacitated. Two classes granting it still give one.
+  const evasion = c.features.find((f) => /(?:^|: )Evasion$/.test(f.name) && /\bhal(?:f|ve)\b/i.test(f.description ?? ''));
+  const incapacitated = (c.conditions ?? []).some((x) => ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'].includes(x));
+  if (evasion && !incapacitated) out.push({ id: `${evasion.id}:save`, name: evasion.name, kind: 'none' }, { id: `${evasion.id}:fail`, name: evasion.name, kind: 'halve' });
   for (const f of c.features) {
     if (f.activation !== 'reaction') continue;
+    // The same reaction from two classes (Uncanny Dodge from Rogue and Ranger) is one switch.
+    if (out.some((r) => r.name === f.name)) continue;
     const text = f.description;
     // Song of Defense: "spend a spell slot to reduce the damage by five times the slot level", while Bladesong is on.
     const slot = /(?:spend|expend) a spell slot to reduce the damage by (\w+) times (?:the slot(?:'s|’s)? level|its level)/i.exec(text);
@@ -49,6 +56,7 @@ export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'lev
 
 /** Damage after the chosen reactions (reductions first, then halving, rounded down). */
 export function afterReactions(damage: number, chosen: DamageReaction[]): number {
+  if (chosen.some((r) => r.kind === 'none')) return 0;
   let d = damage;
   for (const r of chosen) if (r.kind === 'reduce') d = Math.max(0, d - (r.amount ?? 0));
   if (chosen.some((r) => r.kind === 'halve')) d = Math.floor(d / 2);

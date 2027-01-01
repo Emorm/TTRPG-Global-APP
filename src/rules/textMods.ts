@@ -16,6 +16,7 @@ const VS_WORDS: [RegExp, VsKey][] = [
   [/trap/i, 'traps'],
   [/disease/i, 'disease'],
   [/sleep/i, 'sleep'],
+  [/plant/i, 'plants'],
 ];
 
 /** Modifiers this text describes for the one who has it. */
@@ -24,7 +25,7 @@ export function textMods(text: string | undefined): Modifier[] {
   const out: Modifier[] = [];
   const seen = new Set<string>();
   const add = (m: Modifier) => {
-    const key = `${m.target}:${m.vs ?? ''}:${m.rerollOnes ? 'r' : ''}`;
+    const key = `${m.target}:${m.vs ?? ''}:${m.rerollOnes ? 'r' : ''}:${m.skill ?? ''}:${m.ability ?? ''}`;
     if (seen.has(key)) return;
     seen.add(key);
     out.push(m);
@@ -43,6 +44,15 @@ export function textMods(text: string | undefined): Modifier[] {
   // "You have Advantage on Initiative rolls", "The wearer has Advantage on Initiative" (not "when you roll Initiative").
   if (/\b(?:have|has) Advantage on (?:Wisdom \(Perception\) checks and )?Initiative\b/i.test(text)) add({ target: 'initiative', value: 0, advantage: true });
   if (/Advantage on attack rolls against the creature currently marked by your Hunter's Mark/i.test(text)) add({ target: 'attack', value: 0, advantage: true, vs: 'marked' });
+  // 2014 Favored Enemy: Advantage on Survival checks to track them and INT checks to recall lore about them.
+  if (/Advantage on Wisdom \(Survival\) checks to track them/i.test(text)) {
+    add({ target: 'check', value: 0, advantage: true, skill: 'survival', vs: 'favoredEnemy' });
+    add({ target: 'check', value: 0, advantage: true, ability: 'int', vs: 'favoredEnemy' });
+  }
+  // Greater Favored Enemy (playtest): Advantage on saves against their spells and abilities.
+  if (/Advantage on saves against the spells and abilities of greater favored enemies/i.test(text)) add({ target: 'save', value: 0, advantage: true, vs: 'favoredEnemy' });
+  // 2014 Natural Explorer: double Proficiency Bonus on INT or WIS checks tied to a favored terrain.
+  if (/\bINT or WIS checks tied to it with a proficient skill, your Proficiency Bonus is doubled/i.test(text)) add({ target: 'check', value: 'pb', ability: ['int', 'wis'], vs: 'favoredTerrain' });
   return out;
 }
 

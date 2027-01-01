@@ -7,6 +7,7 @@
  * added in `itemEffects`, so stripItems can take them off again before anything is recomputed.
  */
 import { pactWeaponNote } from './warlock';
+import { rogueAttackSpecs } from './rogue';
 import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
 import { abilityModifier, formatModifier, pbOf, spellcastingAbility } from './abilities';
 import { customItem, startCounters } from './customItemDefs';
@@ -545,7 +546,8 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => [...(e.resistances ?? []), ...(e.picked && e.pickResistance?.includes(e.picked) ? [e.picked] : [])]), ...(c.conditions?.includes('petrified') ? DAMAGE_TYPES : [])])],
     immunities: collect('immunities'),
     vulnerabilities: collect('vulnerabilities'),
-    conditionImmunities: collect('conditionImmunities'),
+    // Active effects too (Mindless Rage: Charmed and Frightened).
+    conditionImmunities: [...new Set([...collect<Condition>('conditionImmunities'), ...effects.flatMap((e) => e.conditionImmunities ?? [])])],
     senses,
     notes,
     stealthDisadvantage,
@@ -805,6 +807,46 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range: `${g.reach} ft`,
       notes: 'Action (Attack) or Bonus Action',
       advantage: atk.advantage || undefined,
+    });
+  }
+  // Natural weapons an active effect gives (Form of the Beast's Bite, Claws or Tail): STR, proficient.
+  for (const e of c.effects ?? []) {
+    for (const w of e.attacks ?? []) {
+      const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: w.name, oneHanded: false, properties: [] } };
+      const atk = sumMods(c, 'attack', { ctx, ability: 'str' });
+      const dmgMods = sumMods(c, 'damage', { ctx, ability: 'str' });
+      const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+      const flat = str + dmgMods.flat;
+      out.push({
+        id: `${WEAPON_ATTACK_PREFIX}effect:${w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        name: w.name,
+        bonus: `${formatModifier(str + pb + atk.flat)}${extra(atk)}`,
+        damage: `${w.dice}${flat ? formatModifier(flat) : ''}${extra(dmgMods)} ${w.type}`,
+        range: `${w.reach ?? 5} ft`,
+        notes: [e.name, w.notes].filter(Boolean).join(', '),
+        advantage: atk.advantage || undefined,
+        extra: dmgMods.typed,
+      });
+    }
+  }
+  // Rogue: Psychic Blades (Soulknife) and Bolts from the Grave (The Revived); see rogue.ts.
+  for (const r of rogueAttackSpecs(c)) {
+    const mod = r.ability === 'dex' ? dex : Math.max(str, dex);
+    const ctx: ModContext = { weapon: { ranged: false, thrown: true, name: r.name, oneHanded: true, properties: r.spell ? [] : r.notes.split(', ') } };
+    const atk = r.spell ? undefined : sumMods(c, 'attack', { ctx, ability: mod === dex ? 'dex' : 'str' });
+    const dmgMods = r.spell ? undefined : sumMods(c, 'damage', { ctx, ability: mod === dex ? 'dex' : 'str' });
+    const extra = (s: ModSum | undefined) => (s?.dice ?? []).map((d) => ` +${d}`).join('');
+    const flat = (r.noMod ? Math.min(0, mod) : mod) + (dmgMods?.flat ?? 0);
+    out.push({
+      id: `${WEAPON_ATTACK_PREFIX}rogue:${r.key}`,
+      name: r.name,
+      bonus: `${formatModifier(mod + pb + (atk?.flat ?? 0))}${extra(atk)}`,
+      damage: `${r.dice}${flat ? formatModifier(flat) : ''}${extra(dmgMods)} ${r.type}`,
+      range: r.range,
+      notes: r.notes,
+      advantage: atk?.advantage || undefined,
+      extra: dmgMods?.typed,
+      ...(r.mastery ? { mastery: { kind: r.mastery, dc: 8 + mod + pb, graze: Math.max(0, mod) } } : {}),
     });
   }
   // Armorer (2024): the Arcane Armor's model weapon, while wearing armor. It can use INT; +1 from level 9.

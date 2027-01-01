@@ -342,7 +342,13 @@ function addGrants(g: AggregateGrants, x: Grants | undefined): void {
   if (!x) return;
   x.skills?.forEach((s) => g.skills.add(s));
   x.expertise?.forEach((s) => g.expertise.add(s));
+  // Iron Mind: a save you already have turns into the first of `savesOr` you lack (INT, then CHA).
+  const had = !!x.saves?.length && x.saves.every((s) => g.saves.has(s));
   x.saves?.forEach((s) => g.saves.add(s));
+  if (had && x.savesOr) {
+    const other = x.savesOr.find((s) => !g.saves.has(s));
+    if (other) g.saves.add(other);
+  }
   x.armor?.forEach((s) => g.armor.add(s));
   x.weapons?.forEach((s) => g.weapons.add(s));
   x.otherWeapons?.forEach((s) => g.otherWeapons.add(s));
@@ -446,7 +452,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     let nodeGrants = node.grants && grantsAtLevel(node.grants, here.classLevel ?? level);
     // A die from the class table ('col:martial-arts') at the class level.
     const col = nodeGrants?.unarmed?.die?.startsWith('col:') ? here.cls?.columns?.find((x) => x.id === nodeGrants!.unarmed!.die!.slice(4)) : undefined;
-    if (nodeGrants?.unarmed?.die?.startsWith('col:')) nodeGrants = { ...nodeGrants, unarmed: { ...nodeGrants.unarmed, die: col ? String(col.values[(here.classLevel ?? level) - 1]) : undefined } };
+    if (nodeGrants?.unarmed?.die?.startsWith('col:')) nodeGrants = { ...nodeGrants, unarmed: { ...nodeGrants.unarmed, die: col ? String(col.values[(here.classLevel ?? level) - 1]).replace(/^d/, '1d') : undefined } };
     if (nodeGrants) {
       grantList.push(nodeGrants);
       grantFrom.push({ key: node.key, source: node.name, grants: nodeGrants });
@@ -1151,6 +1157,8 @@ export function countFormula(expr: string, at: { level: number; pb: number; abil
       if (/^\d+$/.test(p)) value *= parseInt(p, 10);
       else if (p === 'level') value *= at.level;
       else if (p === 'pb') value *= at.pb;
+      // 'lv13': 1 from class level 13 on (Soul Fragments: +1 at 13, +1 more at 17).
+      else if (/^lv\d+$/.test(p)) value *= at.level >= Number(p.slice(2)) ? 1 : 0;
       else if ((ABILITIES as readonly string[]).includes(p)) value *= abilityModifier(at.abilities[p as Ability]);
       else value = 0;
     }

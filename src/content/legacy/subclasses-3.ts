@@ -570,7 +570,7 @@ const drakewarden: SubclassDef = {
       level: 15,
       activation: 'reaction',
       uses: { count: 'pb', recharge: 'long' },
-      text: 'While your drake is summoned: its Bite deals another 1d6 of its essence type (2d6 extra in all); it becomes Large and can fly while you ride it; and when you or it takes damage while within 30 feet of each other, you can use your Reaction to give the one hit Resistance to that damage (Proficiency Bonus times per Long Rest).',
+      text: 'While your drake is summoned: its Bite deals another 1d6 of its essence type (2d6 extra in all); it becomes Large and can fly while you ride it; and when you or it takes damage while within 30 feet of each other, you can use your Reaction so that the one hit (you or it) can gain Resistance to that damage (Proficiency Bonus times per Long Rest).',
     },
   ],
 };
@@ -617,7 +617,7 @@ const feyWanderer: SubclassDef = {
       level: 11,
       uses: { count: 1, recharge: 'long' },
       text: "You know Summon Fey (not counted against your spells) and cast it without a Material component. Once per Long Rest you can cast it without a slot. When you cast it you can drop the Concentration, making it last 1 minute.",
-      grants: { spells: [{ id: 'summon-fey' }] },
+      grants: { spells: [{ id: 'summon-fey', free: 'feature' }] },
     },
     {
       id: 'misty-wanderer',
@@ -625,6 +625,7 @@ const feyWanderer: SubclassDef = {
       level: 15,
       uses: { count: 'mod:wis', recharge: 'long' },
       text: 'Cast Misty Step without a slot a number of times equal to your WIS modifier (min 1) per Long Rest. Whenever you cast Misty Step, you can bring a willing creature within 5 feet; it arrives within 5 feet of your destination.',
+      grants: { spells: [{ id: 'misty-step', free: 'feature' }] },
     },
   ],
 };
@@ -663,7 +664,7 @@ const gloomStalker: SubclassDef = {
       name: 'Iron Mind',
       level: 7,
       text: 'You gain proficiency in WIS saves; if you already have it, pick INT or CHA saves instead.',
-      grants: { saves: ['wis'] },
+      grants: { saves: ['wis'], savesOr: ['int', 'cha'] },
     },
     {
       id: 'stalkers-flurry',
@@ -718,6 +719,7 @@ const horizonWalker: SubclassDef = {
       activation: 'bonus',
       uses: { count: 1, recharge: 'short' },
       text: 'As a Bonus Action, cast Etherealness without a slot; it ends at the end of this turn. Once per Short or Long Rest.',
+      grants: { spells: [{ id: 'etherealness', free: 'feature', noSlots: true }] },
     },
     {
       id: 'distant-strike',
@@ -730,7 +732,7 @@ const horizonWalker: SubclassDef = {
       name: 'Spectral Defense',
       level: 15,
       activation: 'reaction',
-      text: "When an attack damages you, use your Reaction to gain Resistance to all of that attack's damage this turn.",
+      text: "When an attack damages you, use your Reaction to gain Resistance to that damage (all of that attack's damage this turn).",
     },
   ],
 };
@@ -881,7 +883,8 @@ const swarmkeeper: SubclassDef = {
     {
       id: 'gathered-swarm',
       name: 'Gathered Swarm',
-      roll: { dice: '1d6', kind: 'damage', label: 'Piercing', onHit: { oncePerTurn: true } },
+      // Mighty Swarm (11): 1d8.
+      roll: { dice: '{at:3=1d6,11=1d8}', kind: 'damage', label: 'Piercing', onHit: { oncePerTurn: true } },
       level: 3,
       text: 'A swarm of intangible spirits lives in your space. Once on each of your turns, right after you hit a creature with an attack, pick one: the target takes 1d6 Piercing; the target makes a STR save against your spell save DC or is moved up to 15 feet horizontally in a direction you choose; or you are moved 5 feet horizontally.',
     },
@@ -912,7 +915,7 @@ const swarmkeeper: SubclassDef = {
       level: 15,
       activation: 'reaction',
       uses: { count: 'pb', recharge: 'long' },
-      text: 'When you take damage, use your Reaction to gain Resistance to it, vanish into your swarm and teleport to an unoccupied space you can see within 30 feet. Proficiency Bonus times per Long Rest.',
+      text: 'When you take damage, use your Reaction to gain Resistance to that damage, vanish into your swarm and teleport to an unoccupied space you can see within 30 feet. Proficiency Bonus times per Long Rest.',
     },
   ],
 };
@@ -1062,7 +1065,7 @@ const inquisitive: SubclassDef = {
     },
     {
       id: 'eye-for-weakness',
-      roll: { dice: '3d6', kind: 'damage', onHit: { oncePerTurn: true, name: 'Eye for Weakness (with Sneak Attack)' } },
+      roll: { dice: '3d6', kind: 'damage', onHit: { oncePerTurn: true, name: 'Eye for Weakness (with Sneak Attack)', whileEffect: 'insightful-fighting' } },
       name: 'Eye for Weakness',
       level: 17,
       text: 'Your Sneak Attack deals an extra 3d6 damage to a creature your Insightful Fighting currently applies to.',
@@ -1194,6 +1197,7 @@ const scout: SubclassDef = {
       id: 'ambush-master',
       name: 'Ambush Master',
       level: 13,
+      grants: { mods: [{ target: 'initiative', value: 0, advantage: true }] },
       text: 'You have Advantage on Initiative rolls. The first creature you hit in the first round of a combat grants Advantage on attack rolls against it (to everyone) until the start of your next turn.',
     },
     {
@@ -1220,7 +1224,8 @@ const soulknife: SubclassDef = {
       id: 'psionic-power',
       name: 'Psionic Power',
       level: 3,
-      uses: { count: SOULKNIFE_DICE, recharge: 'long' },
+      uses: { count: SOULKNIFE_DICE, recharge: 'long', pool: 'dice' },
+      roll: { dice: '{at:3=1d6,5=1d8,11=1d10,17=1d12}', kind: 'other', label: 'Psionic Energy Die' },
       text: "You have Psionic Energy dice equal to twice your Proficiency Bonus: d6, d8 from Rogue level 5, d10 from 11, d12 from 17. You regain them on a Long Rest, and once per Short or Long Rest you can regain one as a Bonus Action. Psi-Bolstered Knack: when you fail a check with a skill or tool you're proficient in, roll a die and add it; it is spent only if you then succeed. Psychic Whispers: as an action, pick up to your Proficiency Bonus creatures you can see and roll a die; for that many hours you and they can talk telepathically within 1 mile (the first use after each Long Rest is free; later uses spend the die).",
     },
     {

@@ -249,7 +249,7 @@ const bard2014: ClassDef = {
   subclassLevel: 3,
   subclassesFrom: 'bard',
   columns: [
-    { id: 'bardic-inspiration', name: 'Bardic Inspiration', values: ['d6', 'd6', 'd6', 'd6', 'd8', 'd8', 'd8', 'd8', 'd8', 'd10', 'd10', 'd10', 'd10', 'd10', 'd12', 'd12', 'd12', 'd12', 'd12', 'd12'] },
+    { id: 'bardic-die', name: 'Bardic Inspiration', values: ['d6', 'd6', 'd6', 'd6', 'd8', 'd8', 'd8', 'd8', 'd8', 'd10', 'd10', 'd10', 'd10', 'd10', 'd12', 'd12', 'd12', 'd12', 'd12', 'd12'] },
     { id: 'song-of-rest', name: 'Song of Rest', values: ['-', 'd6', 'd6', 'd6', 'd6', 'd6', 'd6', 'd6', 'd8', 'd8', 'd8', 'd8', 'd10', 'd10', 'd10', 'd10', 'd12', 'd12', 'd12', 'd12'] },
   ],
   features: [
@@ -274,7 +274,7 @@ const bard2014: ClassDef = {
       level: 2,
       activation: 'always',
       text: 'Add half your proficiency bonus (rounded down) to any ability check that doesn\'t already include your proficiency bonus.',
-      grants: { mods: [{ target: 'check', value: 'halfPb', when: 'notProficient' }] },
+      grants: { mods: [{ target: 'check', value: 'halfPb', when: 'notProficient' }, { target: 'initiative', value: 'halfPb', when: 'notProficient' }] },
     },
     {
       id: 'song-of-rest',

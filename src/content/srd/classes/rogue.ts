@@ -210,7 +210,7 @@ export const thief: SubclassDef = {
       id: 'use-magic-device',
       name: 'Use Magic Device',
       level: 13,
-      text: 'You can attune to up to four magic items. When you use a magic item property that spends charges, roll 1d6: on a 6 no charges are spent. You can use any Spell Scroll with INT as the casting ability; a cantrip or level 1 spell always works, higher levels need an INT (Arcana) check against DC 10 + spell level or the scroll crumbles.',
+      text: 'You can attune to up to 4 magic items. When you use a magic item property that spends charges, roll 1d6: on a 6 no charges are spent. You can use any Spell Scroll with INT as the casting ability; a cantrip or level 1 spell always works, higher levels need an INT (Arcana) check against DC 10 + spell level or the scroll crumbles.',
     },
     {
       id: 'thiefs-reflexes',

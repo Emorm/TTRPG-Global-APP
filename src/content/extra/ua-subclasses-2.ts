@@ -178,6 +178,7 @@ export const houseAgent: SubclassDef = {
       id: 'infiltration-partner',
       name: 'Infiltration Partner',
       level: 13,
+      roll: { dice: '{level}', kind: 'other', label: 'Temporary HP for your familiar' },
       text: 'Your familiar gains Darkvision 120 ft. and Truesight 30 ft. When you cast Find Familiar, or finish a Short or Long Rest with a familiar, you can give it Temporary HP equal to your Rogue level.',
     },
     {
@@ -228,6 +229,7 @@ export const magicStealer: SubclassDef = {
       id: 'occult-shroud',
       name: 'Occult Shroud',
       level: 13,
+      grants: { spells: [{ id: 'nondetection', ability: 'int', free: 1, recharge: 'long' }] },
       text: 'When you finish a Long Rest, you can cast Nondetection on yourself only, using INT, lasting 24 hours.',
     },
     {
@@ -421,6 +423,7 @@ export const faerzressSorcery: SubclassDef = {
       name: 'Faerzress Zone',
       level: 3,
       activation: 'action',
+      cost: { feature: 'font-of-magic', amount: 3 },
       text: 'Magic action, 3 Sorcery Points: fill up to a 40-foot Cube within 120 feet with faerzress for 24 hours (permanent if renewed daily for a year). Inside, creatures auto-succeed on saves against Divination, scrying sensors cannot enter, teleports of 1 mile or more cannot go in or out, and the area is Dim Light in which Darkvision sees color and gives Advantage on sight-based WIS (Perception) checks.',
     },
     {

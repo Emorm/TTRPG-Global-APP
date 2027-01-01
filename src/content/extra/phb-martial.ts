@@ -93,6 +93,7 @@ export const worldTree: SubclassDef = {
       id: 'battering-roots',
       name: 'Battering Roots',
       level: 10,
+      roll: { dice: '', kind: 'other', label: 'Push or Topple as well as its other mastery (Heavy or Versatile weapon, your turn; reach +10 ft)', onHit: { weapon: 'melee' } },
       text: 'On your turn, your reach is 10 feet longer with Melee weapons that have the Heavy or Versatile property. When you hit with such a weapon on your turn, you can apply its Push or Topple mastery in addition to another mastery property you use with it.',
     },
     {

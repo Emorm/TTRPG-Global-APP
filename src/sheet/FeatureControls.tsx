@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { applyRefill, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, isPactRite, restoreOptions, restoresWithPactSlot, refillOnUse, isDruidConversion, slotCost, poolPerUse, poolTempPerDie, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { applyRefill, isFontOfInspiration, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, isPactRite, restoreOptions, restoresWithPactSlot, refillOnUse, isDruidConversion, slotCost, poolPerUse, poolTempPerDie, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature, sorcererOwnsUse } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -10,7 +10,11 @@ import type { SheetContext } from './context';
 import { DruidControls } from './DruidControls';
 import { WarlockControls } from './WarlockControls';
 import { FighterControls, triggeredLines } from './FighterControls';
+import { RangerControls } from './RangerControls';
 import { BarbarianControls } from './BarbarianControls';
+import { RogueControls } from './RogueControls';
+import { SorcererControls } from './SorcererControls';
+import { BardControls, bardOwnsUse } from './BardControls';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
 import { isPactOfTheBlade, PactWeaponControl } from './PactWeapon';
@@ -37,7 +41,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   const effectSpends = !!uses && !cost && !!featureEffect(ch, feature);
   // Wild Resurgence and Nature Magician trade uses and slots with buttons of their own (DruidControls).
   // Persistent Rage's use is spent by its Initiative button (all Rage uses back).
-  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && !isDruidConversion(feature) && !isPactRite(feature) && !initiativeRefillRule(feature)?.once && (cost || (uses && !pips));
+  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && !isDruidConversion(feature) && !isPactRite(feature) && !initiativeRefillRule(feature)?.once && !bardOwnsUse(feature) && !sorcererOwnsUse(feature) && (cost || (uses && !pips));
   // Naga features that need a bigger Gorging stage (Swallow only while Huge).
   const tooSmall = gorgingFeatureProblem(ch, feature);
   // "Spend 1 to 5 Sorcery Points": the player picks how many.
@@ -57,7 +61,8 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
 
   // Paid with a spell slot (Song of Defense: five times the slot level).
   // Paid with a slot on the attack row instead (2014 Divine Smite): no button of its own here.
-  const slotMin = cost || feature.roll?.onHit?.slot ? undefined : slotCost(feature);
+  // Font of Inspiration's slot buys a Bardic Inspiration use back (BardControls), not a use of its own.
+  const slotMin = cost || feature.roll?.onHit?.slot || isFontOfInspiration(feature) ? undefined : slotCost(feature);
   // The slot's level counts (Ascending Volley: one extra bolt per level): the player picks the level.
   const scaled = !!slotMin && perSlotLevel(feature);
   const slotLevels = slotMin ? castOptions(ch, slotMin).map((o) => o.level) : [];
@@ -217,7 +222,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       <Row style={{ justifyContent: 'flex-end' }}>
         <EffectToggle ctx={ctx} feature={feature} />
         {/* Healing rolled per slot level (Combat Wild Shape) comes with the slot button only. */}
-        {dicePool || (scaled && feature.roll?.kind === 'heal') ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
+        {dicePool || (scaled && feature.roll?.kind === 'heal') || bardOwnsUse(feature) ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
         {cost?.optional ? <Button kind="secondary" label={t('featureUse.useFree')} onPress={useFree} /> : null}
         {slotMin ? <Button label={t('featureUse.useSlotLevel', { level: slotWant ?? slotMin })} disabled={slotLevels.length === 0} onPress={useWithSlot} /> : null}
         {regainBy ? <Button kind="secondary" label={t('featureUse.regainWith', { name: regainBy.name })} disabled={!uses || uses.used === 0 || usesLeft(regainBy) < 1} onPress={regain} /> : null}
@@ -231,7 +236,11 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       <DruidControls ctx={ctx} feature={feature} />
       <WarlockControls ctx={ctx} feature={feature} />
       <FighterControls ctx={ctx} feature={feature} />
+      <RangerControls ctx={ctx} feature={feature} />
       <BarbarianControls ctx={ctx} feature={feature} />
+      <RogueControls ctx={ctx} feature={feature} />
+      <BardControls ctx={ctx} feature={feature} />
+      <SorcererControls ctx={ctx} feature={feature} />
       {tooSmall ? <T style={{ fontWeight: '700' }}>{t(`gorging.needs.${tooSmall}`)}</T> : null}
       {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}
     </View>

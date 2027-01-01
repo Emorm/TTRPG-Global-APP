@@ -38,7 +38,12 @@ export const dance: SubclassDef = {
       name: 'Dazzling Footwork',
       level: 3,
       text: 'While you wear no armor and carry no Shield: you have Advantage on Charisma (Performance) checks that involve dancing; your base AC is 10 + DEX modifier + CHA modifier; when you spend Bardic Inspiration as part of an action, Bonus Action or Reaction, you can also make one Unarmed Strike; and your Unarmed Strikes can use DEX and deal Bludgeoning damage equal to a roll of your Bardic Inspiration die + DEX modifier (without spending it).',
-      grants: { unarmoredAc: { abilities: ['cha'], noShield: true }, unarmed: { die: 'col:bardic-die', dex: true, unarmored: true } },
+      grants: {
+        unarmoredAc: { abilities: ['cha'], noShield: true },
+        unarmed: { die: 'col:bardic-die', dex: true, unarmored: true },
+        // Dance Virtuoso: a reminder with Performance checks (the sheet can't tell when one involves dancing).
+        mods: [{ target: 'check', value: 0, skill: 'performance', advantage: true, vs: 'dancing', when: 'unarmored' }],
+      },
     },
     {
       id: 'inspiring-movement',
@@ -51,6 +56,7 @@ export const dance: SubclassDef = {
       id: 'tandem-footwork',
       name: 'Tandem Footwork',
       level: 6,
+      roll: { dice: '1{col:bardic-die}', kind: 'other', label: 'Initiative bonus for you and allies within 30 ft' },
       text: "When you roll Initiative and aren't Incapacitated, you can spend a Bardic Inspiration use: roll the die, and you and each ally within 30 feet who can see or hear you add the roll to Initiative.",
     },
     {
@@ -332,7 +338,7 @@ export const aberrant: SubclassDef = {
       name: 'Psychic Defenses',
       level: 6,
       text: 'You have Resistance to Psychic damage, and Advantage on saves to avoid or end the Charmed and Frightened conditions.',
-      grants: { resistances: ['psychic'] },
+      grants: { resistances: ['psychic'], mods: [{ target: 'save', value: 0, advantage: true, vs: 'charmed' }, { target: 'save', value: 0, advantage: true, vs: 'frightened' }] },
     },
     {
       id: 'revelation-in-flesh',

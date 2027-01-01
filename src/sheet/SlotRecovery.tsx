@@ -25,6 +25,7 @@ import { Button, Card, Chip, Row, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { corruptedCasterAfterSlot } from './SorcererControls';
 
 export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, report } = ctx;
@@ -122,8 +123,10 @@ export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
                 onPress={() => {
                   const next = pointsToSlot(ch, i + 1);
                   if (next) {
-                    save(next);
-                    report([t('slotRecovery.madeSlot', { level: i + 1, cost })]);
+                    // Corrupted Caster (UA Defiled): Temporary HP of slot-level d6s.
+                    const corrupted = corruptedCasterAfterSlot(t, next, i + 1);
+                    save(corrupted.character);
+                    report([t('slotRecovery.madeSlot', { level: i + 1, cost }), ...(corrupted.line ? [corrupted.line] : [])]);
                   }
                 }}
               />

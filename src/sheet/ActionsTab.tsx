@@ -49,6 +49,13 @@ import {
   attacksPerAction,
   attackActionNotes,
   rangerAttackNotes,
+  applyCunningStrike,
+  afterHitExtras,
+  cunningStrikeMax,
+  cunningStrikeOptions,
+  rogueAttackNotes,
+  type CunningKey,
+  rangerAfterRoll,
   afterMissNotes,
   afterCritNotes,
   masteryOptions,
@@ -78,6 +85,7 @@ import { SpellRow, usePreparedSetter } from './SpellsTab';
 import { ItemRow } from './InventoryTab';
 import { chooseShot, shotChoices, shotResult, withShot } from '@/rules/customItems';
 import { WizardSchoolCard } from './WizardSchoolCard';
+import { CunningStrikeChips, cunningLines } from './RogueControls';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
@@ -355,6 +363,8 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  // Cunning Strike options picked for the next Sneak Attack (2024 Rogue).
+  const [cunning, setCunning] = useState<CunningKey[]>([]);
   // Empowered Strikes (Force) or Elemental Attunement (an element): the type this Unarmed Strike deals.
   const [dmgType, setDmgType] = useState<string | undefined>(undefined);
   // Tactical Master: Push, Sap or Slow in place of the weapon's own mastery for this attack.
@@ -428,6 +438,10 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
       // Studied Attacks, Precision Attack, Curving Shot after a miss; Remarkable Athlete after a crit.
       if (missed && target?.ac) lines.push(...afterMissNotes(ch, attack).map((k) => t(`fighter.afterMiss.${k}`)));
       if (out === 'crit') lines.push(...afterCritNotes(ch).map((k) => t(`fighter.afterCrit.${k}`)));
+      // Fancy Footwork, Rakish Audacity, Backstab and the like.
+      lines.push(...rogueAttackNotes(ch, attack).map((k) => t(`rogue.attackNotes.${k}`)));
+      // Stalker's Flurry after a miss, Rot and Violence after a hit (with the weapon's mastery DC).
+      if (target?.ac || out) lines.push(...rangerAfterRoll(ch, out ?? 'hit').map((k) => t(`ranger.afterRoll.${k}`, { dc: attack.mastery?.dc ?? 0 })));
       // On a hit (or with no target set), remind what can be added before rolling damage.
       const usable = extras.filter((x) => !x.spends || x.left);
       if (usable.length && !missed) lines.push(t('attacks.extrasAfterHit', { names: usable.map((x) => x.name).join(', ') }));
@@ -476,8 +490,10 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
     if (typedTotal && !chosen.length) lines.push(t('attacks.totalWithExtras', { total: r.total + typedTotal }));
     if (!chosen.length) return report(lines);
     // Extras the player switched on (Sneak Attack, Psionic Strike): rolled on their own, uses spent.
-    const out = rollHitExtras(ch, chosen, crit);
-    for (const x of chosen) if (!out.rolls.some((y) => y.name === x.name)) lines.push(t('attacks.extraNone', { name: x.name }));
+    // Cunning Strike: Sneak Attack dice given up for the picked effects.
+    const cs = applyCunningStrike(ch, chosen, chosen.some((x) => x.name === 'Sneak Attack') ? cunning : []);
+    const out = rollHitExtras(ch, cs.extras, crit);
+    for (const x of cs.extras) if (!out.rolls.some((y) => y.name === x.name)) lines.push(t('attacks.extraNone', { name: x.name }));
     for (const x of out.rolls) {
       lines.push(x.rider ? t('attacks.riderUsed', { name: x.name, effect: x.label ?? '' }) : t('attacks.extraRolled', { name: x.name, total: x.total, label: x.label ?? '', dice: x.expression }));
       // Trip Attack and the like: the save the target makes.
@@ -486,9 +502,13 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
     // Brutal Strike's effects to choose from.
     if (brutal && out.rolls.some((x) => chosen.some((y) => y.featureId === brutal.featureId && y.name === x.name)))
       lines.push(t(brutal.count > 1 ? 'barbarian.brutalEffectsTwo' : 'barbarian.brutalEffectsOne', { names: brutal.effects.map((k) => t(`barbarian.brutal.${k}`)).join('; ') }));
+    lines.push(...cunningLines(t, cs.lines));
     lines.push(t('attacks.totalWithExtras', { total: r.total + typedTotal + out.rolls.reduce((a, x) => a + x.total, 0) }));
     setPicked([]);
-    if (out.character !== ch) save(out.character);
+    setCunning([]);
+    // An absorbed spell (Empower Sneak Attack) is used up once its dice are rolled.
+    const after = afterHitExtras(out.character, out.rolls.map((x) => x.name));
+    if (after !== ch) save(after);
     report(lines);
   };
 
@@ -568,6 +588,9 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
               />
             ))}
           </Row>
+          {chosen.some((x) => x.name === 'Sneak Attack') ? (
+            <CunningStrikeChips ctx={ctx} options={cunningStrikeOptions(ch)} max={cunningStrikeMax(ch)} dice={Number(/^(\d+)d/.exec(chosen.find((x) => x.name === 'Sneak Attack')?.dice ?? '')?.[1] ?? 0)} picks={cunning} onChange={setCunning} />
+          ) : null}
           {open ? <T kind="muted">{t('attacks.extrasHint')}</T> : null}
         </View>
       ) : null}

@@ -563,6 +563,7 @@ export const ranger2014: ClassDef = {
       name: 'Feral Senses',
       level: 18,
       text: "Not seeing a creature doesn't give you Disadvantage on attacks against it, and you know where Invisible creatures within 30 feet are unless they hide from you or you are Blinded or Deafened.",
+      grants: { senses: ['Feral Senses: no Disadvantage against unseen creatures; you sense Invisible creatures within 30 ft'] },
     },
     asi(19),
     {
@@ -657,7 +658,7 @@ export const rogue2014: ClassDef = {
       name: 'Uncanny Dodge',
       level: 5,
       activation: 'reaction',
-      text: 'When an attacker you can see hits you with an attack, use your Reaction to halve its damage against you.',
+      text: "When an attacker you can see hits you with an attack, use your Reaction to halve the attack's damage against you.",
     },
     {
       id: 'expertise-6',

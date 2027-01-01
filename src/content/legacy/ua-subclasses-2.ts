@@ -378,6 +378,7 @@ const aRanDrakewarden: SubclassDef = {
       level: 11,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '{at:11=6d6,15=8d6}', kind: 'damage' },
       text: 'Action: you or your drake exhale a 30-foot cone of acid, cold, fire, lightning or poison. Each creature in it makes a DEX save against your spell DC: 6d6 damage on a failure (8d6 from level 15), half on a success. Once per Long Rest, or spend a level 3+ slot to use it again.',
     },
     {
@@ -385,7 +386,7 @@ const aRanDrakewarden: SubclassDef = {
       name: 'Perfected Bond',
       level: 15,
       activation: 'reaction',
-      text: "While the drake is summoned it becomes Large and its Bite deals another 1d6 essence damage (2d6 extra in total). When you or the drake takes damage while within 30 feet of each other, you can use your Reaction to give the one hurt Resistance to that damage.",
+      text: "While the drake is summoned it becomes Large and its Bite deals another 1d6 essence damage (2d6 extra in total). When you or the drake takes damage while within 30 feet of each other, you can use your Reaction so that the one hurt (you or it) can gain Resistance to that damage.",
     },
   ],
 };
@@ -401,6 +402,7 @@ const aRanFeyWanderer: SubclassDef = {
       id: 'feywild-gifts',
       name: 'Feywild Gifts',
       level: 3,
+      roll: { dice: '1d6', kind: 'other', label: 'Feywild Gift' },
       text: 'You carry a harmless fey blessing, such as illusory butterflies while you rest, flowers in your hair or a shadow that dances when unobserved.',
     },
     ...subclassSpells('fey-wanderer', 'Fey Wanderer Magic', RANGER_SPELLS_INTRO, [
@@ -434,7 +436,9 @@ const aRanFeyWanderer: SubclassDef = {
     {
       id: 'blessings-of-the-courts',
       name: 'Blessings of the Courts',
-      roll: { dice: '3d6', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, name: 'Blessings of the Courts (spell slot)' } },
+      // Paid with a spell slot of any level: always 3d6.
+      roll: { dice: '3d6', kind: 'damage', label: 'Psychic', onHit: { oncePerTurn: true, name: 'Blessings of the Courts', slot: { from: 1, perLevel: '1d6', maxLevel: 1 } } },
+      grants: { mods: [{ target: 'check', value: 'mod:wis', ability: 'cha', min: 1 }] },
       level: 7,
       text: 'Once per turn when you hit with a weapon, you can spend a spell slot to deal an extra 3d6 Psychic damage; the target makes a WIS save against your spell DC or is Frightened of you until the end of your next turn. You also add your WIS modifier to CHA checks.',
     },
@@ -444,6 +448,7 @@ const aRanFeyWanderer: SubclassDef = {
       level: 11,
       activation: 'reaction',
       text: 'Reaction: when a creature you can see within 120 feet succeeds on a save against being Charmed or Frightened, another creature you can see within 120 feet makes a WIS save against your spell DC or either takes 3d10 Psychic damage or is Charmed or Frightened by you (your choice) for 1 minute, repeating the save at the end of each of its turns.',
+      roll: { dice: '3d10', kind: 'damage', label: 'Psychic' },
     },
     {
       id: 'misty-presence',
@@ -475,6 +480,7 @@ const aRanMonsterSlayer: SubclassDef = {
       name: "Slayer's Eye",
       level: 3,
       activation: 'bonus',
+      roll: { dice: '1d6', kind: 'damage', onHit: { oncePerTurn: true, name: "Slayer's Eye (studied target)" } },
       text: 'Bonus Action: study a creature you can see within 120 feet, learning its vulnerabilities, immunities, resistances and any effects triggered by taking damage. The first time each turn you hit it with a weapon, it takes an extra 1d6 damage. Lasts until you pick another target or finish a Short or Long Rest.',
     },
     {
@@ -573,7 +579,8 @@ const aRanSwarmkeeper: SubclassDef = {
     {
       id: 'gathered-swarm',
       name: 'Gathered Swarm',
-      roll: { dice: '{at:1=1d6,11=2d6}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true } },
+      // Only while the swarm is agitated (the Gathered Swarm effect, 1 minute).
+      roll: { dice: '{at:1=1d6,11=2d6}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, whileEffect: 'gathered-swarm' } },
       level: 3,
       activation: 'bonus',
       uses: { count: 'mod:wis', recharge: 'long' },
@@ -599,6 +606,7 @@ const aRanSwarmkeeper: SubclassDef = {
       level: 15,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '2d8', kind: 'damage', label: 'Necrotic' },
       text: 'Action: fill a 10-foot-radius sphere centered within 120 feet with a raging swarm for 1 minute. It is Difficult Terrain for others; a creature you didn\'t exempt that starts its turn there makes a CON save against your spell DC: 2d8 Necrotic and Blinded until the start of its next turn, or half and not Blinded. At the start of your turn you regain 1d8 HP if any Small or larger creature took this damage. Bonus Action: move the sphere 30 feet. Once per Long Rest, or spend a level 4+ slot to use it again.',
     },
   ],
@@ -670,7 +678,7 @@ const aRogRevived: SubclassDef = {
       name: 'Revived Nature',
       level: 3,
       text: "You resist Poison damage and have Advantage on saves against disease and being Poisoned. You don't need to eat, drink, breathe or sleep; a Long Rest means 4 hours of motionless, semiconscious inactivity during which you hear normally.",
-      grants: { resistances: ['poison'] },
+      grants: { resistances: ['poison'], mods: [{ target: 'save', value: 0, advantage: true, vs: 'poisoned' }, { target: 'save', value: 0, advantage: true, vs: 'disease' }] },
     },
     {
       id: 'bolts-from-the-grave',
@@ -682,6 +690,7 @@ const aRogRevived: SubclassDef = {
       id: 'connect-with-the-dead',
       name: 'Connect with the Dead',
       level: 9,
+      roll: { dice: '1d3', kind: 'other', label: '1 language, 2 skill or tool, 3 saving throw' },
       uses: { count: 1, recharge: 'short' },
       text: 'Cast Speak with Dead without a slot or material components (INT is the casting ability). When it ends, roll a d3 for a benefit until your next Short or Long Rest: 1, a language; 2, a skill or tool proficiency; 3, proficiency in one saving throw (your choice). Once per Short Rest.',
       grants: { spells: [{ id: 'speak-with-dead', ability: 'int' }] },
@@ -690,6 +699,7 @@ const aRogRevived: SubclassDef = {
       id: 'audience-with-death',
       name: 'Audience with Death',
       level: 13,
+      grants: { mods: [{ target: 'deathSave', value: 0, advantage: true }] },
       text: 'You have Advantage on death saves, and with each death save you may ask an entity of death one yes/no question, answered truthfully ("unknown" if it does not know). When you are healed or stabilized from 0 HP, you may change your personality trait, ideal, bond or flaw.',
     },
     {
@@ -740,6 +750,7 @@ const aRogSoulknife: SubclassDef = {
       name: 'Rend Mind',
       level: 17,
       activation: 'action',
+      roll: { dice: '12d6', kind: 'damage', label: 'Psychic (half on a save)' },
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'Action, with a blade manifested: a creature you can see within 30 feet makes an INT save (DC 10 + PB + INT modifier; Disadvantage if you are hidden from it): 12d6 Psychic and Stunned until the start of your next turn, or half and not Stunned. One blade vanishes. INT modifier uses (min 1) per Long Rest.',
     },
@@ -757,6 +768,7 @@ const aRogSoulknifeV2: SubclassDef = {
       id: 'psionic-talent',
       name: 'Psionic Talent',
       level: 3,
+      uses: { count: [0, 0, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5], recharge: 'long' },
       text: "You have a Psionic Talent die, starting at d6 (d8 at level 5, d10 at 11, d12 at 17). Rolling its highest number shrinks it one size (below d4 it's unusable until a Long Rest); rolling a 1 grows it one size up to its start; it resets on a Long Rest. Psi-Bolstered Knack: when you fail a check with a proficient skill or tool, add the die. Psychic Whispers (action): roll the die and pick that many creatures you can see; for 1 hour you and they can talk telepathically within 1 mile, without needing a shared language.",
     },
     {
@@ -1055,7 +1067,7 @@ const bSorAberrantMind: SubclassDef = {
       name: 'Psychic Defenses',
       level: 6,
       text: 'Resistance to Psychic damage, and Advantage on saves against being Charmed or Frightened.',
-      grants: { resistances: ['psychic'] },
+      grants: { resistances: ['psychic'], mods: [{ target: 'save', value: 0, advantage: true, vs: 'charmed' }, { target: 'save', value: 0, advantage: true, vs: 'frightened' }] },
     },
     {
       id: 'revelation-in-flesh',
@@ -1340,6 +1352,8 @@ const bSorPsionicSoul: SubclassDef = {
       id: 'psionic-talent',
       name: 'Psionic Talent',
       level: 1,
+      // Each use is one size the die has shrunk (d6 → d4 → gone at first; d12 has five steps).
+      uses: { count: [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5], recharge: 'long' },
       text: 'You have a Psionic Talent die, a d6 (d8 at level 5, d10 at 11, d12 at 17). Rolling its maximum shrinks it one size (a d4 max makes it unusable until a Long Rest); rolling a 1 grows it one size up to its start; a Long Rest resets it. Uses: Psionic Discovery, meditate 10 minutes and roll to know a Divination or Enchantment Sorcerer spell of a level you have slots for, for that many hours; Psychic Sorcery, roll when casting so the spell needs no Verbal component, and none of Somatic or Material if you roll its level or higher; Telepathic Speech, Bonus Action, roll to link minds with a creature you see for that many hours while within that many miles (needs a shared language; a new link ends the old).',
     },
     {
@@ -1626,8 +1640,8 @@ function bMageOfQuandrix(cls: BMageClass): SubclassDef {
         text: `When you cast a slotted spell targeting a creature, pick it or another creature within 30 ft of it (you included): Diminishing Function, WIS save against your spell DC or it subtracts a d6 from its next attack roll before your next turn; Supplemental Function, once before your next turn it may add a d6 to an attack roll or save (after rolling, before effects). ${B_MAGE_INTRO}`,
       },
       ...bMagePicks('quandrix', cls, [
-        { id: 'velocity-shift', name: 'Velocity Shift', prerequisite: { level: 6 }, text: 'Reaction, PB times per Long Rest: when a creature you see starts its turn or moves within 30 ft of you, it makes a CHA save (it can choose to fail) or you teleport it to a space you can see within 30 ft of you.' },
-        { id: 'null-equation', name: 'Null Equation', prerequisite: { level: 10 }, text: 'PB times per Long Rest, once per turn, right after you damage a creature: CON save or until your next turn starts it has Disadvantage on STR and DEX saves and its weapon attacks deal half damage.' },
+        { id: 'velocity-shift', name: 'Velocity Shift', prerequisite: { level: 6 }, activation: 'reaction', uses: { count: 'pb', recharge: 'long' }, text: 'Reaction, PB times per Long Rest: when a creature you see starts its turn or moves within 30 ft of you, it makes a CHA save (it can choose to fail) or you teleport it to a space you can see within 30 ft of you.' },
+        { id: 'null-equation', name: 'Null Equation', prerequisite: { level: 10 }, uses: { count: 'pb', recharge: 'long' }, text: 'PB times per Long Rest, once per turn, right after you damage a creature: CON save or until your next turn starts it has Disadvantage on STR and DEX saves and its weapon attacks deal half damage.' },
         { id: 'quantum-tunneling', name: 'Quantum Tunneling', prerequisite: { level: 14 }, text: 'Resistance to Bludgeoning, Piercing and Slashing. You can move through creatures and objects as Difficult Terrain, taking 1d10 Force per 5 ft inside; ending your turn inside shunts you to the last unoccupied space you were in.', grants: { resistances: ['bludgeoning', 'piercing', 'slashing'] } },
       ]),
     ],
@@ -1695,7 +1709,7 @@ function bMageOfWitherbloom(cls: BMageClass): SubclassDef {
       },
       ...bMagePicks('witherbloom', cls, [
         { id: 'witherbloom-brew', name: 'Witherbloom Brew', prerequisite: { level: 6 }, uses: { count: 'pb', recharge: 'long' }, text: 'Herbalism kit proficiency. After a Long Rest, with the kit and a pot, brew PB flasks (each lasts 24 hours): Fortifying, drink or give as an action for 1 hour of Resistance to Cold, Fire, Necrotic, Poison or Radiant (chosen when brewed); Quickening, drink or give as an action to regain 2d6 HP and end Charmed, Frightened, Paralyzed, Poisoned, Stunned or a disease; Toxifying, coat a weapon as an action so its next hit within 1 hour deals 2d6 Poison and forces a CON save against your spell DC or Poisoned for 1 minute.', grants: { tools: ['Herbalism Kit'] } },
-        { id: 'witherbloom-adept', name: 'Witherbloom Adept', prerequisite: { level: 10 }, text: 'Once per turn when a spell of yours deals Necrotic damage or heals, one target takes extra damage or regains extra HP equal to your PB.' },
+        { id: 'witherbloom-adept', name: 'Witherbloom Adept', prerequisite: { level: 10 }, grants: { spellBonus: { label: 'Witherbloom Adept', heal: { pb: true }, damage: { pb: true, types: ['necrotic'], once: true } } }, text: 'Once per turn when a spell of yours deals Necrotic damage or heals, one target takes extra damage or regains extra HP equal to your PB.' },
         { id: 'withering-vortex', name: 'Withering Vortex', prerequisite: { level: 14 }, uses: { count: 'pb', recharge: 'long' }, text: "PB times per Long Rest, when a slotted spell deals Necrotic damage to creatures that aren't Undead or Constructs, pick one of them: another creature you see within 30 ft regains HP equal to half the damage that one took." },
       ]),
     ],

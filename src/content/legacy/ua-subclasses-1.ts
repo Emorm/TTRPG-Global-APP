@@ -320,12 +320,13 @@ const satireUa: SubclassDef = {
       level: 6,
       uses: { count: 'mod:cha', recharge: 'long' },
       text: 'Cast Detect Thoughts CHA modifier times per Long Rest without a slot. A creature that succeeds on its save against your deeper probe commits an embarrassing social blunder.',
-      grants: { spells: [{ id: 'detect-thoughts' }] },
+      grants: { spells: [{ id: 'detect-thoughts', free: 'feature' }] },
     },
     {
       id: 'fools-luck',
       name: "Fool's Luck",
       level: 14,
+      roll: { dice: '1{col:bardic-die}', kind: 'other', label: 'Added to the roll' },
       text: 'After you fail an ability check or save or miss an attack, spend a Bardic Inspiration use and add the roll. If that turns it into a success, the GM can later subtract the same number from one of your attacks or checks; you cannot use this again until that penalty has been applied.',
     },
   ],
@@ -401,7 +402,7 @@ const silverquillBardUa: SubclassDef = {
       level: 3,
       activation: 'reaction',
       uses: { count: 1, recharge: 'long' },
-      text: 'Right after a creature you see within 60 feet succeeds on an attack roll, check or save, it rerolls and takes the lower result (unless immune to being Charmed). If it now fails, another creature you see within 60 feet (you included) may reroll one attack, check or save within 1 minute and keep the higher. Once it causes a failure, you need a Long Rest or a spell slot to use it again.',
+      text: 'Right after a creature you see within 60 feet succeeds on an attack roll, check or save, it rerolls and takes the lower result (unless immune to being Charmed). If it now fails, another creature you see within 60 feet (you included) may reroll one attack, check or save within 1 minute and keep the higher. Once it causes a failure, you need a Long Rest to use it again, or restore it by expending a level 1+ spell slot.',
     },
     {
       id: 'inky-shroud',
@@ -409,7 +410,7 @@ const silverquillBardUa: SubclassDef = {
       level: 6,
       uses: { count: 1, recharge: 'long' },
       text: 'You learn Darkness. Once per Long Rest cast it without a slot: you see normally in it, and a creature you see that starts its turn in it can take 2d10 Psychic damage. Normal castings with slots lack these extras.',
-      grants: { spells: [{ id: 'darkness' }] },
+      grants: { spells: [{ id: 'darkness', free: 'feature' }] },
     },
     {
       id: 'silverquill-capstone',

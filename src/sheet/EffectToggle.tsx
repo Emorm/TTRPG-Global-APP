@@ -1,6 +1,6 @@
 import { useLibrary } from '@/builder/useLibrary';
 import { effectKey, endEffect, featureCost, featureEffect, isActive, setFeatureUsed, spendFeature, startEffect, usesLeft, type Feature } from '@/rules';
-import { rageBlocked } from '@/rules/barbarian';
+import { rageBlocked, rageUnlimited } from '@/rules/barbarian';
 import { bladesongBlocked } from '@/rules/wizardSchools';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, T } from '@/ui/kit';
@@ -21,7 +21,8 @@ export function EffectToggle({ ctx, feature, compact }: { ctx: SheetContext; fea
   if (!effect) return null;
   // Naga Gorging has stages, not on/off.
   if (effectKey(feature.name) === 'gorging') return compact ? null : <GorgingControl ctx={ctx} feature={feature} />;
-  const uses = feature.uses;
+  // 2014 Rage at level 20 is unlimited: no use to spend.
+  const uses = rageUnlimited(ch, feature) ? undefined : feature.uses;
   const on = isActive(ch, effect.id);
   // A feature that spends another's points to switch on (Superior Defense: 3 Focus Points).
   const cost = uses ? undefined : featureCost(ch, feature);

@@ -250,7 +250,7 @@ export interface Modifier {
 }
 
 /** What a conditional bonus works against (keys of `mods.vs` in the strings). */
-export const VS_KEYS = ['charmed', 'frightened', 'poisoned', 'grappled', 'paralyzed', 'prone', 'spells', 'magic', 'marked', 'illusions', 'traps', 'disease', 'lightning', 'sleep'] as const;
+export const VS_KEYS = ['charmed', 'frightened', 'poisoned', 'grappled', 'paralyzed', 'prone', 'spells', 'magic', 'marked', 'illusions', 'traps', 'disease', 'lightning', 'sleep', 'plants', 'favoredEnemy', 'favoredTerrain', 'dancing'] as const;
 export type VsKey = (typeof VS_KEYS)[number];
 
 /** A modifier with the name of what it comes from, as stored on a character. */
@@ -313,6 +313,10 @@ export interface ActiveEffect {
   tempHpEnds?: boolean;
   /** Choices made for this use (a Rage's 'wilds:bear'); see barbarian.ts. */
   options?: string[];
+  /** Conditions it makes you immune to while it lasts (Mindless Rage: Charmed and Frightened). */
+  conditionImmunities?: Condition[];
+  /** Natural weapons it gives while it lasts, STR attacks you are proficient with (Form of the Beast's Bite). */
+  attacks?: { name: string; dice: string; type: string; reach?: number; notes?: string }[];
 }
 
 export interface SpellBonus {
@@ -331,11 +335,15 @@ export interface SpellBonus {
     self?: boolean;
     /** Add this ability modifier (minimum +1) to the healing (Alchemical Savant). */
     ability?: Ability;
+    /** Add your Proficiency Bonus (Witherbloom Adept). */
+    pb?: boolean;
   };
   damage?: {
     /** Add this ability modifier to the damage. */
     ability?: Ability;
     flat?: number;
+    /** Add your Proficiency Bonus (Witherbloom Adept). */
+    pb?: boolean;
     cantripsOnly?: boolean;
     /** Only these spells (ids). */
     spells?: string[];
@@ -866,7 +874,8 @@ export interface Companion {
   /** Artificer (2024): which construct (Steel Defender, Eldritch Cannon, Reanimated Companion). */
   construct?: 'defender' | 'cannon' | 'reanimated';
   /** Druid circles: which bonded spirit (Wildfire Spirit, its playtest version, Primeval Companion). */
-  spirit?: 'wildfire' | 'wildfire-ua' | 'primeval';
+  /** Mages of Strixhaven (Lorehold): the Ancient Companion's Healer, Sage or Warrior spirit. */
+  spirit?: 'wildfire' | 'wildfire-ua' | 'primeval' | 'lorehold-healer' | 'lorehold-sage' | 'lorehold-warrior';
   /** Warlock patrons: the Vestige Companion (Vestige Patron) or the Accursed Specter (Hexblade 2014). */
   patronCreature?: 'vestige' | 'specter';
   /** Summoning spells: which summon (see SUMMONS) and its form; `slotLevel` is the slot it was cast with. */

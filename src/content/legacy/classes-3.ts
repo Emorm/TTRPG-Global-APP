@@ -83,6 +83,11 @@ const METAMAGIC_2014: OptionDef[] = [
   },
 ];
 
+/** 2014 costs: Heightened 3, Quickened and Seeking 2, the rest 1; Twinned (the spell's level) is paid in the cast panel. */
+const METAMAGIC_2014_PAID: OptionDef[] = METAMAGIC_2014.map((o) =>
+  o.id === 'twinned-spell' ? o : { ...o, cost: { feature: 'font-of-magic', amount: o.id === 'heightened-spell' ? 3 : o.id === 'quickened-spell' || o.id === 'seeking-spell' ? 2 : 1 } },
+);
+
 const metamagic = (level: number, count: number): FeatureDef => ({
   id: level === 3 ? 'metamagic' : `metamagic-${level}`,
   name: 'Metamagic',
@@ -91,7 +96,7 @@ const metamagic = (level: number, count: number): FeatureDef => ({
     level === 3
       ? 'Learn two Metamagic options, used by spending Sorcery Points; one option per spell unless it says otherwise. You learn one more at Sorcerer levels 10 and 17. (Seeking and Transmuted Spell are TCE optional options.)'
       : 'Learn one more Metamagic option.',
-  choices: [{ id: 'metamagic', kind: 'option', count, options: METAMAGIC_2014, group: 'metamagic' }],
+  choices: [{ id: 'metamagic', kind: 'option', count, options: METAMAGIC_2014_PAID, group: 'metamagic' }],
 });
 
 export const sorcerer2014: ClassDef = {
@@ -132,7 +137,8 @@ export const sorcerer2014: ClassDef = {
       name: 'Font of Magic',
       level: 2,
       activation: 'bonus',
-      uses: { count: 'col:sorcery-points', recharge: 'long', pool: 'points' },
+      // Sorcerous Restoration (level 20): 4 points back on each Short Rest.
+      uses: { count: 'col:sorcery-points', recharge: 'long', pool: 'points', shortRest: 4, shortRestFrom: 20 },
       text: 'You have Sorcery Points (see the table), regained on a Long Rest. As a Bonus Action, expend a spell slot to gain points equal to its level, or spend points to create one slot: level 1 costs 2, level 2 costs 3, level 3 costs 5, level 4 costs 6, level 5 costs 7 (no higher). Created slots vanish on a Long Rest.',
     },
     metamagic(3, 2),

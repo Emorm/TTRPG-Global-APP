@@ -155,7 +155,7 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
               {reactions.map((r) => (
                 <Chip
                   key={r.id}
-                  label={`⤵ ${r.name} (${r.kind === 'halve' ? '½' : `−${r.amount}`})`}
+                  label={`⤵ ${r.name} (${r.kind === 'halve' ? '½' : r.kind === 'none' ? '0' : `−${r.amount}`})`}
                   selected={using.includes(r.id)}
                   onPress={() => setUsing(using.includes(r.id) ? using.filter((x) => x !== r.id) : [...using, r.id])}
                 />

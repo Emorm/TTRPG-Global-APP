@@ -11,7 +11,8 @@ import { abilityModifier, pbOf } from './abilities';
 import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell } from './types';
 import { sumMods } from './modifiers';
 import { featureSaveDc } from './featureDc';
-import { huntersMarkActive, huntersMarkDie } from './ranger';
+import { huntersMarkActive, huntersMarkDie, markHitExtras } from './ranger';
+import { rogueHitExtras, sneakAttackMinDie } from './rogue';
 import { featureCost } from './resources';
 import { castOptions, spendSlot, type CastOption } from './spellcasting';
 import { itemHitExtras } from './customItems';
@@ -155,6 +156,8 @@ export interface HitExtra {
   freeSpellId?: string;
   /** The save DC the hit forces along with the dice (Trip Attack, Despairing Strikes). */
   dc?: number;
+  /** A die that rolls lower counts as this (Dread Incarnate: Sneak Attack 1s and 2s are 3s). */
+  minDie?: number;
 }
 
 /** 'NdS' with `extra` more dice ('2d8' + 2 → '4d8'). */
@@ -286,9 +289,15 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
       ...(!rider && dc ? { dc } : {}),
     });
   }
+  // Rogue: Dread Incarnate's floor on Sneak Attack dice; Assassinate, Death Strike, Rend Mind and the like (rogue.ts).
+  const minDie = sneakAttackMinDie(c);
+  if (minDie) for (const x of out) if (x.name === 'Sneak Attack') x.minDie = minDie;
+  out.push(...rogueHitExtras(c, attack, out.some((x) => x.name === 'Sneak Attack')));
   if (form) return out;
   const items = itemHitExtras(c).map((x) => ({ featureId: x.id, name: x.name, dice: x.dice, label: x.type, oncePerTurn: false, spends: false, condition: x.condition, notWith: x.notWith }));
-  return [...out, ...smiteSpellExtras(c, attack), ...spellHitExtras(c, attack, out), ...items];
+  // Superior Hunter's Prey: the mark's die on a second creature.
+  const mark = markHitExtras(c).map((x) => ({ ...x, oncePerTurn: true, spends: false }));
+  return [...out, ...smiteSpellExtras(c, attack), ...spellHitExtras(c, attack, out), ...mark, ...items];
 }
 
 /**
@@ -376,7 +385,7 @@ export function rollHitExtras(c: Character, extras: HitExtra[], crit = false, rn
     }
     const d = damageRoll(x.dice, crit);
     let total = 0;
-    if (d) for (const term of parseDice(d.expression)) total += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => rollDie(term.sides, rng)).reduce((a, b) => a + b, 0);
+    if (d) for (const term of parseDice(d.expression)) total += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => Math.max(x.minDie ?? 0, rollDie(term.sides, rng))).reduce((a, b) => a + b, 0);
     else total = parseInt(x.dice, 10) || 0;
     rolls.push({ name: x.name, total, expression: d?.expression ?? x.dice, label: x.label, ...(x.dc ? { dc: x.dc } : {}) });
   }

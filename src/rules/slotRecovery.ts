@@ -95,7 +95,8 @@ export function slotToPoints(c: Character, option: CastOption): Character | unde
 export function slotsToMake(c: Character): number[] {
   const font = fontOfMagic(c);
   if (!font) return [];
-  const level = classLevel(c, 'sorcerer');
+  // The 2014 class makes slots the same way.
+  const level = classLevel(c, 'sorcerer') + classLevel(c, 'sorcerer-2014');
   const max = spellSlots(c);
   return SLOT_POINT_COST.map((_, i) => i + 1).filter(
     (l) => level >= SLOT_MIN_SORCERER_LEVEL[l - 1] && usesLeft(font) >= SLOT_POINT_COST[l - 1] && (max[l - 1] ?? 0) > 0 && (c.slotsUsed[l - 1] ?? 0) > 0,
