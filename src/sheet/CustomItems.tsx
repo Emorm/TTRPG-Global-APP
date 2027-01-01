@@ -1,6 +1,7 @@
 /**
- * The Ocean Abyss custom items on the sheet: their counters (pearls, beads), the
- * items made for this character, and the Dawn button. The rules are in src/rules/customItems.ts.
+ * The Ocean Abyss custom items on the sheet: their counters (pearls, beads), the items made for this
+ * character, their healing actions and once-per-Long-Rest powers. Dawn is on the Rests card (Status.tsx).
+ * The rules are in src/rules/customItems.ts.
  */
 import { View } from 'react-native';
 
@@ -10,21 +11,21 @@ import {
   characterCounters,
   counterEvents,
   CUSTOM_ITEMS,
-  dawn,
   giveCustomItem,
-  hasDawnEffects,
   hauntingRolls,
   itemActions,
+  itemPowers,
   madeFor,
   saveDc,
   setCounter,
   stepCounter,
   spendItemAction,
+  spendItemPower,
   type CounterState,
   type DawnLine,
 } from '@/rules/customItems';
 import { usePrefs } from '@/data/prefs';
-import { Button, Card, NumberField, Row, T } from '@/ui/kit';
+import { Button, Card, CommitNumberField, Row, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 import type { SheetContext } from './context';
 
@@ -61,10 +62,10 @@ export function CounterControl({ ctx, state }: { ctx: SheetContext; state: Count
         ) : null}
       </Row>
       {may && (counter.editable || value === undefined) ? (
-        <NumberField
+        <CommitNumberField
           label={value === undefined ? t('oaItems.askStart', { label: counter.label }) : t('oaItems.type', { label: counter.label })}
           value={value}
-          onChange={(n) => (n === undefined ? undefined : change(setCounter(ch, item.id, counter.id, n, gm)))}
+          onCommit={(n) => change(setCounter(ch, item.id, counter.id, n, gm))}
         />
       ) : null}
       {!may ? <T kind="muted">{value === undefined ? t('oaItems.gmOnlyUnset') : t('oaItems.gmOnly')}</T> : null}
@@ -74,9 +75,17 @@ export function CounterControl({ ctx, state }: { ctx: SheetContext; state: Count
           {def.id === 'crown-of-the-drowned-choir' && hauntingRolls(value ?? 0) > 1 ? ` ${t('oaItems.rollTwice')}` : ''}
         </T>
       ))}
-      {counter.restore ? <T kind="muted">{t('oaItems.restores', { dice: counter.restore.dice, at: counter.restore.at === 'dawn' ? t('oaItems.dawn') : counter.restore.at })}</T> : null}
+      {counter.restore ? <T kind="muted">{t('oaItems.restores', { dice: counter.restore.dice, at: restoreAt(t, counter.restore.at) })}</T> : null}
     </View>
   );
+}
+
+/** When a counter comes back, in the reader's language ("dawn", "a Long Rest"). */
+function restoreAt(t: SheetContext['t'], at: string): string {
+  if (/dawn/i.test(at)) return t('oaItems.dawn');
+  if (/long/i.test(at)) return t('sheet.longRest');
+  if (/short/i.test(at)) return t('sheet.shortRest');
+  return at;
 }
 
 /** The counters of one inventory item (shown when the item is opened). */
@@ -111,9 +120,9 @@ export function CustomItemsCard({ ctx, lib }: { ctx: SheetContext; lib: Library 
   const counters = characterCounters(ch);
   const carried = new Set(ch.inventory.map((i) => i.itemId));
   const forYou = CUSTOM_ITEMS.filter((it) => !carried.has(it.id) && lib.items[it.id] && madeFor(it, ch));
-  const showDawn = hasDawnEffects(ch);
   const actions = itemActions(ch);
-  if (!counters.length && !forYou.length && !showDawn && !actions.length) return null;
+  const powers = itemPowers(ch);
+  if (!counters.length && !forYou.length && !actions.length && !powers.length) return null;
   return (
     <Card title={t('oaItems.title')}>
       {forYou.map((it) => (
@@ -139,19 +148,20 @@ export function CustomItemsCard({ ctx, lib }: { ctx: SheetContext; lib: Library 
           }}
         />
       ))}
-      {showDawn ? (
-        <>
-          <Button
-            label={`🌅 ${t('oaItems.dawn')}`}
-            onPress={() => {
-              const out = dawn(ch);
-              if (out.character !== ch) save(out.character);
-              report(dawnLines(t, out.lines));
-            }}
-          />
-          <T kind="muted">{t('oaItems.dawnHint')}</T>
-        </>
-      ) : null}
+      {powers.map((p) => (
+        <Button
+          key={`${p.itemId}:${p.property}`}
+          kind="secondary"
+          label={t(p.used ? 'oaItems.powerUsed' : 'oaItems.usePower', { property: p.property, item: p.item })}
+          disabled={p.used}
+          onPress={() => {
+            const next = spendItemPower(ch, p.itemId, p.property);
+            if (!next) return;
+            save(next);
+            report([t('oaItems.powerDone', { property: p.property }), p.text]);
+          }}
+        />
+      ))}
     </Card>
   );
 }

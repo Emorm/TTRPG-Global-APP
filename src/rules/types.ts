@@ -673,6 +673,8 @@ export interface Character {
   attackRules?: AttackRules;
   /** What items currently add (see ItemEffectsApplied). */
   itemEffects?: ItemEffectsApplied;
+  /** What brought the last dawn: a Long Rest, or the Dawn button (so a dawn is not applied twice by mistake). */
+  lastDawn?: 'rest' | 'button';
   /** Bonuses from features and feats, written by the builder (items' are in itemEffects, effects' in effects). */
   mods?: SourcedModifier[];
   /** Spells and features switched on right now (Mage Armor, Bless, Rage…). */

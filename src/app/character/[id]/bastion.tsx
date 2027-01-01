@@ -3,6 +3,7 @@
  * them orders each Bastion turn (or maintain the Bastion and roll an event), and keep the log.
  */
 import { RulesText } from '@/ui/RulesText';
+import { CharacterMissing } from '@/ui/CharacterMissing';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
@@ -47,13 +48,13 @@ export default function BastionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const lib = useLibrary();
-  const { character: ch, update } = useCharacter(id);
+  const { character: ch, update, loaded } = useCharacter(id);
   const [messages, setMessages] = useState<string[]>([]);
   const hide = useCallback(() => setMessages([]), []);
   const [orders, setOrders] = useState<Record<string, string>>({});
   const [maintain, setMaintain] = useState(false);
 
-  if (!ch) return <Screen>{null}</Screen>;
+  if (!ch) return <CharacterMissing loaded={loaded} />;
   const b = ch.bastion;
   const source = (s: string) => (s === 'dmg2024' ? t('bastion.dmg') : sourceName(lib, s));
   const save = (next: Bastion | undefined) => void update({ ...ch, bastion: next });

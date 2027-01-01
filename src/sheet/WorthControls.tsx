@@ -8,7 +8,7 @@ import { View } from 'react-native';
 import type { ItemDef } from '@/content/types';
 import { measurable, setWorth, splitWorth, totalWorth } from '@/rules/measured';
 import type { Item } from '@/rules/types';
-import { Button, NumberField, Row, T } from '@/ui/kit';
+import { Button, DecimalField, Row, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 import type { SheetContext } from './context';
 
@@ -29,7 +29,7 @@ export function WorthControls({ ctx, item, def }: { ctx: SheetContext; item: Ite
       <T kind="muted">{t('worth.hint')}</T>
       <Row style={{ flexWrap: 'nowrap', alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
-          <NumberField label={t('worth.setLabel')} value={amount} onChange={setAmount} placeholder={String(total)} />
+          <DecimalField label={t('worth.setLabel')} value={amount} onChange={setAmount} placeholder={String(total)} />
         </View>
         <Button
           kind="secondary"
@@ -45,7 +45,7 @@ export function WorthControls({ ctx, item, def }: { ctx: SheetContext; item: Ite
       </Row>
       <Row style={{ flexWrap: 'nowrap', alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
-          <NumberField label={t('worth.splitLabel')} value={part} onChange={setPart} />
+          <DecimalField label={t('worth.splitLabel')} value={part} onChange={setPart} />
         </View>
         <Button
           kind="secondary"

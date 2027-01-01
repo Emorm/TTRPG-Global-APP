@@ -326,7 +326,7 @@ const satireUa: SubclassDef = {
       id: 'fools-luck',
       name: "Fool's Luck",
       level: 14,
-      text: 'After you fail an ability check or save or miss an attack, spend a Bardic Inspiration use and add the roll. If that turns it into a success, the DM can later subtract the same number from one of your attacks or checks; you cannot use this again until that penalty has been applied.',
+      text: 'After you fail an ability check or save or miss an attack, spend a Bardic Inspiration use and add the roll. If that turns it into a success, the GM can later subtract the same number from one of your attacks or checks; you cannot use this again until that penalty has been applied.',
     },
   ],
 };
@@ -499,7 +499,7 @@ const cityUa: SubclassDef = {
   source: 'ua2014',
   summary: 'Playtest: UA Modern Magic (2015). A cleric of modern cities, their people and their utilities.',
   features: [
-    ...subclassSpells('city', 'City Domain Spells', 'Level 1: Comprehend Languages, Remote Access. Level 3: Find Vehicle, Heat Metal. Level 5: Lightning Bolt, Protection from Ballistics. Level 7: Locate Creature, Synchronicity. Level 9: Commune with City, Shutdown. (The Modern Magic spells and the On/Off cantrip are not in the app; ask your DM.)', [
+    ...subclassSpells('city', 'City Domain Spells', 'Level 1: Comprehend Languages, Remote Access. Level 3: Find Vehicle, Heat Metal. Level 5: Lightning Bolt, Protection from Ballistics. Level 7: Locate Creature, Synchronicity. Level 9: Commune with City, Shutdown. (The Modern Magic spells and the On/Off cantrip are not in the app; ask your GM.)', [
       [1, ['comprehend-languages']],
       [3, ['heat-metal']],
       [5, ['lightning-bolt']],

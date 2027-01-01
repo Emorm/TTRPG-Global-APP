@@ -28,12 +28,14 @@ import {
   type LongRestPlace,
 } from '@/rules';
 import type { HitDie } from '@/rules/types';
+import { dawnTick, restAfterDawnButton, type DawnResult } from '@/rules/dawn';
 import { useLibrary } from '@/builder/useLibrary';
 import { showAlert } from '@/ui/alert';
 import { Button, Card, Chip, Pips, Row, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { dawnLines } from './CustomItems';
 
 export function Conditions({ ctx }: { ctx: SheetContext }) {
   const { ch, t, save, apply, report } = ctx;
@@ -67,8 +69,8 @@ export function Conditions({ ctx }: { ctx: SheetContext }) {
       <Row style={{ justifyContent: 'space-between' }}>
         <Pips filled={ch.exhaustion} total={MAX_EXHAUSTION} color={c.danger} />
         <Row>
-          <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={ch.exhaustion === 0} onPress={() => apply(changeExhaustion(ch, -1))} />
-          <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={dead} onPress={() => apply(changeExhaustion(ch, 1))} />
+          <Button kind="secondary" label="−" accessibilityLabel={`${t('sheet.exhaustion')}: −1`} style={{ minWidth: 44 }} disabled={ch.exhaustion === 0} onPress={() => apply(changeExhaustion(ch, -1))} />
+          <Button kind="secondary" label="+" accessibilityLabel={`${t('sheet.exhaustion')}: +1`} style={{ minWidth: 44 }} disabled={dead} onPress={() => apply(changeExhaustion(ch, 1))} />
         </Row>
       </Row>
       {ch.exhaustion > 0 && !dead ? (
@@ -92,16 +94,48 @@ function withItemCharges(lib: ReturnType<typeof useLibrary>, r: VitalsResult, on
   ];
 }
 
+/** What a dawn did, as report lines: charges back, ammunition made, then the custom items. */
+function dawnReport(t: SheetContext['t'], d: DawnResult): string[] {
+  const items = [...d.regained.map((x) => t('items.chargesRegained', { name: x.name, amount: x.amount })), ...d.made.map((x) => t('items.ammoMade', { name: x.name, amount: x.amount }))];
+  const custom = dawnLines(t, d.lines);
+  // dawnLines starts with the title and says "Nothing happens" when the custom items did nothing.
+  return items.length && custom.length === 2 ? [custom[0], ...items] : [custom[0], ...items, ...custom.slice(1)];
+}
+
 export function Rests({ ctx }: { ctx: SheetContext }) {
-  const { ch, rules, t, apply, report } = ctx;
+  const { ch, rules, t, apply, save, report } = ctx;
   const lib = useLibrary();
   const [shortOpen, setShortOpen] = useState(false);
   const dead = isDead(ch);
 
   function doLongRest(place: LongRestPlace, campCheckSucceeded?: boolean) {
     const r = longRest(ch, rules, { place, campCheckSucceeded });
-    if (!r.ok) report([t(`refusals.${r.reason}`)]);
-    else apply(...withItemCharges(lib, r.result, 'long', t));
+    if (!r.ok) return report([t(`refusals.${r.reason}`)]);
+    const [rested, lines] = withItemCharges(lib, r.result, 'long', t);
+    // A Long Rest brings dawn, unless the Dawn button already brought this one.
+    const finish = (withDawn: boolean) => {
+      if (!withDawn) return apply({ ...rested, character: { ...rested.character, lastDawn: 'rest' } }, [...lines, t('dawn.skipped')]);
+      const d = dawnTick(rested.character, lib, 'rest');
+      apply({ ...rested, character: d.character }, [...lines, ...dawnReport(t, d)]);
+    };
+    if (!restAfterDawnButton(ch)) return finish(true);
+    showAlert(t('dawn.askTitle'), t('dawn.askAfterButton'), [
+      { text: t('sheet.no'), onPress: () => finish(false) },
+      { text: t('sheet.yes'), onPress: () => finish(true) },
+    ]);
+  }
+
+  function doDawn() {
+    const run = () => {
+      const d = dawnTick(ch, lib, 'button');
+      save(d.character);
+      report(dawnReport(t, d));
+    };
+    if (!ch.lastDawn) return run();
+    showAlert(t('dawn.confirmTitle'), t(ch.lastDawn === 'rest' ? 'dawn.confirmByRest' : 'dawn.confirmByButton'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('dawn.apply'), onPress: run },
+    ]);
   }
 
   function askCampCheck() {
@@ -138,6 +172,8 @@ export function Rests({ ctx }: { ctx: SheetContext }) {
       {longRestPlaces(rules).map((place) => (
         <Button key={place} label={placeLabel[place]} disabled={dead} onPress={() => (place === 'camp' ? askCampCheck() : doLongRest(place))} />
       ))}
+      <Button kind="secondary" label={`🌅 ${t('dawn.button')}`} disabled={dead} onPress={doDawn} />
+      <T kind="muted">{t('dawn.hint')}</T>
       <ShortRestModal ctx={ctx} visible={shortOpen} onClose={() => setShortOpen(false)} />
     </Card>
   );
@@ -203,7 +239,7 @@ function ShortRestModal({ ctx, visible, onClose }: { ctx: SheetContext; visible:
                 close();
               }}
             />
-            <Button kind="secondary" label={t('common.cancel')} onPress={close} />
+            <Button kind="secondary" label={t('common.close')} onPress={close} />
           </Row>
         </Pressable>
       </Pressable>

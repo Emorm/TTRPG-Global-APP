@@ -92,7 +92,7 @@ export const SPELLS_2014_B: SpellDef[] = [
     castingTime: '1 minute', range: '90 feet', components: { v: true, s: true },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     effect: 'Summon elementals',
-    text: 'Call elementals that act as allies: one of CR 2, two of CR 1, four of CR 1/2 or eight of CR 1/4 or lower (the DM picks the creatures). They obey your verbal commands and act on their own initiative.',
+    text: 'Call elementals that act as allies: one of CR 2, two of CR 1, four of CR 1/2 or eight of CR 1/4 or lower (the GM picks the creatures). They obey your verbal commands and act on their own initiative.',
     upcast: 'Twice as many creatures with a 6th-level slot, three times with 8th.',
   },
   {
@@ -102,7 +102,7 @@ export const SPELLS_2014_B: SpellDef[] = [
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'one holly berry per creature summoned' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     effect: 'Summon fey',
-    text: 'Call fey that act as allies: one of CR 2, two of CR 1, four of CR 1/2 or eight of CR 1/4 or lower (the DM picks the creatures). They obey your verbal commands and act on their own initiative.',
+    text: 'Call fey that act as allies: one of CR 2, two of CR 1, four of CR 1/2 or eight of CR 1/4 or lower (the GM picks the creatures). They obey your verbal commands and act on their own initiative.',
     upcast: 'Twice as many creatures with a 6th-level slot, three times with 8th.',
   },
   {
@@ -2208,6 +2208,6 @@ export const SPELLS_2014_B: SpellDef[] = [
     castingTime: 'Action', range: 'Self', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
     effect: 'Alter reality',
-    text: 'The mightiest spell. Most simply, cast any spell of 8th level or lower without needing its components. Otherwise, wish for a greater effect (heal 20 creatures, grant resistance, undo a recent event, and the like) at the DM\'s discretion; this stress weakens you: 1d10 Necrotic per spell level each time you cast a spell until a long rest, STR 3 for 2d4 days, and a 33% chance you can never cast wish again.',
+    text: 'The mightiest spell. Most simply, cast any spell of 8th level or lower without needing its components. Otherwise, wish for a greater effect (heal 20 creatures, grant resistance, undo a recent event, and the like) at the GM\'s discretion; this stress weakens you: 1d10 Necrotic per spell level each time you cast a spell until a long rest, STR 3 for 2d4 days, and a 33% chance you can never cast wish again.',
   },
 ];

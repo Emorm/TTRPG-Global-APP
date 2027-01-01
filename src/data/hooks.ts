@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useContent } from '@/data/content';
 import * as store from '@/db/db';
@@ -77,31 +77,40 @@ export function useCharacter(id: string) {
     [db, setData],
   );
 
+  // Saves run one after another, so a quick second tap is neither lost nor overtaken by the first.
+  const writes = useRef<Promise<void>>(Promise.resolve());
   const update = useCallback(
-    async (patch: Character) => {
+    (patch: Character): Promise<void> => {
       // Equipped and attuned items change AC, scores, attacks…: worked out again on every save.
       // Companions that scale with the character (a Ranger's beast) follow its level.
       const next = { ...refreshCompanions(refreshCharacter(patch, lib), lib.beasts), updatedAt: Date.now() };
-      const before = await store.getCharacter(db, next.id);
-      const now = Date.now();
-      if (before && now - (lastPushed.get(next.id) ?? 0) > HISTORY_GAP_MS) {
-        await store.pushHistory(db, before, now);
-        lastPushed.set(next.id, now);
-      }
+      // The screen shows the change at once; the next tap then starts from it.
       redoStacks.delete(next.id);
       setRedoCount(0);
       setData((prev) => ({ ...prev, character: next }));
-      await store.saveCharacter(db, next);
-      if (next.campaignId !== query.data.campaign?.id) {
-        const campaign = next.campaignId ? await store.getCampaign(db, next.campaignId) : undefined;
-        setData((prev) => ({ ...prev, campaign }));
-      }
+      const job = writes.current.then(async () => {
+        const before = await store.getCharacter(db, next.id);
+        const now = Date.now();
+        if (before && now - (lastPushed.get(next.id) ?? 0) > HISTORY_GAP_MS) {
+          await store.pushHistory(db, before, now);
+          lastPushed.set(next.id, now);
+        }
+        await store.saveCharacter(db, next);
+        if (next.campaignId !== query.data.campaign?.id) {
+          const campaign = next.campaignId ? await store.getCampaign(db, next.campaignId) : undefined;
+          setData((prev) => ({ ...prev, campaign }));
+        }
+      });
+      writes.current = job.catch(() => undefined);
+      return job;
     },
     [db, setData, query.data.campaign?.id, lib],
   );
 
   /** Step back to the version before the last change. */
   const undo = useCallback(async () => {
+    // Let saves still on their way land first, so Undo steps back from the latest change.
+    await writes.current;
     const current = await store.getCharacter(db, id);
     const prev = await store.latestHistory(db, id);
     if (!current || !prev) return false;

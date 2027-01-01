@@ -15,8 +15,8 @@ const WAND7 = { max: 7, recharge: 'dawn' as const, regain: '1d6 + 1' };
 const STAFF10 = { max: 10, recharge: 'dawn' as const, regain: '1d6 + 4' };
 const TATTOO =
   'A magic needle: you attune by holding it to your skin for the whole attunement, and it turns into the tattoo. If the attunement ends, the tattoo fades and the needle reappears.';
-const VESTIGE = 'It grows with its bearer: the DM decides when it awakens and later becomes exalted.';
-const ORRERY = 'A component of the Orrery of the Wanderer; away from the orrery its magic may misbehave at the DM\'s discretion.';
+const VESTIGE = 'It grows with its bearer: the GM decides when it awakens and later becomes exalted.';
+const ORRERY = 'A component of the Orrery of the Wanderer; away from the orrery its magic may misbehave at the GM\'s discretion.';
 const RUNE = 'Each invoked rune works once per dawn.';
 const ARTIFACT_PROPS = (minorGood: number, majorGood: number, minorBad: number, majorBad = 0) =>
   `Random artifact properties: ${minorGood} minor beneficial${majorGood ? `, ${majorGood} major beneficial` : ''}${minorBad ? `, ${minorBad} minor detrimental` : ''}${majorBad ? `, ${majorBad} major detrimental` : ''}.`;
@@ -252,7 +252,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     slot: 'neck',
-    charges: { max: 12 },
+    charges: { max: 12, recharge: 'never' },
     effects: { notes: ['Advantage on saves against spells'] },
     text: 'A beetle-shaped medallion; its inscription shows itself after you hold it for 1 round. While it is on you, you have advantage on saving throws against spells. When you fail a save against a necromancy spell or a harmful effect from an undead, you can use your reaction and 1 of its 12 charges to succeed instead. It turns to powder when the last charge is spent.',
   },
@@ -679,7 +679,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     weight: 1 / 3,
-    charges: { max: 3 },
+    charges: { max: 3, recharge: 'never' },
     text: 'An infernal iron coin binding one soul, used as currency in the Nine Hells. A non-evil creature carrying more coins than its Constitution modifier has disadvantage on attacks, checks and saves. As an action, spend 1 charge to gain 1d10 temporary hit points or to ask the soul one question, which it must answer truthfully (briefly, from what it knew in life). Spending all charges, a curse-removing spell, or destroying the coin (AC 19, 1 hit point per charge left, harmed only by hellfire weapons or infernal war machine furnaces) frees the soul.',
   },
   {
@@ -853,7 +853,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: QSTAFF,
-    charges: { max: 6 },
+    charges: { max: 6, recharge: 'never' },
     effects: { bonus: 3 },
     text: 'A clear crystal +3 quarterstaff. As a bonus action, spend 1 charge to give yourself or a creature you can see a d4 to add to one attack, damage roll, check or save before the start of your next turn. When the last charge is spent, roll a d20: 9 or lower, it becomes a plain quarterstaff that breaks on its first damaging hit; 10 or higher, it regains 1d6 charges.',
   },
@@ -931,7 +931,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'staff',
     rarity: 'rare',
     attunement: true,
-    text: 'A red and gold serpent-carved staff with three action powers, each once per dawn. Orb of Lightning: a Small orb appears within 60 feet; you concentrate on it and can move it 20 feet as a bonus action; it explodes in a 20-foot radius when your concentration ends or a creature enters or starts its turn in its space (DC 15 Dexterity save; 6d6 lightning, growing by 2d6 each turn it survives to a maximum of 10d6; half on a success). Staff to Snake: throw it to become a giant poisonous snake under your command, acting right after you, until you speak the command word again as a bonus action or it drops to 0 hit points. Thunderclap: creatures you choose within 30 feet make a DC 15 Constitution save or are deafened and frightened until the end of your next turn.',
+    text: 'A red and gold serpent-carved staff with three action powers. Orb of Lightning (once per dawn, action): a Small orb appears within 60 feet; you concentrate on it and can move it 20 feet as a bonus action; it explodes in a 20-foot radius when your concentration ends or a creature enters or starts its turn in its space (DC 15 Dexterity save; 6d6 lightning, growing by 2d6 each turn it survives to a maximum of 10d6; half on a success). Staff to Snake (once per dawn, action): throw it to become a giant poisonous snake under your command, acting right after you, until you speak the command word again as a bonus action or it drops to 0 hit points. Thunderclap (once per dawn, action): creatures you choose within 30 feet make a DC 15 Constitution save or are deafened and frightened until the end of your next turn.',
   },
   {
     id: 'staff-of-striking-2014',
@@ -965,7 +965,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     attunement: true,
     baseItem: QSTAFF,
     effects: { bonus: 2 },
-    text: '+2 quarterstaff with five powers, each usable once per dawn. Lightning: on a melee hit, an extra 2d6 lightning damage. Thunder: on a melee hit, a thunderclap audible to 300 feet; the target makes a DC 17 Constitution save or is stunned until the end of your next turn. Lightning Strike (action): a 5-by-120-foot line; DC 17 Dexterity save, 9d6 lightning damage, half on a success. Thunderclap (action): every other creature within 60 feet makes a DC 17 Constitution save, taking 2d6 thunder damage and deafened for 1 minute on a failure, half and not deafened on a success. Thunder and Lightning (action): use Lightning Strike and Thunderclap together without spending their own daily uses.',
+    text: '+2 quarterstaff with five powers; each one works once, then not again until the next dawn. Lightning (once per dawn): on a melee hit, an extra 2d6 lightning damage. Thunder (once per dawn): on a melee hit, a thunderclap audible to 300 feet; the target makes a DC 17 Constitution save or is stunned until the end of your next turn. Lightning Strike (once per dawn, action): a 5-by-120-foot line; DC 17 Dexterity save, 9d6 lightning damage, half on a success. Thunderclap (once per dawn, action): every other creature within 60 feet makes a DC 17 Constitution save, taking 2d6 thunder damage and deafened (1 minute) on a failure, half and not deafened on a success. Thunder and Lightning (once per dawn, action): use Lightning Strike and Thunderclap together without spending their own daily uses.',
   },
   {
     id: 'staff-of-the-adder-2014',
@@ -1021,12 +1021,12 @@ export const ITEMS_2014_SZ: ItemDef[] = [
       { id: 'telekinesis', cost: 5 },
       { id: 'wall-of-fire', cost: 4 },
       { id: 'web', cost: 2 },
-      { id: 'arcane-lock' },
-      { id: 'detect-magic' },
-      { id: 'enlarge-reduce' },
-      { id: 'light' },
-      { id: 'mage-hand' },
-      { id: 'protection-from-evil-and-good' },
+      { id: 'arcane-lock', cost: 0 },
+      { id: 'detect-magic', cost: 0 },
+      { id: 'enlarge-reduce', cost: 0 },
+      { id: 'light', cost: 0 },
+      { id: 'mage-hand', cost: 0 },
+      { id: 'protection-from-evil-and-good', cost: 0 },
     ],
     effects: { bonus: 2, spellAttack: 2, notes: ['Advantage on saves against spells'] },
     text: '+2 quarterstaff and +2 to spell attack rolls while held. Spell Absorption: advantage on saves against spells, and as a reaction it can cancel a spell that targets only you, gaining charges equal to the spell\'s level (going over 50 triggers a retributive strike). As an action, spend charges to cast Conjure Elemental (7), Dispel Magic (3), Fireball at 7th level (7), Flaming Sphere (2), Ice Storm (4), Invisibility (2), Knock (2), Lightning Bolt at 7th level (7), Passwall (5), Plane Shift (7), Telekinesis (5), Wall of Fire (4) or Web (2); Arcane Lock, Detect Magic, Enlarge/Reduce, Light, Mage Hand and Protection from Evil and Good cost nothing. Last charge: d20; on a 20 it regains 1d12 + 1. Retributive Strike: as Staff of Power (50% plane escape, else 16 × charges force damage to you; others DC 17 Dexterity save for 8×/6×/4× charges by distance, half on a success).',
@@ -1069,7 +1069,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
       { id: 'speak-with-animals', cost: 1 },
       { id: 'speak-with-plants', cost: 3 },
       { id: 'wall-of-thorns', cost: 6 },
-      { id: 'pass-without-trace' },
+      { id: 'pass-without-trace', cost: 0 },
     ],
     effects: { bonus: 2, spellAttack: 2 },
     text: '+2 quarterstaff and +2 to spell attack rolls while held. As an action, spend charges to cast Animal Friendship (1), Awaken (5), Barkskin (2), Locate Animals or Plants (2), Speak with Animals (1), Speak with Plants (3) or Wall of Thorns (6), or cast Pass without Trace for free. Tree Form: as an action, plant it in fertile earth and spend 1 charge to turn it into a 60-foot tree; another action and command word turns it back. Last charge: d20; on a 1 it becomes a plain quarterstaff.',
@@ -1146,8 +1146,8 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     attunement: true,
-    effects: { saves: -2, notes: ['-2 to ability checks (cursed; the DM applies it secretly)'] },
-    text: 'Identifies as, and seems to act like, a Stone of Good Luck. Curse: while it is on you, you take −2 to ability checks and saving throws (the DM applies this in secret, as though you were adding a bonus), and you won\'t part with it until Remove Curse or similar magic.',
+    effects: { saves: -2, notes: ['-2 to ability checks (cursed; the GM applies it secretly)'] },
+    text: 'Identifies as, and seems to act like, a Stone of Good Luck. Curse: while it is on you, you take −2 to ability checks and saving throws (the GM applies this in secret, as though you were adding a bonus), and you won\'t part with it until Remove Curse or similar magic.',
   },
   {
     id: 'stonebreakers-breastplate',
@@ -1169,9 +1169,10 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['war-pick'] },
+    charges: { max: 7, recharge: 'never' },
     effects: { bonus: 1 },
-    spells: [{ id: 'meld-into-stone' }],
-    text: '+1 war pick. Once per dawn you can cast Meld into Stone from it. It starts with 1d6 + 1 charges (they never return): when you score a critical hit on a creature with fewer than 100 hit points, you can spend 1 so it makes a DC 15 Constitution save or is petrified for 8 hours.',
+    spells: [{ id: 'meld-into-stone', perDay: true }],
+    text: '+1 war pick. Once per dawn you can cast Meld into Stone from it. It starts with 1d6 + 1 charges (the app counts 7; the GM may set it lower), and they never return: when you score a critical hit on a creature with fewer than 100 hit points, you can spend 1 so it makes a DC 15 Constitution save or is petrified for 8 hours.',
   },
   {
     id: 'stonespeaker-crystal',
@@ -1193,7 +1194,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     slot: 'ring',
-    spells: [{ id: 'telekinesis' }],
+    spells: [{ id: 'telekinesis', atWill: true }],
     text: 'While wearing it, you can cast Telekinesis at will, but only on objects nobody is wearing or carrying. Its attuned wearer commands Stonky\'s skitterwidget creations, which ignore orders given from more than 30 feet away. (The book gives no rarity.)',
   },
   {
@@ -1201,6 +1202,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     name: 'Storm Boomerang',
     source: 'adv2014',
     category: 'weapon',
+    weapon: { category: 'simple', ranged: true, damage: '1d4 Bludgeoning', properties: ['Thrown (60/120)'], mastery: 'slow' },
     rarity: 'uncommon',
     text: 'A griffon-bone boomerang, thrown with range 60/120 feet; anyone proficient with javelins is proficient with it. A hit deals 1d4 bludgeoning plus 3d4 thunder damage and the target makes a DC 10 Constitution save or is stunned until the end of its next turn; a miss returns it to your hand. After it deals thunder damage once, it loses the thunder and stun until it spends 1 hour inside an elemental air node.',
   },
@@ -1339,7 +1341,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
     effects: { bonus: 3 },
-    text: '+3 sword. Once per dawn, as an action, slice open a rift up to 10 by 10 feet in an empty space within 5 feet, leading to another plane you name (and near a destination you specify, at the DM\'s discretion) for 1 minute. Anything entering it appears in the nearest free space on the other side.',
+    text: '+3 sword. Once per dawn, as an action, slice open a rift up to 10 by 10 feet in an empty space within 5 feet, leading to another plane you name (and near a destination you specify, at the GM\'s discretion) for 1 minute. Anything entering it appears in the nearest free space on the other side.',
   },
   {
     id: 'sword-of-vengeance-2014',
@@ -1400,7 +1402,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'legendary',
     attunement: { text: 'a creature of good alignment' },
     slot: 'neck',
-    charges: { max: 7 },
+    charges: { max: 7, recharge: 'never' },
     effects: { spellClasses: ['cleric', 'paladin'], spellAttack: 2 },
     text: 'Touching it deals 6d6 radiant damage to a neutral creature or 8d6 to an evil one, again each time it ends its turn holding or carrying it. A good cleric or paladin can use it as a holy symbol with +2 to spell attack rolls while wearing or holding it. As an action, spend 1 charge and pick a creature you can see on the ground within 120 feet: if it is evil, a flaming fissure opens and it makes a DC 20 Dexterity save or falls in and is destroyed without trace. It dissolves into golden light when the last charge is spent.',
   },
@@ -1421,7 +1423,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'legendary',
     attunement: { text: 'a creature of evil alignment' },
     slot: 'neck',
-    charges: { max: 6 },
+    charges: { max: 6, recharge: 'never' },
     effects: { spellClasses: ['cleric', 'paladin'], spellAttack: 2 },
     text: 'Touching it deals 6d6 necrotic damage to a neutral creature or 8d6 to a good one, again each time it ends its turn holding or carrying it. An evil cleric or paladin can use it as a holy symbol with +2 to spell attack rolls while wearing or holding it. As an action, spend 1 charge and pick a creature you can see on the ground within 120 feet: if it is good, a flaming fissure opens and it makes a DC 20 Dexterity save or falls in and is destroyed without trace. It melts into foul slime when the last charge is spent.',
   },
@@ -1487,7 +1489,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     source: 'bomt2014',
     category: 'wondrous',
     rarity: 'legendary',
-    text: 'A huge telescope. After calibrating it for 1 hour on the celestial body it points at, make a DC 17 Intelligence (Arcana) check: on a success you and up to eight willing creatures touching it teleport there with your gear. On a failure the DM rolls a mishap (adrift in the Astral Sea, a random plane, an explosion of 8d6 necrotic damage within 60 feet that reincarnates surviving humanoids, an astral creature arrives, a nearby planet instead, or arrival coated in harmless slime).',
+    text: 'A huge telescope. After calibrating it for 1 hour on the celestial body it points at, make a DC 17 Intelligence (Arcana) check: on a success you and up to eight willing creatures touching it teleport there with your gear. On a failure the GM rolls a mishap (adrift in the Astral Sea, a random plane, an explosion of 8d6 necrotic damage within 60 feet that reincarnates surviving humanoids, an astral creature arrives, a nearby planet instead, or arrival coated in harmless slime).',
   },
   {
     id: 'teleportation-tablet',
@@ -1576,7 +1578,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'wondrous',
     rarity: 'veryRare',
     attunement: true,
-    spells: [{ id: 'longstrider' }, { id: 'teleport' }],
+    spells: [{ id: 'longstrider', atWill: true }, { id: 'teleport' }],
     effects: { mods: [{ target: 'save', value: 1, ability: 'dex' }] },
     text: `While attuned you get +1 to Dexterity saves, always know where north is, and can cast Longstrider on yourself at will. Once per dawn, name a place within 10 miles known to some creature within 10 miles of it, and a voice only you hear guides you by the safest direct route (it knows terrain, not monsters, traps or locks). Once per dawn, as an action, cast Teleport. ${ORRERY}`,
   },
@@ -1587,6 +1589,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'weapon',
     rarity: 'legendary',
     attunement: true,
+    spells: [{ id: 'dominate-monster', perDay: true }],
     baseItem: { kind: 'weapon', options: ['dagger'] },
     effects: { notes: ['Extra 2d6 Fire on a hit'], bonus: 2, resistances: ['fire'] },
     text: 'A flint dagger holding a spark of Imix. +2, and hits deal an extra 2d6 fire damage. While holding it you speak Ignan, resist fire, and once per dawn can cast Dominate Monster (DC 17) on a fire elemental. Inside a fire node it can perform a ritual to create a devastation orb of fire (once per dawn). Flaw while attuned: you act rashly, without weighing the risks.',
@@ -1745,7 +1748,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     source: 'egw2014',
     category: 'wondrous',
     rarity: 'common',
-    text: 'A plate-sized clockwork crab. Each action spent winding it gives 1 minute of operation (up to 10). While running it is a DM-controlled Tiny construct (AC 14, 7 hit points, speed and climb 20 feet, blindsight 60 feet) that must chase and attack the nearest voice within 60 feet: pincer +2 to hit, 1d4 piercing plus 3 lightning. It is destroyed at 0 hit points.',
+    text: 'A plate-sized clockwork crab. Each action spent winding it gives 1 minute of operation (up to 10). While running it is a GM-controlled Tiny construct (AC 14, 7 hit points, speed and climb 20 feet, blindsight 60 feet) that must chase and attack the nearest voice within 60 feet: pincer +2 to hit, 1d4 piercing plus 3 lightning. It is destroyed at 0 hit points.',
   },
   {
     id: 'voyager-staff',
@@ -1971,7 +1974,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     charges: WAND7,
-    spells: [{ id: 'ray-of-frost' }, { id: 'sleet-storm', cost: 3 }, { id: 'ice-storm', cost: 4 }],
+    spells: [{ id: 'ray-of-frost', cost: 0 }, { id: 'sleet-storm', cost: 3 }, { id: 'ice-storm', cost: 4 }],
     text: 'An icicle-like wand usable even by non-casters, with no components needed. As an action cast Ray of Frost (free, or 1 charge to cast it as if at 5th level; +5 to hit), Sleet Storm (3 charges, DC 15) or Ice Storm (4 charges, DC 15). Spending the last charge means a d20 roll; on a 20 it melts away for good.',
   },
   {
@@ -2108,7 +2111,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     source: 'dmg2014',
     category: 'wondrous',
     rarity: 'legendary',
-    text: 'A handkerchief of black cloth that unfolds into a 6-foot circle. As an action, lay it on a solid surface to open a two-way portal to another world or plane of the DM\'s choosing; folding it up as an action closes the portal. After opening a portal it can\'t do so again for 1d8 hours.',
+    text: 'A handkerchief of black cloth that unfolds into a 6-foot circle. As an action, lay it on a solid surface to open a two-way portal to another world or plane of the GM\'s choosing; folding it up as an action closes the portal. After opening a portal it can\'t do so again for 1d8 hours.',
   },
   {
     id: 'wheel-of-stars',
@@ -2176,6 +2179,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     category: 'weapon',
     rarity: 'legendary',
     attunement: true,
+    spells: [{ id: 'dominate-monster', perDay: true }],
     baseItem: { kind: 'weapon', options: ['spear'] },
     effects: { notes: ['Extra 1d6 Lightning on a hit'], bonus: 2, resistances: ['lightning'] },
     text: 'A silver spear holding a spark of Yan-C-Bin. +2, it has the finesse property, and hits deal an extra 1d6 lightning damage. While holding it you speak Auran, resist lightning, and once per dawn can cast Dominate Monster (DC 17) on an air elemental. Inside an air node it can perform a ritual to create a devastation orb of air (once per dawn). Flaw while attuned: you break vows and plans; duty and honor mean nothing to you.',
@@ -2219,7 +2223,7 @@ export const ITEMS_2014_SZ: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'body',
-    charges: { max: 3 },
+    charges: { max: 3, recharge: 'never' },
     text: 'A snug gliding suit with leathery flaps. As a bonus action, spend 1 charge to gain a flying speed of 30 feet until you land. You drop 5 feet at the end of each of your turns, or straight to the ground if you flew less than 30 feet horizontally that turn; landing means another charge to fly again. It regains all charges after 1 hour in an elemental air node.',
   },
   {

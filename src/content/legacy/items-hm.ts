@@ -22,7 +22,7 @@ const VALHALLA_RULES =
   'As an action you blow the horn and warrior spirits from Ysgard (berserkers) appear within 60 feet. They leave after 1 hour or at 0 hit points, and the horn can\'t be blown again for 7 days. If you don\'t meet the horn\'s requirement, the berserkers attack you; otherwise they are friendly and follow your orders.';
 
 const VESTIGE =
-  'It grows with its bearer: the DM decides when it awakens and later becomes exalted.';
+  'It grows with its bearer: the GM decides when it awakens and later becomes exalted.';
 
 const TATTOO =
   'A magic needle: you attune by holding it to your skin, and it becomes the tattoo. If the attunement ends, the tattoo fades and the needle reappears.';
@@ -97,7 +97,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'head',
-    spells: [{ id: 'disguise-self' }],
+    spells: [{ id: 'disguise-self', atWill: true }],
     text: 'While wearing it you can cast Disguise Self from it at will as an action. The spell ends if the hat comes off.',
   },
   {
@@ -118,7 +118,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'common',
     attunement: { classes: WIZARD },
     slot: 'head',
-    text: 'A pointed hat with moons and stars. While you wear it, it is a spellcasting focus for your wizard spells, and once per long rest you can try to cast a Wizard cantrip you don\'t know: make a DC 10 Intelligence (Arcana) check, and on a failure the action is wasted.',
+    text: 'A pointed hat with moons and stars. While you wear it, it is a spellcasting focus for your wizard spells. Once per long rest you can try to cast a Wizard cantrip you don\'t know: make a DC 10 Intelligence (Arcana) check, and on a failure the action is wasted.',
   },
   {
     id: 'hazirawn',
@@ -128,7 +128,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['greatsword'] },
-    charges: { max: 4, regain: '1d4 at midnight' },
+    charges: { max: 4, recharge: 'dawn', regain: '1d4' },
     spells: [{ id: 'detect-magic', cost: 1 }, { id: 'detect-evil-and-good', cost: 1 }, { id: 'detect-thoughts', cost: 2 }],
     effects: { notes: ['Extra 2d6 Necrotic on a hit'], bonus: 2 },
     text: 'A sentient neutral evil greatsword that speaks Common and Netherese. Unattuned it is +1 and deals an extra 1d6 necrotic damage; attuned it is +2 with an extra 2d6 necrotic. Attuned, it has 4 charges (regains 1d4 at midnight) to cast Detect Magic (1), Detect Evil and Good (1) or Detect Thoughts (2) as an action, and a creature it hits can\'t regain hit points for 1 minute (DC 15 Constitution save at the end of each of its turns ends this).',
@@ -192,7 +192,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'head',
-    spells: [{ id: 'comprehend-languages' }],
+    spells: [{ id: 'comprehend-languages', atWill: true }],
     text: 'While wearing it you can cast Comprehend Languages from it at will as an action.',
   },
   {
@@ -203,7 +203,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'veryRare',
     attunement: { text: 'a creature that can speak Infernal' },
     slot: 'head',
-    charges: { max: 3, regain: 'all, 24 hours after the last is spent' },
+    charges: { max: 3, recharge: 'never' },
     spells: [{ id: 'dominate-monster', cost: 1 }],
     text: 'An eyeless pit fiend helm that you can see through. You know the location and kind of every devil within 1,000 feet and can speak telepathically to one or broadcast to all (they can\'t reply). Spend 1 of its 3 charges as an action to cast Dominate Monster (DC 21) on a devil only; the charges all return 24 hours after the last is used. Using it in the Nine Hells if you are not a devil has a 20% chance of drawing a narzugon on a nightmare in 1d4 hours to take the helm back.',
   },
@@ -515,7 +515,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'artifact',
     attunement: { spellcaster: true },
     weight: 80,
-    text: 'A clawed 100-gallon cauldron with a gold form and an iron form that only Iggwilv or Baba Yaga can switch. A humanoid that attunes must pass a DC 15 Constitution save or become decrepit (half speed, 30-ft. senses, disadvantage on checks, attacks and saves, dying in 3d8 days); a hag coven can attune together. It has 1 minor beneficial and 1 minor detrimental property. Gold: turns water into stew, wine into an elixir granting 10 temporary hit points (once per dawn), serves as an unbeatable Scrying focus across planes, and makes a broom a Broom of Flying for 3 days (once per dawn). Iron: summons an obedient swarm of bats for 1 minute (once per dawn), turns blood into smoke that knocks out humanoids within 100 feet per gallon (once per dawn), makes a Wand of Polymorph with 3 charges every 8 days, and with a unicorn horn and a recited poem freezes everything within 1,000 feet in time. Only a Flame Tongue or Frost Brand can destroy it (AC 19, 80 hit points).',
+    text: 'A clawed 100-gallon cauldron with a gold form and an iron form that only Iggwilv or Baba Yaga can switch. A humanoid that attunes must pass a DC 15 Constitution save or become decrepit (half speed, 30-ft. senses, disadvantage on checks, attacks and saves, dying in 3d8 days); a hag coven can attune together. It has 1 minor beneficial and 1 minor detrimental property. Gold form: it turns water into stew and serves as an unbeatable Scrying focus across planes. Once per dawn (gold), it turns wine into an elixir granting 10 temporary hit points. Once per dawn (gold), it makes a broom a Broom of Flying for 3 days. Iron form: it makes a Wand of Polymorph with 3 charges every 8 days, and with a unicorn horn and a recited poem freezes everything within 1,000 feet in time. Once per dawn (iron), it summons an obedient swarm of bats that lasts 1 minute. Once per dawn (iron), it turns blood into smoke that knocks out humanoids within 100 feet per gallon. Only a Flame Tongue or Frost Brand can destroy it (AC 19, 80 hit points).',
   },
   {
     id: 'iggwylv-s-horn',
@@ -873,8 +873,8 @@ export const ITEMS_2014_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     attunement: true,
-    effects: { notes: ['Fluent in one extra language (DM picks)'] },
-    text: `${IOUN_RULES} Language Knowledge (pulsing red crystal): you are fluent in one extra language the DM chooses.`,
+    effects: { notes: ['Fluent in one extra language (GM picks)'] },
+    text: `${IOUN_RULES} Language Knowledge (pulsing red crystal): you are fluent in one extra language the GM chooses.`,
   },
   {
     id: 'ioun-stone-natural-knowledge',
@@ -942,7 +942,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['war-pick'] },
     charges: { max: 3, recharge: 'dawn', regain: '1d3' },
-    spells: [{ id: 'shatter', cost: 1, level: 2 }, { id: 'dominate-monster' }],
+    spells: [{ id: 'shatter', cost: 1, level: 2 }, { id: 'dominate-monster', perDay: true }],
     effects: { bonus: 2, resistances: ['acid'], notes: ['Extra 1d8 Thunder on a hit', 'Tremorsense 60 ft. and Terran while holding Ironfang'] },
     text: 'A +2 war pick holding a spark of Ogremoch that deals an extra 1d8 thunder damage on a hit. While holding it you speak Terran, resist acid, have tremorsense 60 feet, sense precious metals and stones within 60 feet, and once per dawn can cast Dominate Monster (DC 17) on an earth elemental. It has 3 charges (1d3 back at dawn) to cast Shatter (DC 17) as an action. In an earth node it can perform the Rumbling ritual to make a devastation orb of earth. Flaw while attuned: "I like to break things and cause ruin."',
   },
@@ -1132,7 +1132,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     effects: { resistances: ['necrotic'] },
-    text: `${TATTOO} You resist necrotic damage, and once per dawn, when you would drop to 0 hit points, you drop to 1 instead.`,
+    text: `${TATTOO} You resist necrotic damage. Once per dawn, when you would drop to 0 hit points, you drop to 1 instead.`,
   },
   {
     id: 'living-armor',
@@ -1241,7 +1241,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['musket'] },
-    spells: [{ id: 'dancing-lights' }, { id: 'sunbeam' }],
+    spells: [{ id: 'dancing-lights', atWill: true }, { id: 'sunbeam' }],
     effects: { bonus: 1 },
     text: 'A triple-barreled bronze +1 musket marked with the light rune. It needs no ammunition, deals radiant instead of piercing damage and lacks the Loading property. Attuned, you can cast Dancing Lights from it at will, and once per dawn invoke the rune as an action to cast Sunbeam (DC 17).',
   },
@@ -1253,7 +1253,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
-    charges: { max: 3, regain: 'none (found with 1d4 − 1)' },
+    charges: { max: 3, recharge: 'never' },
     spells: [{ id: 'wish', cost: 1 }],
     effects: { bonus: 1, saves: 1 },
     text: 'A +1 sword that also gives +1 to saving throws while on your person. Once per dawn you can reroll one attack roll, ability check or save you dislike (no action) and must keep the new roll. It holds 1d4 − 1 charges: as an action, once per dawn, spend 1 to cast Wish; spent charges never return.',

@@ -59,7 +59,9 @@ export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
                         label={`${t('spells.levelN', { level: l })} ×${pick.filter((x) => x === l).length}`}
                         selected={pick.includes(l)}
                         onPress={() => {
-                          const next = spentAt(l) > 0 && sum + l <= r.budget ? [...pick, l] : pick.filter((x) => x !== l);
+                          // Add one more of this level while it fits; otherwise take one back off (not all of them).
+                          const last = pick.lastIndexOf(l);
+                          const next = spentAt(l) > 0 && sum + l <= r.budget ? [...pick, l] : last >= 0 ? [...pick.slice(0, last), ...pick.slice(last + 1)] : pick;
                           setPicked({ ...picked, [r.feature.id]: next });
                         }}
                       />

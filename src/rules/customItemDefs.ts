@@ -106,7 +106,7 @@ export function ammoDef(it: OceanAbyssItem, counter: ItemCounter): ItemDef {
     category: 'ammunition',
     rarity: RARITY[it.rarity],
     effects: { usedUp: true },
-    text: [`Made by the ${it.name}${counter.max !== undefined ? `, which holds at most ${counter.max}` : ''}.`, ...uses, `The element works only while the arrow is in the ${it.name}; anywhere else it is an ordinary arrow. Used up hit or miss, so none are recovered.`].join('\n\n'),
+    text: [`Made by the ${it.name}${counter.max !== undefined ? `, which holds at most ${counter.max}` : ''}.`, ...uses, 'Any bow can fire it, in the quiver or not. Used up hit or miss, so none are recovered.'].join('\n\n'),
   };
 }
 

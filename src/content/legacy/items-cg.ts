@@ -407,7 +407,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     source: 'dmg2014',
     category: 'wondrous',
     rarity: 'rare',
-    charges: { max: 10 },
+    charges: { max: 10, recharge: 'never' },
     text: 'As an action, strike it while pointing at an object within 120 ft that can be opened (door, lid, lock): one lock or latch on it opens unless magic holds it shut (then that magic is suppressed for 10 minutes). It works 10 times, then cracks and becomes useless.',
   },
   {
@@ -642,7 +642,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     weight: 15,
     charges: { max: 3, recharge: 'dawn', regain: 'all' },
     spells: [{ id: 'magic-missile', cost: 1 }],
-    text: 'A sentient, lawful evil painting (Int 14, Wis 12, Cha 8) that hears 120 ft, has 60-ft darkvision (but cannot see behind itself), speaks Common, Draconic and Elvish, and collects secrets; the DM decides what it knows. While attuned you can contact it telepathically on the same plane as an action (concentration). You can set it to guard its location: it has 3 charges (all back at dawn) and spends 1 to cast Magic Missile (3 darts) at an enemy that starts its turn where it can see. It is a Small object (AC 12, 20 HP, immune to poison) that Mending heals for 2d6.',
+    text: 'A sentient, lawful evil painting (Int 14, Wis 12, Cha 8) that hears 120 ft, has 60-ft darkvision (but cannot see behind itself), speaks Common, Draconic and Elvish, and collects secrets; the GM decides what it knows. While attuned you can contact it telepathically on the same plane as an action (concentration). You can set it to guard its location: it has 3 charges (all back at dawn) and spends 1 to cast Magic Missile (3 darts) at an enemy that starts its turn where it can see. It is a Small object (AC 12, 20 HP, immune to poison) that Mending heals for 2d6.',
   },
   {
     id: 'corpse-slayer',
@@ -1024,7 +1024,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     attunement: true,
     charges: { max: 8, recharge: 'dawn', regain: '1d8' },
     spells: [
-      { id: 'hideous-laughter' },
+      { id: 'hideous-laughter', cost: 0 },
       { id: 'magic-circle', cost: 1 },
       { id: 'magic-jar', cost: 3 },
       { id: 'planar-ally', cost: 3 },
@@ -1211,7 +1211,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     weight: 1,
-    spells: [{ id: 'light' }, { id: 'daylight' }],
+    spells: [{ id: 'light', atWill: true }, { id: 'daylight', perDay: true }],
     text: 'Within 60 ft of it, speak a command word to make it shine with Light, or once per dawn with Daylight. Another command makes it float 5 ft up and follow you within 60 ft; it drops when you go farther or say the word again.',
   },
   {
@@ -1221,6 +1221,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'weapon',
     rarity: 'legendary',
     attunement: true,
+    spells: [{ id: 'dominate-monster', perDay: true }],
     baseItem: { kind: 'weapon', options: ['trident'] },
     effects: { bonus: 1, resistances: ['cold'], notes: ['Extra 1d8 Cold on a hit', 'Speaks Aquan'] },
     text: "A barnacled trident holding a spark of Olhydra: +1 to attack and damage and an extra 1d8 cold damage on a hit. While holding it you speak Aquan, resist cold damage, and once per dawn can cast Dominate Monster (DC 17) on a water elemental. At a water node you can use it to make a water Devastation Orb (once per dawn). It makes its wielder greedy, and after 24 hours of attunement barnacles grow on their skin.",
@@ -1453,7 +1454,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     source: 'ftd2014',
     category: 'wondrous',
     rarity: 'uncommon',
-    spells: [{ id: 'illusory-script' }],
+    spells: [{ id: 'illusory-script', atWill: true }],
     text: 'A pen with an emerald nib that writes without ink. While holding it you can cast Illusory Script at will without material components.',
   },
   {
@@ -1875,7 +1876,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     source: 'dmg2014',
     category: 'wondrous',
     rarity: 'uncommon',
-    charges: { max: 50 },
+    charges: { max: 50, recharge: 'never' },
     text: 'A prism with 50 charges. As an action, speak a command word: 1 charge makes it shed bright light 30 ft and dim light 30 ft more; 1 charge fires a beam at a creature within 60 ft (DC 15 Constitution save or blinded for 1 minute, repeating the save each turn); 5 charges flash a 30-ft cone (same save for each creature). With no charges left it becomes a 50 gp gem.',
   },
   {

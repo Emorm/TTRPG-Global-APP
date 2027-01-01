@@ -1,4 +1,4 @@
-/** Search the spell compendium and add a spell to the sheet (a scroll, a gift from the DM, a feat's spell…). */
+/** Search the spell compendium and add a spell to the sheet (a scroll, a gift from the GM, a feat's spell…). */
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 

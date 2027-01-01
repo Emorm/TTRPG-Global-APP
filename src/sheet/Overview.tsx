@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
-  deathSaveMods,
+  deathSaveTest,
   ABILITIES,
   abilityCheck,
   adjustDamage,
@@ -19,8 +19,6 @@ import {
   isDead,
   isDying,
   pbOf,
-  naturalD20,
-  rollD20,
   setTempHp,
   spellAttackBonus,
   spellSaveDC,
@@ -33,7 +31,7 @@ import { useExplain } from '@/ui/Terms';
 import { SpellNumberBreakdown } from './SpellsTab';
 import { Radius, Space, useColors } from '@/ui/theme';
 
-import { d20Detail, rollTest, type SheetContext } from './context';
+import { rollTest, type SheetContext } from './context';
 
 /** Speed, Proficiency and spellcasting numbers. AC and Initiative are in the header. */
 export function QuickStats({ ctx }: { ctx: SheetContext }) {
@@ -160,15 +158,16 @@ export function DeathSaves({ ctx }: { ctx: SheetContext }) {
           label={t('deathSaves.roll')}
           disabled={!isDying(ch)}
           onPress={() => {
-            // Advantage from features (Durable), bonuses to saves (Bless) and Exhaustion.
-            const mods = deathSaveMods(ch);
-            const adv = mods.advantage;
-            const r = rollD20(mods.flat, adv ? 'advantage' : 'normal', undefined, mods.dice);
-            const natural = naturalD20(r) ?? r.total;
-            const head = natural === 20 || natural === 1 ? t('sheet.rollResultNatural', { label: t('deathSaves.title'), total: r.total, natural }) : t('sheet.rollResult', { label: t('deathSaves.title'), total: r.total });
+            // Advantage from features (Durable), bonuses to saves (Bless), Exhaustion, Halfling Luck.
+            let natural = 0;
+            let total = 0;
+            const lines = rollTest(t, t('deathSaves.title'), deathSaveTest(ch), (n, sum) => {
+              natural = n ?? sum;
+              total = sum;
+            });
             const min = ch.itemEffects?.deathSaveMin;
             const raised = min && natural < min ? [t('deathSaves.countsAs', { natural, min })] : [];
-            apply(deathSave(ch, natural, rules, r.total), [head, d20Detail(t, r, adv ? 'advantage' : 'normal', mods.flat), ...raised]);
+            apply(deathSave(ch, natural, rules, total), [...lines, ...raised]);
           }}
         />
       )}

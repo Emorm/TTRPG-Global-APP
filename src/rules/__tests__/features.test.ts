@@ -4,7 +4,7 @@ import { applyBuild, buildLibrary, newBuild, refreshCharacter, type Build } from
 import { CONTENT_REVISION } from '../builder/apply';
 import { atLevel, countFormula } from '../builder/resolve';
 import { castWays } from '../casting';
-import { addTurnItem, grappleDc, hideTurnItem, hitExtras, regainItemCharges, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
+import { addTurnItem, grappleDc, hideTurnItem, hitExtras, regainAmount, regainItemCharges, rollHitExtras, turnCandidates, turnPlan } from '../attacks';
 import { newCharacter } from '../factory';
 import { applyItems, FORM_ATTACK_PREFIX, stripItems, WEAPON_ATTACK_PREFIX } from '../items';
 import { buildRuleSet, WILD_SHAPE_TEMP_ENDS } from '../modules';
@@ -283,13 +283,29 @@ describe('2024 rules fixes', () => {
 });
 
 describe('magic item charges', () => {
-  it('refill by their regain dice at dawn (a Long Rest), not on a Short Rest', () => {
+  it('refill by their regain dice at dawn, not on a Short Rest or by the Long Rest step itself', () => {
     const wand = Object.values(lib.items).find((x) => x.charges?.regain && x.charges.regain !== 'all' && (x.charges.recharge ?? 'dawn') === 'dawn')!;
     const inv = [{ id: 'w', name: wand.name, itemId: wand.id, quantity: 1, equipped: true, chargesUsed: wand.charges!.max }] as Character['inventory'];
     expect(regainItemCharges(lib, inv, 'short').regained).toEqual([]);
-    const r = regainItemCharges(lib, inv, 'long', () => 0.999);
+    // A Long Rest brings its dawn through dawnTick (rules/dawn.ts), so the rest step alone leaves dawn items.
+    expect(regainItemCharges(lib, inv, 'long').regained).toEqual([]);
+    const r = regainItemCharges(lib, inv, 'dawn', () => 0.999);
     expect(r.regained[0].amount).toBeGreaterThan(0);
     expect(r.inventory[0].chargesUsed).toBeLessThan(wand.charges!.max);
+  });
+
+  it('charges that never come back stay spent (Ring of Three Wishes)', () => {
+    const inv = [{ id: 'r', name: 'Ring', itemId: 'ring-of-three-wishes', quantity: 1, equipped: true, chargesUsed: 2 }] as Character['inventory'];
+    for (const on of ['short', 'long', 'dawn'] as const) expect(regainItemCharges(lib, inv, on).inventory[0].chargesUsed).toBe(2);
+  });
+
+  it('a regain written in words never crashes a rest', () => {
+    expect(regainAmount('1d4 at midnight', 4, () => 0.999)).toBe(4);
+    expect(regainAmount('all, 24 hours after the last is spent', 3)).toBe(3);
+    expect(regainAmount('none (found with 1d4 − 1)', 3)).toBe(0);
+    expect(regainAmount('1d6 + 1', 10, () => 0)).toBe(2);
+    expect(regainAmount('2d8+4; 1d6', 30, () => 0)).toBe(6);
+    expect(regainAmount('', 3)).toBe(0);
   });
 });
 

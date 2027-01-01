@@ -9,7 +9,7 @@ import type { TKey } from '@/i18n';
 import { baseItemOptions, itemFromDef, type Item } from '@/rules';
 import { baseName, measurable } from '@/rules/measured';
 import type { Library } from '@/rules/builder';
-import { Button, Card, Chip, Field, NumberField, Row, T, useRevealOnMount } from '@/ui/kit';
+import { Button, Card, Chip, DecimalField, Field, Row, T, useRevealOnMount } from '@/ui/kit';
 import { TermText } from '@/ui/Terms';
 import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -30,12 +30,19 @@ type Group = keyof typeof GROUPS;
 
 const PAGE = 40;
 
+/** A price in the coin that reads best: 25 GP, 5 SP, 1 CP (0.01 GP). */
+export function priceText(t: TFn, gp: number): string {
+  if (gp >= 1) return `${gp} ${t('coins.gp')}`;
+  const cp = Math.round(gp * 100);
+  return cp % 10 === 0 ? `${cp / 10} ${t('coins.sp')}` : `${cp} ${t('coins.cp')}`;
+}
+
 /** "Uncommon wondrous item · attunement" and the like. */
 export function itemSubtitle(t: TFn, def: ItemDef): string {
   const parts = [t(`items.categories.${def.category}`)];
   if (def.rarity) parts.unshift(t(`items.rarities.${def.rarity}`));
   if (def.attunement) parts.push(t('items.attunement'));
-  if (def.cost !== undefined && !def.rarity) parts.push(def.cost >= 1 ? `${def.cost} GP` : `${Math.round(def.cost * 100) / 10} SP`);
+  if (def.cost !== undefined && !def.rarity) parts.push(priceText(t, def.cost));
   return parts.join(' · ');
 }
 
@@ -77,7 +84,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
         <T kind="muted">{`${itemSubtitle(t, def)} · ${bookName(lib.packs, def.source, 'item', !!def.rarity)}`}</T>
         {def.text ? <RulesText text={locText(def, language)} /> : null}
         {base?.weapon ? <TermText kind="muted" properties text={[base.weapon.damage, ...base.weapon.properties].join(', ')} /> : null}
-        {measurable(itemFromDef(def, base), def) ? <NumberField label={t('worth.addLabel')} value={worth} onChange={setWorth} /> : null}
+        {measurable(itemFromDef(def, base), def) ? <DecimalField label={t('worth.addLabel')} value={worth} onChange={setWorth} /> : null}
         <Row>
           <Button
             label={t('items.addConfirm')}

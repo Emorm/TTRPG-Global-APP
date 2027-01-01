@@ -48,6 +48,18 @@ export interface D20TestInfo {
 }
 
 /**
+ * A roll forced to Advantage or Disadvantage (a button the player presses) meets what the roll already
+ * has: any Advantage and any Disadvantage cancel to a normal roll, however many of each there are.
+ */
+export function withForcedMode(info: D20TestInfo, mode: D20Mode): D20TestInfo {
+  const hasDis = info.mode === 'disadvantage' || info.reasons.length > 0 || !!info.disadvantageFrom?.length;
+  const hasAdv = info.mode === 'advantage' || !!info.advantageFrom?.length;
+  if (mode === 'advantage') return { ...info, mode: hasDis ? 'normal' : 'advantage' };
+  if (mode === 'disadvantage') return { ...info, mode: hasAdv ? 'normal' : 'disadvantage' };
+  return { ...info, mode: 'normal' };
+}
+
+/**
  * Grappled: Disadvantage on attacks against anyone but the grappler. Blinded / Deafened: checks
  * that need sight / hearing fail.
  */
@@ -187,6 +199,35 @@ export function initiativeMods(c: Character) {
 
 export function initiativeBonus(c: Character): number {
   return abilityModifier(c.abilities.dex) + (c.itemEffects?.initiative ?? 0) + initiativeMods(c).flat;
+}
+
+/** Conditions that make a creature Incapacitated (it has Disadvantage on Initiative). */
+const INCAPACITATING: Condition[] = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
+
+/**
+ * The Initiative roll: DEX, items and features, less Exhaustion (a D20 Test). Advantage while
+ * Invisible or from a feature; Disadvantage while Incapacitated; both cancel. `advantageFrom` lists
+ * features only (the sheet names Invisible itself).
+ */
+export function initiativeTest(c: Character): D20TestInfo {
+  const mods = initiativeMods(c);
+  const incap = c.conditions.filter((x) => INCAPACITATING.includes(x));
+  const adv = c.conditions.includes('invisible') || !!mods.advantage;
+  const mode: D20Mode = adv && incap.length ? 'normal' : adv ? 'advantage' : incap.length ? 'disadvantage' : 'normal';
+  return {
+    modifier: initiativeBonus(c) + exhaustionD20Penalty(c.exhaustion),
+    mode,
+    reasons: incap,
+    dice: mods.dice,
+    advantageFrom: mods.advantageFrom ?? [],
+    ...(mods.rerollOnes ? { rerollOnes: true } : {}),
+  };
+}
+
+/** A Death Saving Throw as a D20 Test (Halfling Luck rerolls a 1; Durable and Bless help). */
+export function deathSaveTest(c: Character): D20TestInfo {
+  const m = deathSaveMods(c);
+  return { modifier: m.flat, mode: m.advantage ? 'advantage' : 'normal', reasons: [], dice: m.dice, ...(m.rerollOnes ? { rerollOnes: true } : {}) };
 }
 
 /** Passive Perception: 10 + Perception bonus. Exhaustion lowers it too (it is a D20 Test value). */

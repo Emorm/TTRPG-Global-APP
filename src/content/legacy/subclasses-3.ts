@@ -417,7 +417,7 @@ const oathbreaker: SubclassDef = {
   classId: 'paladin',
   name: 'Oathbreaker (2014)',
   source: 'dmg2014',
-  summary: 'A fallen paladin who broke their oath for dark ambition and now commands undead and dread (2014, DM option).',
+  summary: 'A fallen paladin who broke their oath for dark ambition and now commands undead and dread (2014, GM option).',
   features: [
     ...subclassSpells('oathbreaker', 'Oathbreaker Spells', [
       [3, [['hellish-rebuke', 'Hellish Rebuke'], ['inflict-wounds', 'Inflict Wounds']]],
@@ -1095,7 +1095,7 @@ const mastermind: SubclassDef = {
       id: 'insightful-manipulator',
       name: 'Insightful Manipulator',
       level: 9,
-      text: 'After 1 minute observing or talking with a creature outside combat, the DM tells you whether it is your equal, superior or inferior in two of: INT score, WIS score, CHA score, class levels. You may also learn a piece of its history or a personality trait.',
+      text: 'After 1 minute observing or talking with a creature outside combat, the GM tells you whether it is your equal, superior or inferior in two of: INT score, WIS score, CHA score, class levels. You may also learn a piece of its history or a personality trait.',
     },
     {
       id: 'misdirection',

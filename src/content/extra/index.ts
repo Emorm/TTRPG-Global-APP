@@ -39,7 +39,7 @@ import { LEGACY_BACKGROUNDS, LEGACY_BEASTS, LEGACY_CLASSES, LEGACY_FEATS, LEGACY
 /** Name and credit of each source; a source missing here still gets a pack named after its id. */
 const SOURCES: Record<string, { name: string; credit: string }> = {
   phb2024: { name: "Player's Handbook (2024)", credit: "Subclasses and spells from the 2024 Player's Handbook, summarised in our own words." },
-  wow: { name: 'World of Warcraft (homebrew)', credit: 'World of Warcraft homebrew from dnd2024.wikidot.com, summarised in our own words. Ask your DM.' },
+  wow: { name: 'World of Warcraft (homebrew)', credit: 'World of Warcraft homebrew from dnd2024.wikidot.com, summarised in our own words. Ask your GM.' },
   arcanaUnleashed: { name: 'Arcana Unleashed', credit: 'Arcana Unleashed content, summarised in our own words.' },
   mm2024: { name: 'Monster Manual (2024)', credit: 'Creature stat blocks from the 2024 Monster Manual, numbers as printed and text in our own words.' },
   mm2014: { name: 'Monster Manual (2014)', credit: 'Creature stat blocks from the 2014 Monster Manual, numbers as printed and text in our own words.' },
@@ -48,7 +48,7 @@ const SOURCES: Record<string, { name: string; credit: string }> = {
   dndbDrops: { name: 'D&D Beyond Drops', credit: 'D&D Beyond Drops content, summarised in our own words.' },
   lorwyn: { name: 'Lorwyn', credit: 'Lorwyn content, summarised in our own words.' },
   lamordia: { name: 'Project Lamordia', credit: 'Project Lamordia content, summarised in our own words.' },
-  ua: { name: 'Unearthed Arcana (playtest)', credit: 'Unearthed Arcana playtest material, summarised in our own words. Playtest rules may change; ask your DM.' },
+  ua: { name: 'Unearthed Arcana (playtest)', credit: 'Unearthed Arcana playtest material, summarised in our own words. Playtest rules may change; ask your GM.' },
   astarion: { name: "Astarion's Book of Hungers", credit: "Astarion's Book of Hungers content, summarised in our own words." },
   ravenloft: { name: 'Ravenloft: The Horrors Within', credit: 'Ravenloft content, summarised in our own words.' },
   phb2014: { name: "Player's Handbook (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
@@ -71,10 +71,10 @@ const SOURCES: Record<string, { name: string; credit: string }> = {
   wbtw2014: { name: "The Wild Beyond the Witchlight (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
   aiAcq2014: { name: "Acquisitions Incorporated (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
   adv2014: { name: "Adventure books (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
-  al2014: { name: "Adventurers League (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Organized-play options; ask your DM." },
+  al2014: { name: "Adventurers League (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Organized-play options; ask your GM." },
   bomt2014: { name: "The Book of Many Things (2014)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words." },
-  ua2014: { name: "Unearthed Arcana 2014 (playtest)", credit: "2014 playtest content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Playtest material, often revised or replaced in later books; ask your DM." },
-  planeShift2014: { name: "Plane Shift (2014, unofficial)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Unofficial Magic: The Gathering supplements; ask your DM." },
+  ua2014: { name: "Unearthed Arcana 2014 (playtest)", credit: "2014 playtest content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Playtest material, often revised or replaced in later books; ask your GM." },
+  planeShift2014: { name: "Plane Shift (2014, unofficial)", credit: "2014 content adapted to the 2024 rules (subclass features below the class's subclass level come at that level; ability score increases come from backgrounds), summarised in our own words. Unofficial Magic: The Gathering supplements; ask your GM." },
   oceanAbyss: { name: 'Ocean Abyss', credit: 'Ocean Abyss homebrew.' },
   saxRanger: { name: 'Ranger [Remastered] (Sax)', credit: 'Optional Ranger features based on "Ranger [Remastered] 5.24e" by Sax (Homebrewery), summarised in our own words.' },
 };

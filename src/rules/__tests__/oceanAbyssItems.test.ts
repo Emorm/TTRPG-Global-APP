@@ -297,12 +297,13 @@ describe('elemental arrows with any bow', () => {
     expect(shotChoices(c, lib, BOW).shots).toEqual([]);
   });
 
-  it('out of the quiver they are ordinary arrows', () => {
+  it('out of the quiver, or with no quiver at all, they keep their elements', () => {
     let c = dawn(hertta(), fixed(0)).character;
     c = { ...c, inventory: c.inventory.map((i) => (i.itemId === 'elemental-arrows' ? { ...i, containerId: undefined } : i)) };
     c = chooseAmmo(c, 'bow', arrowsIn(c)[0].id);
-    expect(shotChoices(c, lib, BOW).shots).toEqual([]);
-    expect(shotChoices(c, lib, BOW).selected).toBeUndefined();
+    expect(shotChoices(c, lib, BOW).shots).toHaveLength(5);
+    const given = { ...c, inventory: c.inventory.filter((i) => i.itemId !== 'quiver-of-elements') };
+    expect(shotChoices(given, lib, BOW).selected?.id).toBe('acid');
   });
 
   it('the Energy Bow: its own arrow (golden or restraint), or an elemental arrow on top of its Force damage', () => {

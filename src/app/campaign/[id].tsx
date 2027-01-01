@@ -94,8 +94,8 @@ export default function CampaignScreen() {
               <Pips filled={clock.filled} total={clock.segments} color={isClockFull(clock) ? c.danger : c.gold} />
               {isClockFull(clock) ? <T style={{ color: c.danger, fontWeight: '700' }}>{t('campaigns.clockFull')}</T> : null}
               <Row>
-                <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={clock.filled === 0} onPress={() => setClock(i, advanceClock(clock, -1))} />
-                <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={isClockFull(clock)} onPress={() => setClock(i, advanceClock(clock, 1))} />
+                <Button kind="secondary" label="−" accessibilityLabel={`${clock.label}: −1`} style={{ minWidth: 44 }} disabled={clock.filled === 0} onPress={() => setClock(i, advanceClock(clock, -1))} />
+                <Button kind="secondary" label="+" accessibilityLabel={`${clock.label}: +1`} style={{ minWidth: 44 }} disabled={isClockFull(clock)} onPress={() => setClock(i, advanceClock(clock, 1))} />
                 <Button kind="secondary" label={t('common.delete')} onPress={() => setClock(i, undefined)} />
               </Row>
             </Card>

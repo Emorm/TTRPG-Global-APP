@@ -4,6 +4,7 @@
  * earlier saved versions of the character to go back to.
  */
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { CharacterMissing } from '@/ui/CharacterMissing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -22,7 +23,7 @@ export default function HistoryScreen() {
   const { t, language } = useI18n();
   const db = useSQLiteContext();
   const lib = useLibrary();
-  const { character, update, undo, redo, restore, canUndo, canRedo } = useCharacter(id);
+  const { character, update, undo, redo, restore, canUndo, canRedo, loaded } = useCharacter(id);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [messages, setMessages] = useState<string[]>([]);
   const hide = useCallback(() => setMessages([]), []);
@@ -38,7 +39,7 @@ export default function HistoryScreen() {
   }, [db, id, character]);
 
   const changes = useMemo(() => (character ? listChanges(character, lib) : []), [character, lib]);
-  if (!character) return <Screen>{null}</Screen>;
+  if (!character) return <CharacterMissing loaded={loaded} />;
   const built = !!character.build;
 
   const changeLabel = (x: Change): { title: string; detail: string; action: string } => {

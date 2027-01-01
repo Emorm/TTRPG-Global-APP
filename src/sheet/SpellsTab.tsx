@@ -50,6 +50,8 @@ import {
   type SpellNumbers,
 } from '@/rules';
 import { isOnHitSpell } from '@/rules/attacks';
+import { scribePlan, scribeScroll } from '@/rules/scribe';
+import type { SpellDef } from '@/content/types';
 import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { TERM_STYLE, useExplain } from '@/ui/Terms';
 import { splitTerms } from '@/rules/glossary';
@@ -435,13 +437,13 @@ export function SpellRow({ ctx, spell, setPrepared, startOpen = false }: { ctx: 
         {tags ? (
           <T kind="muted">
             {spell.concentration ? (
-              <Text accessibilityRole="link" onPress={() => explainTerm('concentration')} style={TERM_STYLE}>
+              <Text accessibilityRole="link" accessibilityLabel={t('spells.concentration')} onPress={() => explainTerm('concentration')} style={TERM_STYLE}>
                 C
               </Text>
             ) : null}
             {spell.concentration && spell.ritual ? ' ' : ''}
             {spell.ritual ? (
-              <Text accessibilityRole="link" onPress={() => explainTerm('ritual')} style={TERM_STYLE}>
+              <Text accessibilityRole="link" accessibilityLabel={t('spells.ritual')} onPress={() => explainTerm('ritual')} style={TERM_STYLE}>
                 R
               </Text>
             ) : null}
@@ -653,7 +655,7 @@ function SpellDetails({
             const why = f === componentsLine ? 'components' : f === spell.attackOrSave ? 'attack' : splitTerms(f ?? '').find((p) => p.term)?.term;
             const onPress = !why ? undefined : why === 'components' || why === 'attack' ? () => explainTerm({ title: t(`print.spellRules.${why}Title`), text: t(`print.spellRules.${why}`) }) : () => explainTerm(why);
             return (
-              <Text key={i} onPress={onPress} style={[i === 0 ? { color: c.hlAction, fontWeight: '700' } : f === spell.attackOrSave ? { color: c.hlRoll, fontWeight: '700' } : /Concentration|Yoğunlaşma/.test(f ?? '') ? { color: c.hlConcentration, fontWeight: '700' } : undefined, onPress ? TERM_STYLE : null]}>
+              <Text key={i} onPress={onPress} style={[i === 0 ? { color: c.hlAction, fontWeight: '700' } : f === spell.attackOrSave ? { color: c.hlRoll, fontWeight: '700' } : /Concentration|Konsantrasyon|Yoğunlaşma/.test(f ?? '') ? { color: c.hlConcentration, fontWeight: '700' } : undefined, onPress ? TERM_STYLE : null]}>
                 {i ? ' · ' : ''}
                 {f}
               </Text>
@@ -751,8 +753,13 @@ function SpellDetails({
                   key={`s${w.id}`}
                   label={t('spells.stowItem', { name: w.name })}
                   onPress={() => {
-                    ctx.save({ ...ch, inventory: ch.inventory.map((i) => (i.id === w.id ? { ...i, inHand: false } : i)), updatedAt: Date.now() });
-                    ctx.report([t('spells.stowed', { name: w.name })]);
+                    const it = ch.inventory.find((i) => i.id === w.id);
+                    if (!it) return;
+                    // Stowing lets go of it too: a cursed weapon you won't part with asks first.
+                    guard(ch, it, 'drop', (n) => {
+                      ctx.save({ ...n, inventory: n.inventory.map((i) => (i.id === w.id ? { ...i, inHand: false } : i)), updatedAt: Date.now() });
+                      ctx.report([t('spells.stowed', { name: w.name })]);
+                    });
                   }}
                 />,
               ])}
@@ -789,12 +796,50 @@ function SpellDetails({
         </>
       )}
       {spell.level > 0 && !spell.alwaysPrepared ? <SwitchRow label={t('spells.prepared')} value={spell.prepared} onChange={onPrepared} /> : null}
+      <ScribeBox ctx={ctx} spell={spell} def={def} />
       <Row>
         {onEdit ? <Button kind="secondary" label={t('common.edit')} onPress={onEdit} /> : null}
         {onReset ? <Button kind="secondary" label={t('history.reset')} onPress={onReset} /> : null}
         {onDelete ? <Button kind="secondary" label={isBuilt(spell.id) && ch.build ? t('history.remove') : t('common.delete')} onPress={onDelete} /> : null}
       </Row>
       {!onDelete ? <T kind="muted">{t('history.builtLocked')}</T> : null}
+    </View>
+  );
+}
+
+/** Scribe a Spell Scroll of this spell (PHB): Arcana or Calligrapher's Supplies, the spell prepared, its materials and the gold. */
+function ScribeBox({ ctx, spell, def }: { ctx: SheetContext; spell: Spell; def: SpellDef | undefined }) {
+  const { t, ch } = ctx;
+  const c = useColors();
+  const lib = useLibrary();
+  const [open, setOpen] = useState(false);
+  const plan = useMemo(() => (open ? scribePlan(ch, spell, def, lib.items) : undefined), [open, ch, spell, def, lib.items]);
+  if (!open) return <Button kind="secondary" label={`✒ ${t('scribe.button')}`} onPress={() => setOpen(true)} />;
+  if (!plan) return null;
+  const scribe = () => {
+    const res = scribeScroll(ch, spell, def, lib.items);
+    if (!res) return;
+    const lines = [t('scribe.done', { name: res.scroll.name, gp: res.plan.gp, days: res.plan.days })];
+    if (res.plan.uses.length) lines.push(t('spells.componentsUsed', { items: res.plan.uses.map((u) => (u.gp !== undefined ? `${u.name} (${u.gp} GP)` : u.name)).join(', ') }));
+    ctx.save(res.character);
+    ctx.report(lines);
+    setOpen(false);
+  };
+  return (
+    <View style={[styles.warn, { borderColor: c.border }]}>
+      <T kind="label">{t('scribe.title')}</T>
+      <T>{t('scribe.cost', { gp: plan.gp, days: plan.days })}</T>
+      <T kind="muted">{t('scribe.rules')}</T>
+      {plan.by ? <T kind="muted">{t(`scribe.by.${plan.by}`)}</T> : null}
+      {plan.problems.map((p) => (
+        <T key={p} style={{ color: c.danger }}>
+          {t(`scribe.problem.${p}`, { gp: plan.gp })}
+        </T>
+      ))}
+      <Row>
+        <Button label={t('scribe.confirm')} disabled={plan.problems.length > 0} onPress={scribe} />
+        <Button kind="secondary" label={t('common.cancel')} onPress={() => setOpen(false)} />
+      </Row>
     </View>
   );
 }

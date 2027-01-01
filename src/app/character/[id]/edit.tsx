@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { CharacterMissing } from '@/ui/CharacterMissing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -60,8 +61,8 @@ function ListChips({ all, text, onChange, label }: { all: readonly string[]; tex
 
 export default function EditCharacter() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { character, update } = useCharacter(id);
-  if (!character) return <Screen>{null}</Screen>;
+  const { character, update, loaded } = useCharacter(id);
+  if (!character) return <CharacterMissing loaded={loaded} />;
   // Edit the numbers without item effects (a +1 ring isn't part of the typed-in AC); saving puts them back.
   return <EditForm key={character.id} initial={stripItems(character)} update={update} />;
 }
@@ -105,6 +106,9 @@ function EditForm({ initial, update }: { initial: Character; update: (next: Char
     const next: Character = {
       ...d,
       name: d.name.trim() || initial.name,
+      // A score or AC left empty keeps what it was (never 0).
+      abilities: Object.fromEntries(ABILITIES.map((a) => [a, d.abilities[a] >= 1 ? d.abilities[a] : initial.abilities[a]])) as Character['abilities'],
+      armorClass: d.armorClass >= 1 ? d.armorClass : initial.armorClass,
       level,
       hp: { ...d.hp, max, current: Math.min(d.hp.current, max) },
       hitDice: { ...d.hitDice, spent: Math.min(d.hitDice.spent, level) },

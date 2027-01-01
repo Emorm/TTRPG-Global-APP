@@ -14,7 +14,7 @@ export interface CallingPick {
 
 /**
  * Pick the creature a calling spell brings (Summon Greater Demon, Conjure Animals 2014…): only those
- * the slot level allows, with how many come; the number can be changed (the DM may decide).
+ * the slot level allows, with how many come; the number can be changed (the GM may decide).
  */
 export function CallingPicker({ calling, slot, beasts, value, onChange }: { calling: CallingDef; slot: number; beasts: Record<string, BeastDef>; value: CallingPick; onChange: (v: CallingPick) => void }) {
   const { t } = useI18n();

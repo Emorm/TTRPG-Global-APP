@@ -611,7 +611,7 @@ export function resolve(build: Build, lib: Library): Resolution {
     }
   }
 
-  // ---- Feats added on the sheet (DM rewards, Epic Boons): no prerequisites checked, the DM decided ----
+  // ---- Feats added on the sheet (GM rewards, Epic Boons): no prerequisites checked, the GM decided ----
   for (const id of build.bonusFeats ?? []) {
     const feat = lib.feats[id];
     if (!feat) continue;
@@ -1087,6 +1087,23 @@ export function dropGrantedPicks(build: Build, lib: Library): { build: Build; dr
 /** Choices that can be changed during play, on the sheet (see ChoiceDef.onSheet). */
 export function sheetChoices(res: Resolution): ResolvedChoice[] {
   return res.choices.filter((x) => x.def.onSheet || x.def.kind === 'weaponMastery');
+}
+
+/**
+ * A uses count worked out without a class (a feat added by hand): a number, a list by level, PB, an
+ * ability modifier or a sum. A class table column counts as 1. Always at least 1.
+ */
+export function plainUsesCount(count: UsesCount, at: { level: number; pb: number; abilities: Record<Ability, number> }): number {
+  let max = 1;
+  if (typeof count === 'number') max = count;
+  else if (Array.isArray(count)) max = count[Math.min(count.length, at.level) - 1] ?? 1;
+  else if (count === 'pb') max = at.pb;
+  else if (count.startsWith('f:')) max = countFormula(count.slice(2), at);
+  else if (count.startsWith('mod:')) {
+    const [ab, plus] = count.slice(4).split('+');
+    max = abilityModifier(at.abilities[ab as Ability]) + (parseInt(plus ?? '0', 10) || 0);
+  }
+  return Math.max(1, max);
 }
 
 /** A sum of terms like '2*level+int' or 'pb+1' (see UsesCount). Unknown terms count as 0. */

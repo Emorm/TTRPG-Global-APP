@@ -831,7 +831,7 @@ const oathOfConquest: SubclassDef = {
       id: 'guided-strike',
       name: 'Guided Strike',
       level: 3,
-      text: 'When you make an attack roll, you can expend one use of Channel Divinity to gain a +10 bonus to it. You decide after seeing the roll but before the DM says whether it hits.',
+      text: 'When you make an attack roll, you can expend one use of Channel Divinity to gain a +10 bonus to it. You decide after seeing the roll but before the GM says whether it hits.',
     },
     {
       id: 'aura-of-conquest',

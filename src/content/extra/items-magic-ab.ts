@@ -96,7 +96,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'veryRare',
     baseItem: { kind: 'ammunition' },
     consumable: true,
-    text: 'Each piece is keyed to one creature type (DM\'s choice or rolled: Aberration, Beast, Celestial, Construct, Dragon, Elemental, Humanoid, Fey, Fiend, Giant, Monstrosity, Ooze, Plant or Undead). A creature of that type damaged by it makes a DC 17 Constitution save, taking an extra 6d10 Force damage on a failure or half on a success. After dealing the extra damage, the piece becomes mundane.',
+    text: 'Each piece is keyed to one creature type (GM\'s choice or rolled: Aberration, Beast, Celestial, Construct, Dragon, Elemental, Humanoid, Fey, Fiend, Giant, Monstrosity, Ooze, Plant or Undead). A creature of that type damaged by it makes a DC 17 Constitution save, taking an extra 6d10 Force damage on a failure or half on a success. After dealing the extra damage, the piece becomes mundane.',
   },
   {
     id: 'amulet-of-health',
@@ -176,7 +176,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     source: 'arcanaUnleashed',
     category: 'wondrous',
     rarity: 'rare',
-    charges: { max: 6 },
+    charges: { max: 6, recharge: 'never' },
     spells: [{ id: 'arcane-lock', cost: 1 }],
     text: 'A fancy clasp holding six ghostly keys. As a Magic action, touch a key to a closed door, window, gate, hatch or container to cast Arcane Lock on it; that key then vanishes. When the last key is gone, the clasp vanishes too.',
   },
@@ -249,7 +249,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'armor', options: ['armor:light', 'armor:medium', 'armor:heavy'] },
     effects: { chooseResistance: [] },
-    text: 'While worn, gives Resistance to one damage type chosen by the DM or rolled on 1d10: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder.',
+    text: 'While worn, gives Resistance to one damage type chosen by the GM or rolled on 1d10: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder.',
   },
   {
     id: 'armor-of-vulnerability',
@@ -260,7 +260,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'armor', options: ['armor:light', 'armor:medium', 'armor:heavy'] },
     effects: { chooseResistance: ['bludgeoning', 'piercing', 'slashing'] },
-    text: 'Gives Resistance to one of Bludgeoning, Piercing or Slashing (DM\'s pick). Curse (revealed by Identify or by attuning): attuning curses you until Remove Curse or similar magic, even if you take the armor off. While cursed, you are Vulnerable to the other two of those three types.',
+    text: 'Gives Resistance to one of Bludgeoning, Piercing or Slashing (GM\'s pick). Curse (revealed by Identify or by attuning): attuning curses you until Remove Curse or similar magic, even if you take the armor off. While cursed, you are Vulnerable to the other two of those three types.',
   },
   {
     id: 'arrow-catching-shield',
@@ -552,7 +552,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'rare',
     weight: 0.5,
     consumable: true,
-    text: 'Holds 3d4 beans (bag always weighs 0.5 lb). Tipping beans out makes them explode in a 10-foot-radius Sphere: everyone inside, you too, makes a DC 15 Dexterity save, taking 5d4 Force damage (half on success). A bean planted and watered vanishes and, a minute later, produces a random effect from the DM\'s d100 table (toadstools, a geyser, a treant, a hostile statue, green fire, shriekers, transforming toads, a bulette, a potion-fruit tree, eggs that raise or explode, a pyramid tomb, or a giant beanstalk). Empty, the bag is mundane.',
+    text: 'Holds 3d4 beans (bag always weighs 0.5 lb). Tipping beans out makes them explode in a 10-foot-radius Sphere: everyone inside, you too, makes a DC 15 Dexterity save, taking 5d4 Force damage (half on success). A bean planted and watered vanishes and, a minute later, produces a random effect from the GM\'s d100 table (toadstools, a geyser, a treant, a hostile statue, green fire, shriekers, transforming toads, a bulette, a potion-fruit tree, eggs that raise or explode, a pyramid tomb, or a giant beanstalk). Empty, the bag is mundane.',
   },
   {
     id: 'bag-of-devouring',
@@ -577,6 +577,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     source: 'srd',
     category: 'wondrous',
     rarity: 'uncommon',
+    charges: { max: 3, recharge: 'dawn' },
     text: 'Gray, rust or tan bag holding a fuzzy ball. As a Magic action, pull it out and throw it up to 20 feet; it becomes a random creature from the bag\'s colour table (gray: weasel to giant elk; rust: rat to brown bear; tan: jackal to tiger). It is Friendly to you, acts after you, and follows commands you give as a Bonus Action; it vanishes at dawn or at 0 HP. Three uses, then it is spent until the next dawn.',
   },
   {
@@ -765,7 +766,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     category: 'rod',
     rarity: 'uncommon',
     attunement: { spellcaster: true },
-    spells: [{ id: 'druidcraft' }, { id: 'plant-growth' }],
+    spells: [{ id: 'druidcraft', atWill: true }, { id: 'plant-growth' }],
     text: 'A rod of living, budding stems. While holding it, cast Druidcraft at will, or Plant Growth (Overgrowth only) once per dawn. As a Magic action, you can revive ordinary plants in a 5-foot Cube within 15 feet; they stay lush for 1d4 days.',
   },
   {
@@ -815,7 +816,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     category: 'ring',
     rarity: 'uncommon',
     slot: 'ring',
-    text: 'A matched pair of engraved rings. When you use a spell or feature that makes creatures in an area save, the wearer of the other band in that area automatically succeeds and takes no damage where a success would halve it. Once either band does this, neither works again until the next dawn. Destroying one band turns the other to dust.',
+    text: 'A matched pair of engraved rings. Once per dawn, when you use a spell or feature that makes creatures in an area save, the wearer of the other band in that area automatically succeeds and takes no damage where a success would halve it. This use counts for both bands: neither works again until the next dawn. Destroying one band turns the other to dust.',
   },
   {
     id: 'boots-of-elvenkind',
@@ -845,7 +846,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'boots',
-    spells: [{ id: 'levitate' }],
+    spells: [{ id: 'levitate', atWill: true }],
     text: 'While worn, you can cast Levitate on yourself at will.',
   },
   {
@@ -856,7 +857,7 @@ export const ITEMS_MAGIC_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'boots',
-    text: 'As a Bonus Action, click the heels to double your Speed and give Opportunity Attacks against you Disadvantage; click again to stop. After 10 minutes of total use, they stop working for you until you finish a Long Rest.',
+    text: 'As a Bonus Action, click the heels to double your Speed and give Opportunity Attacks against you Disadvantage; click again to stop. After 10 minutes of total use, they can\'t be used again until you finish a Long Rest.',
   },
   {
     id: 'boots-of-striding-and-springing',

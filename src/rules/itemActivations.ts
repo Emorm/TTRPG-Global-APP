@@ -9,7 +9,8 @@ import { startEffect } from './effects';
 import { findItemDef, resolveItems, type ItemLib } from './items';
 import type { Character } from './types';
 
-export type ItemActivationKind = 'action' | 'bonus' | 'reaction';
+/** 'free': no action of its own, used when something happens ("Once per dawn, when you miss…"). */
+export type ItemActivationKind = 'action' | 'bonus' | 'reaction' | 'free';
 
 export interface ItemActivation {
   /** Position among the item's activations (stable key for once-a-day tracking). */
@@ -29,6 +30,13 @@ export interface ItemActivation {
 
 const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 const KIND = /(?:\b(?:as|take|takes|use|uses|is|each|with) (?:an?|your|a single) |\(|, a |: a |^\s*a |^\s*)(Bonus Action|Magic action|Utilize action|Reaction|action|bonus action|reaction)\b(?!s)(?=[\s,:.;)]|$)/i;
+/**
+ * A property used once a day that the sentence opens with: "Once per dawn, when you miss…",
+ * "Fold Space (once per dawn): …", "Misdirect (once per dawn, Reaction): …". Group 1: what is in the
+ * brackets after the comma (the action it takes, if any).
+ */
+const ONCE_LEAD = /^\s*(?:[A-Z][\w'’ -]{0,40} )?\(once per (?:dawn|day|Long Rest)(?:, ([^)]*))?\)|^\s*Once per (?:dawn|day|Long Rest)\b(?=[,\s]+\S)/i;
+const ONCE = /(?:can't|cannot|can not) (?:be used|use (?:it|this property)|do so)(?: this way)? again until (?:the next dawn|you finish a Long Rest|the next Long Rest)|once per (?:day|dawn|Long Rest)|\bonce\b.*\buntil the next dawn/i;
 /** Follow-up sentences about ending or steering something already started. */
 const FOLLOW_UP = /\b(?:dismiss(?:es)? it|reverts? when|until you repeat|until it dies|can't take|can't use)\b/i;
 
@@ -43,21 +51,41 @@ export function itemActivations(def: ItemDef | undefined): ItemActivation[] {
   const spellNames = new Set((def.spells ?? []).map((s) => s.id.replace(/-/g, ' ')));
   const sentences = def.text.split(/(?<=\.)\s+(?=[A-Z])/);
   const out: ItemActivation[] = [];
-  sentences.forEach((sentence, i) => {
+  /** Where a sentence's activation comes from: its action word, or a once-a-day opening. */
+  // Ocean Abyss items track their once-a-day powers on their own card (customItems.ts).
+  const leads = def.source !== 'oceanAbyss';
+  const start = (sentence: string): { kind: ItemActivationKind; lead: boolean } | undefined => {
+    const lead = leads ? ONCE_LEAD.exec(sentence) : null;
+    const inner = lead?.[1];
+    if (inner) {
+      const k = /bonus action|reaction|\baction\b/i.exec(inner);
+      if (k) return { kind: kindOf(k[0]), lead: true };
+    }
     const m = KIND.exec(sentence);
-    if (!m || FOLLOW_UP.test(sentence)) return;
+    if (m && (!lead || !inner)) return { kind: kindOf(m[1]), lead: !!lead };
+    return lead ? { kind: 'free', lead: true } : undefined;
+  };
+  sentences.forEach((sentence, i) => {
+    const st = start(sentence);
+    if (!st || FOLLOW_UP.test(sentence)) return;
     // Casting one of the item's own spells is already a Cast button.
     if (/\bcast\b/i.test(sentence) && [...spellNames].some((n) => sentence.toLowerCase().includes(n))) return;
     // Drinking, eating or applying a consumable is handled by its Use button.
     if (def.consumable) return;
-    const rest = sentences.slice(i + 1, i + 3).join(' ');
+    // The next sentences that explain this one ("It can't be used again until the next dawn"), up to the next activation.
+    const after: string[] = [];
+    for (const next of sentences.slice(i + 1, i + 3)) {
+      if (start(next) && !FOLLOW_UP.test(next)) break;
+      after.push(next);
+    }
+    const rest = after.join(' ');
     const cost = /\b(?:ex|s)pend(?:s|ing)? (\d+|one|two|three|four|five|six) (?:of its )?charges?/i.exec(sentence);
     const toggle = /\bagain to stop\b|until you (?:repeat|press another|drop|stow)|\blasts until\b/i.test(`${sentence} ${rest}`);
-    const once = /(?:can't|cannot|can not) (?:be used|use (?:it|this property)|do so)(?: this way)? again until (?:the next dawn|you finish a Long Rest|the next Long Rest)|once per (?:day|dawn|Long Rest)|\bonce\b.*\buntil the next dawn/i.test(`${sentence} ${rest}`);
+    const once = st.lead || ONCE.test(`${sentence} ${rest}`);
     const duration = /\bfor (1 minute|10 minutes|1 hour|8 hours|24 hours|1 day)\b/i.exec(sentence);
     out.push({
       index: out.length,
-      kind: kindOf(m[1]),
+      kind: st.kind,
       text: sentence.trim(),
       cost: cost ? (NUMBERS[cost[1].toLowerCase()] ?? Number(cost[1])) : undefined,
       once: once || undefined,

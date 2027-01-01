@@ -22,7 +22,7 @@ const PATTERNS: [HighlightKind, string][] = [
   ['damage', String.raw`\b${DICE}(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü]+){0,2}?\s+(?:damage|hasar\w*)`],
   // "a DC 15 Dexterity saving throw", "Wisdom (Perception) check", "ranged spell attack", "attack roll"
   ['roll', String.raw`\b(?:(?:DC \d+ )?${ABILITY}(?: \([A-Za-z ]+\))?\s+(?:saving throws?|saves?|checks?)|(?:melee|ranged)\s+(?:spell|weapon)\s+attack(?:\s+roll)?|spell attack(?:\s+roll)?|attack rolls?|kurtarma zarı)`],
-  ['concentration', String.raw`\b(?:Concentration|Yoğunlaşma)\b`],
+  ['concentration', String.raw`\b(?:Concentration|Konsantrasyon|Yoğunlaşma)\b`],
   ['action', String.raw`\b(?:Bonus Action|Reaction|Magic action|(?:Attack|Dash|Disengage|Dodge|Help|Hide|Ready|Search|Study|Utilize|Influence) action|Bonus Eylem|Tepki)\b`],
   ['condition', String.raw`\b${CONDITION}\b`],
   // Bare dice that aren't damage or healing: "roll 1d4", "Roll 5d8"

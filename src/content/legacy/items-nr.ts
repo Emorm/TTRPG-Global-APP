@@ -218,7 +218,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: SWORDS },
-    charges: { max: 9 },
+    charges: { max: 9, recharge: 'never' },
     effects: { bonus: 2 },
     text: 'A +2 sword found with 1d8 + 1 charges. When you score a critical hit against a creature with fewer than 100 HP, it must make a DC 15 Constitution save or die as the blade tears out its soul (constructs and undead are immune), and the sword loses a charge. With no charges left it is just a +2 sword.',
   },
@@ -538,7 +538,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     source: 'adv2014',
     category: 'wondrous',
     rarity: 'common',
-    text: 'Once lit, its smoke lingers around you and after 10 minutes forms shapes that act out your greatest deeds for 5 minutes. Once per dawn.',
+    text: 'Once per dawn, you can light it: its smoke lingers around you and after 10 minutes forms shapes that act out your greatest deeds for 5 minutes.',
   },
   {
     id: 'pipe-of-smoke-monsters-2014',
@@ -724,7 +724,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     category: 'potion',
     rarity: 'uncommon',
     consumable: true,
-    spells: [{ id: 'animal-friendship' }],
+    spells: [{ id: 'animal-friendship', atWill: true }],
     text: 'For 1 hour you can cast Animal Friendship (save DC 13) at will.',
   },
   {
@@ -969,8 +969,9 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'armor', options: ['plate-armor'] },
+    charges: { max: 20, recharge: 'never' },
     effects: { bonus: 1, setScore: { str: 18 }, notes: ['Advantage on death saving throws'] },
-    text: 'Kwalish\'s plate: +1 AC, Strength 18 (unless higher) and advantage on death saves. As a bonus action, spend 1 energy-cell charge or 5 of your HP for one function: 2d6 + 5 temporary HP; fly 15 feet for 1 minute; an arm laser (+8 to hit, 120 ft, 2d6 radiant); translate up to 1,000 words of nonmagical writing over 1 minute; breathable air for 1 hour; or 60-ft darkvision for 1 hour. It holds one cell, found with 2d10 charges. The DM may add automatic defenses, possession or stasis options.',
+    text: 'Kwalish\'s plate: +1 AC, Strength 18 (unless higher) and advantage on death saves. As a bonus action, spend 1 energy-cell charge or 5 of your HP for one function: 2d6 + 5 temporary HP; fly 15 feet for 1 minute; an arm laser (+8 to hit, 120 ft, 2d6 radiant); translate up to 1,000 words of nonmagical writing over 1 minute; breathable air for 1 hour; or 60-ft darkvision for 1 hour. It holds one cell, found with 2d10 charges (the app starts it full at 20; the GM may set it lower), and spent charges come back only with a new cell. The GM may add automatic defenses, possession or stasis options.',
   },
   ...prehistoric.map(([key, label, rarity, text]): ItemDef => ({
     id: `prehistoric-figurine-of-wondrous-power-${key}`,
@@ -1006,7 +1007,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     weight: 5,
-    spells: [{ id: 'mage-hand' }],
+    spells: [{ id: 'mage-hand', atWill: true }],
     text: 'A sentient quartz sphere with the mind of a scholar (Int 18, Wis and Cha 3d6, random alignment; speaks and reads four languages; sight and hearing 60 ft) that has no goals of its own. It knows four narrow subjects, rolling +9 to recall lore about them, and casts Mage Hand at will only to move itself. Professor Skant, the best-known one, is a lawful good, patronising chatterbox.',
   },
   {
@@ -1063,7 +1064,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     source: 'mot2014',
     category: 'wondrous',
     rarity: 'legendary',
-    text: 'Touching this sealed vessel for 1 minute gives a creature the benefits of a short rest and the Bless effect until its next rest (once per long rest), but it must pass a DC 17 Wisdom save or be charmed for 1 hour and try to open it. Opening it triggers a d8 calamity (spells at DC 17): berserk frenzy within 60 feet, Harm, Tsunami, Flesh to Stone, Maze, 1d4 shadow demons, Insect Plague, or Irresistible Dance on creatures nearby. A minute later it vanishes and reappears sealed somewhere on the plane after 24 hours.',
+    text: 'Once per long rest, a creature that touches this sealed vessel for a minute gains the benefits of a short rest and the Bless effect until its next rest, but it must pass a DC 17 Wisdom save or be charmed for an hour and try to open it. Opening it triggers a d8 calamity (spells at DC 17): berserk frenzy within 60 feet, Harm, Tsunami, Flesh to Stone, Maze, 1d4 shadow demons, Insect Plague, or Irresistible Dance on creatures nearby. A minute later it vanishes and reappears sealed somewhere on the plane after 24 hours.',
   },
   // ---- Q ----
   ...featherTokens.map(([key, label, text]): ItemDef => ({
@@ -1257,7 +1258,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'ring',
-    spells: [{ id: 'jump' }],
+    spells: [{ id: 'jump', atWill: true }],
     text: 'While wearing it, you can cast Jump on yourself as a bonus action at will.',
   },
   {
@@ -1345,7 +1346,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     attunement: { text: 'outdoors at night' },
     slot: 'ring',
     charges: { max: 6, recharge: 'dawn', regain: '1d6' },
-    spells: [{ id: 'dancing-lights' }, { id: 'light' }, { id: 'faerie-fire', cost: 1 }],
+    spells: [{ id: 'dancing-lights', cost: 0 }, { id: 'light', cost: 0 }, { id: 'faerie-fire', cost: 1 }],
     text: 'Works only in darkness. You can cast Dancing Lights and Light at will, and Faerie Fire for 1 charge. Ball Lightning (2 charges): up to four 3-foot spheres within 120 feet for 1 minute (concentration), each movable 30 feet as a bonus action; a creature ending within 5 feet makes a DC 15 Dexterity save against lightning damage (4d12 for one sphere, 5d4 each for two, 2d6 each for three, 2d4 each for four), half on a success. Shooting Stars (1–3 charges): one mote per charge at points within 60 feet; each 15-foot cube around a mote takes 5d4 fire damage, DC 15 Dexterity half.',
   },
   {
@@ -1387,7 +1388,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     slot: 'ring',
-    spells: [{ id: 'telekinesis' }],
+    spells: [{ id: 'telekinesis', atWill: true }],
     text: 'While wearing it you can cast Telekinesis at will, but only on objects that no one is wearing or carrying.',
   },
   {
@@ -1429,7 +1430,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     category: 'ring',
     rarity: 'legendary',
     slot: 'ring',
-    charges: { max: 3 },
+    charges: { max: 3, recharge: 'never' },
     spells: [{ id: 'wish', cost: 1 }],
     text: 'Spend 1 charge to cast Wish from it. When the last charge is used it becomes mundane.',
   },
@@ -1830,7 +1831,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['spear'] },
     effects: { bonus: 1 },
-    text: 'A gold-dragon-bone spear holding a bloodthirsty balor (sentient chaotic evil; Int 20, Wis 16, Cha 22; telepathy; Abyssal, Common, Orc). Dormant: you know Abyssal and Orc; +1, extra 1d8 piercing, returns after a ranged attack; once per short or long rest, when hit in melee, react with an attack at advantage. Awakened: +2 and 2d8; once per dawn hurl it as an 8d6 lightning line (5 by 120 ft, DC 15 Dexterity half). Exalted: +3; once per dawn a battle cry gives allies within 30 feet advantage on attacks until your next turn, and once per dawn you regain HP equal to the damage of a killing blow.',
+    text: 'A gold-dragon-bone spear holding a bloodthirsty balor (sentient chaotic evil; Int 20, Wis 16, Cha 22; telepathy; Abyssal, Common, Orc). Dormant: you know Abyssal and Orc; +1, extra 1d8 piercing, returns after a ranged attack; once per short or long rest, when hit in melee, react with an attack at advantage. Awakened: +2 and 2d8. Once per dawn (awakened or better), hurl it as an 8d6 lightning line (5 by 120 ft, DC 15 Dexterity half). Exalted: +3. Once per dawn (exalted), a battle cry gives allies within 30 feet advantage on attacks until your next turn. Once per dawn (exalted), you regain HP equal to the damage of a killing blow.',
   },
   {
     id: 'ruinstone',

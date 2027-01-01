@@ -1,7 +1,7 @@
 /**
  * Before ending attunement to, taking off or getting rid of a cursed item: say what the curse stops and
  * what ends it, and let the player record that one of those happened (Remove Curse, Greater Restoration,
- * Wish...) or go ahead because the DM allows it. A panel, not an alert: Android alerts hold only three
+ * Wish...) or go ahead because the GM allows it. A panel, not an alert: Android alerts hold only three
  * buttons.
  */
 import { useState, type ReactNode } from 'react';

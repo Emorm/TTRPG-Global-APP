@@ -4,6 +4,7 @@
  * the Primal Companion and the steed are worked out from the character, so they grow with it.
  */
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { CharacterMissing } from '@/ui/CharacterMissing';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -47,11 +48,11 @@ export default function CompanionsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const lib = useLibrary();
-  const { character: ch, update } = useCharacter(id);
+  const { character: ch, update, loaded } = useCharacter(id);
   const [messages, setMessages] = useState<string[]>([]);
   const hide = useCallback(() => setMessages([]), []);
 
-  if (!ch) return <Screen>{null}</Screen>;
+  if (!ch) return <CharacterMissing loaded={loaded} />;
   const list = ch.companions ?? [];
   return (
     <Screen overlay={<Toast messages={messages} onHide={hide} />}>

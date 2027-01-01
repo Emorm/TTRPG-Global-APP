@@ -83,6 +83,7 @@ const figurines: ItemDef[] = [
     name: 'Figurine of Wondrous Power (Ivory Goats)',
     source: 'srd',
     category: 'wondrous',
+    charges: { max: 24, recharge: 'never' },
     rarity: 'rare',
     text: `${FIGURINE_INTRO} A set of three. Goat of Terror: a Giant Goat for up to 3 hours that can't attack, but its horns come off (Magic action) as a +1 Lance and a +2 Longsword; while you ride it, hostile creatures starting a turn within 30 ft make a DC 15 WIS save or are Frightened for 1 minute (save again each turn; a success grants 24 hours' immunity); 15 days to reuse. Goat of Traveling: a Large goat with Riding Horse stats, 24 charges spent 1 per hour, recharging fully 7 days after it runs dry. Goat of Travail: a Giant Goat for up to 3 hours; 30 days to reuse.`,
   },
@@ -158,7 +159,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     attunement: true,
     consumable: true,
     spells: [{ id: 'gate' }],
-    text: 'Lighting it is a Magic action; it burns for 4 hours in total (snuffing it saves the rest, counted by the minute). While lit it gives Dim Light in 30 ft; inside that light you have Advantage on D20 Tests, and Clerics and Druids can cast their prepared level 1 spells without slots. Instead, on its first lighting you can cast Gate with it, which uses up the candle; the portal leads to an Outer Plane the DM picks or rolls.',
+    text: 'Lighting it is a Magic action; it burns for 4 hours in total (snuffing it saves the rest, counted by the minute). While lit it gives Dim Light in 30 ft; inside that light you have Advantage on D20 Tests, and Clerics and Druids can cast their prepared level 1 spells without slots. Instead, on its first lighting you can cast Gate with it, which uses up the candle; the portal leads to an Outer Plane the GM picks or rolls.',
   },
   {
     id: 'candle-of-the-deep',
@@ -204,7 +205,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     source: 'srd',
     category: 'wondrous',
     rarity: 'veryRare',
-    text: 'Take a Magic action and speak its command word to make it hover and fly; it follows your directions while you are within 30 ft. Sizes (DM picks or rolls): 3×5 ft carries 200 lb at 80 ft; 4×6 ft 400 lb at 60 ft; 5×7 ft 600 lb at 40 ft; 6×9 ft 800 lb at 30 ft. It can carry up to double that load, but its Fly Speed is halved.',
+    text: 'Take a Magic action and speak its command word to make it hover and fly; it follows your directions while you are within 30 ft. Sizes (GM picks or rolls): 3×5 ft carries 200 lb at 80 ft; 4×6 ft 400 lb at 60 ft; 5×7 ft 600 lb at 40 ft; 6×9 ft 800 lb at 30 ft. It can carry up to double that load, but its Fly Speed is halved.',
   },
   {
     id: 'cast-off-armor',
@@ -249,7 +250,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     weight: 1,
-    charges: { max: 10 },
+    charges: { max: 10, recharge: 'never' },
     spells: [{ id: 'knock', cost: 1 }],
     text: 'A foot-long metal tube. Strike it as a Magic action to cast Knock; instead of a knock, a clear tone rings out to 300 ft. It works 10 times, then cracks and is useless.',
   },
@@ -406,7 +407,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     slot: 'head',
     spells: [{ id: 'power-word-kill' }, { id: 'teleport' }],
     effects: { immunities: ['necrotic'] },
-    text: "A silver-and-bone circlet holding the essence of Myrkul. Cursed (only Wish or Myrkul lifts it): you won't remove it or end attunement, your alignment becomes Neutral Evil, and over 365 days you turn into a Lich under the DM's control (each use of Cone of Undeath or Myrkul's Hand adds a cumulative 10% chance to finish this at once). You are immune to Necrotic damage. Cone of Undeath (Magic action): 60-ft Cone, DC 18 CON save, 4d8 Necrotic (half on success); slain Humanoids rise as Specters you command. Fear Aura (toggle as a Bonus Action): creatures entering or starting in 60 ft make a DC 16 WIS save or are Frightened and must flee; they retry when damaged or ending a turn over 120 ft away. Once per dawn cast Power Word Kill (DC 18), and slain Humanoids rise as Wraiths; once per 7 days cast Teleport (the crown may do so on its own). Random properties: 1 minor beneficial, 1 minor and 1 major detrimental. Sentient (Neutral Evil, INT 10, WIS 16, CHA 19, telepathy, 120 ft Darkvision) and urges terror and slaughter. Destroyed only if Kelemvor wears it on the throne of the Bone Castle.",
+    text: "A silver-and-bone circlet holding the essence of Myrkul. Cursed (only Wish or Myrkul lifts it): you won't remove it or end attunement, your alignment becomes Neutral Evil, and over 365 days you turn into a Lich under the GM's control (each use of Cone of Undeath or Myrkul's Hand adds a cumulative 10% chance to finish this at once). You are immune to Necrotic damage. Cone of Undeath (Magic action): 60-ft Cone, DC 18 CON save, 4d8 Necrotic (half on success); slain Humanoids rise as Specters you command. Fear Aura (toggle as a Bonus Action): creatures entering or starting in 60 ft make a DC 16 WIS save or are Frightened and must flee; they retry when damaged or ending a turn over 120 ft away. Once per dawn cast Power Word Kill (DC 18), and slain Humanoids rise as Wraiths; once per 7 days cast Teleport (the crown may do so on its own). Random properties: 1 minor beneficial, 1 minor and 1 major detrimental. Sentient (Neutral Evil, INT 10, WIS 16, CHA 19, telepathy, 120 ft Darkvision) and urges terror and slaughter. Destroyed only if Kelemvor wears it on the throne of the Bone Castle.",
   },
   {
     id: 'crown-of-the-ogre-king',
@@ -505,7 +506,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
       { id: 'gate', cost: 1 },
       { id: 'plane-shift', cost: 1 },
     ],
-    text: 'A 3-inch cube whose six faces each link to a plane, one of them the Material Plane (the DM sets the others). It has 3 charges and regains 1d3 at dawn. As a Magic action, spend 1 charge: press a face once to cast Gate to its plane, or twice to cast Plane Shift there.',
+    text: 'A 3-inch cube whose six faces each link to a plane, one of them the Material Plane (the GM sets the others). It has 3 charges and regains 1d3 at dawn. As a Magic action, spend 1 charge: press a face once to cast Gate to its plane, or twice to cast Plane Shift there.',
   },
   {
     id: 'daerns-instant-fortress',
@@ -754,6 +755,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     weight: 1,
+    spells: [{ id: 'light', atWill: true }, { id: 'daylight', perDay: true }],
     text: 'A glass sphere. Within 60 ft of it, you can command it to shine like the Light spell or the Daylight spell (Daylight once per dawn). Another command (Magic action) makes the lit globe float up to 5 ft off the ground; it hovers until grabbed and follows you to stay within 60 ft. If blocked, it settles to the ground and goes dark.',
   },
   {
@@ -829,7 +831,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     source: 'srd',
     category: 'wondrous',
     rarity: 'veryRare',
-    text: "Unstoppering it (Magic action) releases smoke, and at the end of your turn an Efreeti appears within 30 ft. The first opening, the DM rolls 1d10: on a 1 it fights you for 5 rounds, then vanishes and the bottle goes dead; on 2–9 it serves you for 1 hour, then returns (the bottle can't be reopened for 24 hours); this repeats for the next two openings and on the fourth it escapes for good; on a 10 it grants one Wish within the hour, then leaves and the bottle goes dead.",
+    text: "Unstoppering it (Magic action) releases smoke, and at the end of your turn an Efreeti appears within 30 ft. The first opening, the GM rolls 1d10: on a 1 it fights you for 5 rounds, then vanishes and the bottle goes dead; on 2–9 it serves you for 1 hour, then returns (the bottle can't be reopened for 24 hours); this repeats for the next two openings and on the fourth it escapes for good; on a 10 it grants one Wish within the hour, then leaves and the bottle goes dead.",
   },
   {
     id: 'efreeti-chain',
@@ -1146,7 +1148,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     source: 'srd',
     category: 'wondrous',
     rarity: 'uncommon',
-    charges: { max: 50 },
+    charges: { max: 50, recharge: 'never' },
     text: 'A prism with 50 charges; each use is a Magic action with a command word. First: Bright Light 30 ft and Dim Light 30 ft more, no charge, until you repeat it as a Bonus Action or use another power. Second (1 charge): a beam at a creature within 60 ft that must pass a DC 15 CON save or be Blinded for 1 minute (save again each turn). Third (5 charges): the same effect on everyone in a 30-ft Cone. With no charges left it becomes a 50 GP jewel.',
   },
   {

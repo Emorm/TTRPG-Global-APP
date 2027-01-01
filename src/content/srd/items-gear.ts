@@ -311,7 +311,7 @@ export const ITEMS_GEAR: ItemDef[] = [
     category: 'gear',
     cost: 5,
     weight: 3,
-    charges: { max: 10 },
+    charges: { max: 10, recharge: 'never' },
     text: 'Has 10 uses. As a Utilize action, spend a use to stabilize an Unconscious creature at 0 Hit Points with no Wisdom (Medicine) check needed.',
   },
   {
@@ -921,7 +921,7 @@ export const ITEMS_GEAR: ItemDef[] = [
     category: 'ammunition',
     weight: 0.5,
     consumable: true,
-    text: 'Power source for futuristic firearms. A spent cell might be recharged with the right equipment, at the DM\'s discretion.',
+    text: 'Power source for futuristic firearms. A spent cell might be recharged with the right equipment, at the GM\'s discretion.',
   },
 
   // ---- D&D Beyond drop weapons ----

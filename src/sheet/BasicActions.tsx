@@ -36,7 +36,7 @@ export function BasicActions({ ctx }: { ctx: SheetContext }) {
               accessibilityState={{ expanded }}
               onPress={() => setOpen(expanded ? undefined : a)}
               style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: Space.sm }}>
-              <T style={{ fontWeight: '700' }}>{a === 'grapple' ? `${name(a)} · DC ${grappleDc(ch)}` : name(a)}</T>
+              <T style={{ fontWeight: '700' }}>{a === 'grapple' ? `${name(a)} · ${t('common.dc', { dc: grappleDc(ch) })}` : name(a)}</T>
             </Pressable>
             {expanded ? (
               <View style={{ gap: Space.xs, padding: Space.sm, paddingTop: 0 }}>

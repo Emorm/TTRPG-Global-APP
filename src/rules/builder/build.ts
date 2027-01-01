@@ -50,7 +50,7 @@ export interface Build {
   optional?: { enabled?: boolean; declined?: string[]; /** Opt-in optional features the player turned on. */ taken?: string[] };
   /** Content sources (pack ids) switched off for this character: hidden from every list in the builder. */
   disabledSources?: string[];
-  /** Feats added on the sheet (a DM's reward, an Epic Boon): applied like any other feat, choices under extra/feat=<id>/…. */
+  /** Feats added on the sheet (a GM's reward, an Epic Boon): applied like any other feat, choices under extra/feat=<id>/…. */
   bonusFeats?: string[];
 }
 

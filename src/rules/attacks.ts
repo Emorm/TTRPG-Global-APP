@@ -56,7 +56,8 @@ export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advanta
  * (not the flat bonus). Undefined when there is nothing to roll ("Buff").
  */
 export function damageRoll(damage: string, crit = false): { expression: string; type: string } | undefined {
-  const m = /^([\dd+\-\s]+)(.*)$/i.exec(damage.trim());
+  // Dice and numbers joined by + or − ("1d8+5 +1d6"), then the type; a word starting with d ("damage") is not a die.
+  const m = /^((?:\d*d\d+|\d+)(?:\s*[+-]\s*(?:\d*d\d+|\d+))*)\s*(.*)$/i.exec(damage.trim());
   if (!m) return undefined;
   const raw = m[1].replace(/\s+/g, '').replace(/[+-]$/, '');
   if (!/d/i.test(raw)) return undefined;
@@ -272,9 +273,12 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
   const charges = def.charges ? Math.max(0, def.charges.max - (item.chargesUsed ?? 0)) : undefined;
   return def.spells.map((s) => {
     const sd = lib.spells[s.id];
-    const cost = def.charges ? (s.cost ?? 1) : 0;
-    const left = s.atWill ? 1 : charges !== undefined ? Math.floor(charges / Math.max(1, cost)) : (item.spellsUsed?.[s.id] ?? 0) > 0 ? 0 : 1;
-    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost: s.atWill ? 0 : cost, left, level: s.level ?? sd?.level ?? 0, maxCost: s.atWill ? 0 : Math.max(cost, s.maxCost ?? cost), charges, atWill: s.atWill };
+    // Free as often as wanted: at will, or cost 0 on an item with charges (Staff of the Magi's Light).
+    const free = !!s.atWill || (!!def.charges && s.cost === 0 && !s.perDay);
+    const cost = def.charges && !s.perDay && !free ? (s.cost ?? 1) : 0;
+    const usedToday = (item.spellsUsed?.[s.id] ?? 0) > 0;
+    const left = free ? 1 : cost ? Math.floor((charges ?? 0) / cost) : usedToday ? 0 : 1;
+    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost, left, level: s.level ?? sd?.level ?? 0, maxCost: cost ? Math.max(cost, s.maxCost ?? cost) : 0, charges, atWill: free || undefined };
   });
 }
 
@@ -353,32 +357,55 @@ export function castFromItem(
   return { character: next, events, check, level };
 }
 
-/** A Long Rest brings back the once-a-day spells of items without charges. */
+/**
+ * The lowest d20 that is a Critical Hit with this attack: 19 with the Champion's Improved Critical,
+ * 18 with Superior Critical (weapon attacks and Unarmed Strikes only), otherwise 20.
+ */
+export function critOn(c: Pick<Character, 'features'>, attackId: string): number {
+  if (!attackId.startsWith(WEAPON_ATTACK_PREFIX)) return 20;
+  const has = (name: string) => c.features.some((f) => f.id === name || f.id.endsWith(`/${name}`));
+  return has('superior-critical') ? 18 : has('improved-critical') ? 19 : 20;
+}
+
+/** Dawn (and a Long Rest) brings back the once-a-day item spells and the once-a-day item uses. */
 export function restItemSpells(inventory: Item[]): Item[] {
   return inventory.map((i) => (i.spellsUsed ? { ...i, spellsUsed: undefined } : i));
 }
 
+/** When an item's charges come back, for each kind of moment: a Short Rest, a Long Rest, or dawn. */
+const RECHARGES_ON: Record<'short' | 'long' | 'dawn', string[]> = { short: ['shortRest'], long: ['shortRest', 'longRest'], dawn: ['dawn', 'dusk'] };
+
 /**
- * Items whose charges come back by themselves (a Wand of Magic Missiles regains 1d6 + 1 at dawn).
- * Dawn and dusk count as a Long Rest; 'shortRest' items also refill on a Short Rest. `regain` is
- * 'all', a number or dice. Returns the inventory and what each item got back.
+ * How many charges a `regain` gives back: 'all' → every spent one; dice or a number ('1d6 + 1') →
+ * rolled; any other words ('none', '1d4 at midnight') → the dice at the start, or nothing. Never throws.
  */
-export function regainItemCharges(lib: SpellLib, inventory: Item[], on: 'short' | 'long', rng: Rng = Math.random): { inventory: Item[]; regained: { name: string; amount: number }[] } {
+export function regainAmount(regain: string | undefined, used: number, rng: Rng = Math.random): number {
+  const text = (regain ?? 'all').trim().toLowerCase();
+  if (text.startsWith('all')) return used;
+  const dice = /^[\dd+\-−\s]+/.exec(text)?.[0].replace(/−/g, '-').replace(/\s+/g, '').replace(/[+-]+$/, '');
+  if (!dice || !/\d/.test(dice)) return 0;
+  let amount = 0;
+  try {
+    for (const term of parseDice(dice)) amount += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => rollDie(term.sides, rng)).reduce((x, y) => x + y, 0);
+  } catch {
+    return 0;
+  }
+  return Math.max(0, Math.min(used, amount));
+}
+
+/**
+ * Items whose charges come back by themselves (a Wand of Magic Missiles regains 1d6 + 1 at dawn):
+ * 'shortRest' items on any rest, 'longRest' ones on a Long Rest, 'dawn' and 'dusk' ones at dawn (a
+ * Long Rest brings dawn too, see dawn.ts), 'never' ones never. Returns the inventory and what each got back.
+ */
+export function regainItemCharges(lib: SpellLib, inventory: Item[], on: 'short' | 'long' | 'dawn', rng: Rng = Math.random): { inventory: Item[]; regained: { name: string; amount: number }[] } {
   const regained: { name: string; amount: number }[] = [];
   const next = inventory.map((item) => {
     const ch = findItemDef(lib, item)?.charges;
     const used = item.chargesUsed ?? 0;
     if (!ch || used <= 0 || item.lostMagic) return item;
-    const when = ch.recharge ?? 'dawn';
-    if (on === 'short' && when !== 'shortRest') return item;
-    const regain = (ch.regain ?? 'all').trim();
-    let amount = used;
-    if (regain !== 'all') {
-      amount = 0;
-      for (const term of parseDice(regain.replace(/\s+/g, ''))) {
-        amount += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => rollDie(term.sides, rng)).reduce((x, y) => x + y, 0);
-      }
-    }
+    if (!RECHARGES_ON[on].includes(ch.recharge ?? 'dawn')) return item;
+    let amount = regainAmount(ch.regain, used, rng);
     amount = Math.max(0, Math.min(used, amount));
     if (amount) regained.push({ name: item.name, amount });
     return { ...item, chargesUsed: used - amount };
@@ -579,8 +606,8 @@ export function improvisedAttack(c: Pick<Character, 'abilities'>): Pick<Attack, 
 
 const formatMod = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
-export function attackOutcome(total: number, natural: number | undefined, ac: number): 'crit' | 'hit' | 'miss' {
-  if (natural === 20) return 'crit';
+export function attackOutcome(total: number, natural: number | undefined, ac: number, critOn = 20): 'crit' | 'hit' | 'miss' {
+  if (natural !== undefined && natural >= critOn) return 'crit';
   if (natural === 1) return 'miss';
   return total >= ac ? 'hit' : 'miss';
 }

@@ -223,7 +223,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'neck',
-    text: 'While wearing it, once per dawn you can regain 4d4 + 4 HP when you drink a pint of beer, ale, mead or wine.',
+    text: 'Once per dawn, while wearing it, you can regain 4d4 + 4 HP when you drink a pint of beer, ale, mead or wine.',
   },
   {
     id: 'amulet-of-the-planes-2014',
@@ -348,7 +348,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'armor', options: ANY_ARMOR },
     effects: { chooseResistance: ['acid', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'poison', 'psychic', 'radiant', 'thunder'] },
-    text: 'Light, medium or heavy armor that gives resistance to one damage type while worn, chosen by the DM or rolled: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder.',
+    text: 'Light, medium or heavy armor that gives resistance to one damage type while worn, chosen by the GM or rolled: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder.',
   },
   {
     id: 'armor-of-safeguarding',
@@ -382,7 +382,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'armor', options: ['plate-armor'] },
     effects: { chooseResistance: ['bludgeoning', 'piercing', 'slashing'] },
-    text: 'Plate armor giving resistance to bludgeoning, piercing or slashing (DM\'s choice). Curse (revealed by Identify or attuning): you are vulnerable to the other two of those types until Remove Curse or similar magic ends it; taking the armor off doesn\'t help.',
+    text: 'Plate armor giving resistance to bludgeoning, piercing or slashing (GM\'s choice). Curse (revealed by Identify or attuning): you are vulnerable to the other two of those types until Remove Curse or similar magic ends it; taking the armor off doesn\'t help.',
   },
   {
     id: 'armor-of-weightlessness',
@@ -502,7 +502,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     consumable: true,
-    text: 'Holds 3d4 beans (bag 1/2 lb plus 1/4 lb per bean). Dumping them out makes them explode in a 10-foot radius: DC 15 Dexterity save, 5d4 fire damage or half, igniting unattended flammables. A bean planted and watered produces a random effect a minute later (DM\'s choice or d100), from toadstools, geysers, a treant or a hungry bulette to magic fruit, ability-boosting eggs, a mummy lord\'s pyramid or a giant beanstalk.',
+    text: 'Holds 3d4 beans (bag 1/2 lb plus 1/4 lb per bean). Dumping them out makes them explode in a 10-foot radius: DC 15 Dexterity save, 5d4 fire damage or half, igniting unattended flammables. A bean planted and watered produces a random effect a minute later (GM\'s choice or d100), from toadstools, geysers, a treant or a hungry bulette to magic fruit, ability-boosting eggs, a mummy lord\'s pyramid or a giant beanstalk.',
   },
   {
     id: 'bag-of-bounty',
@@ -1020,7 +1020,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'boots',
-    spells: [{ id: 'levitate' }],
+    spells: [{ id: 'levitate', atWill: true }],
     text: 'While worn, you can cast Levitate on yourself at will as an action.',
   },
   {
@@ -1031,7 +1031,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'boots',
-    text: 'While worn, click the heels as a bonus action to double your walking speed and give opportunity attacks against you Disadvantage; click again to stop. After 10 minutes of total use, they stop working until you finish a long rest.',
+    text: 'While worn, click the heels as a bonus action to double your walking speed and give opportunity attacks against you Disadvantage; click again to stop. After 10 minutes of total use, they can\'t be used again until you finish a Long Rest.',
   },
   {
     id: 'boots-of-striding-and-springing-2014',

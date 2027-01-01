@@ -55,7 +55,12 @@ export function d20Detail(t: T, r: RollResult, mode: D20Mode, modifier: number):
 export type RollLines = string[] & { reroll?: () => RollLines };
 
 /** Roll a D20 Test and describe it, e.g. "Stealth: 17" + "d20 14, (6) +3" + why it had Disadvantage. */
-export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined, total: number) => void): RollLines {
+/**
+ * `onRoll` hears the natural d20 and the total. A roll that changes the character as it lands (a
+ * Death Saving Throw) passes one and is not offered again; pass `rerollable` when the caller builds
+ * its own reroll (an attack, which works out the hit again).
+ */
+export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natural: number | undefined, total: number) => void, rerollable = !onRoll): RollLines {
   let r = rollD20(info.modifier, info.mode, Math.random, info.dice);
   let natural = naturalD20(r);
   // Halfling Luck: a 1 is rolled again and the new roll counts.
@@ -72,8 +77,7 @@ export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natur
     natural === 20 || natural === 1 ? t('sheet.rollResultNatural', { label, total: r.total, natural }) : t('sheet.rollResult', { label, total: r.total }),
     d20Detail(t, r, info.mode, info.modifier),
   ];
-  // A roll that changes the character as it lands (a Death Saving Throw) is not offered again.
-  if (!onRoll) lines.reroll = () => rollTest(t, label, info);
+  if (rerollable) lines.reroll = () => rollTest(t, label, info, onRoll, rerollable);
   if (lucky) lines.push(t('sheet.rollLucky'));
   if (raised) lines.push(t('sheet.rollRaised', { min: info.minD20! }));
   for (const m of info.reminders ?? []) {

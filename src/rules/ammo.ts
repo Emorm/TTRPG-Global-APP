@@ -152,17 +152,18 @@ export function recoverAmmo(c: Character, itemId: string): { character: Characte
 }
 
 /**
- * Items that make ammunition (a quiver that grows arrows each dawn): on the rest that recharges
- * them, add the new pieces. With `vanish`, last batch's unused pieces are gone first.
+ * Items that make ammunition (a quiver that grows arrows each dawn): at the moment that recharges
+ * them (a Short Rest, a Long Rest, or dawn), add the new pieces. With `vanish`, last batch's unused pieces are gone first.
  */
-export function makeAmmo(lib: ItemLib, inventory: Item[], on: 'short' | 'long', rng: Rng = Math.random): { inventory: Item[]; made: { name: string; amount: number }[] } {
+export function makeAmmo(lib: ItemLib, inventory: Item[], on: 'short' | 'long' | 'dawn', rng: Rng = Math.random): { inventory: Item[]; made: { name: string; amount: number }[] } {
   const made: { name: string; amount: number }[] = [];
   let next = inventory;
   for (const maker of inventory) {
     const spec = findItemDef(lib, maker)?.effects?.makesAmmo;
-    if (!spec || maker.lostMagic) continue;
+    // Only a carried maker that works (attuned, when it needs attunement).
+    if (!spec || maker.lostMagic || maker.quantity <= 0 || (maker.requiresAttunement && !maker.attuned)) continue;
     const when = spec.recharge ?? 'dawn';
-    if (on === 'short' && when !== 'shortRest') continue;
+    if (on === 'short' ? when !== 'shortRest' : on === 'long' ? when !== 'longRest' : when !== 'dawn') continue;
     let amount = 0;
     if (typeof spec.count === 'number') amount = spec.count;
     else for (const term of parseDice(spec.count.replace(/\s+/g, ''))) amount += term.kind === 'const' ? term.sign * term.value : term.sign * Array.from({ length: term.count }, () => rollDie(term.sides, rng)).reduce((x, y) => x + y, 0);

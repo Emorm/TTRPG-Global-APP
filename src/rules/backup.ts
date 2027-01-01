@@ -66,7 +66,7 @@ export function readBackup(text: string): BackupRead {
 }
 
 /**
- * One character to send to someone (a friend, the DM): the sheet plus the user's own content packs it
+ * One character to send to someone (a friend, the GM): the sheet plus the user's own content packs it
  * uses, so homebrew species, feats and items open on the other phone too. Read with `readBackup`.
  */
 export function makeCharacterShare(c: Character, packs: ContentPack[], now = Date.now()): string {

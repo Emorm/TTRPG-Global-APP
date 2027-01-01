@@ -87,7 +87,7 @@ const battlerager: SubclassDef = {
   classId: 'barbarian',
   name: 'Path of the Battlerager',
   source: 'scag2014',
-  summary: 'A dwarf barbarian who hurls themself into battle in spiked armor. Dwarves only, unless the DM lifts it. (2014)',
+  summary: 'A dwarf barbarian who hurls themself into battle in spiked armor. Dwarves only, unless the GM lifts it. (2014)',
   features: [
     {
       id: 'battlerager-armor',

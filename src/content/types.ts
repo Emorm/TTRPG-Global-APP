@@ -750,11 +750,18 @@ export interface ItemDef extends Tagged {
    */
   baseItem?: { kind: 'weapon' | 'armor' | 'ammunition'; options?: string[] };
   slot?: ItemSlot;
-  charges?: { max: number; recharge?: 'dawn' | 'dusk' | 'shortRest' | 'longRest'; regain?: string };
-  /** Spells the item casts: `cost` in charges, `level` the slot level it casts at. */
-  /** `maxCost`: more charges may be spent, each raising the spell's level by 1 (Wand of Fireballs: up to 3). */
-  /** `atWill`: no charges and no daily limit (Crown of the Drowned Choir's Hunter's Mark). */
-  spells?: { id: string; cost?: number; level?: number; maxCost?: number; atWill?: boolean }[];
+  /**
+   * Charges. `recharge` says when they come back (missing = dawn); 'never': spent charges are gone
+   * (Ring of Three Wishes). `regain`: 'all' (the default) or dice ('1d6 + 1').
+   */
+  charges?: { max: number; recharge?: 'dawn' | 'dusk' | 'shortRest' | 'longRest' | 'never'; regain?: string };
+  /**
+   * Spells the item casts. `cost` in charges (on an item with charges, missing = 1; 0 = free, as often
+   * as wanted), `level` the slot level it casts at. `maxCost`: more charges may be spent, each raising
+   * the spell's level by 1 (Wand of Fireballs: up to 3). `atWill`: no charges and no daily limit (the
+   * Crown's Hunter's Mark). `perDay`: once, back at dawn, even on an item with charges.
+   */
+  spells?: { id: string; cost?: number; level?: number; maxCost?: number; atWill?: boolean; perDay?: boolean }[];
   effects?: ItemEffects;
   /** Can be used up (potions, scrolls, ammunition, rations). */
   consumable?: boolean;

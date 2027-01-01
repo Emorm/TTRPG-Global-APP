@@ -461,14 +461,14 @@ const wildMagic: SubclassDef = {
       id: 'wild-magic-surge',
       name: 'Wild Magic Surge',
       level: 1,
-      text: 'Once per turn, right after you cast a level 1+ Sorcerer spell, the DM can have you roll a d20; on a 1 you roll on the Wild Magic Surge table (the 2014 table, or the one in the 2024 Wild Magic Sorcery). A spell created by a surge can\'t be changed by Metamagic and lasts its full duration without Concentration.',
+      text: 'Once per turn, right after you cast a level 1+ Sorcerer spell, the GM can have you roll a d20; on a 1 you roll on the Wild Magic Surge table (the 2014 table, or the one in the 2024 Wild Magic Sorcery). A spell created by a surge can\'t be changed by Metamagic and lasts its full duration without Concentration.',
     },
     {
       id: 'tides-of-chaos',
       name: 'Tides of Chaos',
       level: 1,
       uses: { count: 1, recharge: 'long' },
-      text: 'Give yourself Advantage on one attack roll, ability check or saving throw. Once per Long Rest; until then, the DM can have you roll on the Wild Magic Surge table right after you cast a level 1+ Sorcerer spell, which gives you the use back.',
+      text: 'Give yourself Advantage on one attack roll, ability check or saving throw. Once per Long Rest; until then, the GM can have you roll on the Wild Magic Surge table right after you cast a level 1+ Sorcerer spell, which gives you the use back.',
     },
     {
       id: 'bend-luck',

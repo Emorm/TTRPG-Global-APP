@@ -10,7 +10,7 @@
 import type { ItemCounter, OceanAbyssItem, Save, ShotOption } from '../../items/item';
 import type { ItemShot } from '../content/types';
 import { ammoChoices, CONJURED } from './ammo';
-import { ammoCounters, ammoItem, CUSTOM_BY_ID as BY_ID, customItem } from './customItemDefs';
+import { ammoCounters, ammoItem, CUSTOM_BY_ID as BY_ID, CUSTOM_ITEMS, customItem } from './customItemDefs';
 import { roll, rollDie, type Rng } from './dice';
 import { newId } from './factory';
 import { findItemDef, itemFromDef, type ItemLib } from './items';
@@ -154,26 +154,25 @@ export interface ShotChoices {
 }
 
 /**
- * The elements an arrow can take: those of the item it sits in when that item makes it (an elemental
- * arrow in the Quiver of Elements). Outside that item it is an ordinary arrow, so none.
+ * The elements an arrow can take: those of the item that makes it (an elemental arrow takes the Quiver
+ * of Elements' five). It keeps them wherever it is kept, in the quiver or not.
  */
-export function ammoShots(c: Pick<Character, 'inventory'>, ammo: Pick<Item, 'itemId' | 'containerId'>): ShotOption[] {
-  const box = ammo.containerId ? c.inventory.find((i) => i.id === ammo.containerId) : undefined;
-  const def = customItem(box);
-  if (!box || !def || box.quantity <= 0 || !ammo.itemId) return [];
-  return (def.shotOptions ?? []).filter((o) => !!o.cost && o.cost.counter === ammo.itemId && (o.cost.item ?? def.id) === def.id);
+export function ammoShots(ammo: Pick<Item, 'itemId'>): ShotOption[] {
+  if (!ammo.itemId) return [];
+  const maker = CUSTOM_ITEMS.find((it) => ammoCounters(it).some((k) => k.id === ammo.itemId));
+  return (maker?.shotOptions ?? []).filter((o) => !!o.cost && o.cost.counter === ammo.itemId && (o.cost.item ?? maker!.id) === maker!.id);
 }
 
 /**
  * The shot picker of an attack: the weapon's own shots when it fires its own ammunition (Energy Bow),
- * or the elements of the arrow it fires (any bow, with an elemental arrow from the quiver).
+ * or the elements of the arrow it fires (any bow, with an elemental arrow).
  */
 export function shotChoices(c: Character, lib: ItemLib, attackId: string): ShotChoices {
   const a = ammoChoices(c, lib, attackId);
   const weapon = a.weaponItemId ? c.inventory.find((i) => i.id === a.weaponItemId) : undefined;
   if (!weapon || !a.selected) return { shots: [] };
   const ammo = a.selected === CONJURED ? undefined : a.ammo.find((i) => i.id === a.selected);
-  const shots: ItemShot[] = a.selected === CONJURED ? (findItemDef(lib, weapon)?.effects?.shots ?? []) : ammo ? ammoShots(c, ammo) : [];
+  const shots: ItemShot[] = a.selected === CONJURED ? (findItemDef(lib, weapon)?.effects?.shots ?? []) : ammo ? ammoShots(ammo) : [];
   if (!shots.length) return { shots, weaponItemId: weapon.id };
   return { shots, selected: shots.find((s) => s.id === weapon.shot) ?? shots[0], weaponItemId: weapon.id };
 }
@@ -296,11 +295,20 @@ export function dawn(c: Character, rng: Rng = Math.random): { character: Charact
         const table: { roll: number; text: string }[] = [];
         if (!success && p.table?.length) {
           const sides = Math.max(...p.table.map((x) => x.roll));
-          const times = def.id === 'crown-of-the-drowned-choir' ? hauntingRolls(counters.pearls ?? 0) : 1;
-          for (let i = 0; i < times; i++) {
+          let times = def.id === 'crown-of-the-drowned-choir' ? hauntingRolls(counters.pearls ?? 0) : 1;
+          // A row that says "roll two more times" adds two rolls; that row coming up again has no effect.
+          const again = p.table.find((x) => /roll two more times/i.test(x.text));
+          let rolledAgain = false;
+          for (let i = 0; i < times && i < 10; i++) {
             const n = rollDie(sides, rng);
             const row = p.table.find((x) => x.roll === n);
-            if (row) table.push(row);
+            if (!row) continue;
+            if (row === again) {
+              if (rolledAgain) continue;
+              rolledAgain = true;
+              times += 2;
+            }
+            table.push(row);
           }
         }
         lines.push({ kind: 'save', item: def.name, property: p.name, ability: p.save.ability, dc, roll: r, total, success, table });
@@ -311,14 +319,6 @@ export function dawn(c: Character, rng: Rng = Math.random): { character: Charact
     if (JSON.stringify(counters) !== JSON.stringify(item.counters ?? {})) inventory = inventory.map((i) => (i.id === item.id ? { ...i, counters } : i));
   }
   return { character: inventory === c.inventory ? c : { ...c, inventory, updatedAt: Date.now() }, lines };
-}
-
-/** Whether a Dawn button has anything to do for this character. */
-export function hasDawnEffects(c: Pick<Character, 'inventory'>): boolean {
-  return c.inventory.some((i) => {
-    const def = customItem(i);
-    return !!def && ((def.counters ?? []).some((k) => k.restore) || [...def.properties, ...(def.curse ?? [])].some((p) => p.trigger === 'dawn'));
-  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -484,4 +484,40 @@ export function spendItemAction(c: Character, itemId: string, property: string, 
   const bonus = ab ? Math.floor((c.abilities[ABILITY_WORD[ab]] - 10) / 2) : 0;
   const next = setCounter(c, itemId, a.cost.counter, a.cost.left - a.cost.amount, true)!;
   return { character: next, total: Math.max(0, roll + bonus), roll, bonus, left: a.cost.left - a.cost.amount };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Powers used once per Long Rest (Ask the Devil, Still Waters, Echo of the Past, One pearl speaks)
+// ---------------------------------------------------------------------------------------------
+
+export interface ItemPower {
+  itemId: string;
+  item: string;
+  property: string;
+  text: string;
+  used: boolean;
+}
+
+/** The key a power's use is kept under: item spellsUsed, which a Long Rest clears. */
+const powerKey = (property: string) => `power:${property}`;
+
+/**
+ * Powers of carried custom items that work once and come back after a Long Rest. Not the ones that
+ * cast a spell (those are item spells with their own Cast button) and not proposals.
+ */
+export function itemPowers(c: Pick<Character, 'inventory'>): ItemPower[] {
+  return c.inventory.flatMap((item) => {
+    const def = customItem(item);
+    if (!def || !working(item)) return [];
+    return [...def.properties, ...(def.curse ?? [])]
+      .filter((p) => p.recharge === 'longRest' && !p.spell && !p.cost && p.status !== 'proposal')
+      .map((p) => ({ itemId: item.id, item: def.name, property: p.name, text: p.text, used: (item.spellsUsed?.[powerKey(p.name)] ?? 0) > 0 }));
+  });
+}
+
+/** Use a power: marked used until the next Long Rest. Undefined when it is already used or not there. */
+export function spendItemPower(c: Character, itemId: string, property: string): Character | undefined {
+  const power = itemPowers(c).find((x) => x.itemId === itemId && x.property === property);
+  if (!power || power.used) return undefined;
+  return { ...c, inventory: c.inventory.map((i) => (i.id === itemId ? { ...i, spellsUsed: { ...i.spellsUsed, [powerKey(property)]: 1 } } : i)), updatedAt: Date.now() };
 }

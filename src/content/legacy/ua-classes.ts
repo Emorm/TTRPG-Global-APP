@@ -700,7 +700,7 @@ const beastConclave: SubclassDef = {
       id: 'animal-companion',
       name: 'Animal Companion',
       level: 3,
-      text: 'With 8 hours of work and 50 gp of rare herbs and fine food, you call an animal companion from the wild: usually an ape, black bear, boar, giant badger, giant weasel, mule, panther or wolf (the DM may pick by terrain). You have one at a time. If it dies, 8 hours and 25 gp let you give its spirit a new body, even with no remains; restoring an old companion sends the current one away.',
+      text: 'With 8 hours of work and 50 gp of rare herbs and fine food, you call an animal companion from the wild: usually an ape, black bear, boar, giant badger, giant weasel, mule, panther or wolf (the GM may pick by terrain). You have one at a time. If it dies, 8 hours and 25 gp let you give its spirit a new body, even with no remains; restoring an old companion sends the current one away.',
     },
     {
       id: 'companions-bond',
@@ -831,7 +831,7 @@ const deepStalkerConclave: SubclassDef = {
       id: 'underdark-scout',
       name: 'Underdark Scout',
       level: 3,
-      text: "On your first turn of a combat, your Speed rises by 10 feet and, if you take the Attack action, you make one extra attack. Creatures gain nothing from Darkvision when trying to spot you in darkness or dim light, or when the DM decides whether you can hide from them.",
+      text: "On your first turn of a combat, your Speed rises by 10 feet and, if you take the Attack action, you make one extra attack. Creatures gain nothing from Darkvision when trying to spot you in darkness or dim light, or when the GM decides whether you can hide from them.",
     },
     {
       id: 'deep-stalker-magic',

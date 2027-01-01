@@ -79,7 +79,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   attunement: own('attunement', 'Attunement'),
   proficiency: own('proficiency', 'Proficiency Bonus'),
   // Spells.
-  concentration: spellRule('concentration', 'Concentration|Yoğunlaşma'),
+  concentration: spellRule('concentration', 'Concentration|Konsantrasyon|Yoğunlaşma'),
   ritual: spellRule('ritual', 'Ritual'),
   spellSlot: spellRule('slots', 'spell slots?'),
   spellSaveDc: own('spellSaveDc', 'spell save DC'),

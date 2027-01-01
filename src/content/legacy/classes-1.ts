@@ -428,7 +428,7 @@ const cleric2014: ClassDef = {
       name: 'Divine Intervention',
       level: 10,
       activation: 'action',
-      text: 'As an action, describe the help you need and roll d100: if the roll is at or below your Cleric level, your deity intervenes (the DM picks the effect, typically like a Cleric spell) and you can\'t use this again for 7 days; otherwise you can try again after a long rest. From level 20 it succeeds automatically.',
+      text: 'As an action, describe the help you need and roll d100: if the roll is at or below your Cleric level, your deity intervenes (the GM picks the effect, typically like a Cleric spell) and you can\'t use this again for 7 days; otherwise you can try again after a long rest. From level 20 it succeeds automatically.',
     },
     asi(12),
     asi(16),

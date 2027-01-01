@@ -1,4 +1,4 @@
-/** Search the feat compendium and pick a feat to add on the sheet (a DM's reward, an Epic Boon…). */
+/** Search the feat compendium and pick a feat to add on the sheet (a GM's reward, an Epic Boon…). */
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 

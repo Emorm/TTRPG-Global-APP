@@ -1,4 +1,5 @@
 import * as Print from 'expo-print';
+import { CharacterMissing } from '@/ui/CharacterMissing';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useState } from 'react';
@@ -30,8 +31,8 @@ const NO_MARGINS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export default function PrintCharacter() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { character } = useCharacter(id);
-  if (!character) return <Screen>{null}</Screen>;
+  const { character, loaded } = useCharacter(id);
+  if (!character) return <CharacterMissing loaded={loaded} />;
   return <PrintForm key={character.id} ch={character} />;
 }
 

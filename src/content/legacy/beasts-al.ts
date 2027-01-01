@@ -714,7 +714,7 @@ export const BEASTS_2014_AL: BeastDef[] = [
     ac: 13, hp: 3, hitDice: '1d6', speed: { walk: 50 },
     abilities: { str: 2, dex: 16, con: 10, int: 2, wis: 14, cha: 10 },
     skills: 'Perception +4, Stealth +5', senses: 'Darkvision 30 ft., Passive Perception 14', habitats: ['forest', 'grassland'],
-    traits: [{ name: 'Keen Senses', text: 'Advantage on Wisdom (Perception) checks that use hearing or sight.' }, { name: 'Familiar', text: 'With the DM\'s approval, Find Familiar can call an almiraj.' }],
+    traits: [{ name: 'Keen Senses', text: 'Advantage on Wisdom (Perception) checks that use hearing or sight.' }, { name: 'Familiar', text: 'With the GM\'s approval, Find Familiar can call an almiraj.' }],
     actions: [
       { name: 'Horn', toHit: 5, damage: '1d4 + 3 Piercing', text: 'Melee, reach 5 ft.' },
     ],
@@ -724,7 +724,7 @@ export const BEASTS_2014_AL: BeastDef[] = [
     ac: 12, hp: 3, hitDice: '1d6', speed: { walk: 30, climb: 20, fly: 30 },
     abilities: { str: 8, dex: 14, con: 11, int: 5, wis: 12, cha: 6 },
     senses: 'Passive Perception 11', habitats: ['forest'],
-    traits: [{ name: 'Pack Tactics', text: 'Advantage on attack rolls against a creature if an ally of this creature is within 5 feet of it and not Incapacitated.' }, { name: 'Familiar', text: 'With the DM\'s approval, Find Familiar can call a flying monkey.' }],
+    traits: [{ name: 'Pack Tactics', text: 'Advantage on attack rolls against a creature if an ally of this creature is within 5 feet of it and not Incapacitated.' }, { name: 'Familiar', text: 'With the GM\'s approval, Find Familiar can call a flying monkey.' }],
     actions: [
       { name: 'Bite', toHit: 1, damage: '1d4 - 1 Piercing', text: 'Melee, reach 5 ft.' },
     ],

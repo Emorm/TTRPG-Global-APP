@@ -1423,7 +1423,7 @@ export const SPELLS_2014_A: SpellDef[] = [
     classes: ['paladin'],
     castingTime: '10 minutes', range: '30 feet', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
-    text: 'Summon a loyal spirit steed (Celestial, Fey or Fiend) in the form of a warhorse, pony, camel, elk or mastiff (or another the DM allows) that is intelligent and telepathically bonded to you within 1 mile. Spells you cast on yourself can also target it. Only one steed at a time; it vanishes at 0 Hit Points or when dismissed.',
+    text: 'Summon a loyal spirit steed (Celestial, Fey or Fiend) in the form of a warhorse, pony, camel, elk or mastiff (or another the GM allows) that is intelligent and telepathically bonded to you within 1 mile. Spells you cast on yourself can also target it. Only one steed at a time; it vanishes at 0 Hit Points or when dismissed.',
   },
   {
     id: 'find-traps-2014', name: 'Find Traps (2014)', source: 'phb2014', level: 2, school: 'divination',
@@ -2544,7 +2544,7 @@ export const SPELLS_2014_A: SpellDef[] = [
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true, m: 'a vial of blood from a humanoid killed within the past 24 hours' },
     duration: 'Up to 1 hour', concentration: true, ritual: false,
     effect: 'Hostile demons',
-    text: 'Roll a d6 to summon demons the DM picks: two of CR 1 or lower (1-2), four of CR 1/2 (3-4) or eight of CR 1/4 (5-6). They are hostile to everyone and attack the nearest non-demons. A circle drawn with the blood component keeps them out and stops them targeting anyone inside it.',
+    text: 'Roll a d6 to summon demons the GM picks: two of CR 1 or lower (1-2), four of CR 1/2 (3-4) or eight of CR 1/4 (5-6). They are hostile to everyone and attack the nearest non-demons. A circle drawn with the blood component keeps them out and stops them targeting anyone inside it.',
     upcast: 'Twice as many with a 6th or 7th level slot, three times with 8th or 9th.',
   },
   {

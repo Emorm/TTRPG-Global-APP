@@ -29,12 +29,11 @@ import {
   resolveConcentrationSave,
   revertShape,
   wildShapeLimits,
-  initiativeBonus,
   initiativeMods,
+  initiativeTest,
   isDead,
   poolExpression,
   roll,
-  rollD20,
   rollNumbers,
   spellNumbers,
   type AcPart,
@@ -46,7 +45,7 @@ import { titleCase } from '@/ui/format';
 import { Button, MenuRow, Panel, Row, SegmentedTabs, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
-import { d20Detail, rollTest, type SheetContext } from './context';
+import { rollTest, type RollLines, type SheetContext } from './context';
 import { HitPoints } from './Overview';
 import { SECTIONS, sectionLabel, type Section } from './sections';
 import { PortraitBadge } from './Portrait';
@@ -56,7 +55,7 @@ import { Conditions, Rests } from './Status';
 type PanelKey = 'hp' | 'conditions' | 'rest' | 'dice' | 'more' | 'sections' | 'ac' | 'init';
 
 export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetContext; section: Section; onSection: (s: Section) => void; toast: ReactNode }) {
-  const { ch, t, save, report } = ctx;
+  const { ch, t, save, report, rules } = ctx;
   const c = useColors();
   const [panel, setPanel] = useState<PanelKey | null>(null);
   const close = () => setPanel(null);
@@ -111,7 +110,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
 
       <View style={styles.vitals}>
         <Vital label={t('sheet.armorClass')} value={String(ch.armorClass)} hint={t('explain.tapToSee')} onPress={() => setPanel('ac')} />
-        <Vital label={t('sheet.initiative')} value={formatModifier(initiativeBonus(ch))} hint={t('explain.tapToSee')} onPress={() => setPanel('init')} />
+        <Vital label={t('sheet.initiative')} value={formatModifier(initiativeTest(ch).modifier)} hint={t('explain.tapToSee')} onPress={() => setPanel('init')} />
         <Vital
           wide
           label={t('sheet.hitPoints')}
@@ -150,7 +149,12 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
             {ch.wildShape.active.formHp ? ` · ${ch.wildShape.active.formHp.current}/${ch.wildShape.active.formHp.max}` : ''}
           </Text>
           <Button kind="secondary" label="⋯" accessibilityLabel={t('wildShape.open')} style={styles.concButton} onPress={() => go('wildshape')} />
-          <Button kind="secondary" label={t('wildShape.revert')} style={styles.concButton} onPress={() => save(revertShape(ch))} />
+          <Button kind="secondary" label={t('wildShape.revert')} style={styles.concButton} onPress={() => {
+            // Same as the Wild Shape screen: with the campaign rule on, the form's Temp HP end too.
+            const lose = rules.wildShapeTempHpEnds && !!ch.wildShape?.active?.tempHp;
+            save(revertShape(ch, rules.wildShapeTempHpEnds));
+            report([t('wildShape.reverted'), ...(lose ? [t('wildShape.tempLost')] : [])]);
+          }} />
         </View>
       ) : null}
 
@@ -164,7 +168,7 @@ export function SheetHeader({ ctx, section, onSection, toast }: { ctx: SheetCont
       <Panel visible={panel === 'ac'} title={`${t('sheet.armorClass')} ${ch.armorClass}`} onClose={close} overlay={toast}>
         <AcBreakdown ctx={ctx} />
       </Panel>
-      <Panel visible={panel === 'init'} title={`${t('sheet.initiative')} ${formatModifier(initiativeBonus(ch))}`} onClose={close} overlay={toast}>
+      <Panel visible={panel === 'init'} title={`${t('sheet.initiative')} ${formatModifier(initiativeTest(ch).modifier)}`} onClose={close} overlay={toast}>
         <InitiativeBreakdown ctx={ctx} />
       </Panel>
       <Panel visible={panel === 'hp'} title={t('sheet.hitPoints')} onClose={close} overlay={toast}>
@@ -289,11 +293,19 @@ function ConcentrationBanner({ ctx, toast }: { ctx: SheetContext; toast: ReactNo
           label={t('concentration.roll')}
           style={styles.concButton}
           onPress={() => {
-            const info = concentrationSave(ch);
-            const r = rollD20(info.modifier, info.mode, Math.random, info.dice);
-            const res = resolveConcentrationSave(ch, r.total);
-            save(res.character);
-            report([t(res.kept ? 'concentration.kept' : 'concentration.lost', { total: r.total, dc: owed, name: conc.name }), d20Detail(t, r, info.mode, info.modifier)]);
+            // A D20 Test like any other (Halfling Luck, Heroic Inspiration); a reroll decides it again.
+            const rollOnce = (): RollLines => {
+              let total = 0;
+              const lines = rollTest(t, t('concentration.roll'), concentrationSave(ch), (_n, sum) => {
+                total = sum;
+              }, true);
+              const res = resolveConcentrationSave(ch, total);
+              save(res.character);
+              lines.unshift(t(res.kept ? 'concentration.kept' : 'concentration.lost', { total, dc: owed, name: conc.name }));
+              lines.reroll = rollOnce;
+              return lines;
+            };
+            report(rollOnce());
           }}
         />
       ) : null}
@@ -396,15 +408,14 @@ function InitiativeBreakdown({ ctx }: { ctx: SheetContext }) {
   const { ch, t, report } = ctx;
   const mods = initiativeMods(ch);
   const invisible = ch.conditions.includes('invisible');
-  const adv = invisible || !!mods.advantage;
   const exhaustion = exhaustionD20Penalty(ch.exhaustion);
   const lines: [string, string][] = [[t('explain.ac.dex'), formatModifier(Math.floor((ch.abilities.dex - 10) / 2))]];
   if (ch.itemEffects?.initiative) lines.push([t('explain.items'), formatModifier(ch.itemEffects.initiative)]);
   for (const p of mods.parts) lines.push([p.label, typeof p.value === 'number' ? formatModifier(p.value) : `+${p.value}`]);
   if (exhaustion) lines.push([t('sheet.exhaustion'), formatModifier(exhaustion)]);
   const rollIt = () => {
-    const advantageFrom = [...(invisible ? [t('conditions.invisible.name')] : []), ...(mods.advantageFrom ?? [])];
-    report(rollTest(t, t('sheet.initiative'), { modifier: initiativeBonus(ch) + exhaustion, mode: adv ? 'advantage' : 'normal', reasons: [], dice: mods.dice, advantageFrom }));
+    const info = initiativeTest(ch);
+    report(rollTest(t, t('sheet.initiative'), { ...info, advantageFrom: [...(invisible ? [t('conditions.invisible.name')] : []), ...(info.advantageFrom ?? [])] }));
   };
   return (
     <>
@@ -414,7 +425,7 @@ function InitiativeBreakdown({ ctx }: { ctx: SheetContext }) {
           <T style={{ fontWeight: '700' }}>{value}</T>
         </Row>
       ))}
-      {adv ? <T>{t('explain.advantageFrom', { from: [...(invisible ? [t('conditions.invisible.name')] : []), ...(mods.advantageFrom ?? [])].join(', ') })}</T> : null}
+      {invisible || mods.advantage ? <T>{t('explain.advantageFrom', { from: [...(invisible ? [t('conditions.invisible.name')] : []), ...(mods.advantageFrom ?? [])].join(', ') })}</T> : null}
       <T kind="muted">{t('explain.initiativeHint')}</T>
       <Button label={`🎲 ${t('explain.rollInitiative')}`} onPress={rollIt} />
     </>

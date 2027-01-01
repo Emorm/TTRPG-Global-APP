@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { TKey } from '@/i18n';
+import { DAMAGE_TYPES, type DamageType } from '@/rules/types';
 import { BasicActions } from './BasicActions';
 import { useLibrary } from '@/builder/useLibrary';
 
@@ -12,7 +13,9 @@ import {
   TURN_SECTIONS,
   addTurnItem,
   attackOutcome,
+  critOn,
   masteryAfterRoll,
+  withForcedMode,
   attackTest,
   currentSpeed,
   damageRoll,
@@ -56,7 +59,7 @@ import { TermText } from '@/ui/Terms';
 
 import { rulesText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
-import { rollTest, type SheetContext } from './context';
+import { rollTest, type RollLines, type SheetContext } from './context';
 import { FeatureControls } from './FeatureControls';
 import { SpellRow } from './SpellsTab';
 import { ItemRow } from './InventoryTab';
@@ -361,44 +364,48 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
     if (!test) return;
     // Ammunition: no shot without a piece to fire.
     if (ammoPick.needs && !ammoPick.selected) return report([t('attacks.noAmmo')]);
-    let natural: number | undefined;
-    let total = 0;
-    const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? { ...test, mode, reasons: [] } : test, (n, sum) => {
-      natural = n;
-      total = sum;
-    });
-    const target = ch.target;
-    if (target?.ac) {
-      const out = attackOutcome(total, natural, target.ac);
-      lines.push(t(`attacks.target.${out}`, { name: target.name || t('attacks.target.it'), ac: target.ac }));
-      const m = masteryAfterRoll(attack, out);
-      if (m) lines.push(t(`mastery.${m.key}` as TKey, { dc: m.dc ?? 0, graze: m.graze ?? 0 }));
-    } else if (natural === 20) lines.push(t('attacks.crit'));
-    else if (natural === 1) lines.push(t('attacks.natOne'));
-    // On a hit (or with no target set), remind what can be added before rolling damage.
-    const usable = extras.filter((x) => !x.spends || x.left);
-    if (usable.length && natural !== 1 && !(target?.ac && attackOutcome(total, natural, target.ac) === 'miss')) {
-      lines.push(t('attacks.extrasAfterHit', { names: usable.map((x) => x.name).join(', ') }));
-    }
-    // The picked shot: the arrow is spent hit or miss (below); its effect only lands on a hit.
-    if (shotPick) {
-      lines.push(t('shots.fired', { name: shotPick.name }));
-      const missed = natural === 1 || (!!target?.ac && attackOutcome(total, natural, target.ac) === 'miss');
-      if (missed) lines.push(t('shots.miss'));
-      else {
-        const r = shotResult(shotPick, true);
-        if (r.noWeaponDamage) lines.push(t('shots.noDamage'));
-        if (r.effect) lines.push(t(target?.ac ? 'shots.hitEffect' : 'shots.ifHit', { text: r.effect }));
-        if (r.save) lines.push(t('shots.save', { dc: r.save.dc, ability: t(`abilities.${r.save.ability.toLowerCase()}` as TKey) }));
-      }
-    }
-    // Ammunition: one piece per shot, unless the weapon makes its own (Energy Bow).
+    // Ammunition: one piece per shot, unless the weapon makes its own (Energy Bow). Spent once, even if
+    // the attack is rolled again with Heroic Inspiration.
     const ammo = spendAmmo(ch, lib, attack.id);
-    if (ammo?.missing) lines.push(t('attacks.noAmmo'));
-    else if (ammo?.conjured) lines.push(t('attacks.conjuredShot'));
-    else if (ammo?.item) lines.push(t('attacks.ammoLeft', { name: ammo.item.name, left: ammo.item.quantity }));
-    const next = ammo?.item ? ammo.character : ch;
-    if (next !== ch) save(next);
+    const ammoLines = ammo?.missing ? [t('attacks.noAmmo')] : ammo?.conjured ? [t('attacks.conjuredShot')] : ammo?.item ? [t('attacks.ammoLeft', { name: ammo.item.name, left: ammo.item.quantity })] : [];
+    const crit = critOn(ch, attack.id);
+    const target = ch.target;
+    // The roll and what follows from it; Heroic Inspiration rolls this part again.
+    const rollOnce = (): RollLines => {
+      let natural: number | undefined;
+      let total = 0;
+      const lines = rollTest(t, t('attacks.rollHit', { name: attack.name }), mode ? withForcedMode(test, mode) : test, (n, sum) => {
+        natural = n;
+        total = sum;
+      }, true);
+      const out = target?.ac ? attackOutcome(total, natural, target.ac, crit) : natural !== undefined && natural >= crit ? 'crit' : natural === 1 ? 'miss' : undefined;
+      if (target?.ac) lines.push(t(`attacks.target.${out ?? 'miss'}`, { name: target.name || t('attacks.target.it'), ac: target.ac }));
+      else if (out === 'crit') lines.push(t('attacks.crit'));
+      else if (natural === 1) lines.push(t('attacks.natOne'));
+      // Weapon mastery after the roll (Graze on a miss, Vex or Sap on a hit); without a target, a hit is assumed.
+      const m = masteryAfterRoll(attack, out ?? 'hit');
+      if (m && (target?.ac || out)) lines.push(t(`mastery.${m.key}` as TKey, { dc: m.dc ?? 0, graze: m.graze ?? 0 }));
+      const missed = out === 'miss';
+      // On a hit (or with no target set), remind what can be added before rolling damage.
+      const usable = extras.filter((x) => !x.spends || x.left);
+      if (usable.length && !missed) lines.push(t('attacks.extrasAfterHit', { names: usable.map((x) => x.name).join(', ') }));
+      // The picked shot: the arrow is spent hit or miss; its effect only lands on a hit.
+      if (shotPick) {
+        lines.push(t('shots.fired', { name: shotPick.name }));
+        if (missed) lines.push(t('shots.miss'));
+        else {
+          const r = shotResult(shotPick, true);
+          if (r.noWeaponDamage) lines.push(t('shots.noDamage'));
+          if (r.effect) lines.push(t(target?.ac ? 'shots.hitEffect' : 'shots.ifHit', { text: r.effect }));
+          if (r.save) lines.push(t('shots.save', { dc: r.save.dc, ability: t(`abilities.${r.save.ability.toLowerCase()}` as TKey) }));
+        }
+      }
+      lines.push(...ammoLines);
+      lines.reroll = rollOnce;
+      return lines;
+    };
+    const lines = rollOnce();
+    if (ammo?.item) save(ammo.character);
     report(lines);
   };
   const rollDamage = (crit: boolean) => {
@@ -444,7 +451,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
         ) : null}
         {attack.damage ? (
           dmg ? (
-            <Button kind="secondary" label={`${attack.damage}${(attack.extra ?? []).map((x) => ` +${x.dice} ${x.type}`).join("")}`} accessibilityLabel={t('attacks.rollDamageAria', { name: attack.name })} onPress={() => rollDamage(false)} style={{ minHeight: 40, paddingHorizontal: Space.sm, maxWidth: 150 }} />
+            <Button kind="secondary" label={`${attack.damage}${(attack.extra ?? []).map((x) => ` +${x.dice} ${(DAMAGE_TYPES as readonly string[]).includes(x.type) ? t(`damageTypes.${x.type as DamageType}`) : x.type}`).join('')}`} accessibilityLabel={t('attacks.rollDamageAria', { name: attack.name })} onPress={() => rollDamage(false)} style={{ minHeight: 40, paddingHorizontal: Space.sm, maxWidth: 150 }} />
           ) : (
             <T>{attack.damage}</T>
           )
@@ -473,7 +480,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
           ))}
         </Row>
       ) : null}
-      {shotPick?.effect && shots.length > 1 ? <T kind="muted" style={{ paddingHorizontal: Space.xs }}>{shotPick.effect.text}</T> : null}
+      {shotPick?.effect ? <T kind="muted" style={{ paddingHorizontal: Space.xs }}>{shotPick.effect.text}</T> : null}
       {/* On-hit extras (Psionic Strike, Sneak Attack, smites) stay in sight: pick them after a hit, then roll damage. */}
       {extras.length && dmg ? (
         <View style={{ gap: Space.xs, paddingHorizontal: Space.xs }}>

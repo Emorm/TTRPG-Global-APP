@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { ACTIVATIONS, magicItemsInUse, newId, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
+import { ACTIVATIONS, magicItemsInUse, newId, proficiencyBonus, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
 import { RulesText } from '@/ui/RulesText';
 import { TermText, useExplain } from '@/ui/Terms';
@@ -14,7 +14,7 @@ import { loc, locText, rulesText } from '@/builder/labels';
 import { useLibrary } from '@/builder/useLibrary';
 import type { FeatDef } from '@/content/types';
 import { useI18n } from '@/i18n';
-import { applyBuild, editBuiltFeature, editedFeature, isBuilt, removedItems, removeFeature, resetChange, resetFeature, resolve, setChoice, sheetChoices } from '@/rules/builder';
+import { applyBuild, editBuiltFeature, editedFeature, isBuilt, plainUsesCount, removedItems, removeFeature, resetChange, resetFeature, resolve, setChoice, sheetChoices } from '@/rules/builder';
 
 import { Hint } from '@/ui/Hint';
 
@@ -43,7 +43,8 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
       if (bonus.includes(f.id) && !f.repeatable) return report([t('features.alreadyHave', { name: f.name })]);
       save(applyBuild(ch, { ...build, bonusFeats: [...bonus, f.id] }, lib));
     } else {
-      const max = typeof f.uses?.count === 'number' ? f.uses.count : f.uses ? 1 : 0;
+      // A count written as PB or an ability modifier is worked out for this character.
+      const max = f.uses ? plainUsesCount(f.uses.count, { level: ch.level, pb: proficiencyBonus(ch.level), abilities: ch.abilities }) : 0;
       save({ ...ch, features: [...ch.features, { id: newId(), name: f.name, source: t('origins.feat'), description: f.text, origin: 'feat', activation: f.activation, uses: max && f.uses ? { max, used: 0, recharge: f.uses.recharge } : undefined }] });
     }
     report([t('features.added', { name: f.name })]);
@@ -353,8 +354,23 @@ export function NotesTab({ ctx }: { ctx: SheetContext }) {
     if (pending.current === undefined) return;
     const notes = pending.current;
     pending.current = undefined;
+    setTyping(false);
     latest.current.save({ ...latest.current.ch, notes });
   };
+
+  // Notes changed from outside (Undo, Redo, a restore): show them. The box is uncontrolled, so it is
+  // made again; not while typing, when the next save brings the notes in line anyway.
+  const [own, setOwn] = useState(ch.notes);
+  const [typing, setTyping] = useState(false);
+  const [boxKey, setBoxKey] = useState(0);
+  const [seen, setSeen] = useState(ch.notes);
+  if (ch.notes !== seen) {
+    setSeen(ch.notes);
+    if (ch.notes !== own && !typing) {
+      setOwn(ch.notes);
+      setBoxKey((k) => k + 1);
+    }
+  }
 
   // Save shortly after typing stops, and when leaving the tab or screen, so nothing is lost.
   useEffect(() => flush, []);
@@ -362,6 +378,7 @@ export function NotesTab({ ctx }: { ctx: SheetContext }) {
   return (
     <Card title={t('sheet.tabNotes')}>
       <TextInput
+        key={boxKey}
         accessibilityLabel={t('sheet.tabNotes')}
         multiline
         defaultValue={ch.notes}
@@ -369,6 +386,8 @@ export function NotesTab({ ctx }: { ctx: SheetContext }) {
         placeholderTextColor={c.muted}
         onChangeText={(notes) => {
           pending.current = notes;
+          setOwn(notes);
+          setTyping(true);
           clearTimeout(timer.current);
           timer.current = setTimeout(flush, 500);
         }}

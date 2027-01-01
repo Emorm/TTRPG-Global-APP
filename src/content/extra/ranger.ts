@@ -100,7 +100,7 @@ export const demonHunter: SubclassDef = {
       id: 'hero-class-and-specialization',
       name: 'Hero Class and Specialization',
       level: 3,
-      text: 'A hero class meant to start at level 3 (with DM approval you can start at level 1 but must pick this subclass at creation). You use an Arcane Focus instead of a Druidic Focus, and Deft Explorer languages can include Eredun and Nathrezim. Choose a specialization, which sets your Weapon Mastery weapons, Fighting Style and extra spells.',
+      text: 'A hero class meant to start at level 3 (with GM approval you can start at level 1 but must pick this subclass at creation). You use an Arcane Focus instead of a Druidic Focus, and Deft Explorer languages can include Eredun and Nathrezim. Choose a specialization, which sets your Weapon Mastery weapons, Fighting Style and extra spells.',
       choices: [
         {
           id: 'specialization',

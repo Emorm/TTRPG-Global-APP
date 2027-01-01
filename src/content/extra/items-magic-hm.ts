@@ -54,7 +54,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     attunement: { text: 'a Humanoid' },
     slot: 'neck',
     effects: { saves: 1, notes: ['+1 to ability checks'] },
-    text: 'A cord necklace hung with a dire wolf\'s tooth. While you wear it you add 1 to your ability checks and saving throws. Cursed: attuning curses you until Harkon Lukas dies, and on full-moon nights you turn into a Werewolf that serves him under the DM\'s control.',
+    text: 'A cord necklace hung with a dire wolf\'s tooth. While you wear it you add 1 to your ability checks and saving throws. Cursed: attuning curses you until Harkon Lukas dies, and on full-moon nights you turn into a Werewolf that serves him under the GM\'s control.',
   },
   {
     id: 'harper-pin-silver',
@@ -85,7 +85,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'head',
-    spells: [{ id: 'disguise-self' }],
+    spells: [{ id: 'disguise-self', atWill: true }],
     text: 'While you wear this hat you can cast Disguise Self from it at will. Taking the hat off ends the spell.',
   },
   {
@@ -147,7 +147,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     attunement: true,
-    text: 'While at an inn (or another place the DM allows) you can take a Magic action to bind the stone to that spot. Activating it later takes 1 minute and a Magic action and teleports you to an unoccupied space within 30 feet of the bound spot. A single Hearthstone doesn\'t use up one of your attunement slots.',
+    text: 'While at an inn (or another place the GM allows) you can take a Magic action to bind the stone to that spot. Activating it later takes 1 minute and a Magic action and teleports you to an unoccupied space within 30 feet of the bound spot. A single Hearthstone doesn\'t use up one of your attunement slots.',
   },
   {
     id: 'helm-of-awareness',
@@ -178,7 +178,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'head',
-    spells: [{ id: 'comprehend-languages' }],
+    spells: [{ id: 'comprehend-languages', atWill: true }],
     text: 'While you wear this helm you can cast Comprehend Languages from it at will.',
   },
   {
@@ -579,7 +579,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     attunement: true,
-    text: `A bright purple prism that stores up to 4 levels of spells (it is found holding 1d4 levels chosen by the DM). Anyone touching it can cast a level 1–4 spell into it, which has no other effect; the slot level is the space it takes, and a spell that won't fit is lost. While it orbits you, you can cast a stored spell, which uses the original caster's slot level, save DC, attack bonus and ability, freeing its space. ${IOUN_RULES}`,
+    text: `A bright purple prism that stores up to 4 levels of spells (it is found holding 1d4 levels chosen by the GM). Anyone touching it can cast a level 1–4 spell into it, which has no other effect; the slot level is the space it takes, and a spell that won't fit is lost. While it orbits you, you can cast a stored spell, which uses the original caster's slot level, save DC, attack bonus and ability, freeing its space. ${IOUN_RULES}`,
   },
   {
     id: 'ioun-stone-strength',
@@ -616,7 +616,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     source: 'srd',
     category: 'wondrous',
     rarity: 'legendary',
-    text: 'As a Magic action, aim the empty flask at a creature you can see within 60 feet that comes from another plane: it must pass a DC 17 Wisdom save (with Advantage if it was trapped before) or be sucked inside, where it doesn\'t age, eat, drink or breathe. The flask holds one creature. A Magic action unstoppers it and releases the prisoner, which obeys your orders for 1 hour (understanding them in any language), refusing only suicidal commands, then acts as it pleases. Identify can tell whether it is occupied but not by what; a found flask may already hold a fiend, genie, celestial or similar creature from the DM\'s table.',
+    text: 'As a Magic action, aim the empty flask at a creature you can see within 60 feet that comes from another plane: it must pass a DC 17 Wisdom save (with Advantage if it was trapped before) or be sucked inside, where it doesn\'t age, eat, drink or breathe. The flask holds one creature. A Magic action unstoppers it and releases the prisoner, which obeys your orders for 1 hour (understanding them in any language), refusing only suicidal commands, then acts as it pleases. Identify can tell whether it is occupied but not by what; a found flask may already hold a fiend, genie, celestial or similar creature from the GM\'s table.',
   },
   {
     id: 'javelin-of-lightning',
@@ -738,6 +738,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['glaive', 'greatsword', 'longsword', 'rapier', 'scimitar', 'sickle', 'shortsword'] },
+    charges: { max: 3, recharge: 'never' },
     spells: [{ id: 'wish', cost: 1 }],
     effects: { bonus: 1, saves: 1 },
     text: 'A +1 blade that also gives +1 to your saving throws while you carry it. Once per dawn, if you aren\'t Incapacitated, you can reroll a failed D20 Test (no action) and must keep the new roll. It starts with 1d3 charges: while holding it you can spend one to cast Wish, at most once per dawn, and the power is gone once the charges run out.',
@@ -871,7 +872,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     source: 'srd',
     category: 'wondrous',
     rarity: 'veryRare',
-    text: 'A tome of instructions for building one kind of golem (DM\'s choice or d20): Clay (30 days, 65,000 GP), Flesh (60 days, 50,000 GP), Iron (120 days, 100,000 GP) or Stone (90 days, 80,000 GP). Only a spellcaster with at least two level 5 spell slots can use it; anyone else who reads it takes 6d6 Psychic damage. You must work uninterrupted for the listed time, resting no more than 8 hours a day, and pay the cost. When you finish, the book burns, and sprinkling its ashes on the golem brings it to life under your command.',
+    text: 'A tome of instructions for building one kind of golem (GM\'s choice or d20): Clay (30 days, 65,000 GP), Flesh (60 days, 50,000 GP), Iron (120 days, 100,000 GP) or Stone (90 days, 80,000 GP). Only a spellcaster with at least two level 5 spell slots can use it; anyone else who reads it takes 6d6 Psychic damage. You must work uninterrupted for the listed time, resting no more than 8 hours a day, and pay the cost. When you finish, the book burns, and sprinkling its ashes on the golem brings it to life under your command.',
   },
   {
     id: 'manual-of-quickness-of-action',
@@ -1035,7 +1036,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'wondrous',
     rarity: 'common',
     slot: 'bracers',
-    charges: { max: 3 },
+    charges: { max: 3, recharge: 'never' },
     text: 'A leather cord strung with three crystal beads cut from an old mythallar. As a Magic action, pluck off a bead to gain Advantage on Strength (Athletics) checks for 1 minute; the bead disappears, and once all three are gone the bracelet is mundane.',
   },
   {

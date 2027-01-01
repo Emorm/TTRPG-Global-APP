@@ -46,14 +46,15 @@ describe('choosing ammunition', () => {
   });
   it('a quiver makes ammunition at dawn, and magic ammunition adds its damage', () => {
     const c = bowman('longbow');
-    const day1 = makeAmmo(ilib, c.inventory, 'long');
+    const day1 = makeAmmo(ilib, c.inventory, 'dawn');
     expect(day1.made).toEqual([{ name: 'Fire Arrow', amount: 3 }]);
     const fire = day1.inventory.find((i) => i.madeBy === 'quiver')!;
     expect(fire.quantity).toBe(3);
     // Unused ones burn away when the new batch comes.
-    const day2 = makeAmmo(ilib, day1.inventory.map((i) => (i.id === fire.id ? { ...i, quantity: 1 } : i)), 'long');
+    const day2 = makeAmmo(ilib, day1.inventory.map((i) => (i.id === fire.id ? { ...i, quantity: 1 } : i)), 'dawn');
     expect(day2.inventory.find((i) => i.madeBy === 'quiver')?.quantity).toBe(3);
     expect(makeAmmo(ilib, c.inventory, 'short').made).toEqual([]);
+    expect(makeAmmo(ilib, c.inventory, 'long').made).toEqual([]);
     const withFire = withAmmo({ id: BOW, name: 'Longbow', bonus: '+5', damage: '1d8+3 Piercing', range: '150/600', notes: '' }, fireArrow, weaponExtras);
     expect(withFire.extra).toEqual([{ dice: '1d6', type: 'Fire' }]);
     const plusOne = withAmmo({ id: BOW, name: 'Longbow', bonus: '+5', damage: '1d8+3 Piercing', range: '150/600', notes: '' }, items['ammunition-plus-1'], weaponExtras);

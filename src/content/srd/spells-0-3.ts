@@ -788,7 +788,7 @@ export const SPELLS_0_3: SpellDef[] = [
     duration: '10 minutes', concentration: false, ritual: true,
     effect: 'Utility',
     tags: ['social', 'utility'],
-    text: 'You can understand and verbally communicate with Beasts. Their knowledge is limited to their intelligence, but they can tell you about nearby places and creatures; the DM decides whether they will help.',
+    text: 'You can understand and verbally communicate with Beasts. Their knowledge is limited to their intelligence, but they can tell you about nearby places and creatures; the GM decides whether they will help.',
   },
   {
     id: 'thunderwave', name: 'Thunderwave', source: 'srd', level: 1, school: 'evocation',

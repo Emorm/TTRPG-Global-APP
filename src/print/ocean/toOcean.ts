@@ -205,7 +205,8 @@ function spellCards(ch: Character, opts: OceanOptions): OASpell[] {
   return [...first, ...Array.from({ length: room - first.length }, () => ({}) as OASpell), ...spreadCards('spells', map(rest), room, per)];
 }
 
-const ITEM_RECHARGE = { dawn: 'Long Rest', dusk: 'Long Rest', longRest: 'Long Rest', shortRest: 'Short Rest' } as const;
+// Charges that never come back are marked Other (the card's text says so).
+const ITEM_RECHARGE = { dawn: 'Long Rest', dusk: 'Long Rest', longRest: 'Long Rest', shortRest: 'Short Rest', never: 'Other' } as const;
 
 /** A magic item (or one with charges) on a feature card, marked as from an Item, with its whole text. */
 function itemCard(item: Item, def: ItemDef): OAFeature {

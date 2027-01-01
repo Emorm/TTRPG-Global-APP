@@ -140,6 +140,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon' },
+    charges: { max: 9, recharge: 'never' },
     effects: { bonus: 2 },
     text: 'A +2 weapon that starts with 1d8 + 1 charges. When you roll a 20 on an attack with it against a creature that has fewer than 100 Hit Points, the target must pass a DC 15 Constitution save or die outright (Constructs and Undead always pass). Each kill uses 1 charge; with no charges left this property is gone for good.',
   },
@@ -216,7 +217,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
       { id: 'summon-dragon', cost: 4, level: 9 },
     ],
     effects: { fly: 60, notes: ['Can hover'] },
-    text: 'A hard, iridescent glassy orb crafted by a wizard who sought to become a dragon. While attuned you gain: a Magic action breath weapon (15-foot Cone, choose acid, cold, fire, lightning or poison, DC 18 Dexterity save, 6d6 damage, half on a success); a fear aura in a 20-foot Emanation that you can toggle as a Magic action (enemies starting their turn there pass a DC 18 Wisdom save or are Frightened until the start of their next turn; a success grants 24-hour immunity); and a 60-foot Fly Speed with hover. It has 6 charges (regains 1d4 + 2 at dawn) to cast spells at +10 to hit / DC 18: Disguise Self (0), Hold Person (1), See Invisibility (1), Fire Shield (2), Summon Dragon at level 9 (4). It also has 2 minor beneficial and 2 minor detrimental properties. Swallowing it permanently turns you into an adult chromatic dragon controlled by the DM. It is destroyed only if an Ancient Gold Dragon willingly swallows it.',
+    text: 'A hard, iridescent glassy orb crafted by a wizard who sought to become a dragon. While attuned you gain: a Magic action breath weapon (15-foot Cone, choose acid, cold, fire, lightning or poison, DC 18 Dexterity save, 6d6 damage, half on a success); a fear aura in a 20-foot Emanation that you can toggle as a Magic action (enemies starting their turn there pass a DC 18 Wisdom save or are Frightened until the start of their next turn; a success grants 24-hour immunity); and a 60-foot Fly Speed with hover. It has 6 charges (regains 1d4 + 2 at dawn) to cast spells at +10 to hit / DC 18: Disguise Self (0), Hold Person (1), See Invisibility (1), Fire Shield (2), Summon Dragon at level 9 (4). It also has 2 minor beneficial and 2 minor detrimental properties. Swallowing it permanently turns you into an adult chromatic dragon controlled by the GM. It is destroyed only if an Ancient Gold Dragon willingly swallows it.',
   },
   {
     id: 'orb-of-direction',
@@ -368,7 +369,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     attunement: true,
-    text: 'From the adventure Welcome to the Hellfire Club. Playing the pipes as a Magic action summons a Swarm of Corrupted Rats in an empty space within 60 feet. It stays Friendly to you and your allies and follows your commands (defending itself if given none) as long as you keep playing each round as a Magic action. When you stop, it vanishes and the pipes rest until the next dawn.',
+    text: 'From the adventure Welcome to the Hellfire Club. Playing the pipes as a Magic action summons a Swarm of Corrupted Rats in an empty space within 60 feet. It stays Friendly to you and your allies and follows your commands (defending itself if given none) as long as you keep playing every round (a Magic action each time). When you stop, it vanishes, and the pipes can\'t be used this way again until the next dawn.',
   },
   {
     id: 'pipes-of-the-sewers',
@@ -759,7 +760,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'potion',
     rarity: 'uncommon',
     consumable: true,
-    text: 'For 1 hour after drinking it, you have Resistance to one damage type, chosen by the DM or rolled on a d10: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder.',
+    text: 'For 1 hour after drinking it, you have Resistance to one damage type, chosen by the GM or rolled on a d10: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder.',
   },
   {
     id: 'potion-of-speed',
@@ -898,8 +899,8 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
       { id: 'greater-restoration', cost: 4 },
       { id: 'delayed-blast-fireball', cost: 6 },
       { id: 'prismatic-spray', cost: 6 },
-      { id: 'zone-of-truth' },
-      { id: 'counterspell' },
+      { id: 'zone-of-truth', cost: 0 },
+      { id: 'counterspell', perDay: true },
     ],
     text: 'A golden clockwork songbird from Greyhawk. As a Magic action you wind it to life for 10 minutes, singing a melody heard 300 feet away (or return it to clockwork); after it stops it cannot wake again for 1 hour. While it sings within 60 feet of you, you can spend its charges (6, regains 1d6 + 1 at dawn) as a Bonus Action to cast, at DC 18: Detect Evil and Good or Speak with Animals (0), Calm Emotions (1), Slow (2), Compulsion (3), Greater Restoration (4), Delayed Blast Fireball or Prismatic Spray (6). While it sings, a Zone of Truth (DC 18) fills a 15-foot Emanation around it and you know who passed or failed, and once per dawn you can cast Counterspell (DC 18) as a Reaction. Random properties: 2 minor beneficial, 1 major beneficial, 1 minor detrimental. It is destroyed only by releasing it into a whirlwind in Limbo.',
   },
@@ -1093,7 +1094,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'ring',
-    spells: [{ id: 'jump' }],
+    spells: [{ id: 'jump', atWill: true }],
     text: 'While you wear it, you can cast Jump from it at will, but only on yourself.',
   },
   {
@@ -1147,7 +1148,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'rare',
     slot: 'ring',
     effects: { chooseResistance: [] },
-    text: 'While you wear it, you have Resistance to one damage type shown by its gem (DM\'s choice or d10): acid (pearl), cold (tourmaline), fire (garnet), force (sapphire), lightning (citrine), necrotic (jet), poison (amethyst), psychic (jade), radiant (topaz) or thunder (spinel).',
+    text: 'While you wear it, you have Resistance to one damage type shown by its gem (GM\'s choice or d10): acid (pearl), cold (tourmaline), fire (garnet), force (sapphire), lightning (citrine), necrotic (jet), poison (amethyst), psychic (jade), radiant (topaz) or thunder (spinel).',
   },
   {
     id: 'ring-of-shooting-stars',
@@ -1173,7 +1174,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'ring',
-    text: 'The ring holds up to 5 levels of spells (when found, 1d6 − 1 levels chosen by the DM). Anyone can store a level 1–5 spell by touching the ring while casting it; the slot level used sets how much room it takes, and a spell that does not fit is wasted. The wearer can cast any stored spell, which uses the original caster\'s slot level, save DC, attack bonus and spellcasting ability, and frees its space.',
+    text: 'The ring holds up to 5 levels of spells (when found, 1d6 − 1 levels chosen by the GM). Anyone can store a level 1–5 spell by touching the ring while casting it; the slot level used sets how much room it takes, and a spell that does not fit is wasted. The wearer can cast any stored spell, which uses the original caster\'s slot level, save DC, attack bonus and spellcasting ability, and frees its space.',
   },
   {
     id: 'ring-of-spell-turning',
@@ -1204,7 +1205,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     slot: 'ring',
-    spells: [{ id: 'telekinesis' }],
+    spells: [{ id: 'telekinesis', atWill: true }],
     text: 'While you wear it, you can cast Telekinesis from it at will.',
   },
   {
@@ -1225,7 +1226,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'ring',
     rarity: 'legendary',
     slot: 'ring',
-    charges: { max: 3 },
+    charges: { max: 3, recharge: 'never' },
     spells: [{ id: 'wish', cost: 1 }],
     text: 'It has 3 charges that never return. While you wear it, spend 1 charge to cast Wish from it. Once the last charge is used, the ring becomes mundane.',
   },
@@ -1247,7 +1248,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'ring',
     rarity: 'uncommon',
     slot: 'ring',
-    spells: [{ id: 'water-walk' }],
+    spells: [{ id: 'water-walk', atWill: true }],
     text: 'While you wear it, you can cast Water Walk from it at will, affecting only yourself.',
   },
   {
@@ -1333,7 +1334,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'body',
-    text: 'Covered in cloth patches. As a Magic action you tear one off and it becomes the thing it depicts; when the last is gone, the robe is ordinary. It always has two each of: Bullseye Lantern (lit), Dagger, Mirror, Pole, Rope and Sack, plus 4d4 extra patches (DM\'s choice or d100), such as a bag of 100 GP, a 500 GP silver coffer, an iron door, ten 100 GP gems, a 24-foot ladder, a Riding Horse with saddle, a 10-foot pit, four Potions of Healing, a rowboat, a Spell Scroll of level 1–3, two Mastiffs, a window, or a Portable Ram.',
+    text: 'Covered in cloth patches. As a Magic action you tear one off and it becomes the thing it depicts; when the last is gone, the robe is ordinary. It always has two each of: Bullseye Lantern (lit), Dagger, Mirror, Pole, Rope and Sack, plus 4d4 extra patches (GM\'s choice or d100), such as a bag of 100 GP, a 500 GP silver coffer, an iron door, ten 100 GP gems, a 24-foot ladder, a Riding Horse with saddle, a 10-foot pit, four Potions of Healing, a rowboat, a Spell Scroll of level 1–3, two Mastiffs, a window, or a Portable Ram.',
   },
   {
     id: 'rod-of-absorption',

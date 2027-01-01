@@ -351,11 +351,11 @@ export function Stepper({ value, onChange, min = 0, max, label }: { value: numbe
     <Row style={{ justifyContent: 'space-between' }}>
       <T>{label}</T>
       <Row>
-        <Button kind="secondary" label="−" onPress={() => onChange(value - 1)} disabled={value <= min} style={styles.stepBtn} />
+        <Button kind="secondary" label="−" accessibilityLabel={`${label}: −1`} onPress={() => onChange(value - 1)} disabled={value <= min} style={styles.stepBtn} />
         <T kind="big" style={{ minWidth: 40, textAlign: 'center' }}>
           {value}
         </T>
-        <Button kind="secondary" label="+" onPress={() => onChange(value + 1)} disabled={max !== undefined && value >= max} style={styles.stepBtn} />
+        <Button kind="secondary" label="+" accessibilityLabel={`${label}: +1`} onPress={() => onChange(value + 1)} disabled={max !== undefined && value >= max} style={styles.stepBtn} />
       </Row>
     </Row>
   );
@@ -565,6 +565,73 @@ export function NumberField({
         const digits = text.replace(/[^0-9]/g, '');
         onChange(digits === '' ? undefined : Number(digits));
       }}
+    />
+  );
+}
+
+/** "12,5" or "12.5" → 12.5; empty or not a number → undefined. */
+export function parseDecimal(text: string): number | undefined {
+  const clean = text.replace(',', '.').replace(/[^0-9.]/g, '');
+  if (!clean || clean === '.') return undefined;
+  const n = Number.parseFloat(clean);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * A number field that accepts decimals ("12.5" GP of diamond dust). It keeps what is typed ("12.")
+ * while editing and reports the number; a new value from outside replaces the text.
+ */
+export function DecimalField({ label, value, onChange, placeholder }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void; placeholder?: string }) {
+  const [text, setText] = useState(value === undefined ? '' : String(value));
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    // The value changed from outside (set, split, reset): show it, unless it is what the text already says.
+    setShown(value);
+    if (parseDecimal(text) !== value) setText(value === undefined ? '' : String(value));
+  }
+  return (
+    <Field
+      label={label}
+      keyboardType="decimal-pad"
+      value={text}
+      placeholder={placeholder}
+      onChangeText={(next) => {
+        const clean = next.replace(/[^0-9.,]/g, '');
+        setText(clean);
+        onChange(parseDecimal(clean));
+      }}
+    />
+  );
+}
+
+/**
+ * A whole-number field that saves when editing ends, for numbers on the live sheet (an item's counter):
+ * typing "12" saves once, not 1 and then 12, and the box can be cleared to type a new number.
+ */
+export function CommitNumberField({ label, value, onCommit, placeholder }: { label: string; value: number | undefined; onCommit: (v: number) => void; placeholder?: string }) {
+  const [text, setText] = useState<string | undefined>(undefined);
+  // What is being typed, read once when editing ends (end editing and blur can both fire).
+  const pending = useRef<string | undefined>(undefined);
+  const commit = () => {
+    const typed = pending.current;
+    pending.current = undefined;
+    setText(undefined);
+    if (typed === undefined) return;
+    const digits = typed.replace(/[^0-9]/g, '');
+    if (digits !== '' && Number(digits) !== value) onCommit(Number(digits));
+  };
+  return (
+    <Field
+      label={label}
+      keyboardType="number-pad"
+      value={text ?? (value === undefined ? '' : String(value))}
+      placeholder={placeholder}
+      onChangeText={(next) => {
+        pending.current = next;
+        setText(next);
+      }}
+      onEndEditing={commit}
+      onBlur={commit}
     />
   );
 }

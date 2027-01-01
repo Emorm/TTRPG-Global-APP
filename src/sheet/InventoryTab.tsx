@@ -65,7 +65,7 @@ import {
   setCurseActive,
 } from '@/rules';
 import { offSources, type Library } from '@/rules/builder';
-import { Button, Card, Chip, Field, NumberField, Row, Stepper, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
+import { Button, Card, Chip, DecimalField, Field, NumberField, Row, Stepper, SwitchRow, T, useRevealOnMount } from '@/ui/kit';
 import { RulesText } from '@/ui/RulesText';
 import { TermText } from '@/ui/Terms';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -79,6 +79,7 @@ import { CustomItemsCard, ItemCounters } from './CustomItems';
 import { gpText, WorthControls } from './WorthControls';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
+import { ItemTableCard } from './ItemTables';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
 
 export function InventoryTab({ ctx }: { ctx: SheetContext }) {
@@ -239,8 +240,8 @@ function ItemEffectsCard({ ctx, lib }: { ctx: SheetContext; lib: Library }) {
           ⚠ {itemWarningText(t, w)}
         </T>
       ))}
-      {[...s.senses, ...s.notes].map((n) => (
-        <T key={n} kind="muted">
+      {[...s.senses, ...s.notes].map((n, i) => (
+        <T key={`${i}:${n}`} kind="muted">
           {n}
         </T>
       ))}
@@ -405,11 +406,12 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           {charges !== undefined && def?.charges ? (
             <Row>
               <T style={{ flex: 1 }}>{t('items.charges', { left: charges, max: def.charges.max })}</T>
-              <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={charges <= 0} onPress={() => spent(upsertItem(ch, { ...item, chargesUsed: (item.chargesUsed ?? 0) + 1 }), [])} />
-              <Button kind="secondary" label="+" style={{ minWidth: 44 }} disabled={charges >= def.charges.max} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: Math.max(0, (item.chargesUsed ?? 0) - 1) }))} />
+              <Button kind="secondary" label="−" accessibilityLabel={`${t('items.charges', { left: charges, max: def.charges.max })}: −1`} style={{ minWidth: 44 }} disabled={charges <= 0} onPress={() => spent(upsertItem(ch, { ...item, chargesUsed: (item.chargesUsed ?? 0) + 1 }), [])} />
+              <Button kind="secondary" label="+" accessibilityLabel={`${t('items.charges', { left: charges, max: def.charges.max })}: +1`} style={{ minWidth: 44 }} disabled={charges >= def.charges.max} onPress={() => save(upsertItem(ch, { ...item, chargesUsed: Math.max(0, (item.chargesUsed ?? 0) - 1) }))} />
             </Row>
           ) : null}
           {sLevel !== undefined ? <ScrollPicker ctx={ctx} lib={lib} item={item} level={sLevel} /> : null}
+          <ItemTableCard ctx={ctx} item={item} def={def} spent={spent} />
           {spells.length ? (
             <View style={{ gap: Space.xs }}>
               <T kind="label">{t('items.castsSpells')}</T>
@@ -475,11 +477,11 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
             </>
           ) : null}
           {item.gpAmount !== undefined ? null : <Row>
-            <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />
+            <Button kind="secondary" label="−" accessibilityLabel={`${t('inventory.quantity')}: −1`} style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />
             <T kind="big" style={{ minWidth: 40, textAlign: 'center' }}>
               {item.quantity}
             </T>
-            <Button kind="secondary" label="+" style={{ minWidth: 44 }} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity + 1 }))} />
+            <Button kind="secondary" label="+" accessibilityLabel={`${t('inventory.quantity')}: +1`} style={{ minWidth: 44 }} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity + 1 }))} />
           </Row>}
           <SwitchRow
             label={t('inventory.equipped')}
@@ -529,7 +531,11 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
               }}
             />
           ) : null}
-          {def?.weapon || item.pact ? <SwitchRow label={t('inventory.inHand')} value={!!item.inHand} onChange={(inHand) => save(upsertItem(ch, { ...item, inHand }))} /> : null}
+          {def?.weapon || item.pact ? <SwitchRow
+              label={t('inventory.inHand')}
+              value={!!item.inHand}
+              onChange={(inHand) => (inHand ? save(upsertItem(ch, { ...item, inHand })) : guard(ch, item, 'drop', (n) => save(upsertItem(n, { ...now(n), inHand: false }))))}
+            /> : null}
           {twoHandedWithShield ? <T style={{ color: c.danger }}>{t('inventory.twoHandedShield')}</T> : null}
           {focusClasses(item, def) ? (
             <SwitchRow label={t('inventory.focusInHand')} value={ch.focusItemId === item.id} onChange={(on) => save(setFocus(ch, on ? item.id : undefined))} />
@@ -663,7 +669,7 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
           <Field label={t('inventory.weight')} keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder="0" />
         </View>
       </Row>
-      <NumberField label={t('worth.addLabel')} value={worth} onChange={setWorth} />
+      <DecimalField label={t('worth.addLabel')} value={worth} onChange={setWorth} />
       <SwitchRow label={t('inventory.requiresAttunement')} value={requiresAttunement} onChange={setRequiresAttunement} />
       <T kind="label">{t('inventory.kind')}</T>
       <Row>

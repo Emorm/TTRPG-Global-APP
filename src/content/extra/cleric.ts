@@ -304,7 +304,7 @@ export const shadowDomain: SubclassDef = {
       level: 3,
       uses: { count: 'mod:wis', recharge: 'long' },
       roll: { dice: '1d10', kind: 'damage', label: 'Necrotic (you heal as much)' },
-      text: 'When a creature you can see within 30 feet fails a saving throw, it takes 1d10 Necrotic damage and you regain that many Hit Points. The source gives no action cost; agree one with your DM.',
+      text: 'When a creature you can see within 30 feet fails a saving throw, it takes 1d10 Necrotic damage and you regain that many Hit Points. The source gives no action cost; agree one with your GM.',
     },
     {
       id: 'dispersion',
