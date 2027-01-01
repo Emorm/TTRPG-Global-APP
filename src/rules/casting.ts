@@ -8,6 +8,7 @@ import { sumMods } from './modifiers';
 import { saveBonus } from './proficiency';
 import { pactSlots, pactSlotsAvailable, slotsAvailable, spellSlots } from './spellcasting';
 import type { Character, Spell, SpellCasting } from './types';
+import { afterSchoolCast, type SchoolCastEvent } from './wizardSchools';
 
 export type CastWay =
   | { kind: 'atWill' }
@@ -20,7 +21,8 @@ export type CastEvent =
   /** Casting this ended Concentration on another spell. */
   | { type: 'concentrationEnded'; name: string }
   | { type: 'concentrating'; name: string }
-  | { type: 'cast'; name: string; level: number; way: CastWay['kind'] };
+  | { type: 'cast'; name: string; level: number; way: CastWay['kind'] }
+  | SchoolCastEvent;
 
 /** How a spell is cast; hand-added spells use slots (Pact slots for a Warlock). */
 export function spellCasting(c: Character, spell: Spell): SpellCasting {
@@ -134,6 +136,10 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
     next.slotsUsed = used;
   }
   const events: CastEvent[] = [{ type: 'cast', name: spell.name, level: castLevel(spell, way), way: way.kind }];
+  // Arcane Ward, Expert Divination: spells cast with a spell slot.
+  const school = afterSchoolCast(next, spell, way.kind === 'slot' || way.kind === 'pact' ? castLevel(spell, way) : undefined);
+  next = school.character;
+  events.push(...school.events);
   if (spell.concentration && !(opts.concentrate === false && canSkipConcentration(c, spell, way))) {
     const old = breaksConcentration(c, spell);
     if (old) events.push({ type: 'concentrationEnded', name: old });

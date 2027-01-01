@@ -25,6 +25,7 @@ import {
   slotReady,
   castingBlocked,
   componentCheck,
+  skipsVerbal,
   spendComponents,
   formatModifier,
   newId,
@@ -615,7 +616,9 @@ function SpellDetails({
     comps.handsFull ? t('spells.handsFull', { items: comps.handsFull.join(', ') }) : '',
     comps.material?.missing ? t(comps.material.gp ? 'spells.materialMissingCostly' : 'spells.materialMissing', { text: comps.material.text }) : '',
   ].filter(Boolean);
-  const componentsLine = componentsText(def?.components ?? spell.components);
+  const shownComponents = def?.components ?? spell.components;
+  // Improved Illusions: no Verbal component for Illusion spells.
+  const componentsLine = componentsText(shownComponents && skipsVerbal(ch, spell) ? { ...shownComponents, v: false } : shownComponents);
   const explainTerm = useExplain();
   const facts = [
     spell.castingTime,
@@ -655,7 +658,12 @@ function SpellDetails({
       how();
       if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
     }
-    for (const e of res.events) if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
+    for (const e of res.events) {
+      if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
+      else if (e.type === 'wardRaised') lines.push(t('wizard.ward.raised', { hp: e.hp }));
+      else if (e.type === 'wardRestored') lines.push(t('wizard.ward.restoredBy', { amount: e.amount, hp: e.hp }));
+      else if (e.type === 'slotRegained') lines.push(t('wizard.expertDivination', { level: e.level }));
+    }
     let next = res.character;
     if (useUp && comps.material?.use?.length) {
       next = spendComponents(next, comps);

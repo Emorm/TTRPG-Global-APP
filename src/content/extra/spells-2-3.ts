@@ -1,6 +1,6 @@
 /**
  * Extra level 2 and level 3 spells that are not in the SRD: Player's Handbook 2024 additions,
- * homebrew (World of Warcraft, Ocean Abyss) and other supplements.
+ * World of Warcraft, homebrew (Ocean Abyss) and other supplements.
  * Descriptions are short summaries in our own words.
  */
 import type { SpellDef } from '../types';

@@ -26,9 +26,11 @@ import {
   type DamageType,
   otherSpeeds,
 } from '@/rules';
+import { slotsAvailable, spellSlots } from '@/rules/spellcasting';
 import { Button, Card, Chip, Field, Panel, Pips, Row, StatTile, T } from '@/ui/kit';
 import { useExplain } from '@/ui/Terms';
 import { SpellNumberBreakdown } from './SpellsTab';
+import { wardAbsorb, wardHp } from '@/rules/wizardSchools';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rollTest, type SheetContext } from './context';
@@ -74,15 +76,37 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
   const d = liveDefenses(ch);
   const mark = (x: DamageType) => (d.immunities.includes(x) ? ` · ${t('defenses.immuneShort')}` : d.resistances.includes(x) ? ` · ${t('defenses.resistShort')}` : d.vulnerabilities.includes(x) ? ` · ${t('defenses.vulnerableShort')}` : '');
   // Uncanny Dodge, Slow Fall…: switches that cut the damage before it is taken.
-  const reactions = damageReactions(ch);
+  const all = damageReactions(ch);
+  const reactions = all.filter((r) => r.kind !== 'slot');
+  // Song of Defense: a spell slot spent to take off 5 × its level.
+  const slotReaction = all.find((r) => r.kind === 'slot');
+  const freeSlots = slotReaction ? spellSlots(ch).map((_, i) => i + 1).filter((lvl) => slotsAvailable(ch, lvl) > 0) : [];
+  const [songSlot, setSongSlot] = useState<number | undefined>(undefined);
   const [using, setUsing] = useState<string[]>([]);
-  const dmg = afterReactions(adjustDamage(amt, type, d), reactions.filter((r) => using.includes(r.id)));
+  const dmg = Math.max(0, afterReactions(adjustDamage(amt, type, d), reactions.filter((r) => using.includes(r.id))) - (songSlot && slotReaction ? songSlot * (slotReaction.perLevel ?? 0) : 0));
+  // Abjurer: a raised Arcane Ward takes the damage first (after Resistances); switch it off for damage it doesn't take.
+  const ward = wardHp(ch);
+  const [wardOff, setWardOff] = useState(false);
+  const warded = ward?.up && ward.hp > 0 && !wardOff;
+  const hurt = (critical = false) => {
+    let who = ch;
+    if (songSlot) {
+      const used = [...ch.slotsUsed];
+      while (used.length < songSlot) used.push(0);
+      used[songSlot - 1] += 1;
+      who = { ...ch, slotsUsed: used };
+    }
+    const w = warded ? wardAbsorb(who, dmg) : { character: who, absorbed: 0, rest: dmg };
+    apply(takeDamage(w.character, w.rest, critical));
+  };
 
   const act = (fn: () => void) => {
     fn();
     setAmount('');
     setType(undefined);
     setUsing([]);
+    setWardOff(false);
+    setSongSlot(undefined);
   };
 
   return (
@@ -121,13 +145,31 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
               ))}
             </Row>
           ) : null}
+          {slotReaction && freeSlots.length ? (
+            <Row>
+              {freeSlots.map((lvl) => (
+                <Chip
+                  key={lvl}
+                  label={`⤵ ${t('defenses.slotReaction', { name: slotReaction.name, level: lvl, amount: lvl * (slotReaction.perLevel ?? 0) })}`}
+                  selected={songSlot === lvl}
+                  onPress={() => setSongSlot(songSlot === lvl ? undefined : lvl)}
+                />
+              ))}
+            </Row>
+          ) : null}
+          {ward?.up && ward.hp > 0 ? (
+            <Row>
+              <Chip label={`🛡 ${t('wizard.ward.absorbs', { hp: ward.hp })}`} selected={!wardOff} onPress={() => setWardOff(!wardOff)} />
+            </Row>
+          ) : null}
           {amt && dmg !== amt ? <T kind="muted">{t('defenses.adjusted', { amount: dmg })}</T> : null}
+          {warded && dmg > 0 ? <T kind="muted">{t('wizard.ward.split', { ward: Math.min(ward!.hp, dmg), you: Math.max(0, dmg - ward!.hp) })}</T> : null}
         </>
       ) : null}
       <Row>
-        <Button kind="danger" label={t('sheet.damage')} disabled={!amt || dead} onPress={() => act(() => apply(takeDamage(ch, dmg)))} />
+        <Button kind="danger" label={t('sheet.damage')} disabled={!amt || dead} onPress={() => act(() => hurt())} />
         {atZero && !dead ? (
-          <Button kind="danger" label={t('sheet.critical')} disabled={!amt} onPress={() => act(() => apply(takeDamage(ch, dmg, true)))} />
+          <Button kind="danger" label={t('sheet.critical')} disabled={!amt} onPress={() => act(() => hurt(true))} />
         ) : null}
         <Button label={t('sheet.heal')} disabled={!amt || dead} onPress={() => act(() => apply(heal(ch, amt, rules)))} />
         <Button kind="secondary" label={t('sheet.temp')} disabled={!amt || dead} onPress={() => act(() => apply(setTempHp(ch, amt)))} />

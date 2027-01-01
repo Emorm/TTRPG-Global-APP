@@ -40,7 +40,8 @@ export function fillChoices(build: Build, lib: Library, prefer: string[]): Build
     const all = res.choices;
     // Cantrips before options (Agonizing Blast needs a damage cantrip to pick), prepared spells last
     // (a Wizard prepares from the spellbook).
-    const order = (c: (typeof all)[number]) => (/prepared/.test(c.key) ? 2 : c.def.kind === 'cantrip' && !c.def.fromKnown ? 0 : 1);
+    // (Spell Mastery and Signature Spells pick from the spellbook: after it too.)
+    const order = (c: (typeof all)[number]) => (/prepared/.test(c.key) || c.def.fromSpellbook ? 2 : c.def.kind === 'cantrip' && !c.def.fromKnown ? 0 : 1);
     const open = all.filter((c) => c.remaining > 0 && !skipped.has(c.key)).sort((x, y) => order(x) - order(y));
     const choice = open[0];
     if (!choice) break;

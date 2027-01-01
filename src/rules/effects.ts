@@ -111,7 +111,9 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
     resistances: ['bludgeoning', 'piercing', 'slashing'],
     notes: ['rageAdvantage'],
   }),
+  // INT for weapon attack and damage rolls while it lasts (Heroes of Faerûn, and 2014).
   bladesong: () => ({
+    attackAbility: 'int',
     mods: [
       { target: 'ac', value: 'mod:int', min: 1 },
       { target: 'speed', value: 10 },

@@ -37,7 +37,8 @@ export function SpellbookCard({ ctx, onClose }: { ctx: SheetContext; onClose: ()
       .slice(0, 20);
   }, [classId, query, lib.spells, slotLevel, inBook]);
   if (!classId || !ch.build) return null;
-  const book = res?.choices.filter((x) => x.key === `c:${classId}/spellbook`) ?? [];
+  // By level, a subclass's free spells (Evocation Savant…) and copied spells.
+  const book = res?.choices.filter((x) => x.key.startsWith(`c:${classId}/`) && /\/(spellbook|copied)$/.test(x.key)) ?? [];
 
   const copy = (id: string) => {
     const name = lib.spells[id].name;

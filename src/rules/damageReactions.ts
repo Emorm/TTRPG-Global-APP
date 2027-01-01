@@ -9,19 +9,29 @@ export interface DamageReaction {
   /** The feature's id. */
   id: string;
   name: string;
-  kind: 'halve' | 'reduce';
+  /** 'slot': spend a spell slot to take off `perLevel` × its level (Song of Defense). */
+  kind: 'halve' | 'reduce' | 'slot';
   /** Damage taken off, for 'reduce'. */
   amount?: number;
+  /** Damage taken off per slot level, for 'slot'. */
+  perLevel?: number;
 }
 
 const NUMBERS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, ten: 10 };
 
 /** The damage-cutting reactions this character has. */
-export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'level'>): DamageReaction[] {
+export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'level'> & Partial<Pick<Character, 'effects'>>): DamageReaction[] {
   const out: DamageReaction[] = [];
   for (const f of c.features) {
     if (f.activation !== 'reaction') continue;
     const text = f.description;
+    // Song of Defense: "spend a spell slot to reduce the damage by five times the slot level", while Bladesong is on.
+    const slot = /(?:spend|expend) a spell slot to reduce the damage by (\w+) times (?:the slot(?:'s|’s)? level|its level)/i.exec(text);
+    if (slot) {
+      const needsSong = /while your Bladesong is active/i.test(text);
+      if (!needsSong || (c.effects ?? []).some((e) => /^Bladesong\b/.test(e.name))) out.push({ id: f.id, name: f.name, kind: 'slot', perLevel: NUMBERS[slot[1].toLowerCase()] ?? Number(slot[1]) });
+      continue;
+    }
     // "reduce the falling damage you take by five times your Monk level"
     const by = /reduce the (?:falling )?damage(?: you take)? by (\w+) times your (\w+) level/i.exec(text);
     if (by) {

@@ -242,10 +242,10 @@ export function cantripMatches(spell: SpellDef, sort: 'damage' | 'attack' | 'ran
 /** Values a choice kind can ever take, ignoring what is picked elsewhere. */
 function staticValues(def: ChoiceDef, lib: Library): string[] {
   const values = baseValues(def, lib);
-  if ((def.kind !== 'spell' && def.kind !== 'cantrip') || (!def.schools?.length && !def.ritual)) return values;
+  if ((def.kind !== 'spell' && def.kind !== 'cantrip') || (!def.schools?.length && !def.ritual && !def.actionOnly)) return values;
   return values.filter((id) => {
     const s = lib.spells[id];
-    return !!s && (!def.schools?.length || def.schools.includes(s.school)) && (!def.ritual || s.ritual);
+    return !!s && (!def.schools?.length || def.schools.includes(s.school)) && (!def.ritual || s.ritual) && (!def.actionOnly || /^(1 )?action$/i.test(s.castingTime.trim()));
   });
 }
 
@@ -550,7 +550,8 @@ export function resolve(build: Build, lib: Library): Resolution {
           { ...ctx, source: feat.name },
         );
       }
-    } else if ((def.kind === 'cantrip' && !def.fromKnown) || def.kind === 'spell') {
+    } else if (((def.kind === 'cantrip' && !def.fromKnown) || def.kind === 'spell') && !key.endsWith('/spellbook')) {
+      // (Spells added to a Wizard's spellbook, like a Savant's free ones, are recorded only: prepared from the book.)
       for (const id of picks) {
         spells.push({
           id,
@@ -711,9 +712,20 @@ export function resolve(build: Build, lib: Library): Resolution {
         const picks = [...new Set((build.choices[`${prefix}/spellbook`] ?? []).filter((p) => allowed.has(p)))].slice(0, book);
         rawChoices.push({ key: `${prefix}/spellbook`, def: bookDef, owner: cls.name, origin: 'class', level: 1, classId: cls.id, gate: cl.level, picks });
         // Spells copied into the book (from scrolls or other books, 50 GP and 2 hours per level): no limit.
-        const copied = [...new Set((build.choices[`${prefix}/copied`] ?? []).filter((p) => allowed.has(p) && !picks.includes(p)))];
+        // Spells a feature adds to the book for free (Evocation Savant…): its choices named 'spellbook'.
+        const free = rawChoices.filter((r) => r.key !== `${prefix}/spellbook` && r.key.startsWith(`${prefix}/`) && r.key.endsWith('/spellbook')).flatMap((r) => r.picks);
+        const copied = [...new Set((build.choices[`${prefix}/copied`] ?? []).filter((p) => allowed.has(p) && !picks.includes(p) && !free.includes(p)))];
         if (copied.length) rawChoices.push({ key: `${prefix}/copied`, def: { ...bookDef, id: 'copied', count: copied.length, label: 'Copied into the spellbook' }, owner: cls.name, origin: 'class', level: 1, classId: cls.id, gate: cl.level, picks: copied });
-        preparedFrom = [...picks, ...copied];
+        preparedFrom = [...picks, ...free, ...copied];
+        // Choices made from the book's spells (Spell Mastery, Signature Spells).
+        const inBook = new Set(preparedFrom);
+        for (const r of rawChoices) {
+          if (r.classId !== cls.id || !r.def.fromSpellbook) continue;
+          const fits = new Set(staticValues({ ...r.def, from: undefined }, lib));
+          r.def = { ...r.def, from: preparedFrom.filter((id) => fits.has(id)) };
+          r.picks = r.picks.filter((p) => inBook.has(p));
+          for (let i = spells.length - 1; i >= 0; i--) if (spells[i].choiceKey === r.key && !inBook.has(spells[i].id)) spells.splice(i, 1);
+        }
       }
       const prepared = sc.prepared[cl.level - 1] ?? 0;
       if (prepared > 0) {
@@ -854,9 +866,14 @@ export function resolve(build: Build, lib: Library): Resolution {
       case 'spell': {
         // A spell known from one source can't be learned again from another of the same class.
         // (A Wizard's prepared spells come from the spellbook: preparing one doesn't make it a duplicate there.)
-        const book = /\/(spellbook|copied)$/.exec(c.key);
-        const preparedKey = book ? `${c.key.slice(0, -book[0].length)}/prepared` : undefined;
-        const taken = new Set(spells.filter((s) => s.choiceKey !== c.key && s.choiceKey !== preparedKey && s.classId === c.classId).map((s) => s.id));
+        const book = /\/(spellbook|copied)$/.test(c.key);
+        // (Choosing from your own book, Spell Mastery, isn't "having it twice" with preparing it either.)
+        const preparedKey = book || c.def.fromSpellbook ? `${c.key.split('/')[0]}/prepared` : undefined;
+        // (Nor do the book's lists clash with choices made from the book: Spell Mastery, Signature Spells.)
+        const fromBook = new Set(book ? others.filter((o) => o.def.fromSpellbook).map((o) => o.key) : []);
+        const taken = new Set(spells.filter((s) => s.choiceKey !== c.key && s.choiceKey !== preparedKey && !fromBook.has(s.choiceKey ?? '') && s.classId === c.classId).map((s) => s.id));
+        // The book's lists (by level, a feature's free spells, copied) hold each spell once.
+        if (book) for (const o of others) if (o.classId === c.classId && /\/(spellbook|copied)$/.test(o.key)) o.picks.forEach((p) => taken.add(p));
         available = available.filter((v) => !taken.has(v));
         break;
       }
@@ -932,8 +949,8 @@ export function resolve(build: Build, lib: Library): Resolution {
     if (c.def.kind === 'spell' || (c.def.kind === 'cantrip' && !c.def.fromKnown)) {
       // A spell you already have from somewhere else (Infernal Legacy's Hellish Rebuke, Magic Initiate…).
       // A Wizard's spellbook, copied and prepared picks are one source: preparing a book spell isn't "having it twice".
-      const bookGroup = /^(.*)\/(spellbook|copied|prepared)$/.exec(c.key ?? '');
-      const sameBook = (k: string | undefined) => !!bookGroup && !!k && [`${bookGroup[1]}/spellbook`, `${bookGroup[1]}/copied`, `${bookGroup[1]}/prepared`].includes(k);
+      const bookRoot = /\/(spellbook|copied|prepared)$/.test(c.key ?? '') || c.def.fromSpellbook ? c.key.split('/')[0] : undefined;
+      const sameBook = (k: string | undefined) => !!bookRoot && !!k && k.split('/')[0] === bookRoot && /\/(spellbook|copied|prepared)$/.test(k);
       for (const v of available) {
         const other = spells.find((s) => s.id === v && s.choiceKey !== c.key && !sameBook(s.choiceKey));
         if (other && !notes[v]) notes[v] = { kind: 'alreadyHave', from: other.source };

@@ -1,6 +1,6 @@
 /**
  * Built-in content beyond the SRD, from the table's Drive books: subclasses and spells grouped into one
- * pack per source (Player's Handbook 2024, World of Warcraft homebrew, Arcana Unleashed…), so the
+ * pack per source (Player's Handbook 2024, World of Warcraft, Arcana Unleashed…), so the
  * content screen can show and switch off each source on its own. All text is in our own words.
  */
 import type { BackgroundDef, BeastDef, ClassDef, ContentPack, FeatDef, ItemDef, OptionalFeatureDef, Setting, SpeciesDef, SpellDef, SubclassDef } from '../types';
@@ -39,7 +39,7 @@ import { LEGACY_BACKGROUNDS, LEGACY_BEASTS, LEGACY_CLASSES, LEGACY_FEATS, LEGACY
 /** Name and credit of each source; a source missing here still gets a pack named after its id. */
 const SOURCES: Record<string, { name: string; credit: string }> = {
   phb2024: { name: "Player's Handbook (2024)", credit: "Subclasses and spells from the 2024 Player's Handbook, summarised in our own words." },
-  wow: { name: 'World of Warcraft (homebrew)', credit: 'World of Warcraft homebrew from dnd2024.wikidot.com, summarised in our own words. Ask your GM.' },
+  wow: { name: 'World of Warcraft', credit: 'Official World of Warcraft content, as listed on dnd2024.wikidot.com, summarised in our own words.' },
   arcanaUnleashed: { name: 'Arcana Unleashed', credit: 'Arcana Unleashed content, summarised in our own words.' },
   mm2024: { name: 'Monster Manual (2024)', credit: 'Creature stat blocks from the 2024 Monster Manual, numbers as printed and text in our own words.' },
   mm2014: { name: 'Monster Manual (2014)', credit: 'Creature stat blocks from the 2014 Monster Manual, numbers as printed and text in our own words.' },

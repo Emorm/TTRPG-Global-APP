@@ -275,9 +275,15 @@ describe('2024 rules fixes', () => {
   });
 
   it('Spell Mastery spells cast without a slot; Signature Spells once per Short Rest', () => {
-    const b = { ...build('wizard', 20), choices: { 'c:wizard/spell-mastery/level-1': ['shield'], 'c:wizard/signature-spells/spells': ['fireball', 'counterspell'] } };
+    // Both come from the spellbook; Spell Mastery needs a casting time of an action (not Shield, a Reaction).
+    const book = ['magic-missile', 'shield', 'fireball', 'counterspell'];
+    const b = { ...build('wizard', 20), choices: { 'c:wizard/spellbook': book, 'c:wizard/spell-mastery/level-1': ['magic-missile'], 'c:wizard/signature-spells/spells': ['fireball', 'counterspell'] } };
     const w = make(b);
-    expect(w.spells.find((s) => s.spellId === 'shield')?.cast).toMatchObject({ mode: 'atWill' });
+    expect(w.spells.find((s) => s.spellId === 'magic-missile')?.cast).toMatchObject({ mode: 'atWill' });
+    const shielded = make({ ...b, choices: { ...b.choices, 'c:wizard/spell-mastery/level-1': ['shield'] } });
+    expect(shielded.spells.find((s) => s.spellId === 'shield')?.cast?.mode).not.toBe('atWill');
+    const notInBook = make({ ...b, choices: { ...b.choices, 'c:wizard/signature-spells/spells': ['lightning-bolt'] } });
+    expect(notInBook.spells.find((s) => s.spellId === 'lightning-bolt')).toBeUndefined();
     expect(w.spells.find((s) => s.spellId === 'fireball')?.cast).toMatchObject({ mode: 'free', free: { max: 1, recharge: 'short' } });
   });
 });

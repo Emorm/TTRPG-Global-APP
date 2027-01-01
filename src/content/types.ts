@@ -100,6 +100,10 @@ export interface ChoiceDef {
   schools?: SpellSchool[];
   /** For 'spell': only spells with the Ritual tag (Ritual Caster). */
   ritual?: boolean;
+  /** For 'spell': only spells with a casting time of one action (Spell Mastery). */
+  actionOnly?: boolean;
+  /** For 'spell': only spells in the class's spellbook (Spell Mastery, Signature Spells). */
+  fromSpellbook?: boolean;
   /** For 'spell': lowest level allowed (default 1; 0 also allows cantrips). */
   minSpellLevel?: number;
   /**

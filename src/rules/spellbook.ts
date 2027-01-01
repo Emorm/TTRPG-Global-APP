@@ -23,10 +23,11 @@ export function spellbookClass(c: Character, lib: Library): string | undefined {
   return c.build.classes.map((x) => x.classId).find((id) => !!lib.classes[id]?.spellcasting?.spellbook);
 }
 
-/** Spells in the book: those gained by level and those copied in. */
+/** Spells in the book: those gained by level, those a feature adds for free (Evocation Savant) and those copied in. */
 export function spellbookSpells(c: Character, classId: string): string[] {
   const ch = c.build?.choices ?? {};
-  return [...(ch[`c:${classId}/spellbook`] ?? []), ...(ch[`c:${classId}/copied`] ?? [])];
+  const keys = Object.keys(ch).filter((k) => k.startsWith(`c:${classId}/`) && /\/(spellbook|copied)$/.test(k));
+  return [...new Set(keys.flatMap((k) => ch[k] ?? []))];
 }
 
 export type CopyProblem = 'noBook' | 'notWizard' | 'cantrip' | 'tooHigh' | 'inBook' | 'noMoney';

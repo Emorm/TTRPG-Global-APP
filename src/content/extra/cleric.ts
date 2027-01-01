@@ -1,6 +1,6 @@
 /**
  * Cleric Divine Domains beyond the SRD's Life Domain: Player's Handbook (2024), Heroes of Faerûn,
- * Ravenloft, Arcana Unleashed and World of Warcraft homebrew. Text is our own summary.
+ * Ravenloft, Arcana Unleashed and World of Warcraft. Text is our own summary.
  */
 import { ARTISANS_TOOLS } from '../srd/equipment';
 import type { FeatureDef, SubclassDef } from '../types';

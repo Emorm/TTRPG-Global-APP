@@ -23,9 +23,11 @@ describe('Wizard spellbook (2024)', () => {
   it('the premade Wizard has a full spellbook and prepares from it', () => {
     const c = wizard(3);
     expect(spellbookClass(c, lib)).toBe('wizard');
-    expect(spellbookSpells(c, 'wizard')).toHaveLength(10);
+    // Ten by level (6 + 2 + 2) and two free Evocation spells (Evocation Savant).
+    expect(spellbookSpells(c, 'wizard')).toHaveLength(12);
     const book = c.spells.filter((s) => s.classId === 'wizard' && s.level > 0);
     expect(book.filter((s) => s.prepared).length).toBe(6);
+    expect(c.spells.filter((s) => s.classId === 'wizard' && s.level > 0).length).toBe(12);
     // An unprepared book spell can't be cast with a slot.
     const unprepared = book.find((s) => !s.prepared && !s.alwaysPrepared)!;
     expect(castWays(c, unprepared).some((w) => w.kind === 'slot')).toBe(false);

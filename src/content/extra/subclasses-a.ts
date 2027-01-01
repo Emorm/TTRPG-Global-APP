@@ -1,5 +1,5 @@
 /**
- * More subclasses for Barbarian, Bard, Fighter, Monk and Paladin: World of Warcraft homebrew,
+ * More subclasses for Barbarian, Bard, Fighter, Monk and Paladin: World of Warcraft,
  * Arcana Unleashed, Heroes of Faerûn, Ravenloft, D&D Beyond Drops, and the 2014 Oath of Conquest
  * adapted to the 2024 Paladin. Text is our own short summary of the rules.
  */

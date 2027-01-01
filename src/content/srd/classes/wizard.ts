@@ -1,5 +1,32 @@
 /** Wizard and the Evoker subclass, SRD 5.2.1 (CC-BY-4.0). Rules text is our own summary. */
-import type { ClassDef, FeatureDef, SubclassDef } from '../../types';
+import type { ClassDef, FeatureDef, SpellSchool, SubclassDef } from '../../types';
+
+/**
+ * A 2024 Wizard subclass's "<School> Savant": two free Wizard spells of the school (level 2 or lower)
+ * into the spellbook at level 3, then one more of a level you can cast whenever you gain a new level of
+ * spell slots (Wizard levels 5, 7 … 17). The picks go straight into the spellbook (choices named
+ * 'spellbook'), ready to be prepared.
+ */
+export function savantFeatures(school: SpellSchool, title: string): FeatureDef[] {
+  const label = `${title} spell for your spellbook`;
+  return [
+    {
+      id: `${school}-savant`,
+      name: `${title} Savant`,
+      level: 3,
+      text: `Add two Wizard ${title} spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard ${title} spell of a level you can cast for free.`,
+      choices: [{ id: 'spellbook', kind: 'spell', count: 2, spellList: 'wizard', schools: [school], maxSpellLevel: 2, label: `Two ${title} spells for your spellbook (level 2 or lower)` }],
+    },
+    ...[5, 7, 9, 11, 13, 15, 17].map((level): FeatureDef => ({
+      id: `${school}-savant-${level}`,
+      name: `${title} Savant`,
+      level,
+      hidden: true,
+      text: `A new level of spell slots: add one Wizard ${title} spell of a level you can cast to your spellbook for free.`,
+      choices: [{ id: 'spellbook', kind: 'spell', count: 1, spellList: 'wizard', schools: [school], maxSpellLevel: 'slots', label }],
+    })),
+  ];
+}
 
 const asi = (level: number): FeatureDef => ({
   id: `asi-${level}`,
@@ -74,8 +101,8 @@ export const wizard: ClassDef = {
       level: 18,
       text: 'Choose a level 1 and a level 2 spell from your spellbook with a casting time of an action. They are always prepared and you can cast them at their base level without a spell slot. After a Long Rest you can swap one for another eligible spell of the same level.',
       choices: [
-        { id: 'level-1', kind: 'spell', count: 1, spellList: 'wizard', minSpellLevel: 1, maxSpellLevel: 1, alwaysPrepared: true, cast: { atWill: true }, label: 'Choose a level 1 spell (casting time: action)' },
-        { id: 'level-2', kind: 'spell', count: 1, spellList: 'wizard', minSpellLevel: 2, maxSpellLevel: 2, alwaysPrepared: true, cast: { atWill: true }, label: 'Choose a level 2 spell (casting time: action)' },
+        { id: 'level-1', kind: 'spell', count: 1, spellList: 'wizard', minSpellLevel: 1, maxSpellLevel: 1, actionOnly: true, fromSpellbook: true, alwaysPrepared: true, cast: { atWill: true }, label: 'Choose a level 1 spell from your spellbook (casting time: action)' },
+        { id: 'level-2', kind: 'spell', count: 1, spellList: 'wizard', minSpellLevel: 2, maxSpellLevel: 2, actionOnly: true, fromSpellbook: true, alwaysPrepared: true, cast: { atWill: true }, label: 'Choose a level 2 spell from your spellbook (casting time: action)' },
       ],
     },
     {
@@ -91,7 +118,7 @@ export const wizard: ClassDef = {
       level: 20,
       text: 'Choose two level 3 spells from your spellbook. They are always prepared, and you can cast each once at level 3 without a spell slot, regaining that on a Short or Long Rest.',
       choices: [
-        { id: 'spells', kind: 'spell', count: 2, spellList: 'wizard', minSpellLevel: 3, maxSpellLevel: 3, alwaysPrepared: true, cast: { free: 1, recharge: 'short' }, label: 'Choose two level 3 spells' },
+        { id: 'spells', kind: 'spell', count: 2, spellList: 'wizard', minSpellLevel: 3, maxSpellLevel: 3, fromSpellbook: true, alwaysPrepared: true, cast: { free: 1, recharge: 'short' }, label: 'Choose two level 3 spells from your spellbook' },
       ],
     },
   ],
@@ -115,12 +142,7 @@ export const evoker: SubclassDef = {
   source: 'srd',
   summary: 'A specialist in Evocation magic: blasts of fire, cold, lightning and force, shaped to spare allies.',
   features: [
-    {
-      id: 'evocation-savant',
-      name: 'Evocation Savant',
-      level: 3,
-      text: 'Add two Wizard Evocation spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Evocation spell of a level you can cast for free.',
-    },
+    ...savantFeatures('evocation', 'Evocation'),
     {
       id: 'potent-cantrip',
       name: 'Potent Cantrip',
@@ -144,6 +166,8 @@ export const evoker: SubclassDef = {
       id: 'overchannel',
       name: 'Overchannel',
       level: 14,
+      // The free use; later ones before a Long Rest hurt you (see the text).
+      uses: { count: 1, recharge: 'long' },
       text: 'When you cast a damaging Wizard spell with a level 1–5 slot, deal maximum damage with it this turn. The first use per Long Rest is free; each later use before a Long Rest deals you 2d12 Necrotic damage per slot level (ignoring Resistance and Immunity), rising by 1d12 per slot level with each further use.',
     },
   ],

@@ -1,6 +1,6 @@
 /**
  * General feats beyond the SRD: the 2024 Player's Handbook, Heroes of Faerûn, Arcana Unleashed,
- * the World of Warcraft homebrew and D&D Beyond drops, summarised in our own words.
+ * the World of Warcraft and D&D Beyond drops, summarised in our own words.
  */
 import type { Ability, DamageType } from '../../rules/types';
 import type { ChoiceDef, FeatDef, OptionDef } from '../types';
@@ -743,7 +743,7 @@ export const FEATS_2: FeatDef[] = [
     choices: [plusOne()],
   },
 
-  // ---- World of Warcraft homebrew ----
+  // ---- World of Warcraft ----
   {
     id: 'clearcasting',
     name: 'Clearcasting',

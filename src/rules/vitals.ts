@@ -325,6 +325,9 @@ export function longRest(
     inventory: restItemSpells(c.inventory),
     // Human Resourceful (and the like): Heroic Inspiration after every Long Rest.
     heroicInspiration: c.heroicInspiration || c.features.some((f) => /Heroic Inspiration (?:whenever|when) you finish a Long Rest/i.test(f.description)),
+    // Abjurer: the Arcane Ward falls until an Abjuration spell raises it again. Diviner: new Portent dice to roll.
+    arcaneWard: undefined,
+    portent: undefined,
     deathSaves: NO_DEATH_SAVES,
   };
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });

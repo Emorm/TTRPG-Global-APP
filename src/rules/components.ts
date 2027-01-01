@@ -143,6 +143,8 @@ function classesIn(text: string): string[] {
 export function focusClasses(item: Item, def: ItemDef | undefined): string[] | undefined {
   if (item.quantity <= 0) return undefined;
   if (item.pact) return ['warlock'];
+  // A Wizard can use the spellbook as a Spellcasting Focus (2024).
+  if (/\bspellbook\b/i.test(def?.name ?? item.name) && def?.category !== 'focus') return ['wizard'];
   const text = def?.text ?? item.notes ?? '';
   if (def?.category === 'focus') {
     const named = classesIn(text);
@@ -252,12 +254,17 @@ function sameThing(materialText: string, itemText: string): boolean {
   return /\b(gem|jewel|crystal)s?\b/.test(material) && GEMS.test(item);
 }
 
+/** Illusionist (2024) Improved Illusions: your Illusion spells need no Verbal component. */
+export function skipsVerbal(c: Pick<Character, 'features'>, spell: Pick<Spell, 'school'>): boolean {
+  return (spell.school ?? '').toLowerCase() === 'illusion' && c.features.some((f) => f.name === 'Improved Illusions' && /no Verbal components?/i.test(f.description));
+}
+
 /** Can `spell` be cast now as far as its components go? `items` is the content library's. */
 export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean; pick?: string } = {}): ComponentCheck {
   if (opts.skip) return { exempt: 'rule' };
   const comp = def?.components;
   const out: ComponentCheck = {};
-  const verbal = comp ? comp.v : !!spell.components?.v;
+  const verbal = (comp ? comp.v : !!spell.components?.v) && !skipsVerbal(c, spell);
   if (verbal && (c.conditions.includes('silenced') || (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name)))) out.silenced = true;
   const text = comp?.m;
   const res = materialPart(c, spell, def, items, opts, out, text);

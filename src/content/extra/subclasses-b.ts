@@ -1,7 +1,8 @@
 /**
  * Rogue, Sorcerer and Wizard subclasses from Ravenloft, Heroes of Faerûn, Arcana Unleashed and the
- * World of Warcraft homebrew. Text is our own short summary of the rules.
+ * World of Warcraft. Text is our own short summary of the rules.
  */
+import { savantFeatures } from '../srd/classes/wizard';
 import type { FeatureDef, SubclassDef } from '../types';
 
 type SpellRow = [level: number, spells: [id: string, name: string][]];
@@ -337,12 +338,7 @@ export const conjurer: SubclassDef = {
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'As a Bonus Action, teleport up to 30 feet to an unoccupied space you can see, or swap places with a willing Medium or smaller creature in range. Uses equal your INT modifier (min 1) per Long Rest.',
     },
-    {
-      id: 'conjuration-savant',
-      name: 'Conjuration Savant',
-      level: 3,
-      text: 'Add two Wizard Conjuration spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Conjuration spell of a level you can cast for free.',
-    },
+    ...savantFeatures('conjuration', 'Conjuration'),
     {
       id: 'distant-transposition',
       name: 'Distant Transposition',
@@ -385,12 +381,7 @@ export const enchanter: SubclassDef = {
       text: 'Gain proficiency in Deception, Intimidation or Persuasion. Checks with that skill add your INT modifier (min +1).',
       choices: [{ id: 'skill', kind: 'skill', count: 1, from: ['deception', 'intimidation', 'persuasion'] }],
     },
-    {
-      id: 'enchantment-savant',
-      name: 'Enchantment Savant',
-      level: 3,
-      text: 'Add two Wizard Enchantment spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Enchantment spell of a level you can cast for free.',
-    },
+    ...savantFeatures('enchantment', 'Enchantment'),
     {
       id: 'hypnotic-presence',
       name: 'Hypnotic Presence',
@@ -430,12 +421,7 @@ export const necromancer: SubclassDef = {
   source: 'arcanaUnleashed',
   summary: 'A wizard who commands the undead, heals them with dark magic and shrugs off the touch of death.',
   features: [
-    {
-      id: 'necromancy-savant',
-      name: 'Necromancy Savant',
-      level: 3,
-      text: 'Add two Wizard Necromancy spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Necromancy spell of a level you can cast for free.',
-    },
+    ...savantFeatures('necromancy', 'Necromancy'),
     {
       id: 'necromancy-spellbook',
       name: 'Necromancy Spellbook',
@@ -455,7 +441,7 @@ export const necromancer: SubclassDef = {
       level: 6,
       uses: { count: 1, recharge: 'long' },
       text: 'Animate Dead is always prepared; once per Long Rest you can cast it without a slot, and you can raise its effective level by 1. While holding your spellbook, Undead you create or summon with Necromancy spells gain INT modifier + half your Wizard level extra HP, and Undead you control within 60 feet deal extra Necrotic damage equal to your INT modifier (min 1) on a hit.',
-      grants: { spells: [{ id: 'animate-dead' }] },
+      grants: { spells: [{ id: 'animate-dead', free: 'feature' }] },
     },
     {
       id: 'harvest-undead',
@@ -482,12 +468,7 @@ export const transmuter: SubclassDef = {
   source: 'arcanaUnleashed',
   summary: 'A wizard who reshapes matter and flesh, carrying a stone that empowers its bearer.',
   features: [
-    {
-      id: 'transmutation-savant',
-      name: 'Transmutation Savant',
-      level: 3,
-      text: 'Add two Wizard Transmutation spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Transmutation spell of a level you can cast for free.',
-    },
+    ...savantFeatures('transmutation', 'Transmutation'),
     {
       id: 'transmuters-stone',
       name: "Transmuter's Stone",
@@ -500,7 +481,7 @@ export const transmuter: SubclassDef = {
       level: 3,
       uses: { count: 1, recharge: 'long' },
       text: 'Alter Self is always prepared, and once per Long Rest you can cast it without a slot. While it lasts: Aquatic Adaptation lets you Dash as a Bonus Action underwater; Change Appearance gives Advantage on CHA (Deception) checks; Natural Weapons deal 2d6 and give Advantage on Concentration saves.',
-      grants: { spells: [{ id: 'alter-self' }] },
+      grants: { spells: [{ id: 'alter-self', free: 'feature' }] },
     },
     {
       id: 'empowered-transmutation',
@@ -521,7 +502,7 @@ export const transmuter: SubclassDef = {
       level: 10,
       uses: { count: 1, recharge: 'long' },
       text: 'Polymorph is always prepared, and once per Long Rest you can cast it without a slot. Once per Long Rest when you target yourself, you keep your memories, speech, INT, WIS and CHA, proficiencies, class features and feats, and can cast Transmutation spells with no costly or consumed Material component.',
-      grants: { spells: [{ id: 'polymorph' }] },
+      grants: { spells: [{ id: 'polymorph', free: 'feature' }] },
     },
     {
       id: 'master-transmuter',

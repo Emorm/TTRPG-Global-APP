@@ -96,7 +96,19 @@ export function itemActivations(def: ItemDef | undefined): ItemActivation[] {
   return out;
 }
 
-export type ActivateProblem = 'notActive' | 'noCharges' | 'used';
+export type ActivateProblem = 'notActive' | 'noCharges' | 'used' | 'noSlotSpent';
+
+/** "recover one spent spell slot of level 3 or lower" (Pearl of Power): that highest level, if the activation does this. */
+export function slotRecoveryLevel(a: Pick<ItemActivation, 'text'>): number | undefined {
+  const m = /\b(?:recover|regain) (?:one|a|an) (?:spent|expended) spell slot of level (\d) or lower\b/i.exec(a.text);
+  return m ? Number(m[1]) : undefined;
+}
+
+/** The slot the activation brings back: the highest expended one it can. */
+function slotToRecover(c: Character, max: number): number | undefined {
+  for (let lvl = max; lvl >= 1; lvl--) if ((c.slotsUsed[lvl - 1] ?? 0) > 0) return lvl;
+  return undefined;
+}
 
 /** Whether the activation can be used now, or why not. */
 export function activationProblem(c: Character, lib: ItemLib, itemId: string, a: ItemActivation): ActivateProblem | undefined {
@@ -107,6 +119,8 @@ export function activationProblem(c: Character, lib: ItemLib, itemId: string, a:
   if (needsActive && !r.active) return 'notActive';
   if (a.cost && r.def?.charges && r.def.charges.max - (r.item.chargesUsed ?? 0) < a.cost) return 'noCharges';
   if (a.once && r.item.spellsUsed?.[`use:${a.index}`]) return 'used';
+  const recover = slotRecoveryLevel(a);
+  if (recover && !slotToRecover(c, recover)) return 'noSlotSpent';
   return undefined;
 }
 
@@ -121,6 +135,10 @@ export function activateItem(c: Character, lib: ItemLib, itemId: string, a: Item
     spellsUsed: a.once ? { ...item.spellsUsed, [`use:${a.index}`]: 1 } : item.spellsUsed,
   };
   let next: Character = { ...c, inventory: c.inventory.map((i) => (i.id === itemId ? used : i)), updatedAt: Date.now() };
+  // Pearl of Power: the spent slot comes back.
+  const recover = slotRecoveryLevel(a);
+  const lvl = recover ? slotToRecover(next, recover) : undefined;
+  if (lvl) next = { ...next, slotsUsed: next.slotsUsed.map((n, i) => (i === lvl - 1 ? n - 1 : n)) };
   if (a.duration || a.toggle) {
     // "…deals an extra 2d6 Fire damage on a hit" (a Flame Tongue set ablaze): add it to this weapon's damage while on.
     const extra = /\bextra (\d+d\d+) ([A-Za-z]+) damage\b/.exec(a.text);

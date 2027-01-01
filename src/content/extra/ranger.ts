@@ -1,6 +1,6 @@
 /**
  * Ranger subclasses beyond the SRD Hunter: Beast Master, Fey Wanderer and Gloom Stalker (Player's Handbook
- * 2024), Demon Hunter (World of Warcraft homebrew), Hollow Warden (Ravenloft: The Horrors Within) and
+ * 2024), Demon Hunter (World of Warcraft), Hollow Warden (Ravenloft: The Horrors Within) and
  * Winter Walker (Heroes of Faerûn). The subclasses hold the official rules; the changes from Sax's
  * "Ranger [Remastered]" are optional subclass features in RANGER_SUBCLASS_OPTIONALS.
  *

@@ -64,6 +64,7 @@ import { FeatureControls } from './FeatureControls';
 import { SpellRow, usePreparedSetter } from './SpellsTab';
 import { ItemRow } from './InventoryTab';
 import { chooseShot, shotChoices, shotResult, withShot } from '@/rules/customItems';
+import { WizardSchoolCard } from './WizardSchoolCard';
 
 const TURN_KEYS: (keyof TurnNotes)[] = ['action', 'bonus', 'reaction', 'move'];
 
@@ -90,6 +91,7 @@ export function ActionsTab({ ctx, toast }: { ctx: SheetContext; toast?: ReactNod
           onPress={() => router.push(`/character/${ch.id}/companions`)}
         />
       ) : null}
+      <WizardSchoolCard ctx={ctx} />
       <TurnCard ctx={ctx} toast={toast} />
       <TargetCard ctx={ctx} />
       <Card title={t('attacks.title')}>

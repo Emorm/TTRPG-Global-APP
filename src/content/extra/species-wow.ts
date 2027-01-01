@@ -1,4 +1,4 @@
-/** The sixteen species of the World of Warcraft homebrew book, summarised in our own words. */
+/** The sixteen species of the official World of Warcraft book, summarised in our own words. */
 import type { ChoiceDef, FeatureDef, OptionDef, SpeciesDef } from '../types';
 
 /** Lineage spells use one of these as their spellcasting ability (the player's pick). */

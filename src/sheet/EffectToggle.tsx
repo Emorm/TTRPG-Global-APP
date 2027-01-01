@@ -1,4 +1,6 @@
+import { useLibrary } from '@/builder/useLibrary';
 import { effectKey, endEffect, featureEffect, isActive, setFeatureUsed, startEffect, type Feature } from '@/rules';
+import { bladesongBlocked } from '@/rules/wizardSchools';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, T } from '@/ui/kit';
 import { Space, useColors } from '@/ui/theme';
@@ -11,8 +13,9 @@ import { GorgingControl } from './GorgingControl';
  * when the feature has uses. Renders nothing for features without an effect.
  */
 export function EffectToggle({ ctx, feature, compact }: { ctx: SheetContext; feature: Feature; compact?: boolean }) {
-  const { ch, t, save } = ctx;
+  const { ch, t, save, report } = ctx;
   const c = useColors();
+  const lib = useLibrary();
   const effect = featureEffect(ch, feature);
   if (!effect) return null;
   // Naga Gorging has stages, not on/off.
@@ -23,6 +26,7 @@ export function EffectToggle({ ctx, feature, compact }: { ctx: SheetContext; fea
   // Ending an effect, or starting one that spends a use, asks first (a stray tap while scrolling costs nothing).
   const toggle = () => {
     if (on) return confirmThen(t('effects.endTitle'), t('effects.endAsk', { name: feature.name }), t('effects.end'), t('common.cancel'), () => save(endEffect(ch, effect.id)), false);
+    if (bladesongBlocked(ch, lib, feature.name)) return report([t('effects.noArmor', { name: feature.name })]);
     const start = () => save(startEffect(uses ? setFeatureUsed(ch, feature.id, uses.used + 1) : ch, effect));
     if (uses) return confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: uses.max - uses.used - 1 }), t('effects.turnOn'), t('common.cancel'), start, false);
     start();

@@ -2,6 +2,7 @@
  * Spellcaster subclasses from the Player's Handbook (2024) that the SRD lacks: Bard, Paladin,
  * Sorcerer and Wizard. Text is our own short summary of the rules.
  */
+import { savantFeatures } from '../srd/classes/wizard';
 import type { FeatureDef, SubclassDef } from '../types';
 
 type SpellRow = [level: number, spells: [id: string, name: string][]];
@@ -451,12 +452,7 @@ export const abjurer: SubclassDef = {
   source: 'phb2024',
   summary: 'A specialist in protective magic who shields self and allies with an arcane ward and breaks enemy spells.',
   features: [
-    {
-      id: 'abjuration-savant',
-      name: 'Abjuration Savant',
-      level: 3,
-      text: 'Add two Wizard Abjuration spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Abjuration spell of a level you can cast for free.',
-    },
+    ...savantFeatures('abjuration', 'Abjuration'),
     {
       id: 'arcane-ward',
       name: 'Arcane Ward',
@@ -495,12 +491,7 @@ export const diviner: SubclassDef = {
   source: 'phb2024',
   summary: 'A specialist in Divination who glimpses the future and bends rolls to match it.',
   features: [
-    {
-      id: 'divination-savant',
-      name: 'Divination Savant',
-      level: 3,
-      text: 'Add two Wizard Divination spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Divination spell of a level you can cast for free.',
-    },
+    ...savantFeatures('divination', 'Divination'),
     {
       id: 'portent',
       name: 'Portent',
@@ -537,12 +528,7 @@ export const illusionist: SubclassDef = {
   source: 'phb2024',
   summary: 'A specialist in Illusion whose phantasms can summon creatures and even become real.',
   features: [
-    {
-      id: 'illusion-savant',
-      name: 'Illusion Savant',
-      level: 3,
-      text: 'Add two Wizard Illusion spells of level 2 or lower to your spellbook for free. Whenever you gain access to a new level of spell slots, add one Wizard Illusion spell of a level you can cast for free.',
-    },
+    ...savantFeatures('illusion', 'Illusion'),
     {
       id: 'improved-illusions',
       name: 'Improved Illusions',
@@ -555,7 +541,7 @@ export const illusionist: SubclassDef = {
       name: 'Phantasmal Creatures',
       level: 6,
       text: 'You always have Summon Beast and Summon Fey prepared and can make either an Illusion spell, so the creature looks spectral. You can cast each Illusion version once per Long Rest without a slot, but then the creature has half its Hit Points.',
-      grants: { spells: [{ id: 'summon-beast' }, { id: 'summon-fey' }] },
+      grants: { spells: [{ id: 'summon-beast', free: 1, recharge: 'long' }, { id: 'summon-fey', free: 1, recharge: 'long' }] },
     },
     {
       id: 'illusory-self',

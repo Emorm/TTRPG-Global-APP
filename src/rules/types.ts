@@ -741,6 +741,10 @@ export interface Character {
   inventory: Item[];
   /** The Spellcasting Focus in hand (an inventory item id): used first for Material components. */
   focusItemId?: string;
+  /** Abjurer: the Arcane Ward has been raised since the last Long Rest (its HP are the feature's points). */
+  arcaneWard?: boolean;
+  /** Diviner: the Portent numbers still unused since the last Long Rest. */
+  portent?: number[];
   currency: Currency;
   /** Things being crafted with tools, worked on a day at a time (see crafting.ts). */
   crafting?: CraftProject[];

@@ -281,7 +281,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     'Arcane Grimoire',
     ['uncommon', 'rare', 'veryRare'],
     (n) => ({ spellAttack: n, spellDc: n, spellClasses: ['wizard'] }),
-    (n) => `A leather-bound book usable as a spellbook and, while held, as a focus for your wizard spells, giving +${n} to the spell attack rolls and save DCs of your wizard spells. When you use Arcane Recovery, you recover 1 extra level of spell slots.`,
+    (n) => `A leather-bound book usable as a spellbook and, while held, as a Spellcasting Focus for your wizard spells, giving +${n} to the spell attack rolls and save DCs of your wizard spells. When you use Arcane Recovery, you recover 1 extra level of spell slots.`,
   ),
   {
     id: 'arcane-propulsion-arm',
