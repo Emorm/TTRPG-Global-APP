@@ -1,5 +1,5 @@
 import { useLibrary } from '@/builder/useLibrary';
-import { effectKey, endEffect, featureEffect, isActive, setFeatureUsed, startEffect, type Feature } from '@/rules';
+import { effectKey, endEffect, featureCost, featureEffect, isActive, setFeatureUsed, spendFeature, startEffect, usesLeft, type Feature } from '@/rules';
 import { bladesongBlocked } from '@/rules/wizardSchools';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, T } from '@/ui/kit';
@@ -22,13 +22,23 @@ export function EffectToggle({ ctx, feature, compact }: { ctx: SheetContext; fea
   if (effectKey(feature.name) === 'gorging') return compact ? null : <GorgingControl ctx={ctx} feature={feature} />;
   const uses = feature.uses;
   const on = isActive(ch, effect.id);
-  const noUses = !!uses && uses.used >= uses.max;
+  // A feature that spends another's points to switch on (Superior Defense: 3 Focus Points).
+  const cost = uses ? undefined : featureCost(ch, feature);
+  const paid = cost && !cost.optional ? cost : undefined;
+  const noUses = (!!uses && uses.used >= uses.max) || (!!paid && usesLeft(paid.owner) < paid.amount);
   // Ending an effect, or starting one that spends a use, asks first (a stray tap while scrolling costs nothing).
   const toggle = () => {
     if (on) return confirmThen(t('effects.endTitle'), t('effects.endAsk', { name: feature.name }), t('effects.end'), t('common.cancel'), () => save(endEffect(ch, effect.id)), false);
     if (bladesongBlocked(ch, lib, feature.name)) return report([t('effects.noArmor', { name: feature.name })]);
     const start = () => save(startEffect(uses ? setFeatureUsed(ch, feature.id, uses.used + 1) : ch, effect));
     if (uses) return confirmThen(t('turn.useTitle'), t('turn.useAsk', { name: feature.name, left: uses.max - uses.used - 1 }), t('effects.turnOn'), t('common.cancel'), start, false);
+    if (paid) {
+      const startPaid = () => {
+        const spent = spendFeature(ch, feature);
+        if (spent) save(startEffect(spent, effect));
+      };
+      return confirmThen(t('turn.useTitle'), t('featureUse.spendsOther', { amount: paid.amount, name: paid.owner.name, left: usesLeft(paid.owner) - paid.amount }), t('effects.turnOn'), t('common.cancel'), startPaid, false);
+    }
     start();
   };
   const button = (

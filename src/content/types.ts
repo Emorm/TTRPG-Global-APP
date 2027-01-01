@@ -331,6 +331,8 @@ export interface FeatureDef {
 export interface FeatureRoll {
   dice: string;
   kind: 'damage' | 'heal' | 'temp' | 'other';
+  /** Healing for a creature you touch: you or someone else (Hand of Healing). */
+  touch?: boolean;
   /** Damage type or a short label ('Psychic'). */
   label?: string;
   /** Damage added to a weapon hit (Sneak Attack, Psionic Strike); see OnHit. */

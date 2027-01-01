@@ -47,8 +47,9 @@ export function fillChoices(build: Build, lib: Library, prefer: string[]): Build
     if (!choice) break;
     // Ability increases: into the preferred abilities that still have room, +2 to one when it fits.
     if (choice.def.kind === 'ability') {
+      // Room before fixed increases (Body and Mind, Primal Champion): those come after, with their own cap.
       const max = choice.def.max ?? 20;
-      const room = (a: string) => max - (res.abilities[a as keyof typeof res.abilities] ?? 0);
+      const room = (a: string) => max - (res.abilitiesBeforeFixed[a as keyof typeof res.abilitiesBeforeFixed] ?? 0);
       const wanted = [...prefer.filter((v) => choice.available.includes(v)), ...choice.available.filter((v) => !prefer.includes(v))].filter((a) => room(a) > 0);
       const add: string[] = [];
       for (const a of wanted) {

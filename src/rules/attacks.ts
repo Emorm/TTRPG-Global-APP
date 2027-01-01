@@ -10,6 +10,7 @@ import { findItemDef, FORM_ATTACK_PREFIX, resolveItems, WEAPON_ATTACK_PREFIX } f
 import { abilityModifier, pbOf } from './abilities';
 import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell } from './types';
 import { sumMods } from './modifiers';
+import { featureSaveDc } from './featureDc';
 import { featureCost } from './resources';
 import { itemHitExtras } from './customItems';
 import { exhaustionD20Penalty } from './vitals';
@@ -127,6 +128,8 @@ export function rollAttackDamage(attack: Pick<Attack, 'damage' | 'rolls'>, crit 
 
 export interface HitExtra {
   featureId: string;
+  /** An effect instead of dice (Stunning Strike: "DC 15 CON save or Stunned"). */
+  rider?: string;
   name: string;
   /** Dice for this character ('3d6', '1d8+3'). */
   dice: string;
@@ -148,6 +151,7 @@ export interface HitExtra {
 /** Whether a weapon row qualifies for an extra (unknown attacks typed in by hand always do). */
 function attackFits(attack: Attack, weapon: OnHit['weapon']): boolean {
   if (weapon === 'magic') return !!attack.magic;
+  if (weapon === 'unarmed') return attack.id === `${WEAPON_ATTACK_PREFIX}unarmed`;
   if (!weapon || weapon === 'any' || !attack.id.startsWith(WEAPON_ATTACK_PREFIX)) return true;
   const ranged = /Ammunition/i.test(attack.notes);
   if (weapon === 'ranged') return ranged;
@@ -190,9 +194,13 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
   const out: HitExtra[] = [];
   for (const f of c.features) {
     const r = f.roll;
-    if (!r?.onHit || r.kind !== 'damage' || !attackFits(attack, r.onHit.weapon)) continue;
+    // Damage dice, or an effect without dice (Stunning Strike: roll kind 'other', no dice).
+    const rider = r?.kind === 'other' && !r.dice;
+    if (!r?.onHit || (r.kind !== 'damage' && !rider) || !attackFits(attack, r.onHit.weapon)) continue;
     const payer = r.onHit.spends && f.uses ? f : featureCost(c, f)?.owner;
+    const dc = rider ? featureSaveDc(c, f)?.dc : undefined;
     out.push({
+      ...(rider ? { rider: [dc ? `DC ${dc}` : '', r.label ?? ''].filter(Boolean).join(' ') } : {}),
       featureId: f.id,
       name: r.onHit.name ?? f.name,
       dice: featureRollExpression(c, r),
@@ -215,6 +223,8 @@ export function isOnHitSpell(spellId: string | undefined): boolean {
 
 export interface ExtraRoll {
   name: string;
+  /** An effect with no dice (Stunning Strike): shown, not added to the damage. */
+  rider?: boolean;
   total: number;
   expression: string;
   label?: string;
@@ -229,6 +239,10 @@ export function rollHitExtras(c: Character, extras: HitExtra[], crit = false, rn
       const f = character.features.find((y) => y.id === (x.payerId ?? x.featureId));
       if (!f?.uses || f.uses.used >= f.uses.max) continue;
       character = { ...character, features: character.features.map((y) => (y === f ? { ...f, uses: { ...f.uses!, used: f.uses!.used + 1 } } : y)) };
+    }
+    if (x.rider !== undefined) {
+      rolls.push({ name: x.name, total: 0, expression: '', label: x.rider, rider: true });
+      continue;
     }
     const d = damageRoll(x.dice, crit);
     let total = 0;

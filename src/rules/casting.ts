@@ -5,6 +5,7 @@
  * Pure functions: they return a new Character and events for the UI.
  */
 import { sumMods } from './modifiers';
+import { featureCost, spendFeature } from './resources';
 import { saveBonus } from './proficiency';
 import { pactSlots, pactSlotsAvailable, slotsAvailable, spellSlots } from './spellcasting';
 import type { Character, Spell, SpellCasting } from './types';
@@ -50,7 +51,13 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   if (how.mode === 'atWill') return [{ kind: 'atWill' }];
   const ways: CastWay[] = [];
   const feature = how.mode === 'free' && how.featureId ? c.features.find((f) => f.id === how.featureId) : undefined;
+  const paid = feature && !feature.uses ? featureCost(c, feature) : undefined;
   if (feature?.uses) ways.push({ kind: 'free', left: Math.max(0, feature.uses.max - feature.uses.used), max: feature.uses.max });
+  // A feature without uses that spends another's (Shadow Arts: 1 Focus Point per Darkness).
+  else if (paid?.owner.uses) {
+    const per = paid.amount || 1;
+    ways.push({ kind: 'free', left: Math.floor(Math.max(0, paid.owner.uses.max - paid.owner.uses.used) / per), max: Math.floor(paid.owner.uses.max / per) });
+  }
   else if (how.mode === 'free' && how.free) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
   // 2024: a prepared Ritual spell can be cast as a ritual; a Wizard's Ritual Adept also casts the
   // rituals in the spellbook that aren't prepared.
@@ -122,7 +129,10 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
   let next: Character = { ...c, updatedAt: Date.now() };
   if (way.kind === 'free' && spellCasting(c, spell).featureId) {
     const fid = spellCasting(c, spell).featureId;
-    next.features = c.features.map((f) => (f.id === fid && f.uses ? { ...f, uses: { ...f.uses, used: f.uses.used + 1 } } : f));
+    const feature = c.features.find((f) => f.id === fid);
+    const paid = feature && !feature.uses ? spendFeature(next, feature) : undefined;
+    if (paid) next = paid;
+    else next.features = c.features.map((f) => (f.id === fid && f.uses ? { ...f, uses: { ...f.uses, used: f.uses.used + 1 } } : f));
   } else if (way.kind === 'free') {
     const how = spellCasting(c, spell);
     const free = how.free!;

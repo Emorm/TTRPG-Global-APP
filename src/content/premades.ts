@@ -100,7 +100,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'hermit',
     base: { str: 12, dex: 15, con: 13, int: 10, wis: 14, cha: 8 },
     bgBonus: { wis: 2, con: 1 },
-    prefer: ['acrobatics', 'stealth', 'insight', 'perception', 'shortsword', 'alert', 'ability-score-improvement', 'dex', 'wis'],
+    prefer: ['acrobatics', 'stealth', 'insight', 'perception', 'shortsword', 'alert', "Calligrapher's Supplies", 'boon-of-speed', 'ability-score-improvement', 'dex', 'wis'],
   },
   {
     id: 'paladin',

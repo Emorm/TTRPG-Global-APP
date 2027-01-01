@@ -40,6 +40,8 @@ export const EFFECT_NOTES = [
   'climbSpeed',
   'enlarged',
   'waterBreathing',
+  'elementalAttunement',
+  'cloakOfShadows',
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -127,6 +129,8 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   'great-weapon-master': ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, property: 'Heavy', weapon: 'melee' }, { target: 'damage', value: 10, property: 'Heavy', weapon: 'melee' }], lasts: 'untilEnded' } : undefined),
   sharpshooter: ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: -5, weapon: 'ranged' }, { target: 'damage', value: 10, weapon: 'ranged' }], lasts: 'untilEnded' } : undefined),
   'superior-defense': () => ({ resistances: ALL_DAMAGE }),
+  'elemental-attunement': () => ({ notes: ['elementalAttunement'] }),
+  'cloak-of-shadows': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['cloakOfShadows', 'attackersDisadvantage'] }),
   // Ocean Abyss Naga.
   gorging: () => gorgingBody(1),
   'slick-body': () => ({ mods: [{ target: 'save', value: 0, ability: 'dex', advantage: true }], notes: ['wetSurface'], lasts: 'untilEnded' }),

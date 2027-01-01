@@ -274,6 +274,9 @@ export function skipsVerbal(c: Pick<Character, 'features'>, spell: Pick<Spell, '
 /** Can `spell` be cast now as far as its components go? `items` is the content library's. */
 export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean; pick?: string } = {}): ComponentCheck {
   if (opts.skip) return { exempt: 'rule' };
+  // A feature that casts it with no components at all (Shadow Arts: Darkness).
+  const from = spell.from ? c.features.find((f) => f.name === spell.from) : undefined;
+  if (from && /\b(?:no|without)\b[^.]{0,40}?(?<!material |verbal |somatic )components\b/i.test(from.description ?? '')) return { exempt: 'feature' };
   const comp = def?.components;
   const out: ComponentCheck = {};
   const verbal = (comp ? comp.v : !!spell.components?.v) && !skipsVerbal(c, spell);

@@ -462,6 +462,7 @@ const warriorOfMysticBrews: SubclassDef = {
       id: 'mystic-brew',
       name: 'Mystic Brew',
       level: 6,
+      cost: { feature: 'monks-focus', amount: 1, optional: true },
       text: "After a Short or Long Rest, holding Brewer's Supplies, you magically make a pint of one beverage (it vanishes at your next rest). Only you benefit; drinking takes 1 minute and lasts 1 hour or until you drink another (spend 1 Focus Point when brewing to make it 8 hours). Cinnamon Dragon: as a Magic action, breathe a 30-foot Cone of fire; DEX save (DC 8 + WIS modifier + PB) or take four Martial Arts dice of Fire and be Poisoned until the end of its next turn (half, no poison, on a success). Heavenly Spirit: Resistance to two of Cold, Necrotic, Psychic and Radiant. Refreshing Dip: a pool of Martial Arts dice equal to WIS modifier + half your Monk level; when you regain HP, roll one to heal that much more.",
     },
     {

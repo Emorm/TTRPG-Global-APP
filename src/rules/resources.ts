@@ -42,6 +42,9 @@ const GENERIC = new RegExp(`(?:[Ee]xpend|[Ss]pend)(?:s|ing)? ${NUM} (?:uses? of 
 /** "instead of expending a Superiority Die", "without spending Ki": the text says it costs nothing. */
 const negated = (text: string, at: number) => /(?:instead of|without|rather than|no need to)\s*$/i.test(text.slice(Math.max(0, at - 20), at));
 
+/** "When you spend a FP on Patient Defense": a feature that changes another's spending, not a cost of its own. */
+const modifiesOther = (text: string, m: RegExpExecArray) => /^\s+on\s+[A-Z]/.test(text.slice(m.index + m[0].length, m.index + m[0].length + 6)) || /\bwhen you\s*$/i.test(text.slice(Math.max(0, m.index - 12), m.index));
+
 const WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 
 const numberOf = (w: string) => WORDS[w.toLowerCase()] ?? (parseInt(w, 10) || 1);
@@ -72,17 +75,30 @@ export function featureCost(c: Pick<Character, 'features'>, feature: Feature): (
   for (const r of RESOURCES) {
     if (r.owner.test(feature.name)) continue;
     const m = r.spend.exec(feature.description);
-    if (!m || negated(feature.description, m.index)) continue;
+    if (!m || negated(feature.description, m.index) || modifiesOther(feature.description, m)) continue;
     const owner = c.features.find((f) => f !== feature && f.uses && r.owner.test(f.name));
     if (owner) return { featureId: owner.id, ...amountIn(m[0]), owner };
   }
   const g = GENERIC.exec(feature.description);
   const named = (g?.[1] ?? g?.[2])?.toLowerCase().trim();
-  if (g && named && !negated(feature.description, g.index)) {
+  if (g && named && !negated(feature.description, g.index) && !modifiesOther(feature.description, g)) {
     const owner = c.features.find((f) => f !== feature && f.uses && named.startsWith(f.name.toLowerCase()));
     if (owner) return { featureId: owner.id, ...amountIn(g[0]), owner };
   }
   return undefined;
+}
+
+/**
+ * Features that give a pool back when used ("you can regain all expended Focus Points": Uncanny
+ * Metabolism). Returns the character with that pool refilled, or unchanged.
+ */
+export function refillOnUse(c: Character, feature: Feature): Character {
+  const m = /\bregain(?:s)? all (?:expended |spent |of your )?(focus points|ki points|sorcery points|superiority dice|psionic energy dice)\b/i.exec(feature.description ?? '');
+  if (!m) return c;
+  const r = RESOURCES.find((x) => x.spend.test(`spend 1 ${m[1]}`));
+  const owner = r && c.features.find((f) => f !== feature && f.uses && r.owner.test(f.name));
+  if (!owner?.uses || owner.uses.used === 0) return c;
+  return { ...c, features: c.features.map((f) => (f === owner ? { ...f, uses: { ...owner.uses!, used: 0 } } : f)), updatedAt: Date.now() };
 }
 
 /** Uses or points left. */
@@ -98,6 +114,11 @@ export function spendUses(c: Character, featureId: string, amount: number): Char
 /** Use a feature that spends another's uses (Land's Aid → Wild Shape). Undefined when none are left. */
 export function spendFeature(c: Character, feature: Feature, amount?: number): Character | undefined {
   const cost = featureCost(c, feature);
+  // A feature with its own uses and a cost pays both (Hand of Ultimate Mercy: once per Long Rest and 5 FP).
+  if (cost && feature.uses && cost.featureId !== feature.id) {
+    const own = spendUses(c, feature.id, 1);
+    return own ? spendUses(own, cost.featureId, costAmount(cost, amount)) : undefined;
+  }
   if (cost) return spendUses(c, cost.featureId, costAmount(cost, amount));
   return feature.uses ? spendUses(c, feature.id, 1) : undefined;
 }

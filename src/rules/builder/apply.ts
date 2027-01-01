@@ -259,9 +259,10 @@ export function startingEquipment(build: Build, lib: Library): { items: Item[]; 
     for (const raw of eq.items) {
       // "Gaming Set (same as above)" and the like become the tool the player picked.
       const toolPick = build.choices['bg/tool']?.[0];
-      // "Musical Instrument (your choice)" (a Bard's kit): one of the class's own picks not already packed.
+      // "Musical Instrument (your choice)" (a Bard's kit) or "Artisan's Tools or Musical Instrument (the
+      // one chosen for your tool proficiency)" (a Monk's): one of the class's own picks not already packed.
       const classId = build.classes[0]?.classId;
-      const ownPick = /\(your choice\)/i.test(raw.name)
+      const ownPick = /\((your choice|the one chosen\b[^)]*)\)/i.test(raw.name)
         ? [...(build.choices[`c:${classId}/instruments`] ?? []), ...(build.choices[`c:${classId}/tool`] ?? [])].find((n) => !items.some((i) => i.name === n))
         : undefined;
       const it = ownPick ? { ...raw, name: ownPick } : toolPick && /same as above/i.test(raw.name) ? { ...raw, name: toolPick } : raw;

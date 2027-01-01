@@ -61,6 +61,11 @@ export function featureSaveDc(c: Character, f: Feature): FeatureDc | undefined {
     ];
     return { dc: parts.reduce((n, p) => n + p.value, 0), parts, ...(found.length > 1 ? { choice: true } : {}) };
   }
+  // Monk features that use the Monk's Focus DC ("against your Focus save DC").
+  if (/\b(?:your )?(?:Monk's )?Focus (?:save )?DC\b/i.test(text) && !/^(?:monk's focus|ki)\b/i.test(f.name)) {
+    const focus = c.features.find((x) => /^(?:monk's focus|ki)\b/i.test(x.name) && x !== f);
+    if (focus) return featureSaveDc(c, focus);
+  }
   if (/\byour spell save DC\b/i.test(text)) {
     const dc = spellSaveDC(c);
     if (dc === undefined) return undefined;

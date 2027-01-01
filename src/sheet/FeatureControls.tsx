@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { castOptions, costAmount, costMax, featureCost, featureSaveDc, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { castOptions, costAmount, costMax, featureCost, featureEffect, featureSaveDc, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -26,7 +26,10 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   const costLeft = cost ? usesLeft(cost.owner) : 0;
 
   // A feature that spends another's uses, or its own one at a time, without dice: a plain Use button.
-  const plainUse = !feature.roll && !pool && (cost || (uses && !pips));
+  // Not when the cost pays for a spell cast from the Spells tab (Shadow Arts: Darkness for 1 Focus Point).
+  // Nor when it pays to switch an effect on (Superior Defense): the effect switch spends it.
+  const paysForSpell = !uses && (ch.spells.some((s) => s.cast?.featureId === feature.id) || (!!cost && !cost.optional && !!featureEffect(ch, feature)));
+  const plainUse = !feature.roll && !pool && !paysForSpell && (cost || (uses && !pips));
   // Naga features that need a bigger Gorging stage (Swallow only while Huge).
   const tooSmall = gorgingFeatureProblem(ch, feature);
   // "Spend 1 to 5 Sorcery Points": the player picks how many.

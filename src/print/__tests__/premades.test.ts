@@ -104,7 +104,8 @@ describe.each(PREMADES.map((p) => p.id))('%s at every level', (id) => {
       check(!!f.name.trim(), 'a feature without a name');
       check(!!f.description?.trim(), `${f.name} (${f.source}) has no text`);
       check(!/\{at:|\{[a-z]+\}/.test(f.description ?? ""), `${f.name} text has an unfilled placeholder`);
-      if (f.roll) {
+      // A roll without dice is an effect offered on a hit (Stunning Strike).
+      if (f.roll?.dice) {
         const expr = featureRollExpression(ch, f.roll);
         check(/^[\dd+\-× ]+$/.test(expr) && /\d/.test(expr), `${f.name} roll "${expr}"`);
         if (f.roll.also) check(/^\d+d\d+/.test(f.roll.also.dice), `${f.name} second roll "${f.roll.also.dice}"`);

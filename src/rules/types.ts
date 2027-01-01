@@ -121,6 +121,8 @@ export interface Feature {
   roll?: {
     dice: string;
     kind: 'damage' | 'heal' | 'temp' | 'other';
+    /** Healing for a creature you touch: you or someone else (Hand of Healing). */
+    touch?: boolean;
     label?: string;
     onHit?: OnHit;
     /** A second roll made with the same use (Land's Aid: the damage and the healing). */
@@ -152,7 +154,7 @@ export interface FeatureCost {
  */
 export interface OnHit {
   /** Which attacks qualify: any weapon (default), melee only, ranged only, or Finesse or ranged (Sneak Attack). */
-  weapon?: 'any' | 'melee' | 'ranged' | 'finesseOrRanged' | 'magic';
+  weapon?: 'any' | 'melee' | 'ranged' | 'finesseOrRanged' | 'magic' | 'unarmed';
   /** Only once per turn (a reminder; the sheet does not track turns). */
   oncePerTurn?: boolean;
   /** Spend one of the feature's own uses each time (Psionic Strike). */

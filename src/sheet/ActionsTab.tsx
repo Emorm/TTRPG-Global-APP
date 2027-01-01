@@ -431,7 +431,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
     // Extras the player switched on (Sneak Attack, Psionic Strike): rolled on their own, uses spent.
     const out = rollHitExtras(ch, chosen, crit);
     for (const x of chosen) if (!out.rolls.some((y) => y.name === x.name)) lines.push(t('attacks.extraNone', { name: x.name }));
-    for (const x of out.rolls) lines.push(t('attacks.extraRolled', { name: x.name, total: x.total, label: x.label ?? '', dice: x.expression }));
+    for (const x of out.rolls) lines.push(x.rider ? t('attacks.riderUsed', { name: x.name, effect: x.label ?? '' }) : t('attacks.extraRolled', { name: x.name, total: x.total, label: x.label ?? '', dice: x.expression }));
     lines.push(t('attacks.totalWithExtras', { total: r.total + typedTotal + out.rolls.reduce((a, x) => a + x.total, 0) }));
     setPicked([]);
     if (out.character !== ch) save(out.character);
@@ -495,7 +495,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
                 key={x.featureId}
                 selected={picked.includes(x.featureId)}
                 disabled={x.spends && !x.left}
-                label={[`${x.name} ${x.dice}${x.featureId.startsWith('item:') && x.label ? ` ${x.label}` : ''}`, x.condition ? t('attacks.onlyIf', { condition: x.condition }) : '', x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
+                label={[x.rider !== undefined ? `${x.name}${x.rider ? ` (${x.rider})` : ''}` : `${x.name} ${x.dice}${x.featureId.startsWith('item:') && x.label ? ` ${x.label}` : ''}`, x.condition ? t('attacks.onlyIf', { condition: x.condition }) : '', x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
                 onPress={() => {
                   if (picked.includes(x.featureId)) return setPicked(picked.filter((y) => y !== x.featureId));
                   // Extras that don't add up (the Crown's Choir and Hunter's Mark): picking one drops the other.

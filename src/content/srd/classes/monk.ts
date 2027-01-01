@@ -163,7 +163,15 @@ export const monk: ClassDef = {
       level: 3,
       activation: 'reaction',
       roll: { dice: '1d10+{mod:dex}+{level}', kind: 'other', label: 'Damage reduced' },
-      text: 'When an attack roll hits you for Bludgeoning, Piercing or Slashing damage, reduce the total by 1d10 + Dexterity modifier + Monk level. If it drops to 0, you can spend 1 FP to redirect it: a creature within 5 feet (melee) or within 60 feet you can see (ranged) makes a Dexterity save or takes two rolls of your Martial Arts die + Dexterity modifier of the same damage type.',
+      text: 'When an attack roll hits you for Bludgeoning, Piercing or Slashing damage, reduce the total by 1d10 + Dexterity modifier + Monk level. Reducing the damage costs nothing. If it drops to 0, you can redirect it for 1 Focus Point (see Deflect Attacks: Redirect).',
+    },
+    {
+      id: 'deflect-redirect',
+      name: 'Deflect Attacks: Redirect',
+      level: 3,
+      cost: { feature: 'monks-focus', amount: 1 },
+      roll: { dice: '{col:martial-arts}+{col:martial-arts}+{mod:dex}', kind: 'damage', label: 'Same type as the attack' },
+      text: 'Part of Deflect Attacks, when it reduces the damage to 0: spend 1 Focus Point to redirect the attack. A creature within 5 feet (melee attack) or within 60 feet you can see (ranged) makes a Dexterity save against your Focus save DC or takes two rolls of your Martial Arts die + your Dexterity modifier of the attack\'s damage type.',
     },
     { id: 'subclass', name: 'Monk Subclass', level: 3, text: 'Choose a Monk subclass. You gain its features at Monk levels 3, 6, 11 and 17.' },
     asi(4),
@@ -179,8 +187,9 @@ export const monk: ClassDef = {
       id: 'stunning-strike',
       name: 'Stunning Strike',
       level: 5,
+      roll: { dice: '', kind: 'other', label: 'CON save or Stunned', onHit: { weapon: 'melee', oncePerTurn: true } },
       cost: { feature: 'monks-focus', amount: 1 },
-      text: 'Once per turn when you hit a creature with a Monk weapon or Unarmed Strike, spend 1 FP: it makes a Constitution save or is Stunned until the start of your next turn. On a success its Speed is halved and the next attack roll against it before then has Advantage.',
+      text: 'Once per turn when you hit a creature with a Monk weapon or Unarmed Strike, spend 1 FP: it makes a Constitution save against your Focus save DC or is Stunned until the start of your next turn. On a success its Speed is halved and the next attack roll against it before then has Advantage.',
     },
     {
       id: 'empowered-strikes',
@@ -206,6 +215,7 @@ export const monk: ClassDef = {
       id: 'heightened-focus',
       name: 'Heightened Focus',
       level: 10,
+      roll: { dice: '{col:martial-arts}+{col:martial-arts}', kind: 'temp', label: 'Patient Defense with Focus' },
       text: 'Flurry of Blows makes three Unarmed Strikes. When you spend a FP on Patient Defense, you also gain Temporary HP equal to two rolls of your Martial Arts die. When you spend a FP on Step of the Wind, you can bring a willing Large or smaller creature within 5 feet along with you.',
     },
     {
@@ -289,7 +299,7 @@ export const warriorOfTheOpenHand: SubclassDef = {
       id: 'open-hand-technique',
       name: 'Open Hand Technique',
       level: 3,
-      text: 'When you hit a creature with an attack from Flurry of Blows, you can impose one effect: Addle (it can’t make Opportunity Attacks until the start of its next turn), Push (Strength save or pushed up to 15 feet away from you) or Topple (Dexterity save or Prone).',
+      text: 'When you hit a creature with an attack from Flurry of Blows, you can impose one effect: Addle (it can’t make Opportunity Attacks until the start of its next turn), Push (Strength save against your Focus save DC or pushed up to 15 feet away from you) or Topple (Dexterity save against your Focus save DC or Prone).',
     },
     {
       id: 'wholeness-of-body',
@@ -312,7 +322,7 @@ export const warriorOfTheOpenHand: SubclassDef = {
       level: 17,
       cost: { feature: 'monks-focus', amount: 4 },
       roll: { dice: '10d12', kind: 'damage', label: 'Force' },
-      text: 'When you hit a creature with an Unarmed Strike, spend 4 FP to set lethal vibrations in it for a number of days equal to your Monk level. While on the same plane, you can end them by forgoing one attack of your Attack action: the creature makes a Constitution save, taking 10d12 Force damage on a failure or half on a success. Only one creature at a time.',
+      text: 'When you hit a creature with an Unarmed Strike, spend 4 FP to set lethal vibrations in it for a number of days equal to your Monk level. While on the same plane, you can end them by forgoing one attack of your Attack action: the creature makes a Constitution save against your Focus save DC, taking 10d12 Force damage on a failure or half on a success. Only one creature at a time.',
     },
   ],
 };

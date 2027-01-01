@@ -169,6 +169,11 @@ export interface Resolution {
   grants: AggregateGrants;
   /** Scores after background, species, feat and feature increases. */
   abilities: AbilityScores;
+  /**
+   * Scores before fixed (non-choice) increases such as Body and Mind or Primal Champion: the room
+   * an ability increase choice still has is measured against these (fixed ones come after, with their own cap).
+   */
+  abilitiesBeforeFixed: AbilityScores;
   maxHp: number;
   problems: BuildProblem[];
   warnings: BuildWarning[];
@@ -771,7 +776,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   for (const g of grantList) {
     for (const b of g.abilityBonus ?? []) increases.push({ key: 'grant', ability: b.ability, amount: b.amount, max: b.max ?? MAX_SCORE, fixed: true });
   }
-  function scoresWithout(skipKey?: string): { scores: AbilityScores; over: { key: string; ability: Ability; max: number }[] } {
+  function scoresWithout(skipKey?: string, skipFixed = false): { scores: AbilityScores; over: { key: string; ability: Ability; max: number }[] } {
     const scores = { ...build.base };
     const over: { key: string; ability: Ability; max: number }[] = [];
     if (bg && !backgroundBonusProblem(build.bgBonus, bg.abilities)) {
@@ -782,7 +787,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       }
     }
     for (const inc of increases) {
-      if (inc.key === skipKey) continue;
+      if (inc.key === skipKey || (skipFixed && inc.fixed)) continue;
       const next = scores[inc.ability] + inc.amount;
       if (next <= inc.max) scores[inc.ability] = next;
       else if (inc.fixed) scores[inc.ability] = Math.max(scores[inc.ability], inc.max);
@@ -792,6 +797,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   }
   const applied = scoresWithout();
   const abilities = applied.scores;
+  const abilitiesBeforeFixed = scoresWithout(undefined, true).scores;
   for (const o of applied.over) problems.push({ kind: 'abilityCap', key: o.key, ability: o.ability, max: o.max });
 
   // ---- Uses ----
@@ -900,10 +906,11 @@ export function resolve(build: Build, lib: Library): Resolution {
         break;
       }
       case 'ability': {
-        // What this choice may still add, given every other increase.
+        // What this choice may still add, given every other choice's increase (fixed ones such as Body
+        // and Mind come after, with their own cap, so they don't use up this choice's room).
         const max = c.def.max ?? MAX_SCORE;
         const amount = c.def.amount ?? 1;
-        const others = scoresWithout(c.key).scores;
+        const others = scoresWithout(c.key, true).scores;
         const n = (a: string) => c.picks.filter((p) => p === a).length;
         const repeat = !!c.def.allowRepeat;
         available = available.filter((a) => (!repeat && c.picks.includes(a)) || others[a as Ability] + amount * (n(a) + 1) <= max);
@@ -1080,7 +1087,7 @@ export function resolve(build: Build, lib: Library): Resolution {
   const same = (a: Modifier, b: Modifier) => a.target === b.target && !!a.advantage === !!b.advantage && a.vs === b.vs && !!a.rerollOnes === !!b.rerollOnes;
   const fromText: SourcedModifier[] = features.flatMap((f) => textMods(f.text).filter((m) => !tagged.some((x) => x.label === f.name && same(x, m))).map((m) => ({ ...m, label: f.name })));
   const mods = [...tagged, ...fromText];
-  return { level, classes, features, choices, feats, spells, spellBonuses, mods, grants, abilities, maxHp, problems, warnings, pending };
+  return { level, classes, features, choices, feats, spells, spellBonuses, mods, grants, abilities, abilitiesBeforeFixed, maxHp, problems, warnings, pending };
 }
 
 /** A pick taken back because something chosen later gives it outright. */
