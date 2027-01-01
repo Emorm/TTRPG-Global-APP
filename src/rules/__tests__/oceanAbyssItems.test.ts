@@ -6,7 +6,7 @@ import schemaJson from '../../../items/item.schema.json';
 import { BUILT_IN_PACKS } from '../../content';
 import { OCEAN_ABYSS_ITEMS } from '../../content/oceanAbyssItems';
 import { newCharacter, type Character } from '..';
-import { itemSpells } from '../attacks';
+import { hitExtras, isOnHitSpell, itemSpells } from '../attacks';
 import { buildLibrary } from '../builder';
 import { containerSpec, fitsIn, moveItem, weighsNothing } from '../containers';
 import { curseBlocks } from '../curses';
@@ -23,6 +23,8 @@ import {
   fireShot,
   giveCustomItem,
   hauntingRolls,
+  itemActions,
+  itemHitExtras,
   madeFor,
   mergeSheet,
   removeCustomItem,
@@ -32,6 +34,7 @@ import {
   sheetFragment,
   shotChoices,
   shotResult,
+  spendItemAction,
   stepCounter,
   unmergeSheet,
   withShot,
@@ -371,5 +374,56 @@ describe('sheet fragments', () => {
     c = withCounter(c, 'quiver-of-elements', 'elemental-arrows', 7);
     expect(sheetFragment(inv(c, 'energy-bow'))?.magicItems).toEqual([{ name: 'Energy Bow', attuned: undefined }]);
     expect(sheetFragment(inv(c, 'quiver-of-elements'))?.consumables).toEqual([{ name: 'Elemental arrows (max 10): 7' }]);
+  });
+});
+
+describe('item damage on a hit', () => {
+  const wear = (c: Character) => ({ ...c, inventory: c.inventory.map((i) => ({ ...i, attuned: i.requiresAttunement, equipped: true })) });
+  const attack = { id: 'manual', name: 'Bite', bonus: '+7', damage: '1d10+4 Piercing', range: '', notes: '' };
+
+  it('the Crown adds The Choir Roars while attuned, not on top of Hunter\'s Mark', () => {
+    expect(itemHitExtras(hero('Atilla', ['crown-of-the-drowned-choir']))).toEqual([]);
+    const c = wear(hero('Atilla', ['crown-of-the-drowned-choir']));
+    expect(itemHitExtras(c)).toEqual([
+      expect.objectContaining({ name: 'The Choir Roars', dice: '1d6', type: 'Force', condition: '2+ hostile creatures within reach', notWith: ["Hunter's Mark"] }),
+    ]);
+    expect(hitExtras(c, attack).map((x) => x.name)).toContain('The Choir Roars');
+  });
+
+  it('the Contract adds Infernal Interest to creatures that owe her', () => {
+    expect(itemHitExtras(hero('Mara', ['the-velvet-contract']))).toEqual([expect.objectContaining({ name: 'Infernal Interest', dice: '1d8', type: 'Fire', condition: 'target owes her' })]);
+  });
+
+  it('Hoardgleam adds 1 Psychic per full 1,000 GP in coins, at most 5, and nothing below 1,000', () => {
+    const rick = (gp: number) => wear(hero('Rick', ['hoardgleam-plate'], { currency: { cp: 0, sp: 0, ep: 0, gp, pp: 0 } }));
+    expect(itemHitExtras(rick(2300))).toEqual([expect.objectContaining({ name: 'Hoard Strength', dice: '2', type: 'Psychic' })]);
+    expect(itemHitExtras(rick(9000))[0].dice).toBe('5');
+    expect(itemHitExtras(rick(900))).toEqual([]);
+  });
+
+  it('the quiver\'s elements stay in the shot picker, not here', () => {
+    expect(itemHitExtras(hero('Hertta', ['quiver-of-elements']))).toEqual([]);
+  });
+});
+
+describe('the Rosary\'s Baptism', () => {
+  it('spends a bead and heals 1d8 + WIS; with no beads it can\'t be used', () => {
+    let c = hero('Luna', ['the-drowned-rosary']);
+    c = { ...c, abilities: { ...c.abilities, wis: 16 } };
+    const a = itemActions(c);
+    expect(a).toEqual([expect.objectContaining({ property: 'Baptism', healing: '1d8 + WIS modifier', cost: expect.objectContaining({ left: 4, amount: 1 }) })]);
+    const r = spendItemAction(c, a[0].itemId, 'Baptism', fixed(0.999))!;
+    expect(r).toMatchObject({ roll: 8, bonus: 3, total: 11, left: 3 });
+    expect(counterOn(r.character, 'the-drowned-rosary', 'beads')).toBe(3);
+    const empty = withCounter(c, 'the-drowned-rosary', 'beads', 0);
+    expect(spendItemAction(empty, a[0].itemId, 'Baptism')).toBeUndefined();
+  });
+});
+
+describe("Hunter's Mark", () => {
+  it('is an on-hit spell: casting it rolls no damage', () => {
+    expect(isOnHitSpell('hunters-mark')).toBe(true);
+    expect(isOnHitSpell('hex-2014')).toBe(true);
+    expect(isOnHitSpell('fireball')).toBe(false);
   });
 });

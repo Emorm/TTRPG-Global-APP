@@ -76,6 +76,7 @@ import { locText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { CustomItemsCard, ItemCounters } from './CustomItems';
+import { gpText, WorthControls } from './WorthControls';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
@@ -360,6 +361,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           <T style={{ fontWeight: '600' }}>
             {item.name}
             {item.quantity !== 1 ? ` ×${item.quantity}` : ''}
+            {item.gpAmount !== undefined ? ` · ${t('worth.short', { gp: gpText(item.gpAmount, ctx.language) })}` : ''}
           </T>
           {def ? <TermText kind="muted" text={itemSubtitle(t, def)} /> : null}
           {badges ? <TermText kind="muted" text={badges} /> : null}
@@ -371,6 +373,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
         <View style={{ padding: Space.sm, gap: Space.sm }}>
           {def ? <RulesText text={locText(def, ctx.language)} /> : null}
           <ItemCounters ctx={ctx} itemId={item.id} />
+          <WorthControls ctx={ctx} item={item} def={def} />
           {def?.weapon ? <TermText kind="muted" properties text={[def.weapon.damage, ...def.weapon.properties, def.weapon.mastery ? t('items.masteryLine', { name: t(`print.ref.${def.weapon.mastery}Name` as TKey) }) : ''].filter(Boolean).join(', ')} /> : null}
           {item.notes ? <T kind="muted">{item.notes}</T> : null}
           {def?.effects?.chooseResistance ? (
@@ -471,13 +474,13 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
               </Row>
             </>
           ) : null}
-          <Row>
+          {item.gpAmount !== undefined ? null : <Row>
             <Button kind="secondary" label="−" style={{ minWidth: 44 }} disabled={item.quantity <= 1} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity - 1 }))} />
             <T kind="big" style={{ minWidth: 40, textAlign: 'center' }}>
               {item.quantity}
             </T>
             <Button kind="secondary" label="+" style={{ minWidth: 44 }} onPress={() => save(upsertItem(ch, { ...item, quantity: item.quantity + 1 }))} />
-          </Row>
+          </Row>}
           <SwitchRow
             label={t('inventory.equipped')}
             value={item.equipped}
@@ -644,6 +647,7 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
   const [weight, setWeight] = useState('');
   const [requiresAttunement, setRequiresAttunement] = useState(false);
   const [notes, setNotes] = useState('');
+  const [worth, setWorth] = useState<number | undefined>();
   const [kind, setKind] = useState<ItemKind>('gear');
   const top = useRevealOnMount();
 
@@ -659,6 +663,7 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
           <Field label={t('inventory.weight')} keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder="0" />
         </View>
       </Row>
+      <NumberField label={t('worth.addLabel')} value={worth} onChange={setWorth} />
       <SwitchRow label={t('inventory.requiresAttunement')} value={requiresAttunement} onChange={setRequiresAttunement} />
       <T kind="label">{t('inventory.kind')}</T>
       <Row>
@@ -675,7 +680,8 @@ function ItemForm({ ctx, onDone }: { ctx: SheetContext; onDone: (item?: Item) =>
             onDone({
               id: newId(),
               name: name.trim(),
-              quantity: Math.max(1, quantity ?? 1),
+              quantity: worth ? 1 : Math.max(1, quantity ?? 1),
+              ...(worth ? { gpAmount: worth } : {}),
               weight: Math.max(0, parseFloat(weight.replace(',', '.')) || 0),
               equipped: false,
               requiresAttunement,

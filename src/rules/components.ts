@@ -8,6 +8,7 @@
  * Diamond (300 GP)), so every component can be bought and carried.
  */
 import type { ItemDef, SpellDef } from '../content/types';
+import { spendWorth } from './measured';
 import { materialOf } from './spellInfo';
 import type { Character, Feature, Item, Spell } from './types';
 
@@ -216,7 +217,8 @@ export interface ComponentCheck {
     /** Items that would each do on their own (the player may pick one; the cheapest is the default). */
     options?: { itemId: string; name: string; gp: number }[];
     /** Inventory items the cast uses up (consumed components with a cost). */
-    use?: { itemId: string; name: string; count: number }[];
+    /** `gp`: taken from an amount held by value (diamond dust worth 2,300 GP gives 100). */
+    use?: { itemId: string; name: string; count: number; gp?: number }[];
     missing: boolean;
   };
 }
@@ -225,6 +227,7 @@ const GEMS = /\b(diamond|ruby|sapphire|emerald|pearl|opal|onyx|jacinth|agate|jad
 
 /** An item's value in GP: "(500 GP)" in its name, else the catalogue price. */
 export function itemValue(item: Item, def: ItemDef | undefined): number {
+  if (item.gpAmount !== undefined) return item.gpAmount;
   const m = /\(([\d,]+)\s*GP\)/i.exec(item.name);
   return m ? Number(m[1].replace(/,/g, '')) : (def?.cost ?? 0);
 }
@@ -323,8 +326,9 @@ function materialPart(c: Character, spell: Spell, def: SpellDef | undefined, ite
       return Object.values(items).find((d) => d.category !== 'component' && (d.cost ?? 0) > 0 && nounOf(d.name) === n)?.cost ?? 0;
     };
     let need = mat.gp;
-    const use: { itemId: string; name: string; count: number }[] = [];
-    const worthOf = (i: Item) => (i.itemId === exactId || kindFits(i) ? Math.max(price(i), mat.gp!) : price(i));
+    const use: { itemId: string; name: string; count: number; gp?: number }[] = [];
+    // An amount held by value is worth exactly that (50 GP of dust is no 100 GP component).
+    const worthOf = (i: Item) => (i.gpAmount !== undefined ? i.gpAmount : i.itemId === exactId || kindFits(i) ? Math.max(price(i), mat.gp!) : price(i));
     // One item worth enough: the cheapest such (a 1,000 GP diamond does for Revivify, but a 300 GP one goes first).
     const enough = fits.filter((i) => worthOf(i) >= mat.gp!).sort((a, b) => worthOf(a) - worthOf(b));
     const single = enough.find((i) => i.id === opts.pick) ?? enough[0];
@@ -333,6 +337,14 @@ function materialPart(c: Character, spell: Spell, def: SpellDef | undefined, ite
     for (const i of order) {
       const each = worthOf(i);
       if (each <= 0) continue;
+      if (i.gpAmount !== undefined) {
+        // Take just what the spell needs from the pile.
+        const take = Math.min(need, i.gpAmount);
+        use.push({ itemId: i.id, name: i.name, count: 1, gp: take });
+        need -= take;
+        if (need <= 0) break;
+        continue;
+      }
       const count = Math.min(i.quantity, Math.ceil(need / each));
       use.push({ itemId: i.id, name: i.name, count });
       need -= count * each;
@@ -368,11 +380,12 @@ export function componentProblems(check: ComponentCheck): ('silenced' | 'materia
 export function spendComponents(c: Character, check: ComponentCheck): Character {
   const use = check.material?.use;
   if (!use?.length) return c;
-  const inventory = (c.inventory ?? [])
+  let inventory = (c.inventory ?? [])
     .map((i) => {
       const u = use.find((x) => x.itemId === i.id);
-      return u ? { ...i, quantity: i.quantity - u.count } : i;
+      return u && u.gp === undefined ? { ...i, quantity: i.quantity - u.count } : i;
     })
-    .filter((i) => i.quantity > 0 || !use.some((x) => x.itemId === i.id));
+    .filter((i) => i.quantity > 0 || !use.some((x) => x.itemId === i.id && x.gp === undefined));
+  for (const u of use) if (u.gp !== undefined) inventory = spendWorth(inventory, u.itemId, u.gp);
   return { ...c, inventory, updatedAt: Date.now() };
 }

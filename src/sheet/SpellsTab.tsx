@@ -49,6 +49,7 @@ import {
   type Spell,
   type SpellNumbers,
 } from '@/rules';
+import { isOnHitSpell } from '@/rules/attacks';
 import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { TERM_STYLE, useExplain } from '@/ui/Terms';
 import { splitTerms } from '@/rules/glossary';
@@ -553,7 +554,7 @@ function SpellDetails({
   const picked = comps.material?.use?.[0]?.itemId ?? pick;
   const [useUp, setUseUp] = useState(true);
   const { guard, panel: cursePanel } = useCurseGuard(ctx);
-  const usedNames = (comps.material?.use ?? []).map((u) => (u.count > 1 ? `${u.name} ×${u.count}` : u.name)).join(', ');
+  const usedNames = (comps.material?.use ?? []).map((u) => (u.gp !== undefined ? `${u.name} (${u.gp} GP)` : u.count > 1 ? `${u.name} ×${u.count}` : u.name)).join(', ');
   const warnings = [
     conflict ? t('spells.breaksConcentration', { name: conflict }) : '',
     comps.silenced ? t('spells.silenced') : '',
@@ -589,6 +590,11 @@ function SpellDetails({
         if (/^self/i.test(spell.range ?? '')) tempGained = Math.max(tempGained, rolled[0]);
         lines.push(t('spells.rolledTemp', { rolls }));
         how();
+        continue;
+      }
+      // Hunter's Mark, Hex: the damage comes on each hit, from the attack's "add on this hit" button.
+      if (n.kind === 'damage' && isOnHitSpell(spell.spellId ?? spell.id)) {
+        lines.push(t('spells.damageOnHit', { name: spell.name }));
         continue;
       }
       lines.push(t(n.kind === 'heal' ? 'spells.rolledHeal' : 'spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));

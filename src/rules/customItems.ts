@@ -389,3 +389,95 @@ export function sheetFragment(item: Item): Obj | undefined {
   if (Array.isArray(sheet.consumables) && value !== undefined) out.consumables = (sheet.consumables as Obj[]).map((m) => ({ ...m, name: `${String(m.name)}: ${value}` }));
   return out;
 }
+
+// ---------------------------------------------------------------------------------------------
+// On-hit damage and item actions
+// ---------------------------------------------------------------------------------------------
+
+/** Damage a carried custom item adds to a hit: The Choir Roars, Infernal Interest, Hoard Strength. */
+export interface ItemHitExtra {
+  /** `item:<inventory id>:<property name>`. */
+  id: string;
+  name: string;
+  /** '1d6', or a flat number ('3') worked out now (Hoard Strength: 1 per 1,000 GP in coins). */
+  dice: string;
+  type: string;
+  /** When it applies, as the item says ("2+ hostile creatures within reach"): the player decides. */
+  condition?: string;
+  /** Doesn't add up with these (the Choir with Hunter's Mark). */
+  notWith?: string[];
+}
+
+/** A damage amount such as "floor(coinsGP / 1000)", capped at `max`. */
+function flatDamage(expr: string, c: Pick<Character, 'currency'>, max?: number): number | undefined {
+  const m = /^\s*floor\(\s*coinsGP\s*\/\s*(\d+)\s*\)\s*$/.exec(expr);
+  const n = m ? Math.floor(coinsGp(c) / Number(m[1])) : /^\s*\d+\s*$/.test(expr) ? Number(expr) : undefined;
+  return n === undefined ? undefined : max !== undefined ? Math.min(max, n) : n;
+}
+
+/**
+ * The extra damage the character's custom items add on a hit: passive properties with damage (not the
+ * ones that cost a counter, like the quiver's elements, which the shot picker handles; not proposals).
+ */
+export function itemHitExtras(c: Pick<Character, 'inventory' | 'currency'>): ItemHitExtra[] {
+  const out: ItemHitExtra[] = [];
+  for (const item of c.inventory) {
+    const def = customItem(item);
+    if (!def || !working(item)) continue;
+    for (const p of def.properties) {
+      if (!p.damage || p.cost || p.status === 'proposal' || p.activation !== 'passive') continue;
+      const d = p.damage;
+      const dice = d.dice ?? (d.flat !== undefined ? String(flatDamage(d.flat, c, d.max) ?? '') : '');
+      if (!dice || dice === '0') continue;
+      out.push({ id: `item:${item.id}:${p.name}`, name: p.name, dice, type: d.type, condition: p.condition, notWith: p.notWith });
+    }
+  }
+  return out;
+}
+
+/** Something a custom item does when used, paid from its counter: the Rosary's Baptism (1 bead, heals). */
+export interface ItemAction {
+  itemId: string;
+  item: string;
+  property: string;
+  /** '1d8 + WIS modifier'. */
+  healing: string;
+  cost: { counter: string; label: string; amount: number; left: number };
+  range?: string;
+  activation?: string;
+}
+
+export function itemActions(c: Pick<Character, 'inventory'>): ItemAction[] {
+  return c.inventory.flatMap((item) => {
+    const def = customItem(item);
+    if (!def || !working(item)) return [];
+    return def.properties
+      .filter((p) => p.healing?.dice && p.cost && p.status !== 'proposal')
+      .map((p) => {
+        const k = def.counters?.find((x) => x.id === p.cost!.counter);
+        return {
+          itemId: item.id,
+          item: def.name,
+          property: p.name,
+          healing: [p.healing!.dice, p.healing!.plus].filter(Boolean).join(' + '),
+          cost: { counter: p.cost!.counter, label: k?.label ?? p.cost!.counter, amount: p.cost!.amount, left: item.counters?.[p.cost!.counter] ?? 0 },
+          range: p.range,
+          activation: p.activation,
+        };
+      });
+  });
+}
+
+const ABILITY_WORD: Record<string, Ability> = { STR: 'str', DEX: 'dex', CON: 'con', INT: 'int', WIS: 'wis', CHA: 'cha' };
+
+/** Use an item action: pay its cost and roll its healing. Undefined when the counter can't pay. */
+export function spendItemAction(c: Character, itemId: string, property: string, rng: Rng = Math.random): { character: Character; total: number; roll: number; bonus: number; left: number } | undefined {
+  const a = itemActions(c).find((x) => x.itemId === itemId && x.property === property);
+  if (!a || a.cost.left < a.cost.amount) return undefined;
+  const p = customItem(c.inventory.find((i) => i.id === itemId))!.properties.find((x) => x.name === property)!;
+  const roll = rollTotal(p.healing!.dice!, rng);
+  const ab = /\b(STR|DEX|CON|INT|WIS|CHA)\b/.exec(p.healing!.plus ?? '')?.[1];
+  const bonus = ab ? Math.floor((c.abilities[ABILITY_WORD[ab]] - 10) / 2) : 0;
+  const next = setCounter(c, itemId, a.cost.counter, a.cost.left - a.cost.amount, true)!;
+  return { character: next, total: Math.max(0, roll + bonus), roll, bonus, left: a.cost.left - a.cost.amount };
+}

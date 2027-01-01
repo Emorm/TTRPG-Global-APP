@@ -14,10 +14,12 @@ import {
   giveCustomItem,
   hasDawnEffects,
   hauntingRolls,
+  itemActions,
   madeFor,
   saveDc,
   setCounter,
   stepCounter,
+  spendItemAction,
   type CounterState,
   type DawnLine,
 } from '@/rules/customItems';
@@ -110,7 +112,8 @@ export function CustomItemsCard({ ctx, lib }: { ctx: SheetContext; lib: Library 
   const carried = new Set(ch.inventory.map((i) => i.itemId));
   const forYou = CUSTOM_ITEMS.filter((it) => !carried.has(it.id) && lib.items[it.id] && madeFor(it, ch));
   const showDawn = hasDawnEffects(ch);
-  if (!counters.length && !forYou.length && !showDawn) return null;
+  const actions = itemActions(ch);
+  if (!counters.length && !forYou.length && !showDawn && !actions.length) return null;
   return (
     <Card title={t('oaItems.title')}>
       {forYou.map((it) => (
@@ -121,6 +124,20 @@ export function CustomItemsCard({ ctx, lib }: { ctx: SheetContext; lib: Library 
       ))}
       {counters.map((s) => (
         <CounterControl key={`${s.item.id}:${s.counter.id}`} ctx={ctx} state={s} />
+      ))}
+      {actions.map((a) => (
+        <Button
+          key={`${a.itemId}:${a.property}`}
+          kind="secondary"
+          label={t('oaItems.useAction', { property: a.property, healing: a.healing, amount: a.cost.amount, label: a.cost.label })}
+          disabled={a.cost.left < a.cost.amount}
+          onPress={() => {
+            const r = spendItemAction(ch, a.itemId, a.property);
+            if (!r) return;
+            save(r.character);
+            report([t('oaItems.actionResult', { property: a.property, total: r.total, roll: r.roll, bonus: r.bonus, label: a.cost.label, left: r.left })]);
+          }}
+        />
       ))}
       {showDawn ? (
         <>

@@ -496,8 +496,13 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
                 key={x.featureId}
                 selected={picked.includes(x.featureId)}
                 disabled={x.spends && !x.left}
-                label={[`${x.name} ${x.dice}`, x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
-                onPress={() => setPicked(picked.includes(x.featureId) ? picked.filter((y) => y !== x.featureId) : [...picked, x.featureId])}
+                label={[`${x.name} ${x.dice}${x.featureId.startsWith('item:') && x.label ? ` ${x.label}` : ''}`, x.condition ? t('attacks.onlyIf', { condition: x.condition }) : '', x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
+                onPress={() => {
+                  if (picked.includes(x.featureId)) return setPicked(picked.filter((y) => y !== x.featureId));
+                  // Extras that don't add up (the Crown's Choir and Hunter's Mark): picking one drops the other.
+                  const clash = (a: (typeof extras)[number], b: (typeof extras)[number]) => !!a.notWith?.some((n) => b.name.startsWith(n)) || !!b.notWith?.some((n) => a.name.startsWith(n));
+                  setPicked([...picked.filter((y) => { const o = extras.find((e) => e.featureId === y); return !o || !clash(o, x); }), x.featureId]);
+                }}
               />
             ))}
           </Row>

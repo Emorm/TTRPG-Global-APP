@@ -7,8 +7,9 @@ import { bookName } from '@/content/sources';
 import type { ItemCategory, ItemDef } from '@/content/types';
 import type { TKey } from '@/i18n';
 import { baseItemOptions, itemFromDef, type Item } from '@/rules';
+import { baseName, measurable } from '@/rules/measured';
 import type { Library } from '@/rules/builder';
-import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
+import { Button, Card, Chip, Field, NumberField, Row, T, useRevealOnMount } from '@/ui/kit';
 import { TermText } from '@/ui/Terms';
 import { RulesText } from '@/ui/RulesText';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -48,6 +49,8 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
   const { language } = useI18n();
   // The item about to be added, shown first so a stray tap adds nothing (and you can read it).
   const [preview, setPreview] = useState<{ def: ItemDef; base?: ItemDef }>();
+  // Goods measured by value (diamond dust): optionally add an amount worth so many GP instead of one unit.
+  const [worth, setWorth] = useState<number | undefined>();
   const top = useRevealOnMount();
 
   const all = useMemo(() => Object.values(lib.items).filter((d) => !disabledSources.includes(d.source)).sort((a, b) => a.name.localeCompare(b.name)), [lib, disabledSources]);
@@ -74,8 +77,15 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
         <T kind="muted">{`${itemSubtitle(t, def)} · ${bookName(lib.packs, def.source, 'item', !!def.rarity)}`}</T>
         {def.text ? <RulesText text={locText(def, language)} /> : null}
         {base?.weapon ? <TermText kind="muted" properties text={[base.weapon.damage, ...base.weapon.properties].join(', ')} /> : null}
+        {measurable(itemFromDef(def, base), def) ? <NumberField label={t('worth.addLabel')} value={worth} onChange={setWorth} /> : null}
         <Row>
-          <Button label={t('items.addConfirm')} onPress={() => onDone(itemFromDef(def, base))} />
+          <Button
+            label={t('items.addConfirm')}
+            onPress={() => {
+              const item = itemFromDef(def, base);
+              onDone(worth ? { ...item, name: baseName(item.name), quantity: 1, gpAmount: worth } : item);
+            }}
+          />
           <Button kind="secondary" label={t('items.back')} onPress={() => setPreview(undefined)} />
         </Row>
       </Card>

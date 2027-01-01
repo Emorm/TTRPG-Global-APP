@@ -11,6 +11,7 @@ import { abilityModifier, pbOf } from './abilities';
 import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell } from './types';
 import { sumMods } from './modifiers';
 import { featureCost } from './resources';
+import { itemHitExtras } from './customItems';
 import { exhaustionD20Penalty } from './vitals';
 import { itemUse } from './itemUse';
 import { itemActivations } from './itemActivations';
@@ -137,6 +138,10 @@ export interface HitExtra {
   payerId?: string;
   /** Uses left when it spends them. */
   left?: number;
+  /** When it applies, if only sometimes (an item's "2+ hostile creatures within reach"). */
+  condition?: string;
+  /** Names of extras it doesn't add up with (the Crown's Choir and Hunter's Mark). */
+  notWith?: string[];
 }
 
 /** Whether a weapon row qualifies for an extra (unknown attacks typed in by hand always do). */
@@ -196,7 +201,14 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
       left: payer?.uses ? payer.uses.max - payer.uses.used : undefined,
     });
   }
-  return [...out, ...spellHitExtras(c, attack, out)];
+  const items = itemHitExtras(c).map((x) => ({ featureId: x.id, name: x.name, dice: x.dice, label: x.type, oncePerTurn: false, spends: false, condition: x.condition, notWith: x.notWith }));
+  return [...out, ...spellHitExtras(c, attack, out), ...items];
+}
+
+/** Spells whose damage lands on later hits (Hunter's Mark, Hex): casting them rolls no damage. */
+export function isOnHitSpell(spellId: string | undefined): boolean {
+  const id = spellId?.replace(/-2014$/, '');
+  return SPELL_HIT_EXTRAS.some((x) => x.spellId === id);
 }
 
 export interface ExtraRoll {

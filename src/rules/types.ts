@@ -523,6 +523,8 @@ export interface Item {
   counters?: Record<string, number>;
   /** A weapon with a shot picker (Energy Bow): the option the next shot uses. */
   shot?: string;
+  /** Goods held as an amount worth this many GP, not counted (Diamond dust, 2,300 GP worth): see measured.ts. */
+  gpAmount?: number;
 }
 
 /**

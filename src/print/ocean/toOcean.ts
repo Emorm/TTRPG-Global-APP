@@ -596,7 +596,7 @@ export function toOceanAbyss(ch: Character, beasts: Record<string, BeastDef> = {
   const consumables = items.filter((i) => i.kind === 'consumable' && !i.requiresAttunement);
   const treasure = items.filter((i) => i.kind === 'treasure' && !i.requiresAttunement);
   const gear = items.filter((i) => !i.requiresAttunement && i.kind !== 'consumable' && i.kind !== 'treasure').sort((a, b) => Number(b.equipped) - Number(a.equipped));
-  const itemLine = (i: (typeof items)[number]) => `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}${i.notes ? ` (${i.notes})` : ''}`;
+  const itemLine = (i: (typeof items)[number]) => `${i.name}${i.gpAmount !== undefined ? ` (${i.gpAmount} GP)` : ''}${i.quantity > 1 ? ` ×${i.quantity}` : ''}${i.notes ? ` (${i.notes})` : ''}`;
   const armor = [...gear, ...ch.inventory.filter((i) => sheetFragment(i))].find((i) => i.equipped && /armor|mail|plate|leather|shirt|breastplate|hide\b/i.test(i.name));
   // The Magic Items box has five lines: anything past them goes to the equipment list.
   const magicLines = mergeSheet({ list: magic.map((i) => ({ attuned: i.attuned || undefined, name: itemLine(i) })) }, { list: fromItems('magicItems') as { attuned?: boolean; name?: string }[] }).list;
