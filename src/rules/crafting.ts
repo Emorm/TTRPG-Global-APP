@@ -72,14 +72,14 @@ export function startCraft(c: Character, def: ItemDef, tool: string, crafters = 
 }
 
 /** Work `days` days on a project; when it is done, the item goes into the inventory. */
-export function workOnCraft(c: Character, projectId: string, days: number, def: ItemDef | undefined): { character: Character; done?: Item } {
+export function workOnCraft(c: Character, projectId: string, days: number, def: ItemDef | undefined, base?: ItemDef): { character: Character; done?: Item } {
   const p = c.crafting?.find((x) => x.id === projectId);
   if (!p || days <= 0) return { character: c };
   const daysDone = Math.min(p.daysNeeded, p.daysDone + days);
   if (daysDone < p.daysNeeded) {
     return { character: { ...c, crafting: c.crafting!.map((x) => (x.id === projectId ? { ...x, daysDone } : x)), updatedAt: Date.now() } };
   }
-  const item = def ? itemFromDef(def) : { id: newId(), itemId: p.itemId, name: p.name, kind: 'gear' as const, quantity: 1, weight: 0, equipped: false, requiresAttunement: false, attuned: false, notes: '' };
+  const item = def ? itemFromDef(def, base) : { id: newId(), itemId: p.itemId, name: p.name, kind: 'gear' as const, quantity: 1, weight: 0, equipped: false, requiresAttunement: false, attuned: false, notes: '' };
   return {
     character: { ...c, crafting: c.crafting!.filter((x) => x.id !== projectId), inventory: [...c.inventory, item], updatedAt: Date.now() },
     done: item,

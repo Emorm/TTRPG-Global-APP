@@ -16,6 +16,8 @@ import {
   deathSave,
   formatModifier,
   heal,
+  revive,
+  clearTempHp,
   isDead,
   isDying,
   pbOf,
@@ -27,6 +29,7 @@ import {
   otherSpeeds,
 } from '@/rules';
 import { slotsAvailable, spellSlots } from '@/rules/spellcasting';
+import { confirmThen } from '@/ui/alert';
 import { Button, Card, Chip, Field, Panel, Pips, Row, StatTile, T } from '@/ui/kit';
 import { useExplain } from '@/ui/Terms';
 import { SpellNumberBreakdown } from './SpellsTab';
@@ -123,9 +126,18 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
           </T>
         ) : null}
       </Row>
-      {dead ? <T style={{ color: c.danger, fontWeight: '800' }}>{t('sheet.dead')}</T> : null}
+      {dead ? (
+        <>
+          <T style={{ color: c.danger, fontWeight: '800' }}>{t('sheet.dead')}</T>
+          <Button
+            kind="secondary"
+            label={t('sheet.revive')}
+            onPress={() => confirmThen(t('sheet.reviveTitle'), t('sheet.reviveAsk', { name: ch.name }), t('sheet.revive'), t('common.cancel'), () => apply(revive(ch, rules)), false)}
+          />
+        </>
+      ) : null}
       {atZero && !dead ? <DeathSaves ctx={ctx} /> : null}
-      <Field label={t('sheet.amount')} keyboardType="number-pad" value={amount} onChangeText={setAmount} placeholder="0" />
+      <Field label={t('sheet.amount')} keyboardType="number-pad" value={amount} onChangeText={setAmount} placeholder="0" autoFocus={!dead} />
       {amt ? (
         <>
           <T kind="label">{t('defenses.damageType')}</T>
@@ -175,6 +187,7 @@ export function HitPoints({ ctx }: { ctx: SheetContext }) {
         ) : null}
         <Button label={t('sheet.heal')} disabled={!amt || dead} onPress={() => act(() => apply(heal(ch, amt, rules)))} />
         <Button kind="secondary" label={t('sheet.temp')} disabled={!amt || dead} onPress={() => act(() => apply(setTempHp(ch, amt)))} />
+        {ch.hp.temp > 0 ? <Button kind="secondary" label={t('sheet.clearTemp')} onPress={() => apply(clearTempHp(ch))} /> : null}
       </Row>
     </Card>
   );

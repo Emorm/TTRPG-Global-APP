@@ -88,6 +88,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'WIS save', effect: '5d6 Psychic, −1d6 saves',
     text: 'A 20-foot-radius Sphere of magical Darkness drifts 10 feet away from you each turn until a strong wind disperses it. A creature caught in it, entering it or ending its turn there (once per turn) makes a WIS save: 5d6 Psychic and −1d6 to saves until the end of its next turn on a failure, half damage on a success. As a Circle spell (5+ helpers who each spend a level 3+ slot, three black pearls that are used up) it reaches 1 mile, needs no Concentration and lasts until dispelled, ending if any of them joins another Circle Doomtide.',
+    circle: { minHelpers: 5, helperSlot: 3, concentration: false },
   },
   {
     id: 'emberstorm', name: 'Emberstorm', source: 'wow', level: 4, school: 'evocation',
@@ -157,6 +158,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     attackOrSave: 'CON save', effect: '4d10 Radiant',
     text: 'A 20-foot-radius, 20-foot-high Cylinder of spellfire that fills itself with Bright Light: creatures caught, entering or ending a turn there (once per turn) make a CON save, taking 4d10 Radiant or half on a success. A creature inside that casts a spell must pass a CON save or the spell fizzles (slot not spent); you can exempt creatures. As a Circle spell (a blue star sapphire worth 25,000+ GP, used up; helpers each spend a level 3+ slot) the range becomes 1 mile, it needs no Concentration and it grows with the helpers: 1–3 a 40-foot Cylinder for 1 hour, 4–6 60 feet for 8 hours, 7+ 100 feet for 24 hours.',
     upcast: 'Damage rises by 1d10 per slot level above 4.',
+    circle: { minHelpers: 1, helperSlot: 3, concentration: false },
   },
   {
     id: 'staggering-smite', name: 'Staggering Smite', source: 'phb2024', level: 4, school: 'enchantment',
@@ -432,6 +434,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '2d6 chosen type + Prone',
     text: 'Choose Acid, Cold, Fire, Lightning or Thunder: you gain Resistance to it and a 30-foot Fly Speed with hover. On casting and at the start of each later turn, creatures you choose in a 15-foot Emanation make a DEX save, taking 2d6 damage of a type you pick from the same list (a separate choice) and falling Prone on a failure, or half on a success. As a Circle spell (each helper spends a level 2+ slot) it takes 1 minute to cast, lasts up to 10 minutes and affects one more creature per helper, up to 9.',
+    circle: { minHelpers: 1, helperSlot: 2 },
   },
   {
     id: 'spatial-displacement', name: 'Spatial Displacement', source: 'oceanAbyss', level: 5, school: 'conjuration',
@@ -563,6 +566,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'CON save', effect: '3d10 Necrotic + Prone',
     text: "Creatures you don't exempt in a 60-foot Emanation can't regain HP. When the aura reaches one or it enters or ends its turn there (once per turn), it makes a CON save: 3d10 Necrotic and Prone on a failure, or half damage and halved Speed on a success. As a Circle spell (2+ helpers, each spending a level 4+ slot, or the spell fails) it lasts up to 10 minutes, and a failed save also gives 1 Exhaustion level; while it has those levels, a Long Rest restores no lost HP and removes no Exhaustion.",
+    circle: { minHelpers: 2, helperSlot: 4 },
   },
   {
     id: 'elminsters-effulgent-spheres', name: "Elminster's Effulgent Spheres", source: 'faerun', level: 6, school: 'evocation',

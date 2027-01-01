@@ -111,8 +111,8 @@ export interface InitiativeRefill {
 
 /**
  * What a feature gives back when you roll Initiative, if anything: Perfect Focus (2024, "regain Focus
- * Points until you have 4": 3 or fewer go up to 4) and Perfect Self (2014, "with no ki points left,
- * you regain 4"). Never past the pool's maximum. Undefined when it gives nothing now.
+ * Points until you have 4": 3 or fewer go up to 4), Perfect Self (2014, "with no ki points left,
+ * you regain 4") and Evergreen Wild Shape (Archdruid: one Wild Shape use when none are left). Never past the pool's maximum. Undefined when it gives nothing now.
  */
 export function initiativeRefill(c: Character, feature: Feature): InitiativeRefill | undefined {
   const rule = initiativeRefillRule(feature);
@@ -137,7 +137,8 @@ export function initiativeRefillRule(feature: Pick<Feature, 'description'>): { m
   const text = feature.description ?? '';
   const upTo = /\bregain(?:s)? (focus points|ki points)(?: \w+)? until you have (\d+|four)\b/i.exec(text);
   if (upTo) return { m: upTo, fromEmpty: false };
-  const empty = /\bwith no (focus points|ki points)(?: left)?, you regain (\d+|four)\b/i.exec(text);
+  // Evergreen Wild Shape (Archdruid): "with no Wild Shape uses left, you regain one".
+  const empty = /\bwith no (focus points|ki points|wild shape)(?: uses)?(?: left)?, you regain (\d+|four|one)\b/i.exec(text);
   return empty ? { m: empty, fromEmpty: true } : undefined;
 }
 

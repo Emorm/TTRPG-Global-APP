@@ -94,7 +94,7 @@ export default function WildShapeScreen() {
       {active ? (
         <Card title={t('wildShape.active', { name: active.name })}>
           {activeBeast ? (
-            <T kind="muted">{`${t('wildShape.ac')} ${activeBeast.ac} · ${t('wildShape.hp')} ${activeBeast.hp} · ${beastSpeeds(activeBeast)}`}</T>
+            <T kind="muted">{`${t('wildShape.ac')} ${active.stats?.ac ?? activeBeast.ac} · ${t('wildShape.hp')} ${activeBeast.hp} · ${beastSpeeds(activeBeast)}`}</T>
           ) : null}
           {active.formHp ? (
             <Row style={{ justifyContent: 'space-between' }}>
@@ -139,8 +139,9 @@ export default function WildShapeScreen() {
             <Text style={{ color: c.muted }}>
               {[
                 limits.knownForms !== undefined ? t('wildShape.knownCount', { count: known.size, max: limits.knownForms }) : '',
-                uses ? t('wildShape.usesLeft', uses) : '',
+                uses ? t('wildShape.usesLeft', uses) : limits.unlimited ? t('wildShape.unlimited') : '',
                 limits.tempHp ? t('wildShape.tempHp', { hp: limits.tempHp }) : '',
+                limits.acFloor ? t('wildShape.acFloor', { ac: limits.acFloor }) : '',
                 t('wildShape.lasts', { hours: limits.hours }),
               ]
                 .filter(Boolean)

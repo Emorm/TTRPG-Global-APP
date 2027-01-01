@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import type { TableRow } from '@/content/extra/itemTables';
 import type { ItemDef } from '@/content/types';
 import { upsertItem } from '@/rules/inventory';
+import { applyWonderCard } from '@/rules/deckOfWonder';
+import { useLibrary } from '@/builder/useLibrary';
 import {
   addDraws,
   beansLeft,
@@ -42,6 +44,7 @@ export function ItemTableCard({ ctx, item, def, spent }: { ctx: SheetContext; it
   const c = useColors();
   const [declare, setDeclare] = useState(1);
   const [offer, setOffer] = useState<number | undefined>(undefined);
+  const lib = useLibrary();
   const kind = tableKind(item.itemId);
   if (!kind) return null;
   const tr = language === 'tr';
@@ -125,7 +128,16 @@ export function ItemTableCard({ ctx, item, def, spent }: { ctx: SheetContext; it
               const lines = [rowText(res.result)];
               if (res.result.row.leaves) lines.push(t('tables.deck.leaves'));
               if (res.result.row.stops) lines.push(t('tables.deck.stops'));
-              put(res.item, lines);
+              if (item.itemId !== 'deck-of-wonder') return put(res.item, lines);
+              // Deck of Wonder: the card's effect, damage or spell goes on the sheet.
+              const applied = applyWonderCard(upsertItem(ch, res.item), lib.spells, res.result.row.name);
+              for (const e of applied.events) {
+                if (e.type === 'effect') lines.push(t('tables.wonder.effect', { name: e.name }));
+                else if (e.type === 'damage') lines.push(t('tables.wonder.damage', { amount: e.amount }));
+                else if (e.type === 'spell') lines.push(e.times ? t('tables.wonder.spellTimes', { name: e.name, count: e.times }) : t('tables.wonder.spell', { name: e.name }));
+                else lines.push(t('tables.wonder.known', { name: e.name }));
+              }
+              spent(applied.character, lines);
             }} />
           </>
         ) : (

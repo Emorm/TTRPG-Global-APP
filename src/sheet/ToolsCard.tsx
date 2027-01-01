@@ -14,6 +14,7 @@ import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rollTest, type SheetContext } from './context';
 import { RollRow } from './SkillsTab';
+import { MagicCraft } from './MagicCraft';
 
 export function ToolsCard({ ctx }: { ctx: SheetContext }) {
   const { ch, t, report, save } = ctx;
@@ -135,6 +136,7 @@ export function ToolsCard({ ctx }: { ctx: SheetContext }) {
           </View>
         );
       })}
+      <MagicCraft ctx={ctx} lib={lib} crafters={crafters} tools={tools.filter((e) => !e.untrained && carriedTool(ch, e.name, toolDefs)).map((e) => e.name)} />
       {projects.length ? (
         <>
           <T kind="label">{t('tools.projects')}</T>
@@ -145,11 +147,22 @@ export function ToolsCard({ ctx }: { ctx: SheetContext }) {
                 <Button
                   label={t('tools.workDay')}
                   onPress={() => {
-                    const r = workOnCraft(ch, p.id, 1, lib.items[p.itemId]);
+                    const r = workOnCraft(ch, p.id, 1, lib.items[p.itemId], p.baseItemId ? lib.items[p.baseItemId] : undefined);
                     save(r.character);
                     report([r.done ? t('tools.finished', { name: r.done.name }) : t('tools.worked', { name: p.name, done: p.daysDone + 1, days: p.daysNeeded })]);
                   }}
                 />
+                {p.daysNeeded - p.daysDone > 7 ? (
+                  <Button
+                    kind="secondary"
+                    label={t('tools.workWeek')}
+                    onPress={() => {
+                      const r = workOnCraft(ch, p.id, 7, lib.items[p.itemId], p.baseItemId ? lib.items[p.baseItemId] : undefined);
+                      save(r.character);
+                      report([t('tools.worked', { name: p.name, done: p.daysDone + 7, days: p.daysNeeded })]);
+                    }}
+                  />
+                ) : null}
                 <Button
                   kind="secondary"
                   label={t('tools.giveUp')}

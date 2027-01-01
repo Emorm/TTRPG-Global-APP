@@ -185,6 +185,24 @@ export function heal(c: Character, amount: number, rules: RuleSet): VitalsResult
   return { character: healed, events: [] };
 }
 
+/**
+ * Brought back from death (Revivify, Raise Dead, a GM ruling): `hp` Hit Points (1 by default), no
+ * death saves, not Unconscious. Death by Exhaustion drops it to 5 so the character is alive again.
+ * Under Ocean Abyss rules, coming back up from 0 HP costs 1 Exhaustion level (never back to 6).
+ */
+export function revive(c: Character, rules: RuleSet, hp = 1): VitalsResult {
+  if (!isDead(c)) return { character: c, events: [] };
+  const exhaustion = Math.min(c.exhaustion, MAX_EXHAUSTION - 1);
+  const back = touch({ ...c, exhaustion, hp: { ...c.hp, current: Math.max(1, Math.min(c.hp.max, Math.floor(hp))) }, deathSaves: NO_DEATH_SAVES, conditions: c.conditions.filter((x) => x !== 'unconscious') });
+  if (rules.exhaustionOnRevive && exhaustion < MAX_EXHAUSTION - 1) return changeExhaustion(back, 1);
+  return { character: back, events: [] };
+}
+
+/** Clear Temporary Hit Points (a mistyped amount, or the GM says they are gone). */
+export function clearTempHp(c: Character): VitalsResult {
+  return { character: touch({ ...c, hp: { ...c.hp, temp: 0 } }), events: [] };
+}
+
 /** Temporary HP don't stack: keep the higher value. */
 export function setTempHp(c: Character, amount: number): VitalsResult {
   const temp = Math.max(c.hp.temp, Math.max(0, Math.floor(amount)));

@@ -18,7 +18,7 @@ export function tableKind(itemId: string | undefined): TableKind | undefined {
   if (!itemId) return undefined;
   if (itemId === 'bag-of-beans') return 'beans';
   if (itemId === 'bag-of-tricks') return 'tricks';
-  if (itemId === 'deck-of-many-things') return 'manyThings';
+  if (itemId === 'deck-of-many-things' || itemId === 'deck-of-wonder') return 'manyThings';
   if (itemId === 'deck-of-illusions') return 'illusions';
   if (itemId === 'robe-of-useful-items') return 'patches';
   return SINGLE[itemId] ? 'single' : undefined;
@@ -95,7 +95,7 @@ export function pullTrick(item: Item, def: ItemDef | undefined, rng: Rng = Math.
 
 const gone = (item: Item, n: number) => !!item.counters?.[`gone:${n}`];
 
-/** Deck of Many Things: 13 cards, or 22 in a full deck (the item's choice '22'). */
+/** Deck of Many Things and Deck of Wonder: 13 cards, or 22 in a full deck (the item's choice '22'). */
 export function manyThingsSize(item: Item): 13 | 22 {
   return item.choice === '22' ? 22 : 13;
 }
@@ -105,7 +105,7 @@ export function cardsLeft(item: Item): number[] {
   const id = item.itemId ?? '';
   const table = ITEM_TABLES[id];
   if (!table) return [];
-  const full = id !== 'deck-of-many-things' || manyThingsSize(item) === 22;
+  const full = (id !== 'deck-of-many-things' && id !== 'deck-of-wonder') || manyThingsSize(item) === 22;
   return table.rows.filter((r) => (full || !r.fullDeckOnly) && !gone(item, r.min)).map((r) => r.min);
 }
 
@@ -128,7 +128,7 @@ export function drawCard(item: Item, rng: Rng = Math.random): { item: Item; resu
   const toDraw = drawsLeft(item);
   if (!left.length || toDraw <= 0) return undefined;
   const n = left[Math.floor(rng() * left.length)];
-  const row = rowFor('deck-of-many-things', n)!;
+  const row = rowFor(item.itemId === 'deck-of-wonder' ? 'deck-of-wonder' : 'deck-of-many-things', n)!;
   const auto = row.extraDraws && row.kind !== 'boon' ? row.extraDraws : 0;
   const next = row.stops ? 0 : toDraw - 1 + auto;
   const updated = withCounters(item, { toDraw: next || undefined, [`gone:${n}`]: row.leaves ? 1 : undefined });

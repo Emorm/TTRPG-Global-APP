@@ -24,6 +24,7 @@ import {
   concentrationSaveBonus,
   endConcentration,
   endEffect,
+  pickEffectResistance,
   exhaustionD20Penalty,
   formatModifier,
   resolveConcentrationSave,
@@ -43,7 +44,7 @@ import {
 } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { titleCase } from '@/ui/format';
-import { Button, MenuRow, Panel, Row, SegmentedTabs, Stepper, T } from '@/ui/kit';
+import { Button, Chip, MenuRow, Panel, Row, SegmentedTabs, Stepper, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rollTest, type RollLines, type SheetContext } from './context';
@@ -360,6 +361,16 @@ function EffectsBanner({ ctx }: { ctx: SheetContext }) {
           <Button kind="secondary" label={t('effects.end')} accessibilityLabel={t('effects.endNamed', { name: e.name })} style={styles.concButton} onPress={() => save(endEffect(ch, e.id))} />
         </Row>
       ))}
+      {(ch.effects ?? [])
+        .filter((e) => e.pickResistance?.length)
+        .map((e) => (
+          <Row key={`${e.id}:pick`} style={{ gap: Space.xs }}>
+            <Text style={{ color: e.picked ? c.muted : c.danger, fontSize: 12 }}>{t(e.picked ? 'items.pickedResistance' : 'items.pickResistance', { name: e.name })}</Text>
+            {e.pickResistance!.map((x) => (
+              <Chip key={x} label={t(`damageTypes.${x}`)} selected={e.picked === x} onPress={() => save(pickEffectResistance(ch, e.id, x))} />
+            ))}
+          </Row>
+        ))}
     </View>
   );
 }

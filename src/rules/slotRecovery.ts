@@ -41,7 +41,8 @@ export function slotRecoveries(c: Character): SlotRecovery[] {
   const out: SlotRecovery[] = [];
   for (const r of RECOVERY) {
     const feature = byName(c, r.name);
-    const level = classLevel(c, r.classId);
+    // The 2014 class counts too (Circle of the Land (2014) on the 2014 Druid).
+    const level = classLevel(c, r.classId) || classLevel(c, `${r.classId}-2014`);
     // An attuned Arcane Grimoire: Arcane Recovery brings back 1 more level of slots.
     const grimoire = r.classId === 'wizard' && c.inventory.some((i) => i.attuned && /arcane grimoire/i.test(i.name)) ? 1 : 0;
     if (feature && level > 0) out.push({ feature, budget: Math.ceil(level / 2) + grimoire, maxLevel: 5 });

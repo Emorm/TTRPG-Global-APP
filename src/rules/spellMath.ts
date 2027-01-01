@@ -42,7 +42,8 @@ export interface SpellNumbers {
   /** Healing you get yourself as well (Blessed Healer). */
   selfHeal?: { amount: number; label: string };
   /** Healing for each creature you blessed (Atonement: the slot's level). */
-  allyHeal?: { amount: number; label: string };
+  /** `aura`: creatures of your choice in an aura (Unicorn Spirit), not the ones you blessed (Atonement). */
+  allyHeal?: { amount: number; label: string; aura?: boolean };
   /** Dice that roll lower count as this (Ashen Bands: 1s count as 2s), and the item that does it. */
   minDie?: number;
   minDieLabel?: string;
@@ -273,6 +274,17 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
         for (const m of found) extraDice.push({ count: +m[1], sides: +m[2] });
         parts.push({ label: h.label, value: h.dice });
       }
+      // Effects that add dice to one healing roll (Enhanced Bond: 1d8 while the Wildfire Spirit is out).
+      for (const e of c.effects ?? []) {
+        const d = e.spellHeal;
+        if (!d || (d.slotOnly && !withSlot)) continue;
+        const found = [...d.dice.matchAll(/(\d+)d(\d+)/g)];
+        for (const m of found) extraDice.push({ count: +m[1], sides: +m[2] });
+        if (found.length) parts.push({ label: e.name, value: d.dice });
+      }
+      // Unicorn Spirit: a healing spell cast with a slot also heals chosen creatures in the aura.
+      const aura = withSlot && spell.level > 0 ? (c.effects ?? []).find((e) => e.healAllies) : undefined;
+      if (aura) allyHeal = { amount: aura.healAllies!, label: aura.name, aura: true };
     }
     // Items that add to spell damage (Imbued Wood Focus: +1 of its type; Dragon-Touched Focus: +1d6 with a slot).
     if (base.kind === 'damage') {

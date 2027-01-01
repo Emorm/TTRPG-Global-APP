@@ -69,7 +69,7 @@ const SIZE_NAMES: Record<Size, string> = { tiny: 'Tiny', small: 'Small', medium:
  * Bump when built-in class, species or feat content changes in a way saved characters should pick
  * up (uses, pools, dice, costs). Builder characters made from older content are remade once.
  */
-export const CONTENT_REVISION = 8;
+export const CONTENT_REVISION = 9;
 
 export function applyBuild(stored: Character, build: Build, lib: Library, res: Resolution = resolve(build, lib)): Character {
   // Work from the numbers without item effects; applyItems puts them back at the end.

@@ -11,12 +11,17 @@ import { pactSlots, pactSlotsAvailable, slotsAvailable, spellSlots } from './spe
 import type { Character, Spell, SpellCasting } from './types';
 import { afterSchoolCast, type SchoolCastEvent } from './wizardSchools';
 import { divineInterventionFor } from './cleric';
+import { naturalRecoveryFor } from './druid';
 
 export type CastWay =
   | { kind: 'atWill' }
   | { kind: 'ritual' }
   /** `level`/`cost`: a free cast raised with extra points (2014 Four Elements: 1 more ki per level). */
-  | { kind: 'free'; left: number; max: number; level?: number; cost?: number; featureId?: string }
+  /**
+   * `featureName`: the feature paying it, when it isn't Divine Intervention (Natural Recovery);
+   * `keepsMaterial`: that cast still needs its Material components (Divine Intervention's doesn't).
+   */
+  | { kind: 'free'; left: number; max: number; level?: number; cost?: number; featureId?: string; featureName?: string; keepsMaterial?: boolean }
   | { kind: 'slot'; level: number; left: number }
   | { kind: 'pact'; level: number; left: number };
 
@@ -74,6 +79,9 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   // Cleric 10, Divine Intervention: any Cleric spell of level 1–5 (not a Reaction), free, once per Long Rest.
   const intervention = divineInterventionFor(c, spell);
   if (intervention) ways.push({ kind: 'free', left: 1, max: 1, featureId: intervention.id });
+  // Circle of the Land 6, Natural Recovery: one level 1+ Circle of the Land spell free, once per Long Rest.
+  const recovery = naturalRecoveryFor(c, spell);
+  if (recovery?.uses) ways.push({ kind: 'free', left: Math.max(0, recovery.uses.max - recovery.uses.used), max: recovery.uses.max, featureId: recovery.id, featureName: recovery.name, keepsMaterial: true });
   if (how.mode === 'free' && !how.slots) return ways;
   if (!slotReady(spell)) return ways;
   const pact = pactSlots(c);
@@ -88,15 +96,23 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
 /**
  * Why no spell can be cast right now (2024): while raging, or in a Wild Shape form (Beast Spells at
  * Druid level 18 lifts that, except for spells with a costly material component). Polymorph forms
- * can't cast either. Undefined when casting is fine.
+ * can't cast either. A spell whose granting feature says it can be cast in Wild Shape (Circle of the
+ * Moon spells) always can. 2014 Beast Spells gives no Material components at all; the 2014 Archdruid
+ * adds those without a cost. Undefined when casting is fine.
  */
-export function castingBlocked(c: Character, material?: string): 'rage' | 'wildShape' | 'polymorph' | undefined {
+export function castingBlocked(c: Character, material?: string, spell?: Pick<Spell, 'from'>): 'rage' | 'wildShape' | 'polymorph' | undefined {
   if ((c.effects ?? []).some((e) => /^rage\b/i.test(e.name))) return 'rage';
   const form = c.wildShape?.active;
   if (!form) return undefined;
   if (form.how === 'polymorph') return 'polymorph';
-  const beastSpells = c.features.some((f) => /^beast spells\b/i.test(f.name));
+  // The granting feature, or the visible one a hidden later batch belongs to ("Circle of the Moon Spells (level 5)").
+  const from = spell?.from ? c.features.find((f) => f.name === spell.from || spell.from!.startsWith(`${f.name} (`)) : undefined;
+  if (from && /\bcast (?:them|these spells|it) while in (?:a )?Wild Shape\b/i.test(from.description ?? '')) return undefined;
+  const beastSpells = c.features.find((f) => /^beast spells\b/i.test(f.name));
   const costly = /\d[\d,]*\+?\s*GP/i.test(material ?? '');
+  const legacy = !!beastSpells && /2014/.test(`${beastSpells.name} ${beastSpells.source}`);
+  const legacyArchdruid = c.features.some((f) => /^archdruid\b/i.test(f.name) && /2014/.test(`${f.name} ${f.source}`));
+  if (legacy && material && !legacyArchdruid) return 'wildShape';
   return beastSpells && !costly ? undefined : 'wildShape';
 }
 
@@ -143,7 +159,7 @@ export function canSkipConcentration(c: Character, spell: Spell, way: CastWay): 
 }
 
 /** Cast a spell: spend the resource, start Concentration (ending the old one). Undefined if the way isn't open. */
-export function castSpell(c: Character, spellId: string, way: CastWay, opts: { concentrate?: boolean } = {}): { character: Character; events: CastEvent[] } | undefined {
+export function castSpell(c: Character, spellId: string, way: CastWay, opts: { concentrate?: boolean; /** Cast as a Circle spell whose Circle version needs no Concentration. */ circleNoConcentration?: boolean } = {}): { character: Character; events: CastEvent[] } | undefined {
   const spell = c.spells.find((s) => s.id === spellId);
   if (!spell) return undefined;
   const same = (w: CastWay) =>
@@ -166,7 +182,7 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
   } else if (way.kind === 'free') {
     const how = spellCasting(c, spell);
     const free = how.free!;
-    next.spells = c.spells.map((s) => (s.id === spellId ? { ...s, cast: { ...how, free: { ...free, used: free.used + 1 } } } : s));
+    next.spells = free.once && free.used + 1 >= free.max ? c.spells.filter((s) => s.id !== spellId) : c.spells.map((s) => (s.id === spellId ? { ...s, cast: { ...how, free: { ...free, used: free.used + 1 } } } : s));
   } else if (way.kind === 'pact') {
     next.pactSlotsUsed = c.pactSlotsUsed + 1;
   } else if (way.kind === 'slot') {
@@ -180,7 +196,7 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
   const school = afterSchoolCast(next, spell, way.kind === 'slot' || way.kind === 'pact' ? castLevel(spell, way) : undefined);
   next = school.character;
   events.push(...school.events);
-  if (spell.concentration && !(opts.concentrate === false && canSkipConcentration(c, spell, way))) {
+  if (spell.concentration && !opts.circleNoConcentration && !(opts.concentrate === false && canSkipConcentration(c, spell, way))) {
     const old = breaksConcentration(c, spell);
     if (old) events.push({ type: 'concentrationEnded', name: old });
     next.concentration = { spellId: spell.id, name: spell.name, level: castLevel(spell, way) };
@@ -205,7 +221,7 @@ export function endConcentration(c: Character): Character {
 /** Free uses come back on a rest of their kind (a Long Rest brings back both). */
 export function rechargeSpellUses(spells: Spell[], on: 'short' | 'long'): Spell[] {
   return spells.map((s) =>
-    s.cast?.free && s.cast.free.used > 0 && (on === 'long' || s.cast.free.recharge === 'short')
+    s.cast?.free && !s.cast.free.once && s.cast.free.used > 0 && (on === 'long' || s.cast.free.recharge === 'short')
       ? { ...s, cast: { ...s.cast, free: { ...s.cast.free, used: 0 } } }
       : s,
   );

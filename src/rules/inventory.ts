@@ -93,7 +93,7 @@ export function changeCoin(c: Character, coin: Coin, delta: number): Character {
 
 /** Items that stack: the same catalogue item with nothing of its own (no charges, attunement, pick or pact). */
 function stacks(a: Item, b: Item): boolean {
-  const plain = (i: Item) => !i.chargesUsed && !i.attuned && !i.requiresAttunement && !i.choice && !i.pact && !i.scrollSpellId && !i.parts && !i.lostMagic && !i.inHand && !i.curse && i.gpAmount === undefined;
+  const plain = (i: Item) => !i.chargesUsed && !i.attuned && !i.requiresAttunement && !i.choice && !i.pact && !i.scrollSpellId && !i.enspelledSpellId && !i.parts && !i.lostMagic && !i.inHand && !i.curse && i.gpAmount === undefined;
   return !!a.itemId && a.itemId === b.itemId && a.name === b.name && plain(a) && plain(b);
 }
 

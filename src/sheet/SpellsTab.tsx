@@ -26,6 +26,7 @@ import {
   castingBlocked,
   componentCheck,
   freeCastSkipsMaterial,
+  potentRange,
   skipsVerbal,
   spendComponents,
   formatModifier,
@@ -62,7 +63,8 @@ import { SpellFilterBar } from './SpellFilterBar';
 import { SpellStoringCard } from './SpellStoringCard';
 import { filterCount, matchesSpellFilter, sortSpells, type SpellFilter, type SpellLike } from '@/rules/spellInfo';
 import type { SpellDef } from '@/content/types';
-import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
+import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, Stepper, SwitchRow, T } from '@/ui/kit';
+import { circleHelpOptions, helpCircle } from '@/rules/circleMagic';
 import { TERM_STYLE, useExplain } from '@/ui/Terms';
 import { splitTerms } from '@/rules/glossary';
 import { RulesText } from '@/ui/RulesText';
@@ -119,7 +121,7 @@ function wayLabel(t: TFn, w: CastWay): string {
     case 'ritual':
       return t('spells.ritualWay');
     case 'free':
-      if (w.featureId) return t('spells.interventionWay');
+      if (w.featureId) return w.featureName ? t('spells.featureWay', { name: w.featureName, left: w.left }) : t('spells.interventionWay');
       return w.level ? t('spells.freeWayRaised', { level: w.level, cost: w.cost ?? 0, left: w.left }) : t('spells.freeWay', { left: w.left });
     case 'slot':
       return t('spells.slotWay', { level: w.level, left: w.left });
@@ -288,6 +290,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
               />
             </Row>
           ) : null}
+          <CircleHelp ctx={ctx} />
         </Card>
       ) : null}
       <SlotRecoveryCard ctx={ctx} />
@@ -590,11 +593,17 @@ function SpellDetails({
   // what you are already concentrating on.
   const skippable = !!way && canSkipConcentration(ch, spell, way);
   const [concentrate, setConcentrate] = useState(!ch.concentration);
-  const skip = skippable && !concentrate;
+  const lib = useLibrary();
+  // Circle Magic (Heroes of Faerûn): cast with helpers for the stronger version in the spell's text.
+  const circleDef = spell.spellId ? lib.spells[spell.spellId]?.circle : undefined;
+  const [asCircle, setAsCircle] = useState(false);
+  const [helpers, setHelpers] = useState(circleDef?.minHelpers ?? 1);
+  const circleOn = !!circleDef && asCircle;
+  const circleNoConc = circleOn && circleDef!.concentration === false;
+  const skip = (skippable && !concentrate) || circleNoConc;
   const conflict = skip ? undefined : breaksConcentration(ch, spell);
   const effect = spellEffect(ch, spell, level);
   const [withEffect, setWithEffect] = useState(true);
-  const lib = useLibrary();
   const summon = summonForSpell(spell.spellId);
   const [withSummon, setWithSummon] = useState(true);
   // Battle Familiar on an existing Find Familiar familiar: empower it instead of summoning a new one.
@@ -608,11 +617,11 @@ function SpellDetails({
   const area = useMemo(() => spellArea(spell.range, spell.notes, spell.effect), [spell.range, spell.notes, spell.effect]);
   const [showArea, setShowArea] = useState(false);
   const def = spell.spellId ? lib.spells[spell.spellId] : undefined;
-  const blocked = castingBlocked(ch, def?.components.m);
+  const blocked = castingBlocked(ch, def?.components.m, spell);
   // Components: the material item, a pouch or a focus; a costly one used up; no Verbal spell while Silenced.
   const [pick, setPick] = useState<string | undefined>(undefined);
-  // Divine Intervention casts need no Material component.
-  const noMaterial = way?.kind === 'free' && (!!way.featureId || freeCastSkipsMaterial(ch, spell));
+  // Divine Intervention casts need no Material component (Natural Recovery's free cast still does).
+  const noMaterial = way?.kind === 'free' && ((!!way.featureId && !way.keepsMaterial) || freeCastSkipsMaterial(ch, spell));
   const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents, pick, noMaterial }), [ch, spell, def, lib.items, ctx.rules.skipComponents, pick, noMaterial]);
   const picked = comps.material?.use?.[0]?.itemId ?? pick;
   const [useUp, setUseUp] = useState(true);
@@ -630,7 +639,8 @@ function SpellDetails({
   const explainTerm = useExplain();
   const facts = [
     spell.castingTime,
-    spell.range,
+    // Improved Elemental Fury: Potent Spellcasting adds 300 feet to Druid cantrips.
+    potentRange(ch, spell) ?? spell.range,
     spell.duration,
     componentsLine,
     spell.attackOrSave,
@@ -639,9 +649,10 @@ function SpellDetails({
 
   const cast = () => {
     if (!way) return;
-    const res = castSpell(ch, spell.id, way, { concentrate: skippable ? concentrate : undefined });
+    const res = castSpell(ch, spell.id, way, { concentrate: skippable ? concentrate : undefined, circleNoConcentration: circleNoConc });
     if (!res) return;
     const lines = [t('spells.castDone', { name: spell.name, how: paidLabel(t, way) })];
+    if (circleOn) lines.push(t('spells.circleCast', { helpers, level: circleDef!.helperSlot }));
     let tempGained = 0;
     for (const n of numbers) {
       const detail = rollNumbersDetailed(n);
@@ -665,7 +676,7 @@ function SpellDetails({
       lines.push(t(n.kind === 'heal' ? 'spells.rolledHeal' : 'spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));
       how();
       if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
-      if (n.allyHeal) lines.push(t('spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount }));
+      if (n.allyHeal) lines.push(t(n.allyHeal.aura ? 'spells.allyHealAura' : 'spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount }));
     }
     for (const e of res.events) {
       if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
@@ -737,7 +748,7 @@ function SpellDetails({
           <Text style={{ color: n.kind === 'damage' ? c.hlDamage : c.hlHealing, fontWeight: '800', fontSize: 16 }}>{numbersText(t, n)}</Text>
           <Text style={{ color: c.muted, fontSize: 13 }}>{partsText(t, n)}</Text>
           {n.selfHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount })}</Text> : null}
-          {n.allyHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t('spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount })}</Text> : null}
+          {n.allyHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t(n.allyHeal.aura ? 'spells.allyHealAura' : 'spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount })}</Text> : null}
         </View>
       ))}
       {numbers.length === 0 && spell.effect ? <RulesText text={spell.effect} /> : null}
@@ -772,6 +783,18 @@ function SpellDetails({
             <>
               <SwitchRow label={t('spells.concentrateOn')} value={concentrate} onChange={setConcentrate} />
               <T kind="muted">{t(concentrate ? 'spells.concentrateYes' : 'spells.concentrateNo')}</T>
+            </>
+          ) : null}
+          {circleDef ? (
+            <>
+              <SwitchRow label={t('spells.circleSwitch')} value={asCircle} onChange={setAsCircle} />
+              {asCircle ? (
+                <>
+                  <Stepper label={t('spells.circleHelpers')} value={helpers} min={circleDef.minHelpers} max={circleDef.maxHelpers ?? 20} onChange={setHelpers} />
+                  <T kind="muted">{t('spells.circleRule', { min: circleDef.minHelpers, level: circleDef.helperSlot })}</T>
+                  {circleDef.concentration === false ? <T kind="muted">{t('spells.circleNoConcentration')}</T> : null}
+                </>
+              ) : null}
             </>
           ) : null}
           {effect ? <SwitchRow label={t('effects.onMe')} value={withEffect} onChange={setWithEffect} /> : null}
@@ -985,3 +1008,36 @@ const styles = StyleSheet.create({
   numbers: { borderLeftWidth: 3, paddingLeft: Space.sm, gap: 2 },
   warn: { borderWidth: 1.5, borderRadius: Radius.md, padding: Space.sm, gap: Space.sm },
 });
+
+/** Circle Magic: spend a slot to help another caster's Circle spell (only when Circle spells are in use). */
+function CircleHelp({ ctx }: { ctx: SheetContext }) {
+  const { ch, t, save, report } = ctx;
+  const lib = useLibrary();
+  const [open, setOpen] = useState(false);
+  const off = new Set(lib.off ?? []);
+  if (!Object.values(lib.spells).some((s) => s.circle && !off.has(s.source))) return null;
+  const options = circleHelpOptions(ch);
+  if (!options.length) return null;
+  if (!open) return <Button kind="secondary" label={`◎ ${t('spells.circleHelp')}`} onPress={() => setOpen(true)} />;
+  return (
+    <View style={{ gap: Space.xs }}>
+      <T kind="muted">{t('spells.circleHelpHint')}</T>
+      <Row>
+        {options.map((o) => (
+          <Chip
+            key={`${o.kind}${o.level}`}
+            label={t('spells.levelN', { level: o.level })}
+            onPress={() => {
+              const next = helpCircle(ch, o);
+              if (!next) return;
+              save(next);
+              report([t('spells.circleHelped', { level: o.level })]);
+              setOpen(false);
+            }}
+          />
+        ))}
+      </Row>
+      <Button kind="secondary" label={t('common.cancel')} onPress={() => setOpen(false)} />
+    </View>
+  );
+}

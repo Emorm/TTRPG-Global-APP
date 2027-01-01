@@ -18,6 +18,7 @@ import { exhaustionD20Penalty } from './vitals';
 import { itemUse } from './itemUse';
 import { itemActivations } from './itemActivations';
 import { consumeScroll, readScroll, rollScrollCheck, scrollLevel } from './scrolls';
+import { enspelledNumbers, enspelledRule, enspelledSpell } from './enspelled';
 import type { D20TestInfo } from './proficiency';
 
 /** "+7 +1d4" → 7 and ['1d4']. Undefined when the row has no to-hit number (a save DC, or blank). */
@@ -208,10 +209,6 @@ function attackFits(attack: Attack, weapon: OnHit['weapon']): boolean {
 }
 
 /**
- * Damage the character's features can add when this attack hits. Beast-form attacks get none (the
- * features that add damage need a weapon); unarmed and weapon rows follow each feature's rule.
- */
-/**
  * Spells that add damage to your hits while you concentrate on them. Ids match the 2024 spell and its
  * 2014 copy ('-2014'). A class feature that already adds the same damage (the 2024 Ranger's Favored
  * Enemy) takes the place of the spell's own line.
@@ -237,17 +234,26 @@ function spellHitExtras(c: Character, attack: Attack, have: HitExtra[]): HitExtr
   }));
 }
 
+/**
+ * Damage the character's features can add when this attack hits. Beast-form attacks get only what
+ * names them (OnHit.beastForm: Primal Strike, Lunar Form), and only in Wild Shape; unarmed and weapon
+ * rows follow each feature's rule.
+ */
 export function hitExtras(c: Character, attack: Attack): HitExtra[] {
-  if (attack.id.startsWith(FORM_ATTACK_PREFIX)) return [];
+  // A Beast form's attacks get only what works with them (Primal Strike, Lunar Form), and only in Wild Shape.
+  const form = attack.id.startsWith(FORM_ATTACK_PREFIX);
+  if (form && c.wildShape?.active?.how !== 'wildShape') return [];
   const out: HitExtra[] = [];
   for (const f of c.features) {
     const r = f.roll;
     // Damage dice, or an effect without dice (Stunning Strike: roll kind 'other', no dice).
     const rider = r?.kind === 'other' && !r.dice;
-    if (!r?.onHit || (r.kind !== 'damage' && !rider) || !attackFits(attack, r.onHit.weapon)) continue;
+    if (!r?.onHit || (r.kind !== 'damage' && !rider)) continue;
+    if (form ? !r.onHit.beastForm : r.onHit.beastForm === 'only' || !attackFits(attack, r.onHit.weapon)) continue;
     // Only while an effect is on (Elemental Epitome needs Elemental Attunement).
     if (r.onHit.whileEffect && !effectOn(c, r.onHit.whileEffect)) continue;
-    const payer = r.onHit.spends && f.uses ? f : featureCost(c, f)?.owner;
+    // An extra that needs an effect on was paid for when the effect started (Symbiotic Entity's Wild Shape use).
+    const payer = r.onHit.spends && f.uses ? f : r.onHit.whileEffect ? undefined : featureCost(c, f)?.owner;
     const dc = rider ? featureSaveDc(c, f)?.dc : undefined;
     // Paid with a slot picked on the hit (2014 Divine Smite: 2d8, +1d8 per level above 1st, up to 5d8).
     const perSlot = r.onHit.slot;
@@ -270,6 +276,7 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
       left: payer?.uses ? payer.uses.max - payer.uses.used : undefined,
     });
   }
+  if (form) return out;
   const items = itemHitExtras(c).map((x) => ({ featureId: x.id, name: x.name, dice: x.dice, label: x.type, oncePerTurn: false, spends: false, condition: x.condition, notWith: x.notWith }));
   return [...out, ...smiteSpellExtras(c, attack), ...spellHitExtras(c, attack, out), ...items];
 }
@@ -285,9 +292,15 @@ export const ATTUNED_TYPES = ['Acid', 'Cold', 'Fire', 'Lightning', 'Thunder'] as
 /**
  * Damage types an attack row may deal instead of its own: Unarmed Strikes can deal Force with
  * Empowered Strikes (2024 Monk 6), and Acid, Cold, Fire, Lightning or Thunder while Elemental
- * Attunement is on. Empty when there is no choice.
+ * Attunement is on; Wild Shape attacks Radiant with Improved Circle Forms. Empty when there is no choice.
  */
-export function damageTypeChoices(c: Pick<Character, 'features' | 'effects'>, attack: Pick<Attack, 'id' | 'damage'>): string[] {
+export function damageTypeChoices(c: Pick<Character, 'features' | 'effects'> & Partial<Pick<Character, 'wildShape'>>, attack: Pick<Attack, 'id' | 'damage'>): string[] {
+  // Improved Circle Forms (Moon Druid 6): a Wild Shape form's attacks can deal Radiant damage instead.
+  if (attack.id.startsWith(FORM_ATTACK_PREFIX)) {
+    const own = damageRoll(attack.damage)?.type;
+    const lunar = c.wildShape?.active?.how === 'wildShape' && c.features.some((f) => /^improved circle forms$/i.test(f.name));
+    return own && lunar && own.toLowerCase() !== 'radiant' ? ['Radiant'] : [];
+  }
   if (attack.id !== `${WEAPON_ATTACK_PREFIX}unarmed`) return [];
   const own = damageRoll(attack.damage)?.type;
   if (!own) return [];
@@ -377,6 +390,9 @@ export interface ItemSpell {
   scroll?: boolean;
   /** Cast as often as wanted: nothing is spent. */
   atWill?: boolean;
+  /** The item's own save DC and attack bonus (Enspelled items), in place of yours. */
+  dc?: number;
+  atk?: number;
 }
 
 /** The spells an item casts and how many casts are left (by charges, or once per Long Rest). */
@@ -385,6 +401,12 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
   if (scrollLevel(item) !== undefined) {
     const sd = item.scrollSpellId ? lib.spells[item.scrollSpellId] : undefined;
     return sd ? [{ spellId: sd.id, name: sd.name, def: sd, cost: 0, left: item.quantity > 0 ? 1 : 0, scroll: true, level: scrollLevel(item) ?? sd.level, maxCost: 0 }] : [];
+  }
+  if (enspelledRule(item.itemId)) {
+    const sd = enspelledSpell(lib.spells, item);
+    if (!sd || item.lostMagic) return [];
+    const charges = Math.max(0, (def?.charges?.max ?? 6) - (item.chargesUsed ?? 0));
+    return [{ spellId: sd.id, name: sd.name, def: sd, cost: 1, left: charges, level: sd.level, maxCost: 1, charges, ...enspelledNumbers(sd.level) }];
   }
   if (!def?.spells?.length || item.lostMagic) return [];
   const charges = def.charges ? Math.max(0, def.charges.max - (item.chargesUsed ?? 0)) : undefined;
@@ -538,7 +560,9 @@ export function regainItemCharges(lib: SpellLib, inventory: Item[], on: 'short' 
  * counts dice ("{mod:cha}", "{mod:wis}d8") is at least 1, as those features say.
  */
 export function featureRollExpression(c: Character, roll: NonNullable<Feature['roll']>): string {
-  return roll.dice
+  // Other dice while an effect is on (Halo of Spores rolls its die twice during Symbiotic Entity).
+  const dice = roll.boost && effectOn(c, roll.boost.whileEffect) ? roll.boost.dice : roll.dice;
+  return dice
     .replace(/\{pb\}/g, String(pbOf(c)))
     .replace(/([+-]?)\{mod:(\w+)\}(?=([+-]?))/g, (_, sign: string, a: string, next: string) => {
       const mod = abilityModifier(c.abilities[a as Ability] ?? 10);

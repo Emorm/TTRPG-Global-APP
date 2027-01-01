@@ -20,9 +20,13 @@ import {
   artificerConstructs,
   type ArtificerConstruct,
   COMPANION_KINDS,
+  DRUID_SPIRITS,
+  druidSpirits,
+  type DruidSpirit,
   companionStats,
   damageCompanion,
   familiarForms,
+  familiarFromWildCompanion,
   formatCr,
   healCompanion,
   newId,
@@ -164,6 +168,8 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   const [steed, setSteed] = useState<SteedType>('celestial');
   const constructs = artificerConstructs(ch);
   const [construct, setConstruct] = useState<ArtificerConstruct>(constructs[0] ?? 'defender');
+  const spirits = druidSpirits(ch);
+  const [spirit, setSpirit] = useState<DruidSpirit>(spirits[0] ?? 'wildfire');
   const [slot, setSlot] = useState(2);
   const [maxHp, setMaxHp] = useState(10);
   const [query, setQuery] = useState('');
@@ -177,13 +183,13 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   const choices = useMemo(() => {
     const hidden = new Set(off);
     const all = Object.values(beasts).filter((b) => !hidden.has(b.source));
-    const pool = kind === 'familiar' ? familiarForms(all) : all;
+    const pool = kind === 'familiar' ? familiarForms(all, ch) : all;
     const q = query.trim().toLowerCase();
     return pool
       .filter((b) => !q || b.name.toLowerCase().includes(q))
       .sort((a, b) => a.cr - b.cr || a.name.localeCompare(b.name))
       .slice(0, 30);
-  }, [beasts, kind, query, off]);
+  }, [beasts, kind, query, off, ch]);
 
   const picksBeast = kind === 'familiar' || kind === 'beast' || (kind === 'summon' && !summon);
   const picked = beastId ? beasts[beastId] : undefined;
@@ -195,8 +201,11 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
     ...(kind === 'primal' ? { primalForm: form } : {}),
     ...(kind === 'steed' ? { steedType: steed, slotLevel: slot } : {}),
     ...(kind === 'construct' ? { construct } : {}),
+    ...(kind === 'spirit' ? { spirit } : {}),
     ...(kind === 'summon' && summon ? { summonId: summon.id, summonForm: summonForm ?? summon.forms[0].id, slotLevel: Math.max(slot, summon.baseLevel) } : {}),
     ...(kind === 'other' || (picksBeast && !beastId) ? { maxHpOverride: maxHp } : {}),
+    // Wild Companion: the Fey familiar vanishes when the Druid finishes a Long Rest.
+    ...(kind === 'familiar' && familiarFromWildCompanion(ch) ? { untilLongRest: true } : {}),
   };
   const stats = companionStats(ch, { ...preview, hp: { current: 0, max: 0, temp: 0 } }, beasts);
   const defaultName = stats?.name ?? '';
@@ -205,7 +214,7 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   return (
     <Card title={t('companions.add')}>
       <Row>
-        {COMPANION_KINDS.filter((k) => k !== 'construct' || constructs.length).map((k) => (
+        {COMPANION_KINDS.filter((k) => (k !== 'construct' || constructs.length) && (k !== 'spirit' || spirits.length)).map((k) => (
           <Chip
             key={k}
             label={suggested.includes(k) ? `★ ${t(`companions.kinds.${k}`)}` : t(`companions.kinds.${k}`)}
@@ -231,6 +240,14 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
         <Row>
           {(constructs.length ? constructs : ARTIFICER_CONSTRUCTS).map((k) => (
             <Chip key={k} label={t(`companions.construct.${k}`)} selected={construct === k} onPress={() => setConstruct(k)} />
+          ))}
+        </Row>
+      ) : null}
+
+      {kind === 'spirit' ? (
+        <Row>
+          {(spirits.length ? spirits : DRUID_SPIRITS).map((k) => (
+            <Chip key={k} label={t(`companions.spirit.${k}`)} selected={spirit === k} onPress={() => setSpirit(k)} />
           ))}
         </Row>
       ) : null}

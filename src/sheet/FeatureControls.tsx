@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { applyRefill, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, slotCost, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { applyRefill, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, isDruidConversion, slotCost, poolPerUse, poolTempPerDie, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { DruidControls } from './DruidControls';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
 import { isPactOfTheBlade, PactWeaponControl } from './PactWeapon';
@@ -31,7 +32,8 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   const paysForSpell = !uses && (ch.spells.some((s) => s.cast?.featureId === feature.id) || (!!cost && !cost.optional && !!featureEffect(ch, feature)));
   // A feature with its own uses and an effect (Holy Nimbus, Rage): the effect switch spends the use.
   const effectSpends = !!uses && !cost && !!featureEffect(ch, feature);
-  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && (cost || (uses && !pips));
+  // Wild Resurgence and Nature Magician trade uses and slots with buttons of their own (DruidControls).
+  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && !isDruidConversion(feature) && (cost || (uses && !pips));
   // Naga features that need a bigger Gorging stage (Swallow only while Huge).
   const tooSmall = gorgingFeatureProblem(ch, feature);
   // "Spend 1 to 5 Sorcery Points": the player picks how many.
@@ -58,7 +60,6 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   const useWithSlot = () => {
     const r = slotWant ? spendSlotFor(ch, slotWant) : undefined;
     if (!r) return report([t('featureUse.noSlot', { name: feature.name })]);
-    save(r.character);
     const lines = [t('featureUse.usedSlotLevel', { name: feature.name, level: r.level })];
     // One roll per slot level (each extra bolt hits or misses on its own attack roll).
     if (scaled && feature.roll?.dice) {
@@ -66,10 +67,13 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       try {
         const totals = Array.from({ length: r.level }, () => roll(expr).total);
         lines.push(t('featureUse.perSlotRolls', { count: r.level, dice: expr, rolls: totals.join(', ') }));
+        // Healing per slot level (Combat Wild Shape: 1d8 for each level of the slot): you regain the total.
+        if (feature.roll.kind === 'heal') return apply(heal(r.character, totals.reduce((a, b) => a + b, 0), rules), lines);
       } catch {
         lines.push(t('features.rollBad', { dice: expr }));
       }
     }
+    save(r.character);
     report(lines);
   };
 
@@ -123,7 +127,10 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   // Flurry of Blows: two Unarmed Strikes, three from Monk level 10.
   const strikes = flurryStrikes(ch, feature);
 
-  const n = Math.max(1, Math.min(amount, left));
+  // Balm of the Summer Court: at most half the Druid level of dice at once.
+  const perUse = pool ? poolPerUse(ch, feature) : undefined;
+  const most = Math.max(1, Math.min(left, perUse ?? left));
+  const n = Math.max(1, Math.min(amount, most));
   const spend = (healSelf: boolean) => {
     const done = spendPool(ch, feature.id, n, healSelf);
     if (!done || done.spent === 0) return report([t(healSelf ? 'featureUse.fullHp' : 'featureUse.noneLeft', { name: feature.name })]);
@@ -140,10 +147,12 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
     const r = rollPoolDice(ch, feature, n);
     if (!r) return report([t('featureUse.noneLeft', { name: feature.name })]);
     const line = t('featureUse.diceRolled', { name: feature.name, total: r.total, dice: `${r.expression} · ${r.dice.join(', ')}`, left: left - n });
-    if (healSelf) apply(heal(r.character, r.total, rules), [line]);
+    // Balm of the Summer Court: 1 Temporary Hit Point per die spent as well.
+    const lines = poolTempPerDie(feature) ? [line, t('featureUse.tempPerDie', { count: n })] : [line];
+    if (healSelf) apply(heal(r.character, r.total, rules), lines);
     else {
       save(r.character);
-      report([line]);
+      report(lines);
     }
   };
   const dicePool = uses?.pool === 'dice' && !!feature.roll;
@@ -166,7 +175,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
           <Stepper label={t('featureUse.poolLeft', { max: uses.max })} value={left} min={0} max={uses.max} onChange={(v) => save(setFeatureUsed(ch, feature.id, uses.max - v))} />
           {left > 0 ? (
             <>
-              <Stepper label={t('featureUse.amount')} value={n} min={1} max={left} onChange={setAmount} />
+              <Stepper label={t('featureUse.amount')} value={n} min={1} max={most} onChange={setAmount} />
               {dicePool ? (
                 <Row>
                   {feature.roll!.kind === 'heal' ? <Button label={t('featureUse.rollHealSelf', { count: n })} onPress={() => rollDice(true)} /> : null}
@@ -201,7 +210,8 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       ) : null}
       <Row style={{ justifyContent: 'flex-end' }}>
         <EffectToggle ctx={ctx} feature={feature} />
-        {dicePool ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
+        {/* Healing rolled per slot level (Combat Wild Shape) comes with the slot button only. */}
+        {dicePool || (scaled && feature.roll?.kind === 'heal') ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
         {cost?.optional ? <Button kind="secondary" label={t('featureUse.useFree')} onPress={useFree} /> : null}
         {slotMin ? <Button label={t('featureUse.useSlotLevel', { level: slotWant ?? slotMin })} disabled={slotLevels.length === 0} onPress={useWithSlot} /> : null}
         {regainBy ? <Button kind="secondary" label={t('featureUse.regainWith', { name: regainBy.name })} disabled={!uses || uses.used === 0 || usesLeft(regainBy) < 1} onPress={regain} /> : null}
@@ -212,6 +222,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
         ) : null}
         {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={!!tooSmall || (cost ? costLeft < pay : left <= 0)} onPress={use} /> : null}
       </Row>
+      <DruidControls ctx={ctx} feature={feature} />
       {tooSmall ? <T style={{ fontWeight: '700' }}>{t(`gorging.needs.${tooSmall}`)}</T> : null}
       {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}
     </View>

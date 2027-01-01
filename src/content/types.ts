@@ -341,6 +341,8 @@ export interface FeatureRoll {
   also?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string };
   /** A heal that can deal damage instead (Divine Spark): the damage label; adds a damage button. */
   orDamage?: string;
+  /** Other dice while an effect is on, by its effect key (Halo of Spores rolls twice with 'symbiotic-entity'). */
+  boost?: { whileEffect: string; dice: string };
 }
 
 export interface StartingItem {
@@ -552,6 +554,12 @@ export interface SpellDef extends Tagged {
   text: string;
   /** Higher-level / cantrip scaling, one sentence. */
   upcast?: string;
+  /**
+   * Circle Magic (Heroes of Faerûn): the spell can be cast with helpers who each spend a slot of at
+   * least `helperSlot`, for the stronger effect its text describes. `concentration: false` when the
+   * Circle version needs no Concentration.
+   */
+  circle?: { minHelpers: number; maxHelpers?: number; helperSlot: number; concentration?: false };
   tr?: Translation;
 }
 

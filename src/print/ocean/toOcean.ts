@@ -97,7 +97,7 @@ const SKILL_KEYS: Skill[] = ['athletics', 'acrobatics', 'sleightOfHand', 'stealt
 const FEATURE_FROM: Record<Origin, NonNullable<OAFeature['from']>[number]> = { class: 'Class', subclass: 'Subclass', species: 'Species', feat: 'Feat', background: 'Background', item: 'Item', other: 'Other' };
 const SPELL_FROM: Record<Origin, NonNullable<OASpell['from']>[number]> = { class: 'Class', subclass: 'Subclass', species: 'Species', feat: 'Feat', background: 'Other', item: 'Item', other: 'Other' };
 const USE_AS = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction', always: 'Always on' } as const;
-const COMPANION_SOURCE: Record<Companion['kind'], NonNullable<OACompanion['source']>[number]> = { familiar: 'Find Familiar', primal: 'Beast Master', steed: 'Find Steed', construct: 'Other', beast: 'Other', summon: 'Summon spell', other: 'Other' };
+const COMPANION_SOURCE: Record<Companion['kind'], NonNullable<OACompanion['source']>[number]> = { familiar: 'Find Familiar', primal: 'Beast Master', steed: 'Find Steed', construct: 'Other', spirit: 'Other', beast: 'Other', summon: 'Summon spell', other: 'Other' };
 
 /**
  * A feature worth a card when paper is short: it is used, rolled or long enough to forget, or it is one of

@@ -4,11 +4,14 @@
  *
  * 2024 Druid: level 2 CR 1/4 and no Fly Speed, level 4 CR 1/2, level 8 CR 1 with flying; knows 4/6/8
  * forms; Temporary Hit Points equal to the Druid level. Circle of the Moon: CR up to a third of the
- * Druid level (at least the normal limit) and three times the Druid level in Temporary Hit Points.
+ * Druid level (at least the normal limit), three times the Druid level in Temporary Hit Points, and
+ * AC 13 + WIS modifier when that beats the form's.
  * 2014 Druid: any Beast seen, CR 1/4 with no flying or swimming at level 2, CR 1/2 no flying at 4, CR 1
  * at 8; Moon CR 1 from level 2 and a third of the level from 6. The form's Hit Points replace yours.
+ * Archdruid (2014, level 20): unlimited uses.
  */
 import type { BeastDef } from '../content/types';
+import { abilityModifier } from './abilities';
 import type { Character, FormStats } from './types';
 
 export interface WildShapeLimits {
@@ -25,6 +28,10 @@ export interface WildShapeLimits {
   /** 2014: the form's Hit Points replace the Druid's. */
   replacesHp: boolean;
   hours: number;
+  /** 2024 Circle Forms: the form's AC is at least this (13 + WIS modifier). */
+  acFloor?: number;
+  /** 2014 Archdruid: Wild Shape costs no use. */
+  unlimited?: boolean;
 }
 
 export type FormProblem = 'cr' | 'fly' | 'swim' | 'notBeast';
@@ -56,12 +63,24 @@ export function wildShapeLimits(c: Character): WildShapeLimits | undefined {
   if (cls.classId === 'druid-2014') {
     const base = lvl >= 8 ? 1 : lvl >= 4 ? 0.5 : 0.25;
     const maxCr = moon ? (lvl >= 6 ? Math.floor(lvl / 3) : 1) : base;
-    return { edition: '2014', druidLevel: lvl, moon, maxCr, fly: lvl >= 8, swim: lvl >= 4, tempHp: 0, replacesHp: true, hours };
+    return { edition: '2014', druidLevel: lvl, moon, maxCr, fly: lvl >= 8, swim: lvl >= 4, tempHp: 0, replacesHp: true, hours, ...(lvl >= 20 ? { unlimited: true } : {}) };
   }
   const base = lvl >= 8 ? 1 : lvl >= 4 ? 0.5 : 0.25;
   const maxCr = moon ? Math.max(base, Math.floor(lvl / 3)) : base;
   const knownForms = lvl >= 8 ? 8 : lvl >= 4 ? 6 : 4;
-  return { edition: '2024', druidLevel: lvl, moon, maxCr, fly: lvl >= 8, swim: true, knownForms, tempHp: moon ? lvl * 3 : lvl, replacesHp: false, hours };
+  return {
+    edition: '2024',
+    druidLevel: lvl,
+    moon,
+    maxCr,
+    fly: lvl >= 8,
+    swim: true,
+    knownForms,
+    tempHp: moon ? lvl * 3 : lvl,
+    replacesHp: false,
+    hours,
+    ...(moon && lvl >= 3 ? { acFloor: 13 + abilityModifier(c.abilities.wis) } : {}),
+  };
 }
 
 /** Why the Druid can't take this form (empty = allowed). */
@@ -87,8 +106,9 @@ function wildShapeFeature(c: Character) {
   return c.features.find((f) => /(^|\/)wild-shape$/.test(f.id) || f.name === 'Wild Shape');
 }
 
-/** Wild Shape uses left (undefined when the sheet doesn't track them). */
+/** Wild Shape uses left (undefined when the sheet doesn't track them, or they are unlimited). */
 export function wildShapeUsesLeft(c: Character): { left: number; max: number } | undefined {
+  if (wildShapeLimits(c)?.unlimited) return undefined;
   const u = wildShapeFeature(c)?.uses;
   return u ? { left: Math.max(0, u.max - u.used), max: u.max } : undefined;
 }
@@ -108,10 +128,13 @@ export function toggleKnownForm(c: Character, beastId: string, limits: WildShape
  * Change into a Beast. Wild Shape spends a use when the sheet tracks them and gives Temporary Hit
  * Points (they don't stack: the higher number stays). Polymorph spends nothing here (the spell does).
  */
-/** The numbers the sheet takes from a Beast form: AC, walking Speed, scores and its attacks. */
-export function formStats(b: BeastDef): FormStats {
+/**
+ * The numbers the sheet takes from a Beast form: AC, walking Speed, scores and its attacks. `acFloor`
+ * raises a lower AC (Circle Forms: 13 + WIS modifier).
+ */
+export function formStats(b: BeastDef, acFloor?: number): FormStats {
   return {
-    ac: b.ac,
+    ac: Math.max(b.ac, acFloor ?? 0),
     speed: b.speed.walk,
     abilities: { ...b.abilities },
     attacks: [...b.actions, ...(b.bonusActions ?? [])]
@@ -124,7 +147,7 @@ export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymor
   let next: Character = { ...c, updatedAt: Date.now() };
   if (how === 'wildShape') {
     const f = wildShapeFeature(c);
-    if (f?.uses && f.uses.used < f.uses.max) {
+    if (f?.uses && f.uses.used < f.uses.max && !limits?.unlimited) {
       next.features = c.features.map((x) => (x === f ? { ...x, uses: { ...f.uses!, used: f.uses!.used + 1 } } : x));
     }
     if (limits && limits.tempHp > 0) next.hp = { ...c.hp, temp: Math.max(c.hp.temp, limits.tempHp) };
@@ -137,7 +160,7 @@ export function transform(c: Character, b: BeastDef, how: 'wildShape' | 'polymor
   const tempHp = how === 'wildShape' && limits?.tempHp ? limits.tempHp : how === 'polymorph' && !legacyPolymorph ? b.hp : undefined;
   next.wildShape = {
     known: c.wildShape?.known ?? [],
-    active: { beastId: b.id, name: b.name, how, formHp: formHp === undefined ? undefined : { current: formHp, max: formHp }, stats: formStats(b), tempHp },
+    active: { beastId: b.id, name: b.name, how, formHp: formHp === undefined ? undefined : { current: formHp, max: formHp }, stats: formStats(b, how === 'wildShape' ? limits?.acFloor : undefined), tempHp },
   };
   return next;
 }
@@ -157,7 +180,8 @@ export function revertShape(c: Character, loseTempHp = false): Character {
 export function withFormStats(c: Character, beasts: Record<string, BeastDef>): Character {
   const a = c.wildShape?.active;
   const b = a && !a.stats ? beasts[a.beastId] : undefined;
-  return b ? { ...c, wildShape: { ...c.wildShape!, active: { ...a!, stats: formStats(b) } } } : c;
+  const floor = a?.how === 'wildShape' ? wildShapeLimits(c)?.acFloor : undefined;
+  return b ? { ...c, wildShape: { ...c.wildShape!, active: { ...a!, stats: formStats(b, floor) } } } : c;
 }
 
 /** Set the form's own Hit Points (2014 Wild Shape and Polymorph). Reaching 0 ends the form. */

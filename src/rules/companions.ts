@@ -16,9 +16,11 @@ import type { BeastDef, StatBlockEntry } from '../content/types';
 import { abilityModifier, pbOf, spellAttackBonus, spellSaveDC } from './abilities';
 import { summonForSpell, summonStats } from './summons';
 import { callingForSpell } from './callings';
+import { druidSpirit, druidSpirits, mightySummonerHp } from './druidCircles';
 import type { Character, Companion, CompanionKind } from './types';
+import { hasVerminCompanions, hasWildCompanion, VERMIN_SWARMS } from './druid';
 
-export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'construct', 'beast', 'summon', 'other'] as const satisfies readonly CompanionKind[];
+export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'construct', 'spirit', 'beast', 'summon', 'other'] as const satisfies readonly CompanionKind[];
 
 export type PrimalForm = 'land' | 'sea' | 'sky';
 export type SteedType = 'celestial' | 'fey' | 'fiend';
@@ -335,9 +337,17 @@ export function artificerConstruct(c: Character, kind: ArtificerConstruct): Beas
   };
 }
 
-/** Beasts that can be a familiar's form: CR 0 Beasts. */
-export function familiarForms(beasts: BeastDef[]): BeastDef[] {
-  return beasts.filter((b) => b.cr === 0 && /beast/i.test(b.type));
+/** Beasts that can be a familiar's form: CR 0 Beasts (Circle of the Vermin adds three swarms). */
+export function familiarForms(beasts: BeastDef[], c?: Pick<Character, 'features'>): BeastDef[] {
+  const swarms: readonly string[] = c && hasVerminCompanions(c) ? VERMIN_SWARMS : [];
+  return beasts.filter((b) => (b.cr === 0 && /beast/i.test(b.type)) || swarms.includes(b.id));
+}
+
+/** Strengthened Swarm (Vermin 6): a swarm familiar gains 3 × Druid level Hit Points and the WIS modifier to AC. */
+function strengthenedSwarm(c: Character, b: BeastDef): BeastDef {
+  if (!(VERMIN_SWARMS as readonly string[]).includes(b.id) || !c.features.some((f) => /^strengthened swarm$/i.test(f.name))) return b;
+  const druid = c.classes?.find((x) => x.classId === 'druid')?.level ?? c.level;
+  return { ...b, hp: b.hp + 3 * druid, ac: b.ac + abilityModifier(c.abilities.wis) };
 }
 
 /** What a companion's stat block is, given the library's beasts. */
@@ -345,8 +355,15 @@ export function companionStats(c: Character, comp: Companion, beasts: Record<str
   if (comp.kind === 'primal') return primalCompanion(c, comp.primalForm ?? 'land');
   if (comp.kind === 'construct') return artificerConstruct(c, comp.construct ?? 'defender');
   if (comp.kind === 'steed') return otherworldlySteed(c, comp.slotLevel ?? 2, comp.steedType ?? 'celestial');
-  if (comp.kind === 'summon' && comp.summonId) return summonStats(c, comp.summonId, comp.summonForm, comp.slotLevel ?? 1);
-  const own = comp.beastId ? beasts[comp.beastId] : undefined;
+  if (comp.kind === 'spirit') return druidSpirit(c, comp.spirit ?? 'wildfire');
+  if (comp.kind === 'summon') {
+    const block = comp.summonId ? summonStats(c, comp.summonId, comp.summonForm, comp.slotLevel ?? 1) : comp.beastId ? beasts[comp.beastId] : undefined;
+    // Mighty Summoner (Shepherd): Beasts and Fey from a spell have 2 more Hit Points per Hit Die.
+    const extra = block ? mightySummonerHp(c, block) : 0;
+    if (block) return extra ? { ...block, hp: block.hp + extra } : block;
+  }
+  const base = comp.beastId ? beasts[comp.beastId] : undefined;
+  const own = base && comp.kind === 'familiar' ? strengthenedSwarm(c, base) : base;
   if (comp.empowered) {
     const battle = summonStats(c, comp.empowered.summonId, comp.empowered.summonForm, comp.empowered.slotLevel);
     // Fights with the battle numbers but keeps its own Hit Points and creature type.
@@ -434,10 +451,19 @@ export function pruneSummons(c: Character): Character {
   return keep.length === c.companions.length ? c : { ...c, companions: keep };
 }
 
-/** A Long Rest restores every companion to full. */
+/** A Long Rest restores every companion to full; a Wild Companion familiar disappears. */
 export function restCompanions(c: Character): Character {
   if (!c.companions?.length) return c;
-  return { ...c, companions: c.companions.map((x) => ({ ...x, empowered: undefined, hp: { ...x.hp, current: x.hp.max, temp: 0 } })) };
+  const companions = c.companions.filter((x) => !x.untilLongRest).map((x) => ({ ...x, empowered: undefined, hp: { ...x.hp, current: x.hp.max, temp: 0 } }));
+  return { ...c, companions };
+}
+
+/**
+ * A new familiar comes from Wild Companion (it vanishes after a Long Rest) when the Druid has that
+ * feature but not the Find Familiar spell.
+ */
+export function familiarFromWildCompanion(c: Pick<Character, 'features' | 'spells'>): boolean {
+  return hasWildCompanion(c) && !c.spells.some((s) => /^find-familiar/.test(s.spellId ?? '') || /^find familiar$/i.test(s.name));
 }
 
 /** Which kinds of companion this character's features or spells suggest (for the "add" menu). */
@@ -445,10 +471,11 @@ export function suggestedCompanions(c: Character): CompanionKind[] {
   const out = new Set<CompanionKind>();
   const spells = new Set((c.spells ?? []).map((s) => s.spellId ?? s.name.toLowerCase()));
   const sub = (c.build?.classes ?? []).map((x) => x.subclassId ?? '');
-  if (spells.has('find-familiar') || spells.has('find familiar')) out.add('familiar');
+  if (spells.has('find-familiar') || spells.has('find familiar') || hasWildCompanion(c)) out.add('familiar');
   if (spells.has('find-steed') || spells.has('find steed')) out.add('steed');
   if ((c.spells ?? []).some((s) => summonForSpell(s.spellId) || callingForSpell(s.spellId))) out.add('summon');
   if (artificerConstructs(c).length) out.add('construct');
+  if (druidSpirits(c).length) out.add('spirit');
   if (sub.some((s) => /beast-?master|^beast$/.test(s)) || (c.classes ?? []).some((x) => /beast master/i.test(x.subclass ?? ''))) out.add('primal');
   return [...out];
 }

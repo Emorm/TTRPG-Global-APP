@@ -82,6 +82,7 @@ import type { SheetContext } from './context';
 import { CustomItemsCard, ItemCounters } from './CustomItems';
 import { ReplicateCard, TinkersMagicCard } from './ReplicateCard';
 import { arcaneFirearmFeature, canBeFirearm, legacyFirearm, setArcaneFirearm } from '@/rules/replicate';
+import { enspelledChoices, enspelledNumbers, enspelledRule, enspelledSpell } from '@/rules/enspelled';
 import { gpText, WorthControls } from './WorthControls';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
@@ -441,6 +442,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
             </Row>
           ) : null}
           {sLevel !== undefined ? <ScrollPicker ctx={ctx} lib={lib} item={item} level={sLevel} /> : null}
+          {enspelledRule(item.itemId) ? <EnspelledPicker ctx={ctx} lib={lib} item={item} /> : null}
           <ItemTableCard ctx={ctx} item={item} def={def} spent={spent} />
           {sLevel !== undefined && item.scrollSpellId && spellbookClass(ch, lib) && lib.spells[item.scrollSpellId]?.classes.includes(spellbookClass(ch, lib)!) ? (
             (() => {
@@ -645,7 +647,7 @@ function ItemSpellRow({ ctx, spell: s, canCast, onCast }: { ctx: SheetContext; s
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           <T style={{ fontWeight: '700' }}>{`${s.name} ⓘ`}</T>
           <T kind="muted">
-            {[s.cost ? t('items.spellCost', { cost: pay }) : s.left ? t('items.spellDaily') : t('items.spellUsed'), s.level ? t('items.spellAtLevel', { level }) : t('spells.cantrips'), s.def?.castingTime, s.def?.duration, s.def?.concentration ? t('effects.concentration') : '']
+            {[s.cost ? t('items.spellCost', { cost: pay }) : s.left ? t('items.spellDaily') : t('items.spellUsed'), s.dc ? t('items.scrollNumbers', { dc: s.dc, atk: s.atk ?? 0 }) : '', s.level ? t('items.spellAtLevel', { level }) : t('spells.cantrips'), s.def?.castingTime, s.def?.duration, s.def?.concentration ? t('effects.concentration') : '']
               .filter(Boolean)
               .join(' · ')}
           </T>
@@ -654,6 +656,53 @@ function ItemSpellRow({ ctx, spell: s, canCast, onCast }: { ctx: SheetContext; s
       </Row>
       {s.maxCost > s.cost && most > s.cost ? <Stepper label={t('items.chargesToSpend')} value={pay} min={s.cost} max={most} onChange={setSpend} /> : null}
       {open && s.def ? <T>{locText(s.def, language)}</T> : null}
+    </View>
+  );
+}
+
+/** Enspelled Armor, Staff or Weapon: pick the spell it holds (fixed when it was made); it casts with the item's own numbers. */
+function EnspelledPicker({ ctx, lib, item }: { ctx: SheetContext; lib: Library; item: Item }) {
+  const { ch, t, save } = ctx;
+  const rule = enspelledRule(item.itemId)!;
+  const chosen = enspelledSpell(lib.spells, item);
+  const [picking, setPicking] = useState(!chosen);
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const choices = picking ? enspelledChoices(lib.spells, rule).filter((s) => !q || s.name.toLowerCase().includes(q)) : [];
+  const schools = rule.schools ? rule.schools.map((s) => t(`spells.schools.${s}`)).join(', ') : t('items.enspelledAnySchool');
+  return (
+    <View style={{ gap: Space.xs }}>
+      <T kind="label">{t('items.enspelledSpell')}</T>
+      <T kind="muted">{t('items.enspelledRule', { schools, levels: rule.minLevel === 0 ? t('items.enspelledCantripTo', { max: rule.maxLevel }) : `${rule.minLevel}–${rule.maxLevel}` })}</T>
+      {chosen && !picking ? (
+        <Row>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontWeight: '700' }}>{chosen.name}</T>
+            <T kind="muted">{t('items.scrollNumbers', enspelledNumbers(chosen.level))}</T>
+          </View>
+          <Button kind="secondary" label={t('items.scrollChange')} onPress={() => setPicking(true)} />
+        </Row>
+      ) : null}
+      {picking ? (
+        <>
+          <Field label={t('items.enspelledPick')} placeholder={t('items.scrollSearch')} value={query} onChangeText={setQuery} />
+          <Row>
+            {choices.slice(0, 40).map((s) => (
+              <Chip
+                key={s.id}
+                label={`${s.name} (${s.level || t('spells.cantrips')})`}
+                selected={item.enspelledSpellId === s.id}
+                onPress={() => {
+                  save(upsertItem(ch, { ...item, enspelledSpellId: s.id }));
+                  setPicking(false);
+                  setQuery('');
+                }}
+              />
+            ))}
+          </Row>
+          {chosen ? <Button kind="secondary" label={t('common.cancel')} onPress={() => setPicking(false)} /> : null}
+        </>
+      ) : null}
     </View>
   );
 }

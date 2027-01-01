@@ -157,7 +157,8 @@ export function skillCheck(c: Character, skill: Skill): D20TestInfo {
 
 export function savingThrow(c: Character, ability: Ability): D20TestInfo {
   const mods = saveMods(c, ability);
-  return { modifier: saveBonus(c, ability) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, ...rollMode(c, 'save', ability, mods) };
+  // A floor on the d20 (Impeccable Physicality: a 9 or lower on DEX saves counts as 10).
+  return { modifier: saveBonus(c, ability) + exhaustionD20Penalty(c.exhaustion), dice: mods.dice, ...(mods.minD20 ? { minD20: mods.minD20 } : {}), ...rollMode(c, 'save', ability, mods) };
 }
 
 /** The CON save to keep Concentration: a Constitution save plus Concentration-only bonuses (War Caster, Bladesong). */
@@ -173,7 +174,8 @@ export function concentrationSave(c: Character): D20TestInfo {
     reminders: [...(save.reminders ?? []), ...(conc.reminders ?? [])],
     rerollOnes: save.rerollOnes || conc.rerollOnes,
   };
-  return { modifier: saveBonus(c, 'con') + conc.flat + exhaustionD20Penalty(c.exhaustion), dice: both.dice, ...rollMode(c, 'save', 'con', both) };
+  // Starry Form's Dragon: a d20 of 9 or lower counts as 10 on these saves.
+  return { modifier: saveBonus(c, 'con') + conc.flat + exhaustionD20Penalty(c.exhaustion), dice: both.dice, ...(conc.minD20 ? { minD20: conc.minD20 } : {}), ...rollMode(c, 'save', 'con', both) };
 }
 
 /**

@@ -130,6 +130,8 @@ export interface Feature {
     also?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string };
     /** A heal that can deal damage instead (Divine Spark): the damage label. */
     orDamage?: string;
+    /** Other dice while an effect is on, by its effect key (Halo of Spores with Symbiotic Entity). */
+    boost?: { whileEffect: string; dice: string };
   };
 }
 
@@ -171,6 +173,11 @@ export interface OnHit {
    * plus `perLevel` for each slot level above `from` (default 1), up to `maxLevel`.
    */
   slot?: { perLevel: string; from?: number; maxLevel?: number };
+  /**
+   * Wild Shape form attacks: 'also' adds it to them as well as to weapons (Primal Strike), 'only' adds it
+   * to them alone (Lunar Form). Left out, a Beast form's attacks get nothing.
+   */
+  beastForm?: 'also' | 'only';
 }
 
 /**
@@ -179,7 +186,8 @@ export interface OnHit {
  */
 export interface SpellCasting {
   mode: 'slot' | 'pact' | 'free' | 'atWill';
-  free?: { max: number; used: number; recharge: Recharge };
+  /** `once`: the uses never come back, and the spell leaves the sheet with the last one (Deck of Wonder's Lock). */
+  free?: { max: number; used: number; recharge: Recharge; once?: boolean };
   slots?: boolean;
   /** Free casts spend this feature's uses instead of their own count (Favored Enemy → Hunter's Mark). */
   featureId?: string;
@@ -216,9 +224,9 @@ export interface Modifier {
   /**
    * Only when: wearing no armor / no shield / neither (unarmored) / any armor / no heavy armor; a melee weapon held in one
    * hand with no other weapon (Dueling); a check you are not proficient in (Jack of All Trades); while
-   * you aren't Incapacitated (Aura of Protection).
+   * you aren't Incapacitated (Aura of Protection); while in a Wild Shape form (Improved Circle Forms).
    */
-  when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient' | 'proficient' | 'concentrating' | 'notIncapacitated';
+  when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient' | 'proficient' | 'concentrating' | 'notIncapacitated' | 'wildShape';
   /** Damage: it is of this type, not the weapon's, and is rolled beside it (Radiant Strikes: 1d8 Radiant). */
   damageType?: DamageType;
   /** At least this much (an ability modifier "minimum of +1"). */
@@ -266,6 +274,10 @@ export interface ActiveEffect {
   /** AC can't be lower than this (Barkskin: 17). */
   acMin?: number;
   resistances?: DamageType[];
+  /** Resistance to one type picked from these, changeable while it lasts (Protection from Energy). */
+  pickResistance?: DamageType[];
+  /** The type picked from `pickResistance`. */
+  picked?: DamageType;
   /** Weapon attacks may use this ability instead of STR or DEX (Pact of the Blade: CHA). */
   attackAbility?: Ability;
   /** Scores become these while it lasts, unless already higher (Potion of Giant Strength). */
@@ -286,6 +298,12 @@ export interface ActiveEffect {
   maxHp?: number;
   /** Dice added to one damage roll of a spell while it lasts (Shadowform: 1d6 on a Psychic or Necrotic slot spell). */
   spellDamage?: { dice: string; types?: DamageType[]; slotOnly?: boolean };
+  /** Dice added to one healing roll of a spell while it lasts (Enhanced Bond: 1d8). */
+  spellHeal?: { dice: string; slotOnly?: boolean };
+  /** Gained as Temporary Hit Points when it starts (Symbiotic Entity: four per Druid level). */
+  tempHp?: number;
+  /** A healing spell cast with a slot also heals chosen creatures nearby by this much (Unicorn Spirit). */
+  healAllies?: number;
 }
 
 export interface SpellBonus {
@@ -486,6 +504,8 @@ export interface CraftProject {
   gp: number;
   daysNeeded: number;
   daysDone: number;
+  /** A magic weapon or armor: the plain item it is made from. */
+  baseItemId?: string;
 }
 
 export interface Item {
@@ -517,6 +537,8 @@ export interface Item {
   ammoSpent?: number;
   /** For a Spell Scroll: the spell written on it (content spell id). */
   scrollSpellId?: string;
+  /** For an Enspelled Armor, Staff or Weapon: the spell it holds (content spell id). */
+  enspelledSpellId?: string;
   /** The owner's pick for the item, e.g. the damage type of a Ring of Resistance. */
   choice?: string;
   /** Held in a hand right now (weapons; a Shield counts while equipped): for spells that need a free hand. */
@@ -805,7 +827,7 @@ export interface Campaign {
   updatedAt: number;
 }
 
-export type CompanionKind = 'familiar' | 'primal' | 'steed' | 'construct' | 'beast' | 'summon' | 'other';
+export type CompanionKind = 'familiar' | 'primal' | 'steed' | 'construct' | 'spirit' | 'beast' | 'summon' | 'other';
 
 /** A creature at the character's side; its stat block comes from the library or the character. */
 export interface Companion {
@@ -821,6 +843,8 @@ export interface Companion {
   slotLevel?: number;
   /** Artificer (2024): which construct (Steel Defender, Eldritch Cannon, Reanimated Companion). */
   construct?: 'defender' | 'cannon' | 'reanimated';
+  /** Druid circles: which bonded spirit (Wildfire Spirit, its playtest version, Primeval Companion). */
+  spirit?: 'wildfire' | 'wildfire-ua' | 'primeval';
   /** Summoning spells: which summon (see SUMMONS) and its form; `slotLevel` is the slot it was cast with. */
   summonId?: string;
   summonForm?: string;
@@ -833,6 +857,8 @@ export interface Companion {
   empowered?: { summonId: string; summonForm?: string; slotLevel: number };
   /** For creatures without a stat block in the library. */
   maxHpOverride?: number;
+  /** Gone after the next Long Rest (a Wild Companion familiar). */
+  untilLongRest?: boolean;
   hp: { current: number; max: number; temp: number };
   notes?: string;
 }

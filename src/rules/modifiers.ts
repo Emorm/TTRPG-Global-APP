@@ -40,6 +40,8 @@ export interface ModContext {
   concentrating?: boolean;
   /** Incapacitated, or under a condition that includes it (Paralyzed, Petrified, Stunned, Unconscious). */
   incapacitated?: boolean;
+  /** In a Wild Shape form (not Polymorph). */
+  wildShape?: boolean;
 }
 
 /** Conditions that leave you Incapacitated (auras switch off). */
@@ -72,6 +74,8 @@ export function whenHolds(m: Modifier, ctx: ModContext): boolean {
       return !!ctx.concentrating;
     case 'notIncapacitated':
       return !ctx.incapacitated;
+    case 'wildShape':
+      return !!ctx.wildShape;
   }
 }
 
@@ -123,7 +127,7 @@ export interface Reminder {
  * never counts for a plain ability check); `ctx` checks armor, weapons and proficiency.
  */
 export function sumMods(c: Character, target: ModTarget, opts: { ability?: Ability; skill?: Skill; ctx?: ModContext } = {}): ModSum {
-  const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, concentrating: !!c.concentration, incapacitated: isIncapacitated(c), ...opts.ctx };
+  const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, concentrating: !!c.concentration, incapacitated: isIncapacitated(c), wildShape: c.wildShape?.active?.how === 'wildShape', ...opts.ctx };
   const out: ModSum = { flat: 0, dice: [], parts: [] };
   for (const m of activeMods(c)) {
     if (m.target !== target) continue;

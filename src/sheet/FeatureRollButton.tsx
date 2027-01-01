@@ -21,7 +21,8 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
   const anyCost = featureCost(ch, feature);
   // Greater Divine Intervention: the roll is the Long Rests Divine Intervention stays locked (the Wish cast paid the use).
   const lock = restLock(ch, feature);
-  const cost = anyCost?.optional || lock ? undefined : anyCost;
+  // A feature whose effect switch pays its cost (Symbiotic Entity, Starry Form) rolls for free while it lasts.
+  const cost = anyCost?.optional || lock || featureEffect(ch, feature) ? undefined : anyCost;
   // A feature whose use is spent by switching its effect on (Holy Nimbus) rolls for free while it lasts.
   const payer = cost?.owner ?? (feature.uses && !featureEffect(ch, feature) ? feature : undefined);
   const amount = cost?.amount ?? 1;
@@ -62,6 +63,9 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
       }
       const dice2 = second.terms.filter((x) => x.term.kind === 'dice').flatMap((x) => x.rolls).join(', ');
       lines.push(t('features.rolledAlso', { total: second.total, label: r.also.label ?? '' }).trim(), `${alsoExpr} · ${dice2}`);
+      // Healing or Temporary Hit Points for you, damage to others (Blazing Endurance, Fungal Infestation): the first is applied.
+      if (r.kind === 'temp' && !forOther) return apply(setTempHp(spent, result.total), lines);
+      if (r.kind === 'heal' && !forOther) return apply(heal(spent, result.total, rules), lines);
       if (spends) save(spent);
       return report(lines);
     }

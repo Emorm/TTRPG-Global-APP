@@ -4,7 +4,8 @@
  * content id or name, so 2014 copies and hand-added spells with the same name work too.
  */
 import { gorgingBody } from './gorging';
-import type { ActiveEffect, Character, Feature, Spell } from './types';
+import { DRUID_CIRCLE_EFFECTS } from './druidCircles';
+import type { ActiveEffect, Character, DamageType, Feature, Spell } from './types';
 
 /** What an effect does, without who started it. */
 export type EffectBody = Omit<ActiveEffect, 'id' | 'name' | 'source' | 'spellId' | 'concentration'>;
@@ -57,6 +58,13 @@ export const EFFECT_NOTES = [
   'crit19',
   'vowTarget',
   'dreadLord',
+  'hoverFly20',
+  'darkvision300',
+  'savePenaltyD4',
+  'initiativeDisadvantage',
+  'intSaveDisadvantage',
+  'destiny',
+  'justice',
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -95,7 +103,7 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   'greater-invisibility': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['attackersDisadvantage'] }),
   foresight: () => ({ mods: [{ target: 'attack', value: 0, advantage: true }, { target: 'check', value: 0, advantage: true }, { target: 'save', value: 0, advantage: true }], notes: ['attackersDisadvantage'], lasts: 'long' }),
   'holy-aura': () => ({ mods: [{ target: 'save', value: 0, advantage: true }], notes: ['attackersDisadvantage'] }),
-  'protection-from-energy': () => ({ notes: ['resistanceType'] }),
+  'protection-from-energy': () => ({ pickResistance: ['acid', 'cold', 'fire', 'lightning', 'thunder'] }),
   'elemental-weapon': () => ({ mods: [{ target: 'attack', value: 1 }, { target: 'damage', value: '1d4' }], notes: ['oneWeapon'] }),
   'magic-weapon': () => ({ mods: [{ target: 'attack', value: 1 }, { target: 'damage', value: 1 }], notes: ['oneWeapon'] }),
   'crusaders-mantle': () => ({ mods: [{ target: 'damage', value: '1d4' }] }),
@@ -118,7 +126,12 @@ const rageDamage = (level: number) => (level >= 16 ? 4 : level >= 9 ? 3 : 2);
 const classLevel = (c: Character, name: string) =>
   (c.classes ?? []).filter((k) => k.classId.startsWith(name) || k.name.toLowerCase().startsWith(name)).reduce((n, k) => n + k.level, 0);
 
+/** The character has a feature with this name. */
+const has = (c: Character, name: string) => c.features.some((f) => f.name === name);
+
 const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
+  // Noble Genies: Resistance for you and allies in your aura, the type switchable each turn.
+  'aura-of-elemental-shielding': () => ({ pickResistance: ['acid', 'cold', 'fire', 'lightning', 'thunder'] }),
   rage: ({ c }) => ({
     mods: [
       { target: 'damage', value: rageDamage(classLevel(c, 'barbarian') || c.level), ability: 'str', weapon: 'melee' },
@@ -178,9 +191,16 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   'invincible-conqueror': () => ({ resistances: [...ALL_DAMAGE!, 'force'], notes: ['crit19'] }),
   'exalted-champion': () => ({ mods: [{ target: 'save', value: 0, ability: 'wis', advantage: true }], resistances: ['bludgeoning', 'piercing', 'slashing'] }),
   'legendary-strike': () => ({ notes: ['crit19'] }),
+  // Druid circles (2024). Wrath of the Sea: Stormborn (Sea 10) adds a Fly Speed and three Resistances.
+  'wrath-of-the-sea': ({ c }) => (has(c, 'Stormborn') ? { resistances: ['cold', 'lightning', 'thunder'], notes: ['flySpeed'] } : {}),
+  // Starry Form (Full of Stars) and its Dragon constellation ('Starry Form: Dragon') are in druidCircles.ts.
+  // Nature's Sanctuary: Half Cover inside the Cube (+2 AC and DEX saves).
+  'natures-sanctuary': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'save', value: 2, ability: 'dex' }], notes: ['halfCover'] }),
   // Ocean Abyss Naga.
   gorging: () => gorgingBody(1),
   'slick-body': () => ({ mods: [{ target: 'save', value: 0, ability: 'dex', advantage: true }], notes: ['wetSurface'], lasts: 'untilEnded' }),
+  // Druid circles (2014, playtest and extended sources); see druidCircles.ts.
+  ...DRUID_CIRCLE_EFFECTS,
 };
 
 /** "Hunter's Mark (2014)" → 'hunters-mark'. */
@@ -215,6 +235,11 @@ export function featureEffect(c: Character, f: Pick<Feature, 'id' | 'name'>): Ac
   return { id: `feature:${f.id}`, name: f.name, source: f.name, ...body };
 }
 
+/** Pick the Resistance type of an effect that offers one (Protection from Energy, Aura of Elemental Shielding). */
+export function pickEffectResistance(c: Character, effectId: string, type: DamageType): Character {
+  return { ...c, effects: (c.effects ?? []).map((e) => (e.id === effectId && e.pickResistance?.includes(type) ? { ...e, picked: type } : e)), updatedAt: Date.now() };
+}
+
 export function isActive(c: Character, id: string): boolean {
   return (c.effects ?? []).some((e) => e.id === id);
 }
@@ -238,7 +263,10 @@ function withEffects(c: Character, effects: ActiveEffect[]): Character {
 /** Switch an effect on. The same effect again replaces the old one (effects with one name don't stack). */
 export function startEffect(c: Character, e: ActiveEffect): Character {
   const rest = (c.effects ?? []).filter((x) => x.id !== e.id && x.name !== e.name);
-  return { ...withEffects(c, [...rest, e]), updatedAt: Date.now() };
+  const next = withEffects(c, [...rest, e]);
+  // Temporary Hit Points it gives (Symbiotic Entity) don't add up with others: the higher number stays.
+  const temp = e.tempHp && e.tempHp > next.hp.temp ? { hp: { ...next.hp, temp: e.tempHp } } : {};
+  return { ...next, ...temp, updatedAt: Date.now() };
 }
 
 export function endEffect(c: Character, id: string): Character {

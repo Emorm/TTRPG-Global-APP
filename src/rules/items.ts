@@ -541,7 +541,7 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     healDice: active.flatMap((r) => (r.effects?.healDice ? [{ dice: r.effects.healDice, label: r.item.name }] : [])),
     initiative: sum('initiative'),
     // Petrified: Resistance to all damage.
-    resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => e.resistances ?? []), ...(c.conditions?.includes('petrified') ? DAMAGE_TYPES : [])])],
+    resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => [...(e.resistances ?? []), ...(e.picked && e.pickResistance?.includes(e.picked) ? [e.picked] : [])]), ...(c.conditions?.includes('petrified') ? DAMAGE_TYPES : [])])],
     immunities: collect('immunities'),
     vulnerabilities: collect('vulnerabilities'),
     conditionImmunities: collect('conditionImmunities'),
