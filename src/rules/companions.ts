@@ -18,7 +18,7 @@ import { summonForSpell, summonStats } from './summons';
 import { callingForSpell } from './callings';
 import type { Character, Companion, CompanionKind } from './types';
 
-export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'beast', 'summon', 'other'] as const satisfies readonly CompanionKind[];
+export const COMPANION_KINDS = ['familiar', 'primal', 'steed', 'construct', 'beast', 'summon', 'other'] as const satisfies readonly CompanionKind[];
 
 export type PrimalForm = 'land' | 'sea' | 'sky';
 export type SteedType = 'celestial' | 'fey' | 'fiend';
@@ -125,6 +125,132 @@ export function otherworldlySteed(c: Character, slotLevel: number, kind: SteedTy
   };
 }
 
+export type ArtificerConstruct = 'defender' | 'cannon' | 'reanimated';
+export const ARTIFICER_CONSTRUCTS: ArtificerConstruct[] = ['defender', 'cannon', 'reanimated'];
+
+/** The character's Artificer level (2024 or 2014), or 0. */
+export function artificerLevel(c: Character): number {
+  return c.classes?.find((x) => /^artificer/.test(x.classId))?.level ?? (/artificer/i.test(c.className) ? c.level : 0);
+}
+
+/** Which Artificer constructs this character's subclass makes (Battle Smith, Artillerist, Reanimator). */
+export function artificerConstructs(c: Character): ArtificerConstruct[] {
+  const subs = (c.build?.classes ?? []).filter((x) => /^artificer/.test(x.classId)).map((x) => x.subclassId ?? '');
+  const out: ArtificerConstruct[] = [];
+  if (subs.some((s) => /battle-smith/.test(s))) out.push('defender');
+  if (subs.some((s) => /artillerist/.test(s))) out.push('cannon');
+  if (subs.some((s) => /reanimator/.test(s))) out.push('reanimated');
+  return out;
+}
+
+/**
+ * 2024 Artificer companions, worked out from the Artificer level and INT:
+ * - Steel Defender (Battle Smith 3): AC 12 + INT, HP 5 + 5 × level, Rend 1d8 + 2 + INT Force, Repair 3/day.
+ * - Eldritch Cannon (Artillerist 3): AC 18, HP 5 × level; Flamethrower, Force Ballista, Protector; +1d8 at 9.
+ * - Reanimated Companion (Reanimator 3): AC 10 + INT, HP 5 + 5 × level, Dreadful Swipe 1d4 + INT Necrotic.
+ */
+export function artificerConstruct(c: Character, kind: ArtificerConstruct): BeastDef {
+  const lvl = Math.max(artificerLevel(c), 3);
+  const int = abilityModifier(c.abilities.int);
+  const atk = spellAttackBonus(c) ?? 0;
+  const dc = spellSaveDC(c) ?? 10;
+  const has = (name: string) => c.features.some((f) => f.name === name || f.name.endsWith(`: ${name}`));
+  const base = { source: 'srd' as const, cr: 0, languages: 'Understands the languages you know' };
+  if (kind === 'defender') {
+    const improved = lvl >= 15;
+    return {
+      ...base,
+      id: 'steel-defender',
+      name: 'Steel Defender',
+      size: 'medium',
+      type: 'Construct',
+      ac: 12 + int,
+      hp: 5 + 5 * lvl,
+      hitDice: `${lvl}d8`,
+      speed: { walk: 40 },
+      abilities: { str: 14, dex: 12, con: 14, int: 4, wis: 10, cha: 6 },
+      senses: 'Darkvision 60 ft., Passive Perception 10',
+      traits: [
+        { name: 'Immunities', text: 'Poison damage; Charmed, Exhaustion, Poisoned.' },
+        { name: 'Steel Bond', text: 'Adds your Proficiency Bonus to its ability checks and saving throws.' },
+        { name: 'Obedient', text: 'Acts on your turn and takes the Dodge action unless you command it with a Bonus Action (or you are Incapacitated).' },
+      ],
+      actions: [
+        { name: 'Force-Empowered Rend', text: 'Melee spell attack, reach 5 ft.', toHit: atk, damage: `1d8 + ${2 + int} Force` },
+        { name: 'Repair (3/Day)', text: `It, or one Construct or object within 5 ft., regains 2d8 + ${int} Hit Points.` },
+      ],
+      reactions: [
+        {
+          name: 'Deflect Attack',
+          text: `A creature within 5 ft. attacks someone other than the defender: the attack has Disadvantage.${improved ? ` The attacker takes 1d4 + ${int} Force damage.` : ''}`,
+        },
+      ],
+    };
+  }
+  if (kind === 'cannon') {
+    const extra = lvl >= 9 ? 1 : 0;
+    return {
+      ...base,
+      id: 'eldritch-cannon',
+      name: 'Eldritch Cannon',
+      size: 'small',
+      type: 'Object',
+      ac: 18,
+      hp: 5 * lvl,
+      speed: { walk: 15 },
+      abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+      senses: '—',
+      languages: '—',
+      traits: [
+        { name: 'Immunities', text: 'Poison and Psychic damage. Mending restores 2d6 Hit Points. It lasts 1 hour.' },
+        ...(lvl >= 15 ? [{ name: 'Fortified Position', text: 'You can have two cannons. You and your allies have Half Cover within 10 ft. of a cannon.' }] : []),
+      ],
+      actions: [],
+      bonusActions: [
+        { name: 'Flamethrower', text: `Activate (you within 60 ft.; it can move 15 ft.): 15-ft. Cone, DC ${dc} DEX save, half on a success.`, damage: `${2 + extra}d8 Fire` },
+        { name: 'Force Ballista', text: 'Activate: ranged spell attack, 120 ft.; the target is pushed 5 ft. away.', toHit: atk, damage: `${2 + extra}d8 Force` },
+        { name: 'Protector', text: `Activate: the cannon and chosen creatures within 10 ft. gain ${1 + extra}d8 + ${Math.max(1, int)} Temporary Hit Points.` },
+      ],
+      reactions:
+        lvl >= 9
+          ? [{ name: 'Detonate', text: `When it takes damage (you within 60 ft.): it is destroyed and each creature within 20 ft. makes a DC ${dc} DEX save, taking 3d10 Force damage, half on a success.` }]
+          : [],
+    };
+  }
+  const bloated = lvl >= 9 && has('Bloated');
+  const gaunt = lvl >= 9 && has('Gaunt');
+  const moist = lvl >= 9 && has('Moist');
+  const burst = `${lvl >= 9 ? 4 : 2}d4${bloated ? ` + ${int}` : ''}`;
+  return {
+    ...base,
+    id: 'reanimated-companion',
+    name: 'Reanimated Companion',
+    size: bloated ? 'large' : 'medium',
+    type: 'Undead',
+    ac: 10 + int,
+    hp: 5 + 5 * lvl,
+    hitDice: `${lvl}d8`,
+    speed: { walk: gaunt ? 45 : 30, ...(gaunt ? { climb: 45 } : {}), ...(moist ? { swim: 30 } : {}) },
+    abilities: { str: 11, dex: 10, con: 16, int: 4, wis: 10, cha: 6 },
+    senses: 'Blindsight 60 ft., Passive Perception 10',
+    traits: [
+      { name: 'Defenses', text: 'Resistance to Necrotic and Poison; immune to Lightning, Charmed, Exhaustion, Poisoned.' },
+      { name: 'Lightning Absorption', text: 'Lightning damage heals it instead.' },
+      { name: 'Death Burst', text: `When it dies, each creature in a 10-ft. Emanation makes a DC ${dc} DEX save: ${burst} Necrotic, half on a success.` },
+      ...(gaunt ? [{ name: 'Gaunt', text: `Creatures that start their turn within 10 ft. make a DC ${dc} WIS save or are Frightened.` }] : []),
+      ...(moist ? [{ name: 'Moist', text: `A creature within 10 ft. that hits it takes ${int} Acid damage.` }] : []),
+    ],
+    actions: [
+      {
+        name: 'Dreadful Swipe',
+        text: `Melee spell attack, reach 5 ft. The target can't make Opportunity Attacks until the start of its next turn.${bloated ? ' It pushes a Large or smaller target up to 10 ft.' : ''}${lvl >= 9 ? ' Its Necrotic damage ignores Resistance.' : ''}`,
+        toHit: atk,
+        damage: `1d${has('Ferocity') ? 6 : 4} + ${int} Necrotic`,
+      },
+    ],
+  };
+}
+
 /** Beasts that can be a familiar's form: CR 0 Beasts. */
 export function familiarForms(beasts: BeastDef[]): BeastDef[] {
   return beasts.filter((b) => b.cr === 0 && /beast/i.test(b.type));
@@ -133,6 +259,7 @@ export function familiarForms(beasts: BeastDef[]): BeastDef[] {
 /** What a companion's stat block is, given the library's beasts. */
 export function companionStats(c: Character, comp: Companion, beasts: Record<string, BeastDef>): BeastDef | undefined {
   if (comp.kind === 'primal') return primalCompanion(c, comp.primalForm ?? 'land');
+  if (comp.kind === 'construct') return artificerConstruct(c, comp.construct ?? 'defender');
   if (comp.kind === 'steed') return otherworldlySteed(c, comp.slotLevel ?? 2, comp.steedType ?? 'celestial');
   if (comp.kind === 'summon' && comp.summonId) return summonStats(c, comp.summonId, comp.summonForm, comp.slotLevel ?? 1);
   const own = comp.beastId ? beasts[comp.beastId] : undefined;
@@ -237,6 +364,7 @@ export function suggestedCompanions(c: Character): CompanionKind[] {
   if (spells.has('find-familiar') || spells.has('find familiar')) out.add('familiar');
   if (spells.has('find-steed') || spells.has('find steed')) out.add('steed');
   if ((c.spells ?? []).some((s) => summonForSpell(s.spellId) || callingForSpell(s.spellId))) out.add('summon');
+  if (artificerConstructs(c).length) out.add('construct');
   if (sub.some((s) => /beast-?master|^beast$/.test(s)) || (c.classes ?? []).some((x) => /beast master/i.test(x.subclass ?? ''))) out.add('primal');
   return [...out];
 }

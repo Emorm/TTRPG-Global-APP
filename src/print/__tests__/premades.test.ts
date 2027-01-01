@@ -64,7 +64,8 @@ describe.each(PREMADES.map((p) => p.id))('%s at every level', (id) => {
     check((ch.classes ?? []).reduce((n, c) => n + c.level, 0) === level || !ch.classes?.length, 'class levels add up');
     for (const a of ABILITIES) check(ch.abilities[a] >= 3 && ch.abilities[a] <= (level >= 19 ? 30 : 20), `${a} score ${ch.abilities[a]}`);
     const base = fixedMaxHp(ch.hitDice.die, level, ch.abilities.con);
-    const extra = ch.hp.max - base;
+    // Boon of Fortitude: a flat +40 on top of any per-level bonus.
+    const extra = ch.hp.max - base - (ch.features.some((f) => f.name === 'Boon of Fortitude') ? 40 : 0);
     check(extra >= 0 && extra % level === 0, `HP ${ch.hp.max} vs ${base} by the rules (difference ${extra} is not a whole bonus per level)`);
     check(ch.hp.current === ch.hp.max, 'starts at full HP');
     for (const a of ABILITIES) {
@@ -226,10 +227,13 @@ describe.each(PREMADES.map((p) => p.id))('%s with items', (id) => {
     const row = (c: Character) => c.attacks.find((a) => /longsword/i.test(a.name) && a.id.includes('weapon'));
     const p = row(plain);
     const mr = magic.attacks.filter((a) => /longsword/i.test(a.name) && a.id.includes('weapon')).pop();
+    // Battle Ready: a magic weapon may use INT in place of STR.
+    const battleReady = ch.features.some((f) => /instead of STR or DEX for attack and damage rolls with magic weapons/i.test(f.description ?? ''));
+    const shift = 1 + (battleReady ? Math.max(0, abilityModifier(ch.abilities.int) - abilityModifier(ch.abilities.str)) : 0);
     if (p && mr) {
-      check(parseAttackBonus(mr.bonus)!.modifier === parseAttackBonus(p.bonus)!.modifier + 1, `+1 longsword to hit ${mr.bonus} vs ${p.bonus}`);
+      check(parseAttackBonus(mr.bonus)!.modifier === parseAttackBonus(p.bonus)!.modifier + shift, `+1 longsword to hit ${mr.bonus} vs ${p.bonus}`);
       const flat = (s: string) => Number(/[+-]\s*(\d+)/.exec(s.replace(/^\d+d\d+/, ''))?.[0].replace(/\s/g, '') ?? 0);
-      check(flat(mr.damage) === flat(p.damage) + 1, `+1 longsword damage ${mr.damage} vs ${p.damage}`);
+      check(flat(mr.damage) === flat(p.damage) + shift, `+1 longsword damage ${mr.damage} vs ${p.damage}`);
     } else check(false, 'longsword rows missing');
 
     // Attuned items up to the cap (3, more for an Artificer's Magic Item Adept/Savant/Master): the attune

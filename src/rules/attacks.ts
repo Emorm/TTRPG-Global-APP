@@ -147,6 +147,7 @@ export interface HitExtra {
 
 /** Whether a weapon row qualifies for an extra (unknown attacks typed in by hand always do). */
 function attackFits(attack: Attack, weapon: OnHit['weapon']): boolean {
+  if (weapon === 'magic') return !!attack.magic;
   if (!weapon || weapon === 'any' || !attack.id.startsWith(WEAPON_ATTACK_PREFIX)) return true;
   const ranged = /Ammunition/i.test(attack.notes);
   if (weapon === 'ranged') return ranged;

@@ -7,10 +7,14 @@
  * Also the catalogue's component items, made from the spells' own material texts (Bat guano and sulfur,
  * Diamond (300 GP)), so every component can be bought and carried.
  */
+import { ARTISANS_TOOLS } from '../content/srd/equipment';
 import type { ItemDef, SpellDef } from '../content/types';
 import { spendWorth } from './measured';
 import { materialOf } from './spellInfo';
 import type { Character, Feature, Item, Spell } from './types';
+
+/** "Smith's Tools (2014)" → "Smith's Tools". */
+const unversionedName = (name: string) => name.replace(/\s*\((?:2014|UA)\)\s*$/, '');
 
 // ---- The catalogue's component items ----
 
@@ -154,7 +158,8 @@ export function focusClasses(item: Item, def: ItemDef | undefined): string[] | u
   }
   if (def?.category === 'tool') {
     if (/musical instrument/i.test(text)) return ['bard'];
-    if (/thieves|tinker|artisan/i.test(`${def.name} ${text}`)) return ['artificer'];
+    // Artificer: Thieves' Tools or any Artisan's Tools (Smith's Tools, Alchemist's Supplies…).
+    if (/thieves|artisan/i.test(def.name) || ARTISANS_TOOLS.includes(unversionedName(def.name))) return ['artificer'];
     return undefined;
   }
   // A magic item that says so (Moon Sickle, Wand of the War Mage, Rod of the Pact Keeper); attuned if it needs it.
@@ -173,18 +178,25 @@ export function focusClasses(item: Item, def: ItemDef | undefined): string[] | u
 }
 
 /** What features let a character use as a focus: any weapon or shield, or an object they always have. */
-export function featureFoci(features: Feature[]): { weapon: Feature[]; granted: Feature[] } {
+export function featureFoci(features: Feature[]): { weapon: Feature[]; granted: Feature[]; armor: Feature[] } {
   const weapon: Feature[] = [];
   const granted: Feature[] = [];
+  const armor: Feature[] = [];
   for (const f of features) {
     const sentences = (f.description ?? '').split(/(?<=[.;])\s/).filter((s) => /spellcasting focus/i.test(s));
     for (const s of sentences) {
       if (/\byou cast \w+ spells using\b/i.test(s)) continue; // the class's own Spellcasting line
-      if (/\b(weapons?|shields?|blade)\b/i.test(s)) weapon.push(f);
+      // The weapon itself is the focus ("any weapon you are proficient with can be your Spellcasting Focus",
+      // "a proficient Melee weapon as a Spellcasting Focus"), not "touch a weapon or a Spellcasting Focus".
+      if (/\b(weapons?|shields?|blade)\b[^.;]*\b(?:as|be|is|serves? as) (?:a |an |your )?Spellcasting Focus/i.test(s)) weapon.push(f);
+      // Arcane Armor: the armor you wear "works as a Spellcasting Focus".
+      else if (/\barmor\b[^.;]*\bworks as a Spellcasting Focus/i.test(s)) armor.push(f);
+      // Arcane Firearm's carved item: "It is a Spellcasting Focus for Artificer spells".
+      else if (/^It is a Spellcasting Focus\b/i.test(s)) granted.push(f);
       else if (/\b(you (have|get|own|make|gain)|your patron gives|the book|your spellbook|spellbook|deck of cards|card deck|playing cards|star (chart|map)|vessel|stone|pot)\b/i.test(s)) granted.push(f);
     }
   }
-  return { weapon: [...new Set(weapon)], granted: [...new Set(granted)] };
+  return { weapon: [...new Set(weapon)], granted: [...new Set(granted)], armor: [...new Set(armor)] };
 }
 
 /** Choose the focus in hand (undefined = none chosen). */
@@ -374,6 +386,8 @@ function materialPart(c: Character, spell: Spell, def: SpellDef | undefined, ite
   const foci = featureFoci(c.features);
   const weapon = foci.weapon.length ? inv.find((i) => !!i.pact || !!defOf(i)?.weapon || defOf(i)?.category === 'shield' || (!!i.baseItemId && !!items[i.baseItemId]?.weapon)) : undefined;
   if (weapon) return { ...out, material: { ...result, by: { kind: 'focus', name: weapon.name } } };
+  const worn = foci.armor.length ? inv.find((i) => i.equipped && defOf(i)?.category === 'armor') : undefined;
+  if (worn) return { ...out, material: { ...result, by: { kind: 'focus', name: worn.name } } };
   if (foci.granted.length) return { ...out, material: { ...result, by: { kind: 'feature', name: foci.granted[0].name } } };
   return { ...out, material: { ...result, missing: true } };
 }

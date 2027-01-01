@@ -816,7 +816,7 @@ export function resolve(build: Build, lib: Library): Resolution {
       max: Math.max(1, max),
       recharge: shortNow ? 'short' : (feature.uses?.recharge ?? 'long'),
       pool: feature.uses?.pool,
-      shortRest: shortNow ? undefined : def.shortRest,
+      shortRest: shortNow || (def.shortRestFrom !== undefined && (ctx.classLevel ?? level) < def.shortRestFrom) ? undefined : def.shortRest,
     };
   }
 

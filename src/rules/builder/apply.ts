@@ -136,14 +136,23 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     if (!def) return;
     const sid = `${BUILD_PREFIX}${id}`;
     const existing = bySpell.get(sid);
-    if (existing && (existing.alwaysPrepared || !opts.alwaysPrepared) && (existing.prepared || !opts.prepared)) return;
+    if (existing && (existing.alwaysPrepared || !opts.alwaysPrepared) && (existing.prepared || !opts.prepared)) {
+      // A free cast from a feature on a spell you already cast with slots (Mapping Magic's Faerie Fire,
+      // a subclass spell): keep both, the free use and the slots.
+      const free = castFor(def.level, opts.origin, opts.classId, opts.cast, oldSpells.get(sid));
+      if (free.mode === 'free' && existing.cast?.mode === 'slot') bySpell.set(sid, { ...existing, cast: { ...free, slots: true } });
+      return;
+    }
     const abilityNote = opts.ability && opts.ability !== castingAbility ? `Casts with ${opts.ability.toUpperCase()}. ` : '';
+    let cast = castFor(def.level, opts.origin, opts.classId, opts.cast, oldSpells.get(sid));
+    // The same the other way round: a free cast came first, then the spell as a subclass spell.
+    if (existing?.cast?.mode === 'free' && cast.mode === 'slot') cast = { ...existing.cast, slots: true };
     bySpell.set(sid, {
       ...spellFields(def),
       id: sid,
       classId: opts.classId,
       from: opts.from,
-      cast: castFor(def.level, opts.origin, opts.classId, opts.cast, oldSpells.get(sid)),
+      cast,
       prepared: opts.prepared || def.level === 0,
       alwaysPrepared: def.level > 0 && opts.alwaysPrepared ? true : undefined,
       notes: `${abilityNote}${def.text}`,

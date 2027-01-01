@@ -160,6 +160,6 @@ export const PREMADES: Premade[] = [
     backgroundId: 'artisan',
     base: { str: 10, dex: 13, con: 14, int: 15, wis: 12, cha: 8 },
     bgBonus: { int: 2, dex: 1 },
-    prefer: ['arcana', 'investigation', 'mending', 'guidance', 'cure-wounds', 'faerie-fire', 'aid', 'lesser-restoration', 'heat-metal', 'haste', 'fly', 'dispel-magic', 'revivify', 'freedom-of-movement', 'greater-restoration', 'wall-of-stone', 'ability-score-improvement', 'int', 'con'],
+    prefer: ['arcana', 'investigation', 'mending', 'guidance', 'cure-wounds', 'faerie-fire', 'aid', 'lesser-restoration', 'heat-metal', 'haste', 'fly', 'dispel-magic', 'revivify', 'freedom-of-movement', 'greater-restoration', 'wall-of-stone', 'boon-of-fortitude', 'ability-score-improvement', 'int', 'con'],
   },
 ];

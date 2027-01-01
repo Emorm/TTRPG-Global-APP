@@ -590,6 +590,11 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
   const out: Attack[] = [];
   // Martial Arts works without armor and without a Shield.
   const martialArtsOk = !items.some((r) => r.item.equipped && r.armor);
+  const ABBR: Record<string, Ability> = { intelligence: 'int', int: 'int', wisdom: 'wis', wis: 'wis', charisma: 'cha', cha: 'cha' };
+  const magicWeaponAbilities = c.features.flatMap((f) => {
+    const m = /use (?:your )?(Intelligence|INT|Wisdom|WIS|Charisma|CHA)(?: modifier)? instead of (?:Strength|STR) or (?:Dexterity|DEX) for (?:the )?attack and damage rolls with magic weapons/i.exec(f.description ?? '');
+    return m ? [ABBR[m[1].toLowerCase()]] : [];
+  });
   for (const r of items) {
     const w = r.weapon;
     if (!w || !r.item.equipped) continue;
@@ -603,6 +608,8 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     if (r.item.pact && abilityModifier(abilities.cha) > abilityModifier(abilities[ability])) ability = 'cha';
     // Pact of the Blade and the like: another ability if it is better.
     for (const e of c.effects ?? []) if (e.attackAbility && abilityModifier(abilities[e.attackAbility]) > abilityModifier(abilities[ability])) ability = e.attackAbility;
+    // Battle Ready (Battle Smith): INT instead of STR or DEX with magic weapons.
+    if (r.def?.rarity) for (const a of magicWeaponAbilities) if (abilityModifier(abilities[a]) > abilityModifier(abilities[ability])) ability = a;
     const mod = abilityModifier(abilities[ability]);
     // Disadvantage: a Heavy weapon needs STR 13 (melee) or DEX 13 (ranged); armor without training hurts STR and DEX attacks.
     const heavyShort = w.properties.includes('Heavy') && (w.ranged ? abilities.dex : abilities.str) < 13;
@@ -789,6 +796,41 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       advantage: atk.advantage || undefined,
     });
   }
+  // Armorer (2024): the Arcane Armor's model weapon, while wearing armor. It can use INT; +1 from level 9.
+  const model = c.features.find((f) => /^Armor Model: (Dreadnaught|Guardian|Infiltrator)$/.test(f.name))?.name.slice(13);
+  if (model && items.some((r) => r.item.equipped && r.armor && r.armor.category !== 'shield')) {
+    const lvl = c.classes?.find((x) => /^artificer/.test(x.classId))?.level ?? c.level;
+    const int = abilityModifier(abilities.int);
+    const ranged = model === 'Infiltrator';
+    const base = ranged ? dex : str;
+    const ability: Ability = int > base ? 'int' : ranged ? 'dex' : 'str';
+    const m = Math.max(int, base) + (lvl >= 9 ? 1 : 0);
+    const name = model === 'Dreadnaught' ? 'Force Demolisher' : model === 'Guardian' ? 'Thunder Pulse' : 'Lightning Launcher';
+    const die = model === 'Dreadnaught' ? (lvl >= 15 ? '2d6' : '1d10') : model === 'Guardian' ? (lvl >= 15 ? '1d10' : '1d8') : lvl >= 15 ? '2d6' : '1d6';
+    const type = model === 'Dreadnaught' ? 'Force' : model === 'Guardian' ? 'Thunder' : 'Lightning';
+    const ctx: ModContext = { weapon: { ranged, thrown: false, name, oneHanded: false, properties: [] } };
+    const atk = sumMods(c, 'attack', { ctx, ability });
+    const dmgMods = sumMods(c, 'damage', { ctx, ability });
+    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    const note =
+      model === 'Dreadnaught'
+        ? 'Arcane Armor, Reach: push or pull a smaller target up to 10 ft on a hit'
+        : model === 'Guardian'
+          ? 'Arcane Armor: the target has Disadvantage on attacks against anyone but you until the start of your next turn'
+          : `Arcane Armor: +${lvl >= 15 ? '2d6' : '1d6'} Lightning once per turn on a hit`;
+    out.push({
+      id: `${WEAPON_ATTACK_PREFIX}armor-model`,
+      name,
+      bonus: `${formatModifier(m + pb + atk.flat)}${extra(atk)}`,
+      damage: `${die}${formatModifier(m + dmgMods.flat)}${extra(dmgMods)} ${type}`,
+      range: ranged ? '90/300 ft' : model === 'Dreadnaught' ? '10 ft' : '5 ft',
+      notes: note,
+      advantage: atk.advantage || undefined,
+    });
+  }
+  // Rows made from magic weapons (Arcane Jolt and the like need one).
+  const magicRows = items.filter((r) => r.weapon && r.def?.rarity).map((r) => `${WEAPON_ATTACK_PREFIX}${r.item.id}`);
+  for (const a of out) if (magicRows.some((id) => a.id === id || a.id.startsWith(`${id}:`))) a.magic = true;
   return out;
 }
 

@@ -16,6 +16,9 @@ import { offSources } from '@/rules/builder';
 import {
   addCompanion,
   beastSpeeds,
+  ARTIFICER_CONSTRUCTS,
+  artificerConstructs,
+  type ArtificerConstruct,
   COMPANION_KINDS,
   companionStats,
   damageCompanion,
@@ -159,6 +162,8 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   const [name, setName] = useState('');
   const [form, setForm] = useState<PrimalForm>('land');
   const [steed, setSteed] = useState<SteedType>('celestial');
+  const constructs = artificerConstructs(ch);
+  const [construct, setConstruct] = useState<ArtificerConstruct>(constructs[0] ?? 'defender');
   const [slot, setSlot] = useState(2);
   const [maxHp, setMaxHp] = useState(10);
   const [query, setQuery] = useState('');
@@ -189,6 +194,7 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
     ...(picksBeast && beastId ? { beastId } : {}),
     ...(kind === 'primal' ? { primalForm: form } : {}),
     ...(kind === 'steed' ? { steedType: steed, slotLevel: slot } : {}),
+    ...(kind === 'construct' ? { construct } : {}),
     ...(kind === 'summon' && summon ? { summonId: summon.id, summonForm: summonForm ?? summon.forms[0].id, slotLevel: Math.max(slot, summon.baseLevel) } : {}),
     ...(kind === 'other' || (picksBeast && !beastId) ? { maxHpOverride: maxHp } : {}),
   };
@@ -199,7 +205,7 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
   return (
     <Card title={t('companions.add')}>
       <Row>
-        {COMPANION_KINDS.map((k) => (
+        {COMPANION_KINDS.filter((k) => k !== 'construct' || constructs.length).map((k) => (
           <Chip
             key={k}
             label={suggested.includes(k) ? `★ ${t(`companions.kinds.${k}`)}` : t(`companions.kinds.${k}`)}
@@ -217,6 +223,14 @@ function AddCompanion({ ch, beasts, off, onAdd }: { ch: Character; beasts: Recor
         <Row>
           {PRIMAL_FORMS.map((f) => (
             <Chip key={f} label={t(`companions.primal.${f}`)} selected={form === f} onPress={() => setForm(f)} />
+          ))}
+        </Row>
+      ) : null}
+
+      {kind === 'construct' ? (
+        <Row>
+          {(constructs.length ? constructs : ARTIFICER_CONSTRUCTS).map((k) => (
+            <Chip key={k} label={t(`companions.construct.${k}`)} selected={construct === k} onPress={() => setConstruct(k)} />
           ))}
         </Row>
       ) : null}

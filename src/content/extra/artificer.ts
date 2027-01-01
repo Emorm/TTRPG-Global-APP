@@ -252,7 +252,8 @@ export const artificer: ClassDef = {
       name: 'Flash of Genius',
       level: 7,
       activation: 'reaction',
-      uses: { count: 'mod:int', recharge: 'long' },
+      // Refreshed Genius (14): one use back on a Short Rest. Magical Guidance (20): all of them (while attuned to a magic item).
+      uses: { count: 'mod:int', recharge: 'long', shortRest: 1, shortRestFrom: 14, shortFrom: 20 },
       text: 'When you or a creature you can see within 30 feet fails an ability check or saving throw, take a Reaction to add your INT modifier (minimum +1) to the roll, possibly making it succeed. Uses equal your INT modifier (minimum 1), regained on a Long Rest.',
     },
     asi(8),
@@ -262,6 +263,7 @@ export const artificer: ClassDef = {
       id: 'spell-storing-item',
       name: 'Spell-Storing Item',
       level: 11,
+      uses: { count: 'f:2*int', recharge: 'long' },
       text: "When you finish a Long Rest, touch a Simple or Martial weapon or a Spellcasting Focus and store in it a level 1–3 Artificer spell with a casting time of an action and no consumed Material component (it needn't be prepared). A creature holding it can take a Magic action to cast the spell with your spellcasting modifier, at most once per turn. It works 2 × your INT modifier times (minimum 2) or until you store another spell.",
     },
     asi(12),
@@ -336,10 +338,18 @@ export const alchemist: SubclassDef = {
       text: "When you finish a Long Rest holding Alchemist's Supplies, make elixirs (2; 3 at level 5, 4 at 9, 5 at 15) and roll a d6 for each; unused ones vanish at your next Long Rest. Drinking or handing one to a creature within 5 feet is a Bonus Action. You can make another as a Magic action by expending a spell slot, choosing its effect. 1 Healing: regain 2d8 + INT modifier HP. 2 Swiftness: +10 ft Speed for 1 hour. 3 Resilience: +1 AC for 10 minutes. 4 Boldness: +1d4 to attack rolls and saves for 1 minute. 5 Flight: Fly Speed 10 ft for 10 minutes. 6: pick any of these. At level 9 / 15 they improve: Healing 3d8 / 4d8; Swiftness +15 / +20 ft; Resilience 1 hour / 8 hours; Boldness 10 minutes / 1 hour; Flight 20 / 30 ft.",
     },
     {
+      id: 'elixir-effect',
+      name: 'Experimental Elixir: Effect',
+      level: 3,
+      roll: { dice: '1d6', kind: 'other', label: '1 Healing, 2 Swiftness, 3 Resilience, 4 Boldness, 5 Flight, 6 your choice' },
+      text: 'Roll a d6 for each elixir you make after a Long Rest to see what it does (see Experimental Elixir).',
+    },
+    {
       id: 'alchemical-savant',
       name: 'Alchemical Savant',
       level: 5,
       text: "When you cast a spell using Alchemist's Supplies as your focus, add your INT modifier (minimum +1) to one of its rolls that restores HP or deals Acid, Fire or Poison damage.",
+      grants: { spellBonus: { damage: { ability: 'int', types: ['acid', 'fire', 'poison'], once: true } } },
     },
     {
       id: 'restorative-reagents',
@@ -347,6 +357,7 @@ export const alchemist: SubclassDef = {
       level: 9,
       uses: { count: 'mod:int', recharge: 'long' },
       text: "You can cast Lesser Restoration without a spell slot or preparing it, using Alchemist's Supplies as your focus, a number of times equal to your INT modifier (minimum 1) per Long Rest.",
+      grants: { spells: [{ id: 'lesser-restoration', free: 'feature' }] },
     },
     {
       id: 'chemical-mastery',
@@ -354,7 +365,7 @@ export const alchemist: SubclassDef = {
       level: 15,
       uses: { count: 1, recharge: 'long' },
       text: "You have Resistance to Acid and Poison damage and immunity to the Poisoned condition. Once per turn, when an Artificer spell you cast deals Acid, Fire or Poison damage to a target, it also takes 2d8 Force damage. Once per Long Rest, you can cast Tasha's Bubbling Cauldron without a spell slot, preparation or Material components, using Alchemist's Supplies as your focus.",
-      grants: { resistances: ['acid', 'poison'], conditionImmunities: ['poisoned'], spells: [{ id: 'tashas-bubbling-cauldron' }] },
+      grants: { resistances: ['acid', 'poison'], conditionImmunities: ['poisoned'], spells: [{ id: 'tashas-bubbling-cauldron', free: 'feature', noSlots: true }] },
     },
   ],
 };
@@ -513,7 +524,7 @@ export const artillerist: SubclassDef = {
       name: 'Eldritch Cannon: Activate',
       level: 3,
       activation: 'bonus',
-      roll: { dice: '{at:3=2d8,9=3d8}', kind: 'damage', label: 'Fire (Flamethrower) or Force (Force Ballista)' },
+      roll: { dice: '{at:3=2d8,9=3d8}', kind: 'damage', label: 'Fire (Flamethrower) or Force (Force Ballista)', also: { dice: '{at:3=1d8,9=2d8}+{mod:int}', kind: 'temp', label: 'Protector' } },
       text: 'Bonus Action while within 60 feet: move your cannon up to 15 feet and activate it as a Flamethrower, Force Ballista or Protector (Protector: 1d8 + INT modifier Temporary HP, +1d8 from level 9).',
     },
     {
@@ -590,7 +601,7 @@ export const battleSmith: SubclassDef = {
     {
       id: 'arcane-jolt',
       name: 'Arcane Jolt',
-      roll: { dice: '{at:9=2d6,15=4d6}', kind: 'damage', label: 'Force', onHit: { oncePerTurn: true, spends: true } },
+      roll: { dice: '{at:9=2d6,15=4d6}', kind: 'damage', label: 'Force', onHit: { weapon: 'magic', oncePerTurn: true, spends: true } },
       level: 9,
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'Once per turn, when you hit with a magic weapon or your Steel Defender hits, deal an extra 2d6 Force damage to the target, or let one creature or object you can see within 30 feet of it regain 2d6 HP. Uses equal your INT modifier (minimum 1) per Long Rest.',
@@ -630,6 +641,7 @@ export const cartographer: SubclassDef = {
       name: "Adventurer's Atlas",
       level: 3,
       text: "When you finish a Long Rest holding Cartographer's Tools, give magic maps to 2 to 1 + INT modifier creatures (you can be one); making new maps destroys the old ones. A map holder adds 1d4 to Initiative, knows where the other holders on its plane are, and can target them with effects that need sight, ignoring sight and cover, if they are in range.",
+      grants: { mods: [{ target: 'initiative', value: '1d4' }] },
     },
     {
       id: 'mapping-magic',
@@ -637,6 +649,7 @@ export const cartographer: SubclassDef = {
       level: 3,
       uses: { count: 'mod:int', recharge: 'long' },
       text: 'Illuminated Cartography: cast Faerie Fire without a spell slot, INT modifier times (minimum 1) per Long Rest. Portal Jump: on your turn, spend half your Speed to teleport to an unoccupied space you can see within 10 feet, or within 5 feet of a map holder within 30 feet of you.',
+      grants: { spells: [{ id: 'faerie-fire', free: 'feature' }] },
     },
     {
       id: 'guided-precision',
@@ -656,7 +669,7 @@ export const cartographer: SubclassDef = {
       level: 15,
       uses: { count: 1, recharge: 'long' },
       text: 'Safe Haven: when a map holder would drop to 0 HP without dying outright, it can destroy its map to instead have HP equal to 2 × your Artificer level and teleport next to you or another map holder. Unerring Path: while you hold a map, once per Long Rest you can cast Find the Path without a spell slot, preparation or components.',
-      grants: { spells: [{ id: 'find-the-path' }] },
+      grants: { spells: [{ id: 'find-the-path', free: 'feature', noSlots: true }] },
     },
   ],
 };
@@ -754,12 +767,19 @@ export const reanimator: SubclassDef = {
       choices: [{ id: 'modification', kind: 'option', count: 1, group: 'modifications', options: MODIFICATIONS, label: 'Second modification' }],
     },
     {
+      id: 'facilitated-revival',
+      name: 'Facilitated Revival',
+      level: 15,
+      uses: { count: 1, recharge: 'long' },
+      text: "Once per Long Rest, cast Raise Dead without a spell slot or Material components, using Artisan's Tools as your focus.",
+      grants: { spells: [{ id: 'raise-dead', free: 'feature' }] },
+    },
+    {
       id: 'refined-reanimation',
       name: 'Refined Reanimation',
       level: 15,
       activation: 'reaction',
-      uses: { count: 1, recharge: 'long' },
-      text: "Facilitated Revival: once per Long Rest, cast Raise Dead without a spell slot or Material components, using Artisan's Tools as your focus. Life Transfer: when you or your companion takes damage, take a Reaction to gain HP equal to the companion's current HP; it then dies and triggers Death Burst. Superior Modifications: your companion gets three modifications.",
+      text: "Facilitated Revival (see its own entry). Life Transfer: when you or your companion takes damage, take a Reaction to gain HP equal to the companion's current HP; it then dies and triggers Death Burst. Superior Modifications: your companion gets three modifications.",
       choices: [{ id: 'modification', kind: 'option', count: 1, group: 'modifications', options: MODIFICATIONS, label: 'Third modification' }],
     },
   ],

@@ -283,6 +283,8 @@ export interface FeatureUses {
   recharge: Recharge;
   pool?: Pool;
   shortRest?: number;
+  /** The class level from which `shortRest` applies (Flash of Genius: 1 back on a Short Rest from level 14). */
+  shortRestFrom?: number;
   shortFrom?: number;
 }
 

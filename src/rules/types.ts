@@ -152,7 +152,7 @@ export interface FeatureCost {
  */
 export interface OnHit {
   /** Which attacks qualify: any weapon (default), melee only, ranged only, or Finesse or ranged (Sneak Attack). */
-  weapon?: 'any' | 'melee' | 'ranged' | 'finesseOrRanged';
+  weapon?: 'any' | 'melee' | 'ranged' | 'finesseOrRanged' | 'magic';
   /** Only once per turn (a reminder; the sheet does not track turns). */
   oncePerTurn?: boolean;
   /** Spend one of the feature's own uses each time (Psionic Strike). */
@@ -361,6 +361,8 @@ export interface Attack {
   mastery?: { kind: 'cleave' | 'graze' | 'nick' | 'push' | 'sap' | 'slow' | 'topple' | 'vex'; dc: number; graze: number };
   /** Damage of another type the weapon adds on a hit (Frost Brand: 1d6 Cold), rolled with the damage. */
   extra?: { dice: string; type: string }[];
+  /** Made with a magic weapon (Arcane Jolt needs one). */
+  magic?: boolean;
 }
 
 export interface DamageRollRules {
@@ -772,7 +774,7 @@ export interface Campaign {
   updatedAt: number;
 }
 
-export type CompanionKind = 'familiar' | 'primal' | 'steed' | 'beast' | 'summon' | 'other';
+export type CompanionKind = 'familiar' | 'primal' | 'steed' | 'construct' | 'beast' | 'summon' | 'other';
 
 /** A creature at the character's side; its stat block comes from the library or the character. */
 export interface Companion {
@@ -786,6 +788,8 @@ export interface Companion {
   /** Find Steed (2024): the steed's type and the slot level it was summoned with. */
   steedType?: 'celestial' | 'fey' | 'fiend';
   slotLevel?: number;
+  /** Artificer (2024): which construct (Steel Defender, Eldritch Cannon, Reanimated Companion). */
+  construct?: 'defender' | 'cannon' | 'reanimated';
   /** Summoning spells: which summon (see SUMMONS) and its form; `slotLevel` is the slot it was cast with. */
   summonId?: string;
   summonForm?: string;
