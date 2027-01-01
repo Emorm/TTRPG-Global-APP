@@ -54,6 +54,9 @@ import {
   itemMatches,
   itemTags,
   ITEM_FILTERS,
+  ITEM_SORTS,
+  sortItems,
+  type ItemSort,
   wealthInGp,
   type ItemFilter,
   type Coin,
@@ -78,7 +81,7 @@ import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { CustomItemsCard, ItemCounters } from './CustomItems';
 import { ReplicateCard, TinkersMagicCard } from './ReplicateCard';
-import { arcaneFirearmFeature, canBeFirearm, setArcaneFirearm } from '@/rules/replicate';
+import { arcaneFirearmFeature, canBeFirearm, legacyFirearm, setArcaneFirearm } from '@/rules/replicate';
 import { gpText, WorthControls } from './WorthControls';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
@@ -97,7 +100,9 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
   const defOf = (i: Item) => findItemDef(lib, i);
   const counts = Object.fromEntries(ITEM_FILTERS.map((f) => [f, ch.inventory.filter((i) => itemMatches(i, defOf(i), f)).length])) as Record<ItemFilter, number>;
   const narrowed = !!filter || !!query.trim();
-  const shown = narrowed ? ch.inventory.filter((i) => itemMatches(i, defOf(i), filter, query)) : [];
+  const [sort, setSort] = useState<ItemSort>('added');
+  const [sorting, setSorting] = useState(false);
+  const shown = narrowed ? sortItems(ch.inventory.filter((i) => itemMatches(i, defOf(i), filter, query)), defOf, sort) : [];
   const merged = mergeStacks(ch);
   const weight = carriedWeight(ch, rules.supplies);
   const capacity = carryingCapacity(ch);
@@ -108,7 +113,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <T style={{ color: weight > capacity ? c.danger : c.text, fontWeight: '700' }}>{t('inventory.carried', { weight, capacity })}</T>
-          <T kind="muted">{t('inventory.attunedCount', { count: attunedCount(ch) })}</T>
+          <T kind="muted">{t('inventory.attunedCount', { count: attunedCount(ch), max: maxAttuned(ch) })}</T>
         </Row>
         {loadState(weight, capacity) !== 'ok' ? <T style={{ color: c.danger }}>{t(loadState(weight, capacity) === 'drag' ? 'inventory.overDrag' : 'inventory.overMax', { max: capacity * 2 })}</T> : null}
       </Card>
@@ -170,6 +175,12 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
                 <Chip key={f} label={`${t(`inventory.filters.${f}`)} (${counts[f]})`} selected={filter === f} onPress={() => setFilter(filter === f ? undefined : f)} />
               ))}
             </Row>
+            <Row>
+              <Chip label={t('inventory.sort.title', { by: t(`inventory.sort.${sort}`) })} selected={sorting || sort !== 'added'} onPress={() => setSorting(!sorting)} />
+              {sorting
+                ? ITEM_SORTS.map((x) => <Chip key={x} label={t(`inventory.sort.${x}`)} selected={sort === x} onPress={() => (setSort(x), setSorting(false))} />)
+                : null}
+            </Row>
             {merged !== ch ? <Button kind="secondary" label={t('inventory.mergeStacks')} onPress={() => ctx.save(merged)} /> : null}
           </>
         ) : null}
@@ -180,8 +191,7 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
             <T kind="muted">{t('inventory.noMatch')}</T>
           )
         ) : (
-          ch.inventory
-            .filter((item) => !item.containerId || !ch.inventory.some((x) => x.id === item.containerId))
+          sortItems(ch.inventory.filter((item) => !item.containerId || !ch.inventory.some((x) => x.id === item.containerId)), defOf, sort)
             .map((item) => <ItemTree key={item.id} ctx={ctx} item={item} lib={lib} depth={0} />)
         )}
       </Card>
@@ -588,7 +598,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           {focusClasses(item, def) ? (
             <SwitchRow label={t('inventory.focusInHand')} value={ch.focusItemId === item.id} onChange={(on) => save(setFocus(ch, on ? item.id : undefined))} />
           ) : null}
-          {arcaneFirearmFeature(ch) && canBeFirearm(def, item.baseItemId ? lib.items[item.baseItemId] : undefined) ? (
+          {arcaneFirearmFeature(ch) && canBeFirearm(def, item.baseItemId ? lib.items[item.baseItemId] : undefined, legacyFirearm(ch)) ? (
             <SwitchRow label={t('inventory.arcaneFirearm')} value={!!item.arcaneFirearm} onChange={(on) => save(setArcaneFirearm(ch, on ? item.id : undefined))} />
           ) : null}
           {item.replicated ? <T kind="muted">{t('inventory.replicatedFrom')}</T> : null}

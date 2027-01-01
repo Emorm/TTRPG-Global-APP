@@ -6,7 +6,7 @@ import { schoolName } from '@/builder/labels';
 import { bookName, spellBook } from '@/content/sources';
 import type { SpellSchool } from '@/content/types';
 import { useI18n } from '@/i18n';
-import { filterCount, type CastTime, type SpellFilter } from '@/rules/spellInfo';
+import { filterCount, SPELL_SORTS, type CastTime, type SpellFilter } from '@/rules/spellInfo';
 import { Button, Chip, Row, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
@@ -27,15 +27,25 @@ export function SpellFilterBar({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [sorting, setSorting] = useState(false);
   const count = filterCount(filter);
+  const sort = filter.sort ?? 'level';
   const set = (patch: Partial<SpellFilter>) => onChange({ ...filter, ...patch });
 
   return (
     <View style={{ gap: Space.sm }}>
       <Row>
         <Chip label={count ? t('spells.filters.count', { count }) : t('spells.filters.title')} selected={open || count > 0} onPress={() => setOpen(!open)} />
-        {count ? <Chip label={`${t('spells.filters.clear')} ✕`} selected={false} onPress={() => onChange({})} /> : null}
+        <Chip label={t('spells.sort.title', { by: t(`spells.sort.${sort}`) })} selected={sorting || sort !== 'level'} onPress={() => setSorting(!sorting)} />
+        {count ? <Chip label={`${t('spells.filters.clear')} ✕`} selected={false} onPress={() => onChange({ sort: filter.sort })} /> : null}
       </Row>
+      {sorting ? (
+        <Row>
+          {SPELL_SORTS.map((x) => (
+            <Chip key={x} label={t(`spells.sort.${x}`)} selected={sort === x} onPress={() => (set({ sort: x === 'level' ? undefined : x }), setSorting(false))} />
+          ))}
+        </Row>
+      ) : null}
       {open ? (
         <View style={{ gap: Space.sm }}>
           <T kind="label">{t('spells.filters.time')}</T>

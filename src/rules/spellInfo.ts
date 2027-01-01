@@ -47,6 +47,40 @@ export interface SpellFilter {
   noVerbal?: boolean;
   book?: string;
   school?: string;
+  /** How to order the list (not a filter; it doesn't count in filterCount). */
+  sort?: SpellSort;
+}
+
+/** Orders for spell lists: level then A–Z (the default), A–Z, highest level first, school, rituals or Concentration first. */
+export const SPELL_SORTS = ['level', 'name', 'levelDesc', 'school', 'ritual', 'concentration'] as const;
+export type SpellSort = (typeof SPELL_SORTS)[number];
+
+export interface SpellSortKey {
+  name: string;
+  level: number;
+  school?: string;
+  ritual?: boolean;
+  concentration?: boolean;
+}
+
+/**
+ * A sorted copy of `items` (`get` gives each one's spell facts; items without any go last, in their
+ * order). Ties fall back to level, then name, so every order is stable and predictable.
+ */
+export function sortSpells<T>(items: readonly T[], get: (x: T) => SpellSortKey | undefined, sort: SpellSort = 'level', locale?: string): T[] {
+  const byName = (a: SpellSortKey, b: SpellSortKey) => a.name.localeCompare(b.name, locale);
+  const byLevel = (a: SpellSortKey, b: SpellSortKey) => a.level - b.level || byName(a, b);
+  const cmp: Record<SpellSort, (a: SpellSortKey, b: SpellSortKey) => number> = {
+    level: byLevel,
+    name: (a, b) => byName(a, b) || a.level - b.level,
+    levelDesc: (a, b) => b.level - a.level || byName(a, b),
+    school: (a, b) => (a.school ?? '').localeCompare(b.school ?? '') || byLevel(a, b),
+    ritual: (a, b) => Number(!!b.ritual) - Number(!!a.ritual) || byLevel(a, b),
+    concentration: (a, b) => Number(!!b.concentration) - Number(!!a.concentration) || byLevel(a, b),
+  };
+  const keyed = items.map((x, i) => ({ x, i, k: get(x) }));
+  keyed.sort((a, b) => (a.k && b.k ? cmp[sort](a.k, b.k) : a.k ? -1 : b.k ? 1 : 0) || a.i - b.i);
+  return keyed.map((e) => e.x);
 }
 
 export function matchesSpellFilter(s: SpellLike, f: SpellFilter): boolean {
@@ -62,5 +96,6 @@ export function matchesSpellFilter(s: SpellLike, f: SpellFilter): boolean {
 
 /** How many filters are set. */
 export function filterCount(f: SpellFilter): number {
-  return Object.values(f).filter((v) => v !== undefined && v !== false).length;
+  // "No Concentration" is a set filter (false), but the order isn't one.
+  return Object.entries(f).filter(([k, v]) => k !== 'sort' && v !== undefined && (v !== false || k === 'concentration')).length;
 }

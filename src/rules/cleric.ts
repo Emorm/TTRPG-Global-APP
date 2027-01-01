@@ -1,0 +1,111 @@
+/**
+ * Cleric rules the content can't say by itself: Supreme Healing on Channel Divinity heals, Divine
+ * Intervention casting a Cleric spell for free, and Greater Divine Intervention locking Divine
+ * Intervention for 2d4 Long Rests. Pure functions.
+ */
+import { roll, type RollResult } from './dice';
+import { featureCost, spendUses, usesLeft } from './resources';
+import type { Character, Feature, Spell } from './types';
+
+/** A Channel Divinity option: it spends a Channel Divinity use, or its text starts with "Channel Divinity". */
+export function isChannelDivinityOption(c: Pick<Character, 'features'>, f: Feature): boolean {
+  if (/^channel divinity\b/i.test(f.name) && !/:/.test(f.name)) return false;
+  const cost = featureCost(c, f);
+  return (!!cost && /^channel divinity\b/i.test(cost.owner.name)) || /^channel divinity\b/i.test(f.description ?? '') || /^channel divinity:/i.test(f.name);
+}
+
+/**
+ * Supreme Healing (Life Domain): dice that restore Hit Points with a spell or Channel Divinity count
+ * as their highest number. True when this feature's healing roll is maximized.
+ */
+export function healDiceMaxed(c: Character, f: Feature): boolean {
+  if (!(c.spellBonuses ?? []).some((b) => b.heal?.maxDice)) return false;
+  return isChannelDivinityOption(c, f);
+}
+
+/** Roll an expression with every die at its highest number (Supreme Healing). */
+export function rollMaxed(expression: string): RollResult {
+  return roll(expression, () => 0.999999);
+}
+
+/**
+ * A feature that locks another for a number of Long Rests ("you can't use Divine Intervention again
+ * until you finish 2d4 Long Rests"): the locked feature and the dice for the rests.
+ */
+export function restLock(c: Pick<Character, 'features'>, f: Feature): { owner: Feature; dice: string } | undefined {
+  const m = /can't use ([A-Z][\w' ]+?) again until you finish (\d+d\d+) Long Rests/i.exec(f.description ?? '');
+  if (!m) return undefined;
+  const name = m[1].toLowerCase();
+  const owner = c.features.find((x) => x !== f && x.uses && x.name.toLowerCase() === name);
+  return owner ? { owner, dice: m[2] } : undefined;
+}
+
+/** Lock a feature's uses for `rests` Long Rests: all its uses are spent and stay spent until then. */
+export function lockUses(c: Character, featureId: string, rests: number): Character {
+  return {
+    ...c,
+    features: c.features.map((f) => (f.id === featureId && f.uses ? { ...f, uses: { ...f.uses, used: f.uses.max, locked: Math.max(1, rests) } } : f)),
+    updatedAt: Date.now(),
+  };
+}
+
+/**
+ * Divine Intervention (Cleric 10): the feature that casts this spell for free now, if it can: a Cleric
+ * spell of level 1 to 5 that isn't cast as a Reaction, with a use left. Cast at the spell's own level,
+ * without a slot or Material components.
+ */
+export function divineInterventionFor(c: Character, spell: Spell): Feature | undefined {
+  const f = c.features.find((x) => /^divine intervention$/i.test(x.name) && x.uses);
+  if (!f || usesLeft(f) < 1) return undefined;
+  if (spell.level < 1 || spell.level > 5) return undefined;
+  if (spell.classId && !/^cleric/.test(spell.classId)) return undefined;
+  if (/reaction/i.test(spell.castingTime ?? '')) return undefined;
+  return f;
+}
+
+/**
+ * Another feature whose use gives this one's back ("spend a Channel Divinity use to regain this":
+ * Dispelling Recovery). Slots that do it are in paladin.ts (slotRestoreLevel).
+ */
+export function regainOwner(c: Pick<Character, 'features'>, f: Feature): Feature | undefined {
+  if (!f.uses) return undefined;
+  for (const sentence of (f.description ?? '').split(/(?<=[.;])\s/)) {
+    if (!/\bregain\b/i.test(sentence)) continue;
+    const other = /\b(?:ex|s)pend(?:s|ing)? (?:a|one) ([A-Z][\w'’ ]+?) use\b/.exec(sentence);
+    const owner = other && c.features.find((x) => x !== f && x.uses && x.name.toLowerCase() === other[1].toLowerCase());
+    if (owner) return owner;
+  }
+  return undefined;
+}
+
+/** Spend a use of the other feature (Channel Divinity) to get one use back; undefined when it can't. */
+export function regainWithFeature(c: Character, f: Feature): Character | undefined {
+  const owner = regainOwner(c, f);
+  const own = c.features.find((x) => x.id === f.id);
+  if (!owner || !own?.uses || own.uses.used === 0 || own.uses.locked) return undefined;
+  const paid = spendUses(c, owner.id, 1);
+  if (!paid) return undefined;
+  return { ...paid, features: paid.features.map((x) => (x.id === f.id && x.uses ? { ...x, uses: { ...x.uses, used: x.uses.used - 1 } } : x)), updatedAt: Date.now() };
+}
+
+/** A feature paid with a slot whose effect counts the slot's level (Ascending Volley: one extra bolt per level). */
+export const perSlotLevel = (f: Pick<Feature, 'description'>): boolean => /\bequal to (?:the|that) slot's level\b/i.test(f.description ?? '');
+
+/**
+ * Healing that can't take a creature above half its Hit Point maximum (Preserve Life): how much of
+ * `amount` you can take yourself. Undefined when the feature has no such cap.
+ */
+export function halfHpCap(c: Character, f: Feature, amount: number): number | undefined {
+  if (!/\babove half (?:its|their|your) Hit Point maximum\b/i.test(f.description ?? '')) return undefined;
+  return Math.max(0, Math.min(amount, Math.floor(c.hp.max / 2) - c.hp.current));
+}
+
+/**
+ * Atonement (Discipline Domain): a damaging spell cast with a slot heals each creature you blessed
+ * (healed with a level 1+ spell since the end of your last turn) by the slot's level. Undefined
+ * without the feature.
+ */
+export function atonementHeal(c: Pick<Character, 'features'>, slotLevel: number | undefined): number | undefined {
+  if (!slotLevel || !c.features.some((f) => /^atonement$/i.test(f.name) && /blessed/i.test(f.description ?? ''))) return undefined;
+  return slotLevel;
+}

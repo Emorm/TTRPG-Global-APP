@@ -104,7 +104,7 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
         origin: f.origin,
         activation: f.activation,
         roll: f.roll,
-        uses: f.uses ? { ...f.uses, used: Math.min(old?.uses?.used ?? 0, f.uses.max) } : undefined,
+        uses: f.uses ? { ...f.uses, used: Math.min(old?.uses?.used ?? 0, f.uses.max), ...(old?.uses?.locked ? { locked: old.uses.locked } : {}) } : undefined,
         cost: costOf(f, res.features),
       };
     });
@@ -164,7 +164,8 @@ export function applyBuild(stored: Character, build: Build, lib: Library, res: R
     if (c.key.endsWith('/spellbook') || c.key.endsWith('/copied')) for (const id of c.picks) addSpell(id, { prepared: false, alwaysPrepared: false, origin: 'class', source: c.owner, classId: c.classId, from: c.owner });
   }
   for (const s of res.spells) {
-    const fromClassList = s.choiceKey?.endsWith('/prepared') || s.choiceKey?.endsWith('/cantrips');
+    // A class's own prepared spells and cantrips; a feat's cantrips (Magic Initiate) keep the feat as their source.
+    const fromClassList = !!s.classId && (s.choiceKey?.endsWith('/prepared') || s.choiceKey?.endsWith('/cantrips'));
     addSpell(s.id, { prepared: true, alwaysPrepared: !fromClassList && s.alwaysPrepared, origin: s.origin, ability: s.ability, source: s.source, classId: s.classId, from: fromClassList ? undefined : s.from, cast: s.cast });
   }
 

@@ -110,7 +110,8 @@ export interface Feature {
    * heal the character straight from the sheet.
    */
   /** `shortRest`: uses regained on a Short Rest when the rest come back on a Long Rest. */
-  uses?: { max: number; used: number; recharge: Recharge; pool?: Pool; shortRest?: number };
+  /** `locked`: Long Rests still to finish before the uses come back (Greater Divine Intervention: 2d4). */
+  uses?: { max: number; used: number; recharge: Recharge; pool?: Pool; shortRest?: number; locked?: number };
   /** Using it spends another feature's uses (Land's Aid spends a Wild Shape use). See resources.ts. */
   cost?: FeatureCost;
   /** Level it was gained at. */
@@ -127,6 +128,8 @@ export interface Feature {
     onHit?: OnHit;
     /** A second roll made with the same use (Land's Aid: the damage and the healing). */
     also?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string };
+    /** A heal that can deal damage instead (Divine Spark): the damage label. */
+    orDamage?: string;
   };
 }
 
@@ -163,6 +166,11 @@ export interface OnHit {
   name?: string;
   /** Only while this effect is on, by its effect key (Elemental Epitome: 'elemental-attunement'). */
   whileEffect?: string;
+  /**
+   * Paid with a spell slot picked on the hit (2014 Divine Smite): the roll's dice for the lowest slot,
+   * plus `perLevel` for each slot level above `from` (default 1), up to `maxLevel`.
+   */
+  slot?: { perLevel: string; from?: number; maxLevel?: number };
 }
 
 /**
@@ -207,9 +215,12 @@ export interface Modifier {
   property?: string;
   /**
    * Only when: wearing no armor / no shield / neither (unarmored) / any armor / no heavy armor; a melee weapon held in one
-   * hand with no other weapon (Dueling); a check you are not proficient in (Jack of All Trades).
+   * hand with no other weapon (Dueling); a check you are not proficient in (Jack of All Trades); while
+   * you aren't Incapacitated (Aura of Protection).
    */
-  when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient' | 'proficient' | 'concentrating';
+  when?: 'noArmor' | 'noShield' | 'unarmored' | 'armor' | 'noHeavyArmor' | 'oneHanded' | 'notProficient' | 'proficient' | 'concentrating' | 'notIncapacitated';
+  /** Damage: it is of this type, not the weapon's, and is rolled beside it (Radiant Strikes: 1d8 Radiant). */
+  damageType?: DamageType;
   /** At least this much (an ability modifier "minimum of +1"). */
   min?: number;
   /** The roll has Advantage (Keen Rover: Initiative); `value` 0 then adds nothing. */
@@ -273,6 +284,8 @@ export interface ActiveEffect {
   carry?: number;
   /** Hit Point maximum (and current Hit Points) raised by this while it lasts (Aid). */
   maxHp?: number;
+  /** Dice added to one damage roll of a spell while it lasts (Shadowform: 1d6 on a Psychic or Necrotic slot spell). */
+  spellDamage?: { dice: string; types?: DamageType[]; slotOnly?: boolean };
 }
 
 export interface SpellBonus {
@@ -289,6 +302,8 @@ export interface SpellBonus {
     slotOnly?: boolean;
     /** The bonus is for you, not the target (Blessed Healer). */
     self?: boolean;
+    /** Add this ability modifier (minimum +1) to the healing (Alchemical Savant). */
+    ability?: Ability;
   };
   damage?: {
     /** Add this ability modifier to the damage. */
@@ -761,6 +776,8 @@ export interface Character {
   bonusSlots?: number[];
   /** Artificer: items made with Replicate Magic Item since the last Long Rest. */
   replicatedSinceRest?: number;
+  /** Artificer: the spell stored with Spell-Storing Item, and the item holding it. */
+  storedSpell?: { itemId: string; spellId: string };
   currency: Currency;
   /** Things being crafted with tools, worked on a day at a time (see crafting.ts). */
   crafting?: CraftProject[];

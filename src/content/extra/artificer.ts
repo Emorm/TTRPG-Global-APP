@@ -349,7 +349,7 @@ export const alchemist: SubclassDef = {
       name: 'Alchemical Savant',
       level: 5,
       text: "When you cast a spell using Alchemist's Supplies as your focus, add your INT modifier (minimum +1) to one of its rolls that restores HP or deals Acid, Fire or Poison damage.",
-      grants: { spellBonus: { damage: { ability: 'int', types: ['acid', 'fire', 'poison'], once: true } } },
+      grants: { spellBonus: { damage: { ability: 'int', types: ['acid', 'fire', 'poison'], once: true }, heal: { ability: 'int' } } },
     },
     {
       id: 'restorative-reagents',

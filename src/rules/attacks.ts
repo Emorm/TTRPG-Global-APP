@@ -12,6 +12,7 @@ import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell
 import { sumMods } from './modifiers';
 import { featureSaveDc } from './featureDc';
 import { featureCost } from './resources';
+import { castOptions, spendSlot, type CastOption } from './spellcasting';
 import { itemHitExtras } from './customItems';
 import { exhaustionD20Penalty } from './vitals';
 import { itemUse } from './itemUse';
@@ -146,6 +147,53 @@ export interface HitExtra {
   condition?: string;
   /** Names of extras it doesn't add up with (the Crown's Choir and Hunter's Mark). */
   notWith?: string[];
+  /** Paid with this spell slot when rolled (Divine Smite at level 2: 3d8). */
+  slot?: CastOption;
+  /** Paid with a free cast of this sheet spell (Paladin's Smite: Divine Smite once per Long Rest). */
+  freeSpellId?: string;
+}
+
+/** 'NdS' with `extra` more dice ('2d8' + 2 → '4d8'). */
+const moreDice = (dice: string, extra: number, per: string): string => {
+  const base = /^(\d+)d(\d+)$/.exec(dice);
+  const add = /^(\d+)d(\d+)$/.exec(per);
+  if (base && add && base[2] === add[2]) return `${Number(base[1]) + extra * Number(add[1])}d${base[2]}`;
+  return extra > 0 ? `${dice}+${Array.from({ length: extra }, () => per).join('+')}` : dice;
+};
+
+/** Each slot level the character can spend now, lowest first, one option per level (slots before Pact slots). */
+function slotLevels(c: Character, min: number): CastOption[] {
+  const seen = new Set<number>();
+  return castOptions(c, min).filter((o) => !seen.has(o.level) && seen.add(o.level));
+}
+
+/**
+ * Divine Smite cast on a hit (2024 spell: a melee weapon or an Unarmed Strike; 2d8 Radiant, +1d8 per
+ * slot level above 1, +1d8 against a Fiend or Undead): one extra per way to pay, the free cast from
+ * Paladin's Smite first, then each slot level. Picking one spends it when the damage is rolled.
+ */
+/** Spells cast right after a melee hit, offered on the attack row. Rune Strike is the Ebon Blade's Divine Smite. */
+const SMITE_SPELLS = [
+  { spellId: 'divine-smite', label: 'Radiant (+1d8 vs Fiend or Undead)' },
+  { spellId: 'rune-strike', label: 'Necrotic (+1d8 vs Celestial)' },
+];
+
+function smiteSpellExtras(c: Character, attack: Attack): HitExtra[] {
+  if (!attackFits(attack, 'melee')) return [];
+  return SMITE_SPELLS.flatMap(({ spellId, label }) => {
+    const s = c.spells.find((x) => x.spellId === spellId || x.spellId === `${spellId}-2014`);
+    return s ? smiteWays(c, s, label) : [];
+  });
+}
+
+function smiteWays(c: Character, s: Character['spells'][number], label: string): HitExtra[] {
+  const out: HitExtra[] = [];
+  const free = s.cast?.mode === 'free' && s.cast.free && !s.cast.featureId ? s.cast.free.max - s.cast.free.used : 0;
+  if (free > 0) out.push({ featureId: `spell:${s.id}:free`, name: s.name, dice: '2d8', label, oncePerTurn: false, spends: false, notWith: [s.name], freeSpellId: s.id, left: free });
+  if (s.cast?.mode !== 'free' || s.cast.slots !== false)
+    for (const o of slotLevels(c, 1))
+      out.push({ featureId: `spell:${s.id}:${o.kind}${o.level}`, name: s.name, dice: moreDice('2d8', o.level - 1, '1d8'), label, oncePerTurn: false, spends: false, notWith: [s.name], slot: o });
+  return out;
 }
 
 /** Whether a weapon row qualifies for an extra (unknown attacks typed in by hand always do). */
@@ -201,6 +249,15 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
     if (r.onHit.whileEffect && !effectOn(c, r.onHit.whileEffect)) continue;
     const payer = r.onHit.spends && f.uses ? f : featureCost(c, f)?.owner;
     const dc = rider ? featureSaveDc(c, f)?.dc : undefined;
+    // Paid with a slot picked on the hit (2014 Divine Smite: 2d8, +1d8 per level above 1st, up to 5d8).
+    const perSlot = r.onHit.slot;
+    if (perSlot) {
+      const name = r.onHit.name ?? f.name;
+      const base = featureRollExpression(c, r);
+      for (const o of slotLevels(c, perSlot.from ?? 1))
+        out.push({ featureId: `${f.id}:${o.kind}${o.level}`, name, dice: moreDice(base, Math.min(o.level, perSlot.maxLevel ?? 9) - (perSlot.from ?? 1), perSlot.perLevel), label: r.label, oncePerTurn: !!r.onHit.oncePerTurn, spends: false, notWith: [name], slot: o });
+      continue;
+    }
     out.push({
       ...(rider ? { rider: [dc ? `DC ${dc}` : '', r.label ?? ''].filter(Boolean).join(' ') } : {}),
       featureId: f.id,
@@ -214,7 +271,7 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
     });
   }
   const items = itemHitExtras(c).map((x) => ({ featureId: x.id, name: x.name, dice: x.dice, label: x.type, oncePerTurn: false, spends: false, condition: x.condition, notWith: x.notWith }));
-  return [...out, ...spellHitExtras(c, attack, out), ...items];
+  return [...out, ...smiteSpellExtras(c, attack), ...spellHitExtras(c, attack, out), ...items];
 }
 
 /** An effect with this key (a feature or spell name made into a key: 'elemental-attunement') is on. */
@@ -272,6 +329,18 @@ export function rollHitExtras(c: Character, extras: HitExtra[], crit = false, rn
       const f = character.features.find((y) => y.id === (x.payerId ?? x.featureId));
       if (!f?.uses || f.uses.used >= f.uses.max) continue;
       character = { ...character, features: character.features.map((y) => (y === f ? { ...f, uses: { ...f.uses!, used: f.uses!.used + 1 } } : y)) };
+    }
+    // A spell slot (Divine Smite at the level picked) or a free cast (Paladin's Smite).
+    if (x.slot) {
+      const paid = spendSlot(character, x.slot);
+      if (!paid) continue;
+      character = paid;
+    }
+    if (x.freeSpellId) {
+      const s = character.spells.find((y) => y.id === x.freeSpellId);
+      const free = s?.cast?.free;
+      if (!s || !free || free.used >= free.max) continue;
+      character = { ...character, spells: character.spells.map((y) => (y === s ? { ...s, cast: { ...s.cast!, free: { ...free, used: free.used + 1 } } } : y)) };
     }
     if (x.rider !== undefined) {
       rolls.push({ name: x.name, total: 0, expression: '', label: x.rider, rider: true });

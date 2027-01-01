@@ -53,7 +53,7 @@ export const oathbreaker: SubclassDef = {
       id: 'aura-of-hate',
       name: 'Aura of Hate',
       level: 7,
-      grants: { mods: [{ target: 'damage', value: 'mod:cha', weapon: 'melee', min: 0 }] },
+      grants: { mods: [{ target: 'damage', value: 'mod:cha', weapon: 'melee', min: 0, damageType: 'necrotic' }] },
       text: 'When you, or an allied Fiend or Undead inside your Aura of Protection, hit with a melee attack, it deals extra Necrotic damage equal to your CHA modifier.',
     },
     {
@@ -111,6 +111,7 @@ export const oathOfTheSpellguard: SubclassDef = {
       id: 'aura-of-concentration',
       name: 'Aura of Concentration',
       level: 7,
+      grants: { mods: [{ target: 'concentration', value: 0, advantage: true, when: 'notIncapacitated' }] },
       text: 'You and your allies in your Aura of Protection have Advantage on CON saves to keep Concentration.',
     },
     {

@@ -8,6 +8,7 @@ import type { ItemCategory, ItemDef } from '@/content/types';
 import type { TKey } from '@/i18n';
 import { baseItemOptions, itemFromDef, type Item } from '@/rules';
 import { baseName, measurable } from '@/rules/measured';
+import { ITEM_DEF_SORTS, sortItemDefs, type ItemDefSort } from '@/rules/inventoryFilter';
 import type { Library } from '@/rules/builder';
 import { Button, Card, Chip, DecimalField, Field, Row, T, useRevealOnMount } from '@/ui/kit';
 import { TermText } from '@/ui/Terms';
@@ -52,6 +53,7 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<Group>('all');
   const [limit, setLimit] = useState(PAGE);
+  const [sort, setSort] = useState<ItemDefSort>('name');
   const [pending, setPending] = useState<ItemDef>();
   const { language } = useI18n();
   // The item about to be added, shown first so a stray tap adds nothing (and you can read it).
@@ -72,10 +74,11 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
     if (!rest.length) return undefined;
     return bases.get(d.id)?.find((b) => rest.every((w) => b.name.toLowerCase().includes(w)));
   };
-  const matches = all.filter((d) => {
+  const filtered = all.filter((d) => {
     if (group === 'magic' ? !d.rarity : group !== 'all' && !(GROUPS[group] as readonly string[]).includes(d.category)) return false;
     return !words.length || words.every((w) => own(d, w)) || !!namedBase(d);
   });
+  const matches = sort === 'name' ? filtered : sortItemDefs(filtered, (d) => d, sort);
 
   if (preview) {
     const { def, base } = preview;
@@ -127,6 +130,15 @@ export function ItemPicker({ t, lib, disabledSources = [], onDone }: { t: TFn; l
         {(Object.keys(GROUPS) as Group[]).map((g) => (
           <Chip key={g} label={t(`items.groups.${g}`)} selected={group === g} onPress={() => {
               setGroup(g);
+              setLimit(PAGE);
+            }} />
+        ))}
+      </Row>
+      <Row>
+        <T kind="label">{t('compendium.sortBy')}</T>
+        {ITEM_DEF_SORTS.map((s) => (
+          <Chip key={s} label={t(`inventory.sort.${s}`)} selected={sort === s} onPress={() => {
+              setSort(s);
               setLimit(PAGE);
             }} />
         ))}

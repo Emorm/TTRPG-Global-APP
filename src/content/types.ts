@@ -339,6 +339,8 @@ export interface FeatureRoll {
   onHit?: OnHit;
   /** A second roll made with the same use (Land's Aid: the damage and the healing). */
   also?: { dice: string; kind: 'damage' | 'heal' | 'temp' | 'other'; label?: string };
+  /** A heal that can deal damage instead (Divine Spark): the damage label; adds a damage button. */
+  orDamage?: string;
 }
 
 export interface StartingItem {

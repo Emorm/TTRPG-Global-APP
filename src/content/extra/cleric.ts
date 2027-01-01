@@ -43,7 +43,7 @@ export const arcanaDomain: SubclassDef = {
       name: 'Modify Magic',
       level: 3,
       cost: { feature: 'channel-divinity' },
-      roll: { dice: '2d8+{level}', kind: 'temp', label: 'Fortifying Spell' },
+      roll: { dice: '2d8+{level}', kind: 'temp', touch: true, label: 'Fortifying Spell' },
       text: 'Channel Divinity (no action, as you cast a spell): Fortifying Spell gives one of its targets 2d8 + your Cleric level Temporary Hit Points; or Tenacious Spell makes a creature you see that succeeds on a save against the spell subtract 1d6 from its next save against that spell.',
     },
     {
@@ -62,7 +62,8 @@ export const arcanaDomain: SubclassDef = {
       name: 'Dispelling Recovery',
       level: 6,
       uses: { count: 1, recharge: 'short' },
-      text: 'Right after you cast a spell with a slot that restores Hit Points or ends a condition, cast Dispel Magic without a slot as part of the same action, Bonus Action or Reaction. You can spend a Channel Divinity use (no action) to regain this.',
+      grants: { spells: [{ id: 'dispel-magic', free: 'feature' }] },
+      text: 'Right after you cast a spell with a slot that restores Hit Points or ends a condition, cast Dispel Magic without a slot as part of the same action, Bonus Action or Reaction (the free cast is on Dispel Magic in your spells). You can spend a Channel Divinity use (no action) to regain this.',
     },
     {
       id: 'magical-mastery',
@@ -103,7 +104,7 @@ export const disciplineDomain: SubclassDef = {
       level: 3,
       activation: 'bonus',
       cost: { feature: 'channel-divinity' },
-      roll: { dice: '2d10+{mod:wis}', kind: 'damage', label: 'Radiant' },
+      roll: { dice: '2d10+{mod:wis}', kind: 'damage', label: 'Radiant', also: { dice: '1d10+{mod:wis}', kind: 'heal', label: 'Hit Points for a creature within 60 feet' } },
       text: 'Channel Divinity (Bonus Action): make a ranged spell attack against a creature within 60 feet, dealing 2d10 + your Wisdom modifier Radiant damage on a hit. A creature you can see within 60 feet also regains 1d10 + your Wisdom modifier Hit Points.',
     },
     {
@@ -119,13 +120,15 @@ export const disciplineDomain: SubclassDef = {
       level: 6,
       activation: 'bonus',
       cost: { feature: 'channel-divinity' },
+      roll: { dice: '{level}+{mod:wis}', kind: 'temp', touch: true },
       text: 'Channel Divinity (Bonus Action): each creature blessed by Atonement gains Temporary Hit Points equal to your Cleric level + Wisdom modifier, and has Resistance to all damage while those Temporary Hit Points last.',
     },
     {
       id: 'ultimate-penitence',
       name: 'Ultimate Penitence',
       level: 17,
-      text: 'Holy Bolt improves. Ascending Step: teleport up to 30 feet to a space you can see before the attack. Ascending Volley: spend a spell slot as part of the Bonus Action to fire extra bolts equal to its level, each with its own attack roll.',
+      roll: { dice: '2d10+{mod:wis}', kind: 'damage', label: 'Radiant (one extra bolt)' },
+      text: "Holy Bolt improves. Ascending Step: teleport up to 30 feet to a space you can see before the attack. Ascending Volley: as part of Holy Bolt's Bonus Action, spend a spell slot to fire extra bolts equal to the slot's level, each with its own attack roll and 2d10 + your Wisdom modifier Radiant damage.",
     },
   ],
 };
@@ -172,7 +175,15 @@ export const graveDomain: SubclassDef = {
       name: 'Divine Reaper',
       level: 17,
       uses: { count: 1, recharge: 'short' },
-      text: 'Spend a Channel Divinity use to have a single-target Necromancy spell of level 5 or lower, or any Grave Domain spell, target a second creature (pay costly components for each). Once per Short Rest (or by spending a level 6+ slot), when an enemy dies within 60 feet, you or a creature you see within 60 feet regains Hit Points equal to twice your Cleric level, unless you are Incapacitated.',
+      roll: { dice: '{at:17=34,18=36,19=38,20=40}', kind: 'heal', touch: true },
+      text: 'Keeper of Souls: when an enemy dies within 60 feet, you or a creature you see within 60 feet regains Hit Points equal to twice your Cleric level, unless you are Incapacitated. Once per Short Rest; you can also regain the use by spending a level 6+ spell slot (no action).',
+    },
+    {
+      id: 'enhanced-necromancy',
+      name: 'Divine Reaper: Enhanced Necromancy',
+      level: 17,
+      cost: { feature: 'channel-divinity' },
+      text: 'When you cast a Necromancy spell of level 5 or lower that targets one creature, or any Grave Domain spell, spend a Channel Divinity use to have it target a second creature in range (pay costly or consumed Material components for each).',
     },
   ],
 };
@@ -208,7 +219,15 @@ export const knowledgeDomain: SubclassDef = {
       level: 3,
       activation: 'action',
       cost: { feature: 'channel-divinity' },
-      text: 'Channel Divinity (Magic action): cast one Divination spell you have prepared from your Knowledge Domain list without a spell slot or Material components.',
+      grants: {
+        spells: ['comprehend-languages', 'detect-magic', 'detect-thoughts', 'identify', 'mind-spike'].map((id) => ({ id, free: 'feature' as const })),
+        atLevel: [
+          { level: 5, grants: { spells: [{ id: 'tongues', free: 'feature' }] } },
+          { level: 7, grants: { spells: [{ id: 'arcane-eye', free: 'feature' }] } },
+          { level: 9, grants: { spells: [{ id: 'legend-lore', free: 'feature' }, { id: 'scrying', free: 'feature' }] } },
+        ],
+      },
+      text: 'Channel Divinity (Magic action): cast one Divination spell you have prepared from your Knowledge Domain list without a spell slot or Material components (the free casts are on those spells: Comprehend Languages, Detect Magic, Detect Thoughts, Identify, Mind Spike; Tongues from level 5, Arcane Eye from 7, Legend Lore and Scrying from 9).',
     },
     {
       id: 'unfettered-mind',
@@ -256,14 +275,14 @@ export const lightDomain: SubclassDef = {
       name: 'Warding Flare',
       level: 3,
       activation: 'reaction',
-      uses: { count: 'mod:wis', recharge: 'long' },
+      uses: { count: 'mod:wis', recharge: 'long', shortFrom: 6 },
       text: 'When a creature you can see within 30 feet makes an attack roll, impose Disadvantage on that roll with a burst of light.',
     },
     {
       id: 'improved-warding-flare',
       name: 'Improved Warding Flare',
       level: 6,
-      roll: { dice: '2d6+{mod:wis}', kind: 'temp' },
+      roll: { dice: '2d6+{mod:wis}', kind: 'temp', touch: true },
       text: 'You regain all uses of Warding Flare on a Short or Long Rest, and the target of the warded attack gains 2d6 + your Wisdom modifier Temporary Hit Points.',
     },
     {
@@ -303,8 +322,8 @@ export const shadowDomain: SubclassDef = {
       name: 'Devouring Plague',
       level: 3,
       uses: { count: 'mod:wis', recharge: 'long' },
-      roll: { dice: '1d10', kind: 'damage', label: 'Necrotic (you heal as much)' },
-      text: 'When a creature you can see within 30 feet fails a saving throw, it takes 1d10 Necrotic damage and you regain that many Hit Points. The source gives no action cost; agree one with your GM.',
+      roll: { dice: '1d10', kind: 'heal', label: 'Necrotic' },
+      text: 'When a creature you can see within 30 feet fails a saving throw, it takes 1d10 Necrotic damage and you regain that many Hit Points (the roll heals you; tell the GM the same number as damage). The source gives no action cost; agree one with your GM.',
     },
     {
       id: 'dispersion',
@@ -362,6 +381,7 @@ export const trickeryDomain: SubclassDef = {
       id: 'improved-duplicity',
       name: 'Improved Duplicity',
       level: 17,
+      roll: { dice: '{level}', kind: 'heal', touch: true },
       text: 'You and your allies have Advantage on attacks against creatures within 5 feet of the illusion. When it ends, you or a creature of your choice within 5 feet of it regains Hit Points equal to your Cleric level.',
     },
   ],
@@ -400,6 +420,8 @@ export const warDomain: SubclassDef = {
       id: 'war-gods-blessing',
       name: "War God's Blessing",
       level: 6,
+      cost: { feature: 'channel-divinity' },
+      grants: { spells: [{ id: 'shield-of-faith', free: 'feature', skipConcentration: true }, { id: 'spiritual-weapon', free: 'feature', skipConcentration: true }] },
       text: 'Spend a Channel Divinity use instead of a slot to cast Shield of Faith or Spiritual Weapon. Cast this way it lasts 1 minute without Concentration, ending early if you cast it again, are Incapacitated or die.',
     },
     {

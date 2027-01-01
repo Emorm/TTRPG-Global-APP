@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BUILT_IN_PACKS } from '../../content';
 import { bookName } from '../../content/sources';
-import { castTimeKind, matchesSpellFilter, materialOf } from '../spellInfo';
+import { castTimeKind, filterCount, matchesSpellFilter, materialOf, sortSpells, type SpellSortKey } from '../spellInfo';
 
 const spells = BUILT_IN_PACKS.flatMap((p) => p.spells);
 const byId = (id: string) => spells.find((s) => s.id === id)!;
@@ -66,4 +66,30 @@ it('False Life and Armor of Agathys give Temporary Hit Points that grow with the
   const agathys = parseEffect('5 Temp HP, 5 Cold');
   expect(agathys.temp).toMatchObject({ flat: 5 });
   expect(agathys.damage).toBeUndefined();
+});
+
+describe('sortSpells', () => {
+  const list: SpellSortKey[] = [
+    { name: 'Shield', level: 1, school: 'abjuration' },
+    { name: 'Detect Magic', level: 1, school: 'divination', ritual: true, concentration: true },
+    { name: 'Fireball', level: 3, school: 'evocation' },
+    { name: 'Alarm', level: 1, school: 'abjuration', ritual: true },
+    { name: 'Light', level: 0, school: 'evocation' },
+    { name: 'Haste', level: 3, school: 'transmutation', concentration: true },
+  ];
+  const names = (sort?: Parameters<typeof sortSpells>[2]) => sortSpells(list, (x) => x, sort).map((x) => x.name);
+
+  it('orders by level then name by default, and by the other orders on request', () => {
+    expect(names()).toEqual(['Light', 'Alarm', 'Detect Magic', 'Shield', 'Fireball', 'Haste']);
+    expect(names('name')).toEqual(['Alarm', 'Detect Magic', 'Fireball', 'Haste', 'Light', 'Shield']);
+    expect(names('levelDesc')).toEqual(['Fireball', 'Haste', 'Alarm', 'Detect Magic', 'Shield', 'Light']);
+    expect(names('ritual')).toEqual(['Alarm', 'Detect Magic', 'Light', 'Shield', 'Fireball', 'Haste']);
+    expect(names('concentration')).toEqual(['Detect Magic', 'Haste', 'Light', 'Alarm', 'Shield', 'Fireball']);
+    expect(names('school')).toEqual(['Alarm', 'Shield', 'Detect Magic', 'Light', 'Fireball', 'Haste']);
+  });
+
+  it('the order is not counted as a filter, but "no Concentration" is', () => {
+    expect(filterCount({ sort: 'name' })).toBe(0);
+    expect(filterCount({ concentration: false })).toBe(1);
+  });
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { applyRefill, castOptions, costAmount, costMax, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { applyRefill, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, slotCost, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -29,7 +29,9 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   // Not when the cost pays for a spell cast from the Spells tab (Shadow Arts: Darkness for 1 Focus Point).
   // Nor when it pays to switch an effect on (Superior Defense): the effect switch spends it.
   const paysForSpell = !uses && (ch.spells.some((s) => s.cast?.featureId === feature.id) || (!!cost && !cost.optional && !!featureEffect(ch, feature)));
-  const plainUse = !feature.roll && !pool && !paysForSpell && (cost || (uses && !pips));
+  // A feature with its own uses and an effect (Holy Nimbus, Rage): the effect switch spends the use.
+  const effectSpends = !!uses && !cost && !!featureEffect(ch, feature);
+  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && (cost || (uses && !pips));
   // Naga features that need a bigger Gorging stage (Swallow only while Huge).
   const tooSmall = gorgingFeatureProblem(ch, feature);
   // "Spend 1 to 5 Sorcery Points": the player picks how many.
@@ -46,12 +48,38 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   };
 
   // Paid with a spell slot (Song of Defense: five times the slot level).
-  const slotMin = cost ? undefined : slotCost(feature);
+  // Paid with a slot on the attack row instead (2014 Divine Smite): no button of its own here.
+  const slotMin = cost || feature.roll?.onHit?.slot ? undefined : slotCost(feature);
+  // The slot's level counts (Ascending Volley: one extra bolt per level): the player picks the level.
+  const scaled = !!slotMin && perSlotLevel(feature);
+  const slotLevels = slotMin ? castOptions(ch, slotMin).map((o) => o.level) : [];
+  const [slotPick, setSlotPick] = useState(slotMin ?? 1);
+  const slotWant = scaled ? Math.max(slotMin ?? 1, Math.min(slotPick, Math.max(slotMin ?? 1, ...slotLevels))) : slotMin;
   const useWithSlot = () => {
-    const r = slotMin ? spendSlotFor(ch, slotMin) : undefined;
+    const r = slotWant ? spendSlotFor(ch, slotWant) : undefined;
     if (!r) return report([t('featureUse.noSlot', { name: feature.name })]);
     save(r.character);
-    report([t('featureUse.usedSlotLevel', { name: feature.name, level: r.level })]);
+    const lines = [t('featureUse.usedSlotLevel', { name: feature.name, level: r.level })];
+    // One roll per slot level (each extra bolt hits or misses on its own attack roll).
+    if (scaled && feature.roll?.dice) {
+      const expr = featureRollExpression(ch, feature.roll);
+      try {
+        const totals = Array.from({ length: r.level }, () => roll(expr).total);
+        lines.push(t('featureUse.perSlotRolls', { count: r.level, dice: expr, rolls: totals.join(', ') }));
+      } catch {
+        lines.push(t('features.rollBad', { dice: expr }));
+      }
+    }
+    report(lines);
+  };
+
+  // A use given back by spending another feature's use (Dispelling Recovery: a Channel Divinity use).
+  const regainBy = regainOwner(ch, feature);
+  const regain = () => {
+    const next = regainWithFeature(ch, feature);
+    if (!next || !regainBy) return report([t('featureUse.noneLeft', { name: regainBy?.name ?? feature.name })]);
+    save(next);
+    report([t('featureUse.regained', { name: feature.name, owner: regainBy.name, left: usesLeft(regainBy) - 1 })]);
   };
 
   // Patient Defense without Focus (a free Disengage), or Wild Companion paid with a spell slot.
@@ -63,6 +91,27 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
     save(next);
     report([t('featureUse.usedSlot', { name: feature.name })]);
   };
+
+  // Capstones whose use comes back by expending a spell slot (Holy Nimbus: a level 5 slot).
+  const restoreLevel = slotRestoreLevel(feature);
+  const restoreOk = !!restoreLevel && !!uses && uses.used > 0 && castOptions(ch, restoreLevel).length > 0;
+  const restore = () => {
+    const r = restoreWithSlot(ch, feature);
+    if (!r) return report([t('featureUse.noRestore', { name: feature.name, level: restoreLevel ?? 1 })]);
+    save(r.character);
+    report([t('featureUse.restored', { name: feature.name, level: r.level })]);
+  };
+
+  // Lay on Hands: 5 points end Poisoned (and Restoring Touch's conditions); on you it comes off the sheet.
+  const cures = layOnHandsCures(ch, feature);
+  const cureName = (x: LayOnHandsCure) => (x === 'disease' ? t('featureUse.disease') : t(`conditions.${x}.name`));
+  const cure = (x: LayOnHandsCure) =>
+    confirmThen(t('turn.useTitle'), t('featureUse.cureAsk', { cost: CURE_COST, name: feature.name, condition: cureName(x) }), t('turn.use'), t('common.cancel'), () => {
+      const r = cureWithLayOnHands(ch, feature.id, x, true);
+      if (!r) return report([t('featureUse.noneLeft', { name: feature.name })]);
+      save(r.character);
+      report([t(r.removed ? 'featureUse.curedSelf' : 'featureUse.cured', { name: feature.name, cost: CURE_COST, condition: cureName(x), left: left - CURE_COST })]);
+    }, false);
 
   // Perfect Focus: after rolling Initiative at the table, top the Focus Points up (the header's roll does it by itself).
   const refill = initiativeRefill(ch, feature);
@@ -130,6 +179,16 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
                 </Row>
               )}
               {uses.pool === 'heal' ? <T kind="muted">{t('featureUse.healHint')}</T> : null}
+              {cures.length && left >= CURE_COST ? (
+                <>
+                  <T kind="muted">{t('featureUse.cureTitle', { cost: CURE_COST })}</T>
+                  <Row style={{ flexWrap: 'wrap' }}>
+                    {cures.map((x) => (
+                      <Button key={x} kind="secondary" label={cureName(x)} onPress={() => cure(x)} style={{ minHeight: 36, paddingHorizontal: Space.sm }} />
+                    ))}
+                  </Row>
+                </>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -137,12 +196,17 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       {cost && cost.upTo !== undefined && costMax(cost) > cost.amount ? (
         <Stepper label={t('featureUse.amountOf', { name: cost.owner.name })} value={pay} min={cost.amount} max={costMax(cost)} onChange={setPick} />
       ) : null}
+      {scaled && slotLevels.length > 0 ? (
+        <Stepper label={t('featureUse.slotLevel')} value={slotWant ?? 1} min={slotMin ?? 1} max={Math.max(...slotLevels)} onChange={setSlotPick} />
+      ) : null}
       <Row style={{ justifyContent: 'flex-end' }}>
         <EffectToggle ctx={ctx} feature={feature} />
         {dicePool ? null : <FeatureRollButton ctx={ctx} feature={feature} />}
         {cost?.optional ? <Button kind="secondary" label={t('featureUse.useFree')} onPress={useFree} /> : null}
-        {slotMin ? <Button label={t('featureUse.useSlotLevel', { level: slotMin })} disabled={castOptions(ch, slotMin).length === 0} onPress={useWithSlot} /> : null}
+        {slotMin ? <Button label={t('featureUse.useSlotLevel', { level: slotWant ?? slotMin })} disabled={slotLevels.length === 0} onPress={useWithSlot} /> : null}
+        {regainBy ? <Button kind="secondary" label={t('featureUse.regainWith', { name: regainBy.name })} disabled={!uses || uses.used === 0 || usesLeft(regainBy) < 1} onPress={regain} /> : null}
         {cost?.orSlot ? <Button kind="secondary" label={t('featureUse.useSlot')} disabled={!slotOk} onPress={useSlot} /> : null}
+        {restoreLevel ? <Button kind="secondary" label={t('featureUse.restoreSlot', { level: restoreLevel })} disabled={!restoreOk} onPress={restore} /> : null}
         {initiativeRefillRule(feature) ? (
           <Button kind="secondary" label={t('features.initiativeRefillButton')} disabled={!refill} onPress={useRefill} />
         ) : null}

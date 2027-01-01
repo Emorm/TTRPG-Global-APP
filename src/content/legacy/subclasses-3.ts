@@ -126,6 +126,7 @@ const crown: SubclassDef = {
       id: 'unyielding-saint',
       name: 'Unyielding Saint',
       level: 15,
+      grants: { mods: [{ target: 'save', value: 0, advantage: true, vs: 'paralyzed' }] },
       text: 'You have Advantage on saves to avoid being Paralyzed or Stunned.',
     },
     {
@@ -188,6 +189,7 @@ const devotion: SubclassDef = {
       level: 20,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '10', kind: 'damage', label: 'Radiant (enemy starting its turn in the light)' },
       text: 'As an action, radiate sunlight for 1 minute: bright light 30 feet and dim light 30 feet beyond. Enemies that start their turn in the bright light take 10 Radiant damage, and you have Advantage on saves against spells cast by fiends or undead. Once per Long Rest.',
     },
   ],
@@ -351,7 +353,7 @@ const vengeance: SubclassDef = {
       level: 20,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
-      text: 'As an action, transform for 1 hour: you gain a Fly Speed of 60 feet, and the first time an enemy enters or starts its turn in a 30-foot aura around you during a battle, it makes a WIS save or is Frightened of you for 1 minute or until it takes damage; attacks against it have Advantage. Once per Long Rest.',
+      text: 'As an action, transform for 1 hour: you gain a Fly Speed of 60 feet, and the first time an enemy enters or starts its turn in a 30-foot aura around you during a battle, it makes a WIS save against your spell save DC or is Frightened of you for 1 minute or until it takes damage; attacks against it have Advantage. Once per Long Rest.',
     },
   ],
 };
@@ -388,7 +390,7 @@ const watchers: SubclassDef = {
     },
     {
       id: 'aura-of-the-sentinel',
-      grants: { mods: [{ target: 'initiative', value: 'pb' }] },
+      grants: { mods: [{ target: 'initiative', value: 'pb', when: 'notIncapacitated' }] },
       name: 'Aura of the Sentinel',
       level: 7,
       text: "While you aren't Incapacitated, you and creatures of your choice within 10 feet of you (30 feet from Paladin level 18) add your Proficiency Bonus to Initiative rolls.",
@@ -446,6 +448,7 @@ const oathbreaker: SubclassDef = {
       id: 'aura-of-hate',
       name: 'Aura of Hate',
       level: 7,
+      grants: { mods: [{ target: 'damage', value: 'mod:cha', min: 1, weapon: 'melee' }] },
       text: 'You, and fiends and undead within 10 feet of you (30 feet from Paladin level 18), add your CHA modifier (min +1) to melee weapon damage rolls. A creature can benefit from only one paladin\'s Aura of Hate at a time.',
     },
     {
@@ -460,6 +463,7 @@ const oathbreaker: SubclassDef = {
       level: 20,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '3d10+{mod:cha}', kind: 'damage', label: 'Necrotic (shadow attack)' },
       text: 'As an action, wrap yourself in a 30-foot aura of gloom for 1 minute: bright light in it becomes dim; Frightened enemies that start their turn in it take 4d10 Psychic damage; you and creatures you choose in it are cloaked in shadow, so sighted attackers have Disadvantage against them. As a Bonus Action while it lasts, the shadows make a melee spell attack against one creature, dealing 3d10 + your CHA modifier Necrotic on a hit. Once per Long Rest.',
     },
   ],

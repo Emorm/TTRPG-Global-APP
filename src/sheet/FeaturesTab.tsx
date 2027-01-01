@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { ACTIVATIONS, magicItemsInUse, newId, proficiencyBonus, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type Origin, type Recharge } from '@/rules';
+import { ACTIVATIONS, FEATURE_SORTS, FEATURE_USES, filterFeatures, magicItemsInUse, newId, proficiencyBonus, ORIGINS, setFeatureUsed, showsAsPool, type Activation, type Feature, type FeatureSort, type FeatureUse, type Origin, type Recharge } from '@/rules';
 import { Button, Card, Chip, Field, NumberField, PipButtons, Row, T } from '@/ui/kit';
 import { RulesText } from '@/ui/RulesText';
 import { TermText, useExplain } from '@/ui/Terms';
@@ -31,6 +31,9 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
   const explain = useExplain();
   const [adding, setAdding] = useState<'list' | 'custom' | false>(false);
   const [only, setOnly] = useState<Origin | 'all'>('all');
+  const [use, setUse] = useState<FeatureUse>();
+  const [text, setText] = useState('');
+  const [sort, setSort] = useState<FeatureSort>('gained');
   const build = ch.build;
   const bonus = build?.bonusFeats ?? [];
   const res = useMemo(() => (build ? resolve(build, lib) : undefined), [build, lib]);
@@ -57,7 +60,10 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
   // Filter by where a feature comes from: only sources the character actually has.
   const origins = ORIGINS.filter((o) => ch.features.some((f) => f.origin === o));
   const magic = magicItemsInUse(ch, lib);
-  const shown = only === 'all' ? ch.features : ch.features.filter((f) => f.origin === only);
+  const shown = filterFeatures(ch.features, { origin: only === 'all' ? undefined : only, use, text, sort }, language);
+  // Only the ways of use some feature actually has.
+  const uses = FEATURE_USES.filter((u) => ch.features.some((f) => (u === 'limited' ? !!f.uses?.max : f.activation === u)));
+  const narrowed = only !== 'all' || !!use || !!text.trim();
 
   return (
     <>
@@ -69,6 +75,22 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
             <Chip key={o} label={t(`origins.${o}`)} selected={only === o} onPress={() => setOnly(o)} />
           ))}
         </Row>
+      ) : null}
+      {ch.features.length > 4 ? (
+        <>
+          <Field label={t('features.search')} placeholder={t('features.searchPlaceholder')} value={text} onChangeText={setText} />
+          <Row>
+            <Chip label={t('features.anyUse')} selected={!use} onPress={() => setUse(undefined)} />
+            {uses.map((u) => (
+              <Chip key={u} label={u === 'limited' ? t('features.limited') : t(`activations.${u}`)} selected={use === u} onPress={() => setUse(use === u ? undefined : u)} />
+            ))}
+          </Row>
+          <Row>
+            {FEATURE_SORTS.map((s) => (
+              <Chip key={s} label={t(`features.sort.${s}`)} selected={sort === s} onPress={() => setSort(s)} />
+            ))}
+          </Row>
+        </>
       ) : null}
       {adding === 'list' ? (
         <FeatPicker
@@ -149,12 +171,13 @@ export function FeaturesTab({ ctx }: { ctx: SheetContext }) {
       ) : null}
       <Card>
         {ch.features.length === 0 ? <T kind="muted">{t('features.none')}</T> : null}
-        {ch.features.length > 0 && shown.length === 0 ? <T kind="muted">{t('layout.noFeaturesHere')}</T> : null}
+        {ch.features.length > 0 && shown.length === 0 ? <T kind="muted">{t(use || text.trim() ? 'features.noMatch' : 'layout.noFeaturesHere')}</T> : null}
+        {narrowed && shown.length > 0 ? <T kind="muted">{t('features.shownCount', { shown: shown.length, count: ch.features.length })}</T> : null}
         {shown.map((f) => (
           <FeatureRow key={f.id} ctx={ctx} feature={f} />
         ))}
       </Card>
-      {only === 'all' && magic.length ? (
+      {only === 'all' && !use && !text.trim() && magic.length ? (
         <Card title={t('features.items')}>
           <T kind="muted">{t('features.itemsHint')}</T>
           {magic.map((r) => (

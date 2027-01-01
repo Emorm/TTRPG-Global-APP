@@ -42,6 +42,16 @@ function itemBonus(c: Character, f: Feature): FeatureDcPart[] {
   });
 }
 
+const ABILITY_NAME = '(?:STR|DEX|CON|INT|WIS|CHA|Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)';
+/** "makes a WIS save", "make a Strength saving throw", "makes a STR or DEX save": the feature forces a save. */
+const SAVE_FORCED = new RegExp(`\\bmakes? (?:a |an )?${ABILITY_NAME}(?: or ${ABILITY_NAME})? sav(?:e|ing throw)\\b`, 'i');
+
+/** The feature spends a Channel Divinity use (Abjure Foes, Nature's Wrath, Turn the Unholy). */
+const isChannelDivinity = (c: Character, f: Feature): boolean => {
+  if (f.cost) return c.features.some((x) => x.id === f.cost!.featureId && /^channel divinity\b/i.test(x.name));
+  return /\b(?:ex|s)pend(?:s|ing)? (?:a|one) (?:use of (?:your )?)?channel divinity\b/i.test(f.description ?? '') || /^Channel Divinity\b/.test(f.description ?? '');
+};
+
 /** The save DC a feature's text describes, or undefined when it names none the sheet can work out. */
 export function featureSaveDc(c: Character, f: Feature): FeatureDc | undefined {
   const text = f.description ?? '';
@@ -66,7 +76,8 @@ export function featureSaveDc(c: Character, f: Feature): FeatureDc | undefined {
     const focus = c.features.find((x) => /^(?:monk's focus|ki)\b/i.test(x.name) && x !== f);
     if (focus) return featureSaveDc(c, focus);
   }
-  if (/\byour spell save DC\b/i.test(text)) {
+  // Channel Divinity options that force a save use the spell save DC (2024 and 2014 rule), written or not.
+  if (/\bspell save DC\b|\byour spell DC\b/i.test(text) || (SAVE_FORCED.test(text) && isChannelDivinity(c, f))) {
     const dc = spellSaveDC(c);
     if (dc === undefined) return undefined;
     const parts: FeatureDcPart[] = [{ kind: 'spell', value: dc }, ...extra];

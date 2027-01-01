@@ -176,6 +176,7 @@ export const ancients: SubclassDef = {
       name: 'Undying Sentinel',
       level: 15,
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '{level}+{level}+{level}', kind: 'heal' },
       text: "When you drop to 0 HP and aren't killed outright, you can drop to 1 HP instead and then regain Hit Points equal to three times your Paladin level. Once per Long Rest. You also can't be aged magically and stop visibly aging.",
     },
     {
@@ -184,6 +185,7 @@ export const ancients: SubclassDef = {
       level: 20,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '10', kind: 'heal', label: 'Start of your turn' },
       text: 'As a Bonus Action, become an ancient force of nature for 1 minute: enemies in your aura have Disadvantage on saves against your spells and Channel Divinity, you regain 10 HP at the start of each of your turns, and spells that take an action can be cast as a Bonus Action. Once per Long Rest, or restore it by spending a level 5 slot.',
     },
   ],
@@ -238,7 +240,7 @@ export const glory: SubclassDef = {
       level: 20,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
-      text: 'As a Bonus Action, become legendary for 1 minute: Advantage on Charisma checks; once per turn when you miss with a weapon attack you can hit instead; and when you fail a save you can use your Reaction to reroll it. Once per Long Rest, or restore it by spending a level 5 slot.',
+      text: 'As a Bonus Action, become legendary for 10 minutes: Advantage on Charisma checks; once per turn when you miss with a weapon attack you can hit instead; and when you fail a save you can use your Reaction to reroll it. Once per Long Rest, or restore it by spending a level 5 slot.',
     },
   ],
 };
@@ -282,7 +284,7 @@ export const vengeance: SubclassDef = {
       level: 20,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
-      text: 'As a Bonus Action, transform for 1 hour: you gain a Fly Speed of 60 feet and can hover, and each enemy that starts its turn in your Aura of Protection makes a WIS save or is Frightened for 1 minute or until it takes damage; attacks against it have Advantage. Once per Long Rest, or restore it by spending a level 5 slot.',
+      text: 'As a Bonus Action, transform for 10 minutes: you gain a Fly Speed of 60 feet and can hover, and each enemy that starts its turn in your Aura of Protection makes a WIS save against your spell save DC or is Frightened for 1 minute or until it takes damage; attacks against it have Advantage. Once per Long Rest, or restore it by spending a level 5 slot.',
     },
   ],
 };

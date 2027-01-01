@@ -32,6 +32,7 @@ import {
   tinkerGearDef,
   replicatePerRest,
 } from '../replicate';
+import { castStoredSpell, storableSpells, storeSpell, storedSpell, storedSpellNumbers } from '../spellStoring';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 const artificer = (subclassId: string, level: number): Character => {
@@ -229,11 +230,12 @@ describe('Artificer', { timeout: 60_000 }, () => {
       c = replicateItem(c, lib, 'bag-of-holding', 'bag-of-holding')!.character;
       c = replicateItem(c, lib, 'alchemy-jug', 'alchemy-jug')!.character;
       const ids = replicatedItems(c).map((i) => i.id);
-      expect(cheatDeath(c, lib, ids)).toBeUndefined(); // not at 0 HP
-      const down = { ...c, hp: { ...c.hp, current: 0 }, deathSaves: { successes: 1, failures: 2 } };
-      const up = cheatDeath(down, lib, ids)!;
+      expect(cheatDeath(c, lib, ids, buildRuleSet())).toBeUndefined(); // not at 0 HP
+      const down: Character = { ...c, hp: { ...c.hp, current: 0 }, deathSaves: { successes: 1, failures: 2 }, conditions: ['unconscious'] };
+      const up = cheatDeath(down, lib, ids, buildRuleSet())!.character;
       expect(up.hp.current).toBe(40);
       expect(up.deathSaves).toEqual({ successes: 0, failures: 0 });
+      expect(up.conditions).not.toContain('unconscious');
       expect(replicatedItems(up)).toHaveLength(0);
     });
   });
@@ -262,5 +264,25 @@ describe('Artificer', { timeout: 60_000 }, () => {
     expect(tinkerGear(c, lib, 'Longsword')).toBeUndefined();
     const rested = longRest(made, buildRuleSet(), { place: 'standard' });
     expect(rested.ok && rested.result.character.inventory.some((i) => i.tinkered)).toBe(false);
+  });
+
+  it('Spell-Storing Item: store a level 1–3 action spell in a weapon or focus and cast it 2 × INT times', () => {
+    const c = artificer('battle-smith', 11);
+    const spells = storableSpells(lib.spells);
+    expect(spells.every((s) => s.level >= 1 && s.level <= 3 && s.classes.includes('artificer'))).toBe(true);
+    expect(spells.some((s) => s.id === 'cure-wounds')).toBe(true);
+    // Not an action (Shield is a Reaction), and not a Long Rest ritual-length spell.
+    expect(spells.some((s) => s.id === 'shield')).toBe(false);
+    const dagger = c.inventory.find((i) => i.name === 'Dagger')!;
+    expect(storeSpell(c, lib, dagger.id, 'shield')).toBeUndefined();
+    let s = storeSpell(c, lib, dagger.id, 'cure-wounds')!;
+    expect(storedSpell(s, lib.spells)?.spell.id).toBe('cure-wounds');
+    const f = () => s.features.find((x) => x.name === 'Spell-Storing Item')!.uses!;
+    const max = f().max;
+    expect(max).toBe(Math.max(2, 2 * abilityModifier(c.abilities.int)));
+    expect(storedSpellNumbers(s).dc).toBe(8 + 4 + abilityModifier(c.abilities.int));
+    for (let i = 0; i < max; i++) s = castStoredSpell(s, lib.spells)!;
+    expect(s.storedSpell).toBeUndefined();
+    expect(castStoredSpell(s, lib.spells)).toBeUndefined();
   });
 });

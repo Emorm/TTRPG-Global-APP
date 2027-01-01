@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { togglePick, type ChoiceNote, type Library, type ResolvedChoice } from '@/rules/builder';
-import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { matchesSpellFilter, sortSpells, type SpellFilter } from '@/rules/spellInfo';
 import { booksOf, SpellFilterBar } from '@/sheet/SpellFilterBar';
 import { Button, Chip, Field, Panel, Row, T } from '@/ui/kit';
 import { Radius, Space, useColors } from '@/ui/theme';
@@ -48,13 +48,17 @@ export function ChoiceCard({ choice, lib, onChange }: { choice: ResolvedChoice; 
   const levels = [...new Set(spellDefs.map((s) => s.level))].sort((a, b) => a - b);
 
   const q = query.trim().toLocaleLowerCase(language);
-  const shown = available.filter((v) => {
+  const matching = available.filter((v) => {
     if (q && !label(v).toLocaleLowerCase(language).includes(q)) return false;
     const s = spellKind ? lib.spells[v] : undefined;
     if (s && level !== undefined && s.level !== level) return false;
     if (s && !matchesSpellFilter(s, filter)) return false;
     return true;
   });
+  // Spells in the chosen order (level, then A–Z by default); other choices keep their own order.
+  const shown = spellKind
+    ? sortSpells(matching, (v) => { const s = lib.spells[v]; return s && { name: label(v), level: s.level, school: s.school, ritual: s.ritual, concentration: s.concentration }; }, filter.sort, language)
+    : matching;
 
   return (
     <View style={{ gap: Space.sm, padding: Space.md, borderRadius: Radius.md, borderWidth: 1, borderColor: done ? c.border : c.accent, backgroundColor: c.background }}>

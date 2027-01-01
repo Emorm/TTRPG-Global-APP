@@ -4,7 +4,7 @@ import { BUILT_IN_PACKS } from '../../content';
 import { PREMADES } from '../../content/premades';
 import { damageTypeChoices, hitExtras, rollHitExtras, withDamageType } from '../attacks';
 import { applyStartingEquipment, buildLibrary, premadeBuild, refreshCharacter } from '../builder';
-import { castSpell, castWays } from '../casting';
+import { castLevel, castSpell, castWays } from '../casting';
 import { componentCheck } from '../components';
 import { featureSaveDc } from '../featureDc';
 import { newCharacter } from '../factory';
@@ -210,9 +210,16 @@ describe('Monk', { timeout: 60_000 }, () => {
     const c = refreshCharacter(applyStartingEquipment(newCharacter({ name: p.name, premade: p.id }), b, lib), lib);
     const s = c.spells.find((x) => x.spellId?.startsWith('thunderwave'))!;
     const ways = castWays(c, s);
-    expect(ways.map((w) => w.kind)).toEqual(['free']);
-    expect(ways[0]).toMatchObject({ left: 3 });
+    // Monk 6: up to 3 ki per discipline spell, so Thunderwave also goes at level 2 for 3 ki.
+    expect(ways).toEqual([
+      { kind: 'free', left: 3, max: 3 },
+      { kind: 'free', level: 2, cost: 3, left: 2, max: 2 },
+    ]);
     const cast = castSpell(c, s.id, ways[0])!;
     expect(usesLeft(feat(cast.character, 'Ki'))).toBe(4);
+    const raised = castSpell(c, s.id, ways[1])!;
+    expect(usesLeft(feat(raised.character, 'Ki'))).toBe(3);
+    expect(castLevel(s, ways[1])).toBe(2);
+    expect(raised.events[0]).toMatchObject({ level: 2 });
   });
 });

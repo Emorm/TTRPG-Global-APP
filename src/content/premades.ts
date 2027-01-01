@@ -40,7 +40,7 @@ export const PREMADES: Premade[] = [
     backgroundId: 'acolyte',
     base: { str: 13, dex: 8, con: 14, int: 10, wis: 15, cha: 12 },
     bgBonus: { wis: 2, cha: 1 },
-    prefer: ['protector', 'insight', 'medicine', 'guidance', 'sacred-flame', 'thaumaturgy', 'bless', 'cure-wounds', 'healing-word', 'guiding-bolt', 'shield-of-faith', 'spiritual-weapon', 'aid', 'lesser-restoration', 'spirit-guardians', 'revivify', 'mass-healing-word', 'banishment', 'guardian-of-faith', 'death-ward', 'greater-restoration', 'mass-cure-wounds', 'flame-strike', 'heal', 'word-of-recall', 'holy-aura', 'mass-heal', 'ability-score-improvement', 'wis', 'con'],
+    prefer: ['protector', 'insight', 'medicine', 'guidance', 'sacred-flame', 'thaumaturgy', 'toll-the-dead', 'bless', 'cure-wounds', 'healing-word', 'guiding-bolt', 'shield-of-faith', 'spiritual-weapon', 'aid', 'lesser-restoration', 'spirit-guardians', 'revivify', 'mass-healing-word', 'banishment', 'guardian-of-faith', 'death-ward', 'greater-restoration', 'mass-cure-wounds', 'flame-strike', 'heal', 'word-of-recall', 'holy-aura', 'mass-heal', 'boon-of-fate', 'ability-score-improvement', 'wis', 'con'],
   },
   {
     id: 'wizard',

@@ -6,7 +6,7 @@ import { loc, spellFacts } from '@/builder/labels';
 import { useI18n } from '@/i18n';
 import { newId, type Character, type Spell } from '@/rules';
 import { offSources, spellFields, type Library } from '@/rules/builder';
-import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { matchesSpellFilter, sortSpells, type SpellFilter } from '@/rules/spellInfo';
 import { spellbookClass } from '@/rules/spellbook';
 import { newerVersion, otherVersionOf } from '@/rules/versions';
 import { Button, Card, Chip, Field, Row, T, useRevealOnMount } from '@/ui/kit';
@@ -43,12 +43,12 @@ export function SpellPicker({ ch, lib, onDone }: { ch: Character; lib: Library; 
     [lib, off],
   );
   const q = query.trim().toLocaleLowerCase(language);
-  const matches = all.filter((s) => {
+  const matches = sortSpells(all.filter((s) => {
     if (level !== 'all' && s.level !== level) return false;
     if (scope === 'class' && !s.classes.some((x) => lists.includes(x))) return false;
     if (!matchesSpellFilter(s, filter)) return false;
     return !q || s.name.toLocaleLowerCase(language).includes(q) || (s.tr?.name ?? '').toLocaleLowerCase(language).includes(q);
-  });
+  }), (s) => ({ name: language === 'tr' && s.tr?.name ? s.tr.name : s.name, level: s.level, school: s.school, ritual: s.ritual, concentration: s.concentration }), filter.sort, language);
   const reset = () => setLimit(PAGE);
 
   return (

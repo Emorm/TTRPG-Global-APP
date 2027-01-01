@@ -33,6 +33,7 @@ import {
   transmuteItem,
 } from '@/rules/replicate';
 import { usesLeft } from '@/rules/resources';
+import { isDead } from '@/rules/vitals';
 import { slotsAvailable, spellSlots } from '@/rules/spellcasting';
 import type { Item } from '@/rules/types';
 import { Button, Card, Chip, Field, Row, SwitchRow, T } from '@/ui/kit';
@@ -117,9 +118,9 @@ function PlanPicker({ ctx, lib, replacing, onDone }: { ctx: SheetContext; lib: L
 
 /** Cheat Death buttons: pick replicated Uncommon/Rare items to destroy for 20 HP each (Soul of Artifice). */
 export function CheatDeath({ ctx, lib }: { ctx: SheetContext; lib: Library }) {
-  const { ch, t, save, report } = ctx;
+  const { ch, t, rules, apply } = ctx;
   const [sacrifice, setSacrifice] = useState<string[]>([]);
-  if (!cheatDeathFeature(ch) || ch.hp.current > 0) return null;
+  if (!cheatDeathFeature(ch) || ch.hp.current > 0 || isDead(ch)) return null;
   const fodder = cheatDeathItems(ch, lib);
   return (
     <View style={{ gap: Space.xs }}>
@@ -133,14 +134,13 @@ export function CheatDeath({ ctx, lib }: { ctx: SheetContext; lib: Library }) {
             ))}
           </Row>
           <Button
-            label={t('replicate.cheatDeathButton', { hp: Math.min(ch.hp.max, 20 * sacrifice.length) })}
+            label={sacrifice.length ? t('replicate.cheatDeathButton', { hp: Math.min(ch.hp.max, 20 * sacrifice.length) }) : t('replicate.cheatDeathPick')}
             disabled={!sacrifice.length}
             onPress={() => {
-              const next = cheatDeath(ch, lib, sacrifice);
-              if (!next) return;
-              save(next);
+              const r = cheatDeath(ch, lib, sacrifice, rules);
+              if (!r) return;
               setSacrifice([]);
-              report([t('replicate.cheatedDeath', { hp: next.hp.current })]);
+              apply(r, [t('replicate.cheatedDeath', { hp: r.character.hp.current })]);
             }}
           />
         </>

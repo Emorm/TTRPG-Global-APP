@@ -275,13 +275,23 @@ function sameThing(materialText: string, itemText: string): boolean {
   return /\b(gem|jewel|crystal)s?\b/.test(material) && GEMS.test(item);
 }
 
+/**
+ * A free cast paid by a feature that says it needs no Material components (Mind Magic, Divine
+ * Intervention): that way of casting skips the Material component.
+ */
+export function freeCastSkipsMaterial(c: Pick<Character, 'features'>, spell: Pick<Spell, 'cast'>): boolean {
+  const id = spell.cast?.mode === 'free' ? spell.cast.featureId : undefined;
+  const f = id ? c.features.find((x) => x.id === id) : undefined;
+  return !!f && /\b(?:no|without)\b[^.]{0,60}\bMaterial components?\b/i.test(f.description ?? '');
+}
+
 /** Illusionist (2024) Improved Illusions: your Illusion spells need no Verbal component. */
 export function skipsVerbal(c: Pick<Character, 'features'>, spell: Pick<Spell, 'school'>): boolean {
   return (spell.school ?? '').toLowerCase() === 'illusion' && c.features.some((f) => f.name === 'Improved Illusions' && /no Verbal components?/i.test(f.description));
 }
 
 /** Can `spell` be cast now as far as its components go? `items` is the content library's. */
-export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean; pick?: string } = {}): ComponentCheck {
+export function componentCheck(c: Character, spell: Spell, def: SpellDef | undefined, items: Record<string, ItemDef>, opts: { skip?: boolean; pick?: string; noMaterial?: boolean } = {}): ComponentCheck {
   if (opts.skip) return { exempt: 'rule' };
   // A feature that casts it with no components at all (Shadow Arts: Darkness).
   const from = spell.from ? c.features.find((f) => f.name === spell.from) : undefined;
@@ -290,7 +300,8 @@ export function componentCheck(c: Character, spell: Spell, def: SpellDef | undef
   const out: ComponentCheck = {};
   const verbal = (comp ? comp.v : !!spell.components?.v) && !skipsVerbal(c, spell);
   if (verbal && (c.conditions.includes('silenced') || (c.effects ?? []).some((e) => /\b(silence|silenced|gagged)\b/i.test(e.name)))) out.silenced = true;
-  const text = comp?.m;
+  // A way of casting without a Material component (Divine Intervention).
+  const text = opts.noMaterial ? undefined : comp?.m;
   const res = materialPart(c, spell, def, items, opts, out, text);
   const hands = handsFull(c, items, verbal, comp ? comp.s : !!spell.components?.s, res);
   return hands ? { ...res, handsFull: hands.names, heldWeapons: hands.weapons } : res;

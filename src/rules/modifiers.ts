@@ -38,7 +38,15 @@ export interface ModContext {
   weapon?: { ranged: boolean; thrown: boolean; name: string; oneHanded: boolean; properties?: string[] };
   /** Concentrating on a spell (Durable Magic). */
   concentrating?: boolean;
+  /** Incapacitated, or under a condition that includes it (Paralyzed, Petrified, Stunned, Unconscious). */
+  incapacitated?: boolean;
 }
+
+/** Conditions that leave you Incapacitated (auras switch off). */
+const INCAPACITATING = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
+
+/** The character can't act: an aura of theirs is off (Aura of Protection). */
+export const isIncapacitated = (c: Pick<Character, 'conditions'>): boolean => (c.conditions ?? []).some((x) => INCAPACITATING.includes(x));
 
 export function whenHolds(m: Modifier, ctx: ModContext): boolean {
   switch (m.when) {
@@ -62,6 +70,8 @@ export function whenHolds(m: Modifier, ctx: ModContext): boolean {
       return !!ctx.proficient;
     case 'concentrating':
       return !!ctx.concentrating;
+    case 'notIncapacitated':
+      return !ctx.incapacitated;
   }
 }
 
@@ -97,6 +107,8 @@ export interface ModSum {
   reminders?: Reminder[];
   /** A 1 on the d20 is rerolled (Halfling Luck). */
   rerollOnes?: boolean;
+  /** Damage of its own type, rolled beside the weapon's (Radiant Strikes: 1d8 Radiant); not in `flat` or `dice`. */
+  typed?: { dice: string; type: string }[];
 }
 
 export interface Reminder {
@@ -111,7 +123,7 @@ export interface Reminder {
  * never counts for a plain ability check); `ctx` checks armor, weapons and proficiency.
  */
 export function sumMods(c: Character, target: ModTarget, opts: { ability?: Ability; skill?: Skill; ctx?: ModContext } = {}): ModSum {
-  const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, concentrating: !!c.concentration, ...opts.ctx };
+  const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, concentrating: !!c.concentration, incapacitated: isIncapacitated(c), ...opts.ctx };
   const out: ModSum = { flat: 0, dice: [], parts: [] };
   for (const m of activeMods(c)) {
     if (m.target !== target) continue;
@@ -130,6 +142,12 @@ export function sumMods(c: Character, target: ModTarget, opts: { ability?: Abili
     }
     if (m.minD20) out.minD20 = Math.max(out.minD20 ?? 0, m.minD20);
     const v = modValue(c, m);
+    // Damage of another type (Radiant Strikes) is rolled beside the weapon's, not added to it.
+    if (m.damageType && target === 'damage') {
+      if (v !== 0) out.typed = [...(out.typed ?? []), { dice: String(v), type: m.damageType }];
+      out.parts.push({ label: m.label, value: v });
+      continue;
+    }
     if (typeof v === 'number') {
       if (v === 0) continue;
       out.flat += v;

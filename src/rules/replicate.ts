@@ -7,6 +7,8 @@ import { usesLeft } from './resources';
 import { newId } from './factory';
 import { spendSlot } from './spellcasting';
 import type { Character, Feature, Item } from './types';
+import type { RuleSet } from './modules';
+import { heal, isDead, type VitalsResult } from './vitals';
 
 /**
  * Artificer (2024): Replicate Magic Item, Magic Item Tinker (Charge, Drain, Transmute), Cheat Death
@@ -195,25 +197,30 @@ export function cheatDeathItems(c: Character, lib: ItemLib): Item[] {
   return replicatedItems(c).filter((i) => ['uncommon', 'rare'].includes(findItemDef(lib, i)?.rarity ?? ''));
 }
 
-/** Cheat Death: at 0 HP, destroy replicated Uncommon/Rare items; HP becomes 20 × the number destroyed. */
-export function cheatDeath(c: Character, lib: ItemLib, itemIds: string[]): Character | undefined {
+/**
+ * Cheat Death: at 0 HP, destroy replicated Uncommon/Rare items; HP becomes 20 × the number destroyed.
+ * It counts as coming back up (wakes, clears death saves, Ocean Abyss Exhaustion on revive).
+ */
+export function cheatDeath(c: Character, lib: ItemLib, itemIds: string[], rules: RuleSet): VitalsResult | undefined {
   const allowed = new Set(cheatDeathItems(c, lib).map((i) => i.id));
-  if (!cheatDeathFeature(c) || c.hp.current > 0 || !itemIds.length || itemIds.some((id) => !allowed.has(id))) return undefined;
-  const next = dropReplicas(c, itemIds);
-  return { ...next, hp: { ...next.hp, current: Math.min(next.hp.max, 20 * itemIds.length) }, deathSaves: { successes: 0, failures: 0 } };
+  if (!cheatDeathFeature(c) || c.hp.current > 0 || isDead(c) || !itemIds.length || itemIds.some((id) => !allowed.has(id))) return undefined;
+  return heal(dropReplicas(c, itemIds), 20 * itemIds.length, rules);
 }
 
 // ---- Arcane Firearm (Artillerist) ----
 
 export const arcaneFirearmFeature = (c: Pick<Character, 'features'>) => c.features.find((f) => /^Arcane Firearm\b/i.test(f.name));
 
-/** Items the sigils can go on: a Rod, Staff, Wand or Martial Ranged weapon. */
-export function canBeFirearm(def: ItemDef | undefined, base?: ItemDef): boolean {
+/** Items the sigils can go on: a Rod, Staff, Wand or (2024 only) a Martial Ranged weapon. */
+export function canBeFirearm(def: ItemDef | undefined, base?: ItemDef, legacy = false): boolean {
   const d = base?.weapon ? base : def;
   if (!d) return false;
   if (['rod', 'staff', 'wand'].includes(def?.category ?? '')) return true;
-  return !!d.weapon && d.weapon.category === 'martial' && !!d.weapon.ranged;
+  return !legacy && !!d.weapon && d.weapon.category === 'martial' && !!d.weapon.ranged;
 }
+
+/** The Arcane Firearm comes from a 2014 (or UA) Artillerist: wands, staffs and rods only. */
+export const legacyFirearm = (c: Pick<Character, 'features'>) => /-(?:ua)?2014\//.test(arcaneFirearmFeature(c)?.id ?? '');
 
 /** Carve the sigils on this item (moving them off any other). */
 export function setArcaneFirearm(c: Character, itemId: string | undefined): Character {

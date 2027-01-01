@@ -41,6 +41,8 @@ export interface SpellNumbers {
   times: number;
   /** Healing you get yourself as well (Blessed Healer). */
   selfHeal?: { amount: number; label: string };
+  /** Healing for each creature you blessed (Atonement: the slot's level). */
+  allyHeal?: { amount: number; label: string };
   /** Dice that roll lower count as this (Ashen Bands: 1s count as 2s), and the item that does it. */
   minDie?: number;
   minDieLabel?: string;
@@ -184,7 +186,9 @@ function applies(b: SpellBonus['damage'], spell: Spell, type: DamageType | undef
   if (b.cantripsOnly && spell.level !== 0) return false;
   if (b.spells?.length && !b.spells.includes(spell.spellId ?? '')) return false;
   if (b.schools?.length && !b.schools.includes((spell.school ?? '').toLowerCase())) return false;
-  if (b.classes?.length && !b.classes.includes((spell.classId ?? '').replace(/-2014$/, ''))) return false;
+  // Magic Initiate (Cleric) spells are Cleric spells too (2024).
+  const initiate = /^Magic Initiate \((\w+)\)/i.exec(spell.from ?? '')?.[1]?.toLowerCase();
+  if (b.classes?.length && !b.classes.includes((spell.classId ?? '').replace(/-2014$/, '')) && !(initiate && b.classes.includes(initiate))) return false;
   if (b.types?.length && (!type || !b.types.includes(type))) return false;
   return true;
 }
@@ -235,10 +239,11 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     }
     let maxDice = false;
     let selfHeal: SpellNumbers['selfHeal'];
+    let allyHeal: SpellNumbers['allyHeal'];
     for (const b of c.spellBonuses ?? []) {
       if (base.kind === 'heal' && b.heal) {
         if (b.heal.slotOnly && !withSlot) continue;
-        const amount = (b.heal.flat ?? 0) + (b.heal.perSlotLevel ?? 0) * slot;
+        const amount = (b.heal.flat ?? 0) + (b.heal.perSlotLevel ?? 0) * slot + (b.heal.ability ? Math.max(1, abilityModifier(c.abilities[b.heal.ability])) : 0);
         if (b.heal.self) {
           if (amount) selfHeal = { amount, label: b.label };
           continue;
@@ -287,6 +292,16 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
         extraDice.push({ count: 1, sides: 8 });
         parts.push({ label: 'Arcane Firearm', value: '1d8' });
       }
+      // Effects that add dice to one damage roll (Shadowform: 1d6 on a Psychic or Necrotic spell cast with a slot).
+      for (const e of c.effects ?? []) {
+        const d = e.spellDamage;
+        if (!d || (d.slotOnly && !withSlot) || (d.types?.length && (!base.type || !d.types.includes(base.type)))) continue;
+        const found = [...d.dice.matchAll(/(\d+)d(\d+)/g)];
+        for (const m of found) extraDice.push({ count: +m[1], sides: +m[2] });
+        if (found.length) parts.push({ label: e.name, value: d.dice });
+      }
+      // Atonement (Discipline Domain): a damaging spell cast with a slot heals each blessed creature by the slot's level.
+      if (withSlot && spell.level > 0 && c.features.some((f) => /^atonement$/i.test(f.name) && /blessed/i.test(f.description ?? ''))) allyHeal = { amount: slot, label: 'Atonement' };
     }
     // Ashen Bands: low dice count as more (a 1 counts as 2).
     const md = c.itemEffects?.spellMinDie;
@@ -300,7 +315,7 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
     const average = Math.floor(maxDice ? max : diceAvg + flat);
     const diceText = all.map((x) => `${x.count}d${x.sides}`).join(' + ');
     const formula = maxDice ? `${max}` : diceText ? (flat ? `${diceText} ${flat > 0 ? '+' : '−'} ${Math.abs(flat)}` : diceText) : `${flat}`;
-    out.push({ kind: base.kind, dice: { count, sides }, ...(extraDice.length ? { extraDice } : {}), ...(minDie ? { minDie, minDieLabel: md!.label } : {}), ...(slot !== slotLevel ? { slotUp: { levels: slot - slotLevel, label: raise!.label } } : {}), flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal });
+    out.push({ kind: base.kind, dice: { count, sides }, ...(extraDice.length ? { extraDice } : {}), ...(minDie ? { minDie, minDieLabel: md!.label } : {}), ...(slot !== slotLevel ? { slotUp: { levels: slot - slotLevel, label: raise!.label } } : {}), flat, maxDice, type: base.type, formula, average, min, max, parts, times, selfHeal, ...(allyHeal ? { allyHeal } : {}) });
   }
   return out;
 }

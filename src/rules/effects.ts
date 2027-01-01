@@ -42,6 +42,21 @@ export const EFFECT_NOTES = [
   'waterBreathing',
   'elementalAttunement',
   'cloakOfShadows',
+  'duplicity',
+  'shadowform',
+  'dispersion',
+  'coronaOfLight',
+  'tricksterBlessing',
+  'vampiricEmbrace',
+  'sacredWeapon',
+  'halfCover',
+  'holyNimbus',
+  'elderChampion',
+  'livingLegend',
+  'frightfulAura',
+  'crit19',
+  'vowTarget',
+  'dreadLord',
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -131,6 +146,38 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   'superior-defense': () => ({ resistances: ALL_DAMAGE }),
   'elemental-attunement': () => ({ notes: ['elementalAttunement'] }),
   'cloak-of-shadows': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['cloakOfShadows', 'attackersDisadvantage'] }),
+  // Cleric domains (2024 and extended sources).
+  'blessing-of-the-trickster': () => ({ mods: [{ target: 'check', skill: 'stealth', value: 0, advantage: true }], notes: ['tricksterBlessing'], lasts: 'long' }),
+  'invoke-duplicity': () => ({ notes: ['duplicity'] }),
+  // 2014 Trickery (and Ambition) names.
+  'channel-divinity-invoke-duplicity': () => ({ notes: ['duplicity'] }),
+  'channel-divinity-cloak-of-shadows': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['invisibleEnds'] }),
+  'corona-of-light': () => ({ notes: ['coronaOfLight'] }),
+  'divine-foreknowledge': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }, { target: 'check', value: 0, advantage: true }, { target: 'save', value: 0, advantage: true }] }),
+  // +1d6 on one damage roll of a Psychic or Necrotic slot spell; Vampiric Embrace (level 17) heals as much.
+  shadowform: ({ c }) => ({ notes: c.features.some((f) => f.name === 'Vampiric Embrace') ? ['shadowform', 'vampiricEmbrace'] : ['shadowform'], spellDamage: { dice: '1d6', types: ['psychic', 'necrotic'], slotOnly: true } }),
+  dispersion: () => ({ resistances: ALL_DAMAGE, notes: ['dispersion'] }),
+  // Paladin (2024; the 2014 oaths share the names). Channel Divinity options are paid by the switch.
+  // Sacred Weapon: CHA to attack rolls with the imbued weapon (2024: a melee weapon; 2014: any weapon).
+  'sacred-weapon': ({ legacy }) => ({ mods: [{ target: 'attack', value: 'mod:cha', min: 1, ...(legacy ? {} : { weapon: 'melee' as const }) }], notes: ['sacredWeapon'] }),
+  // Half Cover: +2 AC and DEX saves until the start of your next turn.
+  'smite-of-protection': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'save', value: 2, ability: 'dex' }], notes: ['halfCover'] }),
+  'holy-nimbus': () => ({ notes: ['holyNimbus'] }),
+  'elder-champion': () => ({ notes: ['elderChampion'] }),
+  'peerless-athlete': () => ({ mods: [{ target: 'check', value: 0, skill: 'athletics', advantage: true }, { target: 'check', value: 0, skill: 'acrobatics', advantage: true }] }),
+  'living-legend': () => ({ mods: [{ target: 'check', value: 0, ability: 'cha', advantage: true }], notes: ['livingLegend'] }),
+  'living-myth': () => ({ mods: [{ target: 'check', value: 0, ability: 'cha', advantage: true }], notes: ['livingLegend'] }),
+  'vow-of-enmity': () => ({ mods: [{ target: 'attack', value: 0, advantage: true, vs: 'marked' }], notes: ['vowTarget'] }),
+  'avenging-angel': () => ({ notes: ['flySpeed', 'frightfulAura'] }),
+  'noble-scion': () => ({ notes: ['flySpeed'] }),
+  'dread-lord': () => ({ notes: ['dreadLord'] }),
+  'holy-deliverance': () => ({}),
+  'eternal-spellguard': () => ({ mods: [{ target: 'save', value: 0, advantage: true, vs: 'spells' }] }),
+  'watchers-will': () => ({ mods: [{ target: 'save', value: 0, ability: ['int', 'wis', 'cha'], advantage: true }] }),
+  'emissary-of-peace': () => ({ mods: [{ target: 'check', value: 5, skill: 'persuasion' }] }),
+  'invincible-conqueror': () => ({ resistances: [...ALL_DAMAGE!, 'force'], notes: ['crit19'] }),
+  'exalted-champion': () => ({ mods: [{ target: 'save', value: 0, ability: 'wis', advantage: true }], resistances: ['bludgeoning', 'piercing', 'slashing'] }),
+  'legendary-strike': () => ({ notes: ['crit19'] }),
   // Ocean Abyss Naga.
   gorging: () => gorgingBody(1),
   'slick-body': () => ({ mods: [{ target: 'save', value: 0, ability: 'dex', advantage: true }], notes: ['wetSurface'], lasts: 'untilEnded' }),
@@ -161,7 +208,9 @@ export function spellEffect(c: Character, s: Spell, slot?: number): ActiveEffect
 
 /** The effect this feature turns on, if it has one (Rage, Bladesong, Pact of the Blade). */
 export function featureEffect(c: Character, f: Pick<Feature, 'id' | 'name'>): ActiveEffect | undefined {
-  const body = FEATURE_EFFECTS[effectKey(f.name)]?.({ legacy: /\(2014\)\s*$/.test(f.name), c });
+  // A 2014 subclass's feature keeps its plain name; its source says 2014 ("Oath of Devotion (2014) 3").
+  const source = (f as Partial<Feature>).source ?? c.features.find((x) => x.id === f.id)?.source ?? '';
+  const body = FEATURE_EFFECTS[effectKey(f.name)]?.({ legacy: /\(2014\)\s*$/.test(f.name) || /\(2014\)/.test(source), c });
   if (!body) return undefined;
   return { id: `feature:${f.id}`, name: f.name, source: f.name, ...body };
 }

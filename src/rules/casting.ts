@@ -5,16 +5,18 @@
  * Pure functions: they return a new Character and events for the UI.
  */
 import { sumMods } from './modifiers';
-import { featureCost, spendFeature } from './resources';
+import { featureCost, spendFeature, spendUses } from './resources';
 import { saveBonus } from './proficiency';
 import { pactSlots, pactSlotsAvailable, slotsAvailable, spellSlots } from './spellcasting';
 import type { Character, Spell, SpellCasting } from './types';
 import { afterSchoolCast, type SchoolCastEvent } from './wizardSchools';
+import { divineInterventionFor } from './cleric';
 
 export type CastWay =
   | { kind: 'atWill' }
   | { kind: 'ritual' }
-  | { kind: 'free'; left: number; max: number }
+  /** `level`/`cost`: a free cast raised with extra points (2014 Four Elements: 1 more ki per level). */
+  | { kind: 'free'; left: number; max: number; level?: number; cost?: number; featureId?: string }
   | { kind: 'slot'; level: number; left: number }
   | { kind: 'pact'; level: number; left: number };
 
@@ -56,13 +58,22 @@ export function castWays(c: Character, spell: Spell): CastWay[] {
   // A feature without uses that spends another's (Shadow Arts: 1 Focus Point per Darkness).
   else if (paid?.owner.uses) {
     const per = paid.amount || 1;
-    ways.push({ kind: 'free', left: Math.floor(Math.max(0, paid.owner.uses.max - paid.owner.uses.used) / per), max: Math.floor(paid.owner.uses.max / per) });
+    const pool = Math.max(0, paid.owner.uses.max - paid.owner.uses.used);
+    ways.push({ kind: 'free', left: Math.floor(pool / per), max: Math.floor(paid.owner.uses.max / per) });
+    // Four Elements (2014): extra ki raises a discipline spell 1 level per point, up to a total cap.
+    const cap = spell.upcast && spell.level > 0 && /\/disciplines:/.test(feature?.id ?? "") ? disciplineKiCap(c) : 0;
+    for (let level = spell.level + 1, cost = per + 1; level <= 9 && cost <= cap; level++, cost++) {
+      ways.push({ kind: 'free', level, cost, left: Math.floor(pool / cost), max: Math.floor(paid.owner.uses.max / cost) });
+    }
   }
   else if (how.mode === 'free' && how.free) ways.push({ kind: 'free', left: Math.max(0, how.free.max - how.free.used), max: how.free.max });
   // 2024: a prepared Ritual spell can be cast as a ritual; a Wizard's Ritual Adept also casts the
   // rituals in the spellbook that aren't prepared.
   const adept = spell.classId === 'wizard' && c.features.some((f) => f.name === 'Ritual Adept');
   if (spell.ritual && (spell.prepared || adept)) ways.push({ kind: 'ritual' });
+  // Cleric 10, Divine Intervention: any Cleric spell of level 1–5 (not a Reaction), free, once per Long Rest.
+  const intervention = divineInterventionFor(c, spell);
+  if (intervention) ways.push({ kind: 'free', left: 1, max: 1, featureId: intervention.id });
   if (how.mode === 'free' && !how.slots) return ways;
   if (!slotReady(spell)) return ways;
   const pact = pactSlots(c);
@@ -107,7 +118,17 @@ export function usableWays(c: Character, spell: Spell): CastWay[] {
 
 /** The slot level a way casts at (a free use or ritual casts at the spell's own level). */
 export function castLevel(spell: Spell, way: CastWay): number {
-  return way.kind === 'slot' || way.kind === 'pact' ? way.level : spell.level;
+  return way.kind === 'slot' || way.kind === 'pact' ? way.level : way.kind === 'free' && way.level ? way.level : spell.level;
+}
+
+/**
+ * Way of the Four Elements (2014): most ki one discipline spell may cost with extra points for a higher
+ * level: 3 at Monk level 5, 4 at 9, 5 at 13, 6 at 17 (0 = no raising).
+ */
+export function disciplineKiCap(c: Character): number {
+  if (!c.features.some((f) => /spend extra ki to cast a discipline spell/i.test(f.description ?? ''))) return 0;
+  const monk = c.classes?.find((x) => /^monk/.test(x.classId))?.level ?? (/monk/i.test(c.className) ? c.level : 0);
+  return monk >= 17 ? 6 : monk >= 13 ? 5 : monk >= 9 ? 4 : monk >= 5 ? 3 : 0;
 }
 
 /** Casting `spell` now would end Concentration on this other spell. */
@@ -125,12 +146,21 @@ export function canSkipConcentration(c: Character, spell: Spell, way: CastWay): 
 export function castSpell(c: Character, spellId: string, way: CastWay, opts: { concentrate?: boolean } = {}): { character: Character; events: CastEvent[] } | undefined {
   const spell = c.spells.find((s) => s.id === spellId);
   if (!spell) return undefined;
-  if (!usableWays(c, spell).some((w) => w.kind === way.kind && ('level' in w ? 'level' in way && w.level === way.level : true))) return undefined;
+  const same = (w: CastWay) =>
+    w.kind === way.kind &&
+    ('level' in w || 'level' in way ? 'level' in w && 'level' in way && w.level === way.level : true) &&
+    (w.kind === 'free' ? w.featureId === (way as { featureId?: string }).featureId : true);
+  if (!usableWays(c, spell).some(same)) return undefined;
   let next: Character = { ...c, updatedAt: Date.now() };
-  if (way.kind === 'free' && spellCasting(c, spell).featureId) {
+  if (way.kind === 'free' && way.featureId) {
+    const spent = spendUses(next, way.featureId, 1);
+    if (!spent) return undefined;
+    next = spent;
+  } else if (way.kind === 'free' && spellCasting(c, spell).featureId) {
     const fid = spellCasting(c, spell).featureId;
     const feature = c.features.find((f) => f.id === fid);
-    const paid = feature && !feature.uses ? spendFeature(next, feature) : undefined;
+    const raised = way.cost && feature ? featureCost(c, feature) : undefined;
+    const paid = raised ? spendUses(next, raised.featureId, way.cost!) : feature && !feature.uses ? spendFeature(next, feature) : undefined;
     if (paid) next = paid;
     else next.features = c.features.map((f) => (f.id === fid && f.uses ? { ...f, uses: { ...f.uses, used: f.uses.used + 1 } } : f));
   } else if (way.kind === 'free') {

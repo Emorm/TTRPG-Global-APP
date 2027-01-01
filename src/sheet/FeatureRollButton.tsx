@@ -1,4 +1,4 @@
-import { featureCost, featureRollExpression, heal, refillOnUse, roll, setTempHp, spendFeature, usesLeft, type Feature } from '@/rules';
+import { featureCost, featureEffect, featureRollExpression, halfHpCap, healDiceMaxed, heal, lockUses, refillOnUse, restLock, roll, rollMaxed, setTempHp, spendFeature, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -19,24 +19,39 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
   // What a roll spends: another feature's uses (Land's Aid → Wild Shape) or one of its own.
   // An optional cost (Deflect Attacks' redirect, Patient Defense) is paid with the Use button, not the roll.
   const anyCost = featureCost(ch, feature);
-  const cost = anyCost?.optional ? undefined : anyCost;
-  const payer = cost?.owner ?? (feature.uses ? feature : undefined);
+  // Greater Divine Intervention: the roll is the Long Rests Divine Intervention stays locked (the Wish cast paid the use).
+  const lock = restLock(ch, feature);
+  const cost = anyCost?.optional || lock ? undefined : anyCost;
+  // A feature whose use is spent by switching its effect on (Holy Nimbus) rolls for free while it lasts.
+  const payer = cost?.owner ?? (feature.uses && !featureEffect(ch, feature) ? feature : undefined);
   const amount = cost?.amount ?? 1;
   const spends = !!payer;
   const left = payer ? usesLeft(payer) : 0;
   // A feature with its own uses and a cost needs both (Hand of Ultimate Mercy).
   const noUses = spends && (left < amount || (!!cost && !!feature.uses && usesLeft(feature) < 1));
-  const doRoll = (forOther = false) => {
+  // Supreme Healing: a Channel Divinity heal uses the highest number on each die.
+  const maxed = r.kind === 'heal' && /d/.test(expr) && healDiceMaxed(ch, feature);
+  const doRoll = (forOther = false, asDamage = false) => {
     let result;
     try {
-      result = roll(expr);
+      result = maxed && !asDamage ? rollMaxed(expr) : roll(expr);
     } catch {
       return report([t('features.rollBad', { dice: expr })]);
     }
     const dice = result.terms.filter((x) => x.term.kind === 'dice').flatMap((x) => x.rolls).join(', ');
-    const lines = [t(`features.rolled.${r.kind}`, { name: feature.name, total: result.total, label: r.label ?? '' }).trim(), `${expr} · ${dice}`];
+    const kind = asDamage ? 'damage' : r.kind;
+    const lines = [t(`features.rolled.${kind}`, { name: feature.name, total: result.total, label: (asDamage ? r.orDamage : r.label) ?? '' }).trim(), `${expr} · ${dice}`];
+    if (maxed && !asDamage) lines.push(t('features.healMaxed'));
     // Uncanny Metabolism also gives all Focus Points back.
     const spent = refillOnUse(spends ? (spendFeature(ch, feature) ?? ch) : ch, feature);
+    if (lock) {
+      save(lockUses(ch, lock.owner.id, result.total));
+      return report([...lines, t('features.restLocked', { name: lock.owner.name, count: result.total })]);
+    }
+    if (asDamage) {
+      if (spends) save(spent);
+      return report(lines);
+    }
     // Two rolls with one use (Land's Aid): both are shown; the second goes to whoever you choose.
     if (r.also && alsoExpr) {
       let second;
@@ -50,10 +65,13 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
       if (spends) save(spent);
       return report(lines);
     }
-    if (r.kind === 'heal' && forOther) {
+    // Preserve Life: no creature goes above half its Hit Point maximum; the pool is shared out.
+    const cap = r.kind === 'heal' ? halfHpCap(ch, feature, result.total) : undefined;
+    if ((r.kind === 'heal' || r.kind === 'temp') && forOther) {
       if (spends) save(spent);
-      return report([...lines, t('features.healOther')]);
+      return report([...lines, t(r.kind === 'temp' ? 'features.tempOther' : 'features.healOther'), ...(cap !== undefined ? [t('features.halfCapOther')] : [])]);
     }
+    if (cap !== undefined) return apply(heal(spent, cap, rules), [t('features.rolled.other', { name: feature.name, total: result.total }), ...lines.slice(1), t('features.halfCap', { amount: cap, rest: result.total - cap })]);
     if (r.kind === 'heal') return apply(heal(spent, result.total, rules), lines);
     if (r.kind === 'temp') return apply(setTempHp(spent, result.total), lines);
     // Damage and other rolls still pay their cost (Land's Aid spends a Wild Shape use).
@@ -61,28 +79,48 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
     report(lines);
   };
   // Spending a use asks first, so a stray tap while scrolling costs nothing.
-  const onPress = (forOther = false) =>
+  const onPress = (forOther = false, asDamage = false) =>
     spends
       ? confirmThen(
           t('turn.useTitle'),
           cost ? t('featureUse.spendsOther', { amount, name: payer!.name, left: left - amount }) : t('turn.useAsk', { name: feature.name, left: left - 1 }),
           t('turn.use'),
           t('common.cancel'),
-          () => doRoll(forOther),
+          () => doRoll(forOther, asDamage),
           false,
         )
-      : doRoll(forOther);
+      : doRoll(forOther, asDamage);
+  const forSomeone = r.touch && (r.kind === 'heal' || r.kind === 'temp');
+  // A heal that can hurt instead (Divine Spark): a damage button too.
+  const damageButton = r.orDamage ? (
+    <Button
+      kind="secondary"
+      label={`🎲 ${expr} · ${t('features.damageButton')}`}
+      accessibilityLabel={t('features.rollAria', { name: feature.name, dice: expr })}
+      disabled={noUses}
+      onPress={() => onPress(false, true)}
+      style={{ minHeight: 36, paddingHorizontal: Space.sm }}
+    />
+  ) : null;
   const button = (
     <Button
       kind="secondary"
-      label={`🎲 ${expr}${alsoExpr ? ` + ${alsoExpr}` : ''}${r.touch && r.kind === 'heal' ? ` · ${t('features.healMe')}` : ''}`}
+      label={`🎲 ${maxed ? t('features.maxed', { dice: expr }) : expr}${alsoExpr ? ` + ${alsoExpr}` : ''}${forSomeone ? ` · ${t('features.healMe')}` : ''}`}
       accessibilityLabel={t('features.rollAria', { name: feature.name, dice: expr })}
       disabled={noUses}
       onPress={() => onPress()}
       style={{ minHeight: 36, paddingHorizontal: Space.sm }}
     />
   );
-  if (!(r.touch && r.kind === 'heal')) return button;
+  if (!forSomeone)
+    return damageButton ? (
+      <>
+        {button}
+        {damageButton}
+      </>
+    ) : (
+      button
+    );
   // Healing by touch: yourself, or another creature (the result is only shown).
   return (
     <>
@@ -95,6 +133,7 @@ export function FeatureRollButton({ ctx, feature }: { ctx: SheetContext; feature
         onPress={() => onPress(true)}
         style={{ minHeight: 36, paddingHorizontal: Space.sm }}
       />
+      {damageButton}
     </>
   );
 }

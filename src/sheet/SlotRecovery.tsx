@@ -47,14 +47,14 @@ export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
   return (
     <Card title={t('slotRecovery.title')}>
       {recoveries.map((r) => {
-        const left = usesLeft(r.feature);
+        const left = usesLeft(r.feature) > 0 && (!r.also || usesLeft(r.also) > 0);
         const pick = picked[r.feature.id] ?? [];
         const sum = pick.reduce((a, b) => a + b, 0);
         const spentAt = (l: number) => (ch.slotsUsed[l - 1] ?? 0) - pick.filter((x) => x === l).length;
         return (
           <View key={r.feature.id} style={{ gap: Space.xs }}>
             <T style={{ fontWeight: '700' }}>{r.feature.name}</T>
-            <T kind="muted">{left ? t('slotRecovery.budget', { sum, budget: r.budget }) : t('slotRecovery.usedUp')}</T>
+            <T kind="muted">{left ? (r.also ? t('slotRecovery.harness', { level: r.maxLevel, pool: r.also.name }) : t('slotRecovery.budget', { sum, budget: r.budget })) : r.also && usesLeft(r.feature) > 0 ? t('slotRecovery.needsPool', { pool: r.also.name }) : t('slotRecovery.usedUp')}</T>
             {left ? (
               <>
                 <Row>
@@ -68,7 +68,7 @@ export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
                         onPress={() => {
                           // Add one more of this level while it fits; otherwise take one back off (not all of them).
                           const last = pick.lastIndexOf(l);
-                          const next = spentAt(l) > 0 && sum + l <= r.budget ? [...pick, l] : last >= 0 ? [...pick.slice(0, last), ...pick.slice(last + 1)] : pick;
+                          const next = r.maxSlots === 1 ? (pick[0] === l ? [] : [l]) : spentAt(l) > 0 && sum + l <= r.budget ? [...pick, l] : last >= 0 ? [...pick.slice(0, last), ...pick.slice(last + 1)] : pick;
                           setPicked({ ...picked, [r.feature.id]: next });
                         }}
                       />

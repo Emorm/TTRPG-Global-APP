@@ -1,3 +1,4 @@
+import { proficiencyBonus } from './abilities';
 import { usesLeft } from './resources';
 import { spellSlots, spendSlot, type CastOption } from './spellcasting';
 import type { Character, Feature } from './types';
@@ -26,7 +27,14 @@ export interface SlotRecovery {
   budget: number;
   /** Highest slot level it can bring back. */
   maxLevel: number;
+  /** At most this many slots at once (Harness Divine Power: one). */
+  maxSlots?: number;
+  /** Another pool that pays too, one use (Harness Divine Power spends a Channel Divinity use). */
+  also?: Feature;
 }
+
+/** The Channel Divinity pool itself (not one of its options). */
+const channelDivinity = (c: Character): Feature | undefined => c.features.find((f) => /^channel divinity\b/i.test(f.name) && !/:/.test(f.name) && f.uses?.max);
 
 /** The slot-recovery features you have (with their budgets), used or not. */
 export function slotRecoveries(c: Character): SlotRecovery[] {
@@ -37,6 +45,12 @@ export function slotRecoveries(c: Character): SlotRecovery[] {
     // An attuned Arcane Grimoire: Arcane Recovery brings back 1 more level of slots.
     const grimoire = r.classId === 'wizard' && c.inventory.some((i) => i.attuned && /arcane grimoire/i.test(i.name)) ? 1 : 0;
     if (feature && level > 0) out.push({ feature, budget: Math.ceil(level / 2) + grimoire, maxLevel: 5 });
+  }
+  // Harness Divine Power (2014, TCE; Cleric and Paladin): one slot of a level up to half your Proficiency Bonus, rounded up.
+  const cd = channelDivinity(c);
+  for (const feature of c.features.filter((f) => /^harness divine power\b/i.test(f.name) && f.uses?.max)) {
+    const top = Math.ceil(proficiencyBonus(c.level) / 2);
+    if (cd) out.push({ feature, budget: top, maxLevel: top, maxSlots: 1, also: cd });
   }
   return out;
 }
@@ -49,12 +63,14 @@ export function recoverSlots(c: Character, featureId: string, levels: number[]):
   const rec = slotRecoveries(c).find((r) => r.feature.id === featureId);
   if (!rec || usesLeft(rec.feature) < 1 || !levels.length) return undefined;
   if (levels.reduce((a, b) => a + b, 0) > rec.budget || levels.some((l) => l < 1 || l > rec.maxLevel)) return undefined;
+  if (rec.maxSlots && levels.length > rec.maxSlots) return undefined;
+  if (rec.also && usesLeft(rec.also) < 1) return undefined;
   const used = [...c.slotsUsed];
   for (const l of levels) {
     if ((used[l - 1] ?? 0) < 1) return undefined;
     used[l - 1] -= 1;
   }
-  const features = c.features.map((f) => (f.id === featureId ? { ...f, uses: { ...f.uses!, used: f.uses!.used + 1 } } : f));
+  const features = c.features.map((f) => (f.id === featureId || f.id === rec.also?.id ? { ...f, uses: { ...f.uses!, used: f.uses!.used + 1 } } : f));
   return { ...c, slotsUsed: used, features, updatedAt: Date.now() };
 }
 

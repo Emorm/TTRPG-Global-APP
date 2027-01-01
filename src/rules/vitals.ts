@@ -256,6 +256,12 @@ export function changeSupplies(c: Character, delta: number): VitalsResult {
 function rechargeFeatures(features: Feature[], on: Recharge): Feature[] {
   return features.map((f) => {
     if (!f.uses) return f;
+    // Locked for a number of Long Rests (Greater Divine Intervention): a Long Rest counts one down, the last one gives the uses back.
+    if (f.uses.locked) {
+      if (on !== 'long') return f;
+      if (f.uses.locked > 1) return { ...f, uses: { ...f.uses, locked: f.uses.locked - 1 } };
+      return { ...f, uses: { ...f.uses, used: 0, locked: undefined } };
+    }
     if (on === 'long' || f.uses.recharge === 'short') return { ...f, uses: { ...f.uses, used: 0 } };
     // Some Long Rest features give back a use or two on a Short Rest (2024 Channel Divinity).
     if (f.uses.shortRest && f.uses.used > 0) return { ...f, uses: { ...f.uses, used: Math.max(0, f.uses.used - f.uses.shortRest) } };

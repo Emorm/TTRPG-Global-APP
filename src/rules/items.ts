@@ -655,7 +655,9 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const typed = riders.filter((x) => !x.ranged || (w.ranged && !thrown)).map(({ dice: d, type: ty }) => ({ dice: d, type: ty }));
     // A melee weapon with a rider on ranged hits can be thrown (Dwarven Thrower gains Thrown 20/60 ft).
     const thrownOnly = !w.ranged ? riders.filter((x) => x.ranged).map(({ dice: d, type: ty }) => ({ dice: d, type: ty })) : [];
-    const extraTyped = typed.length ? typed : undefined;
+    // Feature damage of its own type (Radiant Strikes: 1d8 Radiant) is rolled beside the weapon's.
+    const typedAll = [...typed, ...(dmgMods.typed ?? [])];
+    const extraTyped = typedAll.length ? typedAll : undefined;
     const dice = monkWeapon && dieAvg(c.unarmed?.die) > dieAvg(weaponDie) ? c.unarmed!.die! : weaponDie;
     // Bloodshed Blade: an ability modifier (at least +1) added to this weapon's damage.
     const abilityDamage = r.active && r.effects?.damageAbility ? Math.max(1, abilityModifier(abilities[r.effects.damageAbility])) : 0;
@@ -725,7 +727,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         disadvantage: rowDisadvantage,
         rolls: rowRolls,
         mastery,
-        extra: [...typed, ...thrownOnly],
+        extra: [...typedAll, ...thrownOnly],
       });
     }
     if (versatileDie && freeHand) {
@@ -775,6 +777,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range: '5 ft',
       notes: '',
       advantage: atk.advantage || undefined,
+      extra: dmgMods.typed,
     });
   }
 
@@ -797,16 +800,20 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     });
   }
   // Armorer (2024): the Arcane Armor's model weapon, while wearing armor. It can use INT; +1 from level 9.
-  const model = c.features.find((f) => /^Armor Model: (Dreadnaught|Guardian|Infiltrator)$/.test(f.name))?.name.slice(13);
+  // Armorer (2014 / UA 2014): Thunder Gauntlets 1d8 or Lightning Launcher 1d6 at every level, no +1.
+  const modelFeature = c.features.find((f) => /^Armor Model: (Dreadnaught|Guardian|Infiltrator)$/.test(f.name));
+  const model = modelFeature?.name.slice(13);
+  const legacyModel = !!modelFeature && /\/sub:[^/]*-(?:ua)?2014\//.test(modelFeature.id);
   if (model && items.some((r) => r.item.equipped && r.armor && r.armor.category !== 'shield')) {
     const lvl = c.classes?.find((x) => /^artificer/.test(x.classId))?.level ?? c.level;
     const int = abilityModifier(abilities.int);
     const ranged = model === 'Infiltrator';
     const base = ranged ? dex : str;
     const ability: Ability = int > base ? 'int' : ranged ? 'dex' : 'str';
-    const m = Math.max(int, base) + (lvl >= 9 ? 1 : 0);
-    const name = model === 'Dreadnaught' ? 'Force Demolisher' : model === 'Guardian' ? 'Thunder Pulse' : 'Lightning Launcher';
-    const die = model === 'Dreadnaught' ? (lvl >= 15 ? '2d6' : '1d10') : model === 'Guardian' ? (lvl >= 15 ? '1d10' : '1d8') : lvl >= 15 ? '2d6' : '1d6';
+    const m = Math.max(int, base) + (lvl >= 9 && !legacyModel ? 1 : 0);
+    const name = model === 'Dreadnaught' ? 'Force Demolisher' : model === 'Guardian' ? (legacyModel ? 'Thunder Gauntlets' : 'Thunder Pulse') : 'Lightning Launcher';
+    const top = lvl >= 15 && !legacyModel;
+    const die = model === 'Dreadnaught' ? (top ? '2d6' : '1d10') : model === 'Guardian' ? (top ? '1d10' : '1d8') : top ? '2d6' : '1d6';
     const type = model === 'Dreadnaught' ? 'Force' : model === 'Guardian' ? 'Thunder' : 'Lightning';
     const ctx: ModContext = { weapon: { ranged, thrown: false, name, oneHanded: false, properties: [] } };
     const atk = sumMods(c, 'attack', { ctx, ability });
@@ -817,7 +824,9 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         ? 'Arcane Armor, Reach: push or pull a smaller target up to 10 ft on a hit'
         : model === 'Guardian'
           ? 'Arcane Armor: the target has Disadvantage on attacks against anyone but you until the start of your next turn'
-          : `Arcane Armor: +${lvl >= 15 ? '2d6' : '1d6'} Lightning once per turn on a hit`;
+          : legacyModel
+            ? `Arcane Armor: +1d6 Lightning once per turn on a hit${lvl >= 15 ? '; the target glimmers: the next attack against it has Advantage and deals +1d6 Lightning' : ''}`
+            : `Arcane Armor: +${lvl >= 15 ? '2d6' : '1d6'} Lightning once per turn on a hit`;
     out.push({
       id: `${WEAPON_ATTACK_PREFIX}armor-model`,
       name,

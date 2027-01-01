@@ -25,6 +25,7 @@ import {
   slotReady,
   castingBlocked,
   componentCheck,
+  freeCastSkipsMaterial,
   skipsVerbal,
   spendComponents,
   formatModifier,
@@ -58,7 +59,8 @@ import { scribePlan, scribeScroll } from '@/rules/scribe';
 import { spellbookClass } from '@/rules/spellbook';
 import { SpellbookCard } from './SpellbookCard';
 import { SpellFilterBar } from './SpellFilterBar';
-import { filterCount, matchesSpellFilter, type SpellFilter, type SpellLike } from '@/rules/spellInfo';
+import { SpellStoringCard } from './SpellStoringCard';
+import { filterCount, matchesSpellFilter, sortSpells, type SpellFilter, type SpellLike } from '@/rules/spellInfo';
 import type { SpellDef } from '@/content/types';
 import { Button, Card, Chip, Field, Panel, PipButtons, Row, StatTile, SwitchRow, T } from '@/ui/kit';
 import { TERM_STYLE, useExplain } from '@/ui/Terms';
@@ -117,7 +119,8 @@ function wayLabel(t: TFn, w: CastWay): string {
     case 'ritual':
       return t('spells.ritualWay');
     case 'free':
-      return t('spells.freeWay', { left: w.left });
+      if (w.featureId) return t('spells.interventionWay');
+      return w.level ? t('spells.freeWayRaised', { level: w.level, cost: w.cost ?? 0, left: w.left }) : t('spells.freeWay', { left: w.left });
     case 'slot':
       return t('spells.slotWay', { level: w.level, left: w.left });
     case 'pact':
@@ -231,7 +234,8 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
   const dc = spellSaveDC(ch);
   const attack = spellAttackBonus(ch);
   const levelName = (l: number) => (l === 0 ? t('spells.cantrips') : t('spells.levelN', { level: l }));
-  const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name);
+  // The chosen order inside each level (Rituals first, School…); highest level first flips the groups.
+  const order = (list: Spell[]) => sortSpells(list, (s) => ({ name: s.name, level: s.level, school: s.school, ritual: s.ritual, concentration: s.concentration }), filter.sort);
 
   const lib = useLibrary();
   const { prepChoices, changePrepared, setPrepared } = usePreparedSetter(ctx);
@@ -287,6 +291,7 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
         </Card>
       ) : null}
       <SlotRecoveryCard ctx={ctx} />
+      <SpellStoringCard ctx={ctx} />
 
       {adding === 'list' ? (
         <SpellPicker
@@ -356,26 +361,23 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
 
       {only === 'free' ? (
         <Card title={t('spells.filterFree')}>
-          {shown
-            .filter((s) => isFreeSpell(ch, s))
-            .sort(byName)
-            .map((spell) => (
+          {order(shown.filter((s) => isFreeSpell(ch, s))).map((spell) => (
               <SpellRow key={spell.id} ctx={ctx} spell={spell} setPrepared={setPrepared} />
             ))}
         </Card>
       ) : (
         <>
           {only !== 'all' && !levels.includes(only) ? <T kind="muted">{t('layout.noSpellsAtLevel')}</T> : null}
-          {(only === 'all' ? levels : levels.filter((l) => l === only)).filter((l) => shown.some((s) => s.level === l)).map((level) => (
-            <Card key={level} title={levelName(level)}>
-              {shown
-                .filter((s) => s.level === level)
-                .sort(byName)
-                .map((spell) => (
+          {(only === 'all' ? levels : levels.filter((l) => l === only))
+            .filter((l) => shown.some((s) => s.level === l))
+            .sort((a, b) => (filter.sort === 'levelDesc' ? b - a : a - b))
+            .map((level) => (
+              <Card key={level} title={levelName(level)}>
+                {order(shown.filter((s) => s.level === level)).map((spell) => (
                   <SpellRow key={spell.id} ctx={ctx} spell={spell} setPrepared={setPrepared} />
                 ))}
-            </Card>
-          ))}
+              </Card>
+            ))}
         </>
       )}
       <RemovedSpells ctx={ctx} />
@@ -609,7 +611,9 @@ function SpellDetails({
   const blocked = castingBlocked(ch, def?.components.m);
   // Components: the material item, a pouch or a focus; a costly one used up; no Verbal spell while Silenced.
   const [pick, setPick] = useState<string | undefined>(undefined);
-  const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents, pick }), [ch, spell, def, lib.items, ctx.rules.skipComponents, pick]);
+  // Divine Intervention casts need no Material component.
+  const noMaterial = way?.kind === 'free' && (!!way.featureId || freeCastSkipsMaterial(ch, spell));
+  const comps = useMemo(() => componentCheck(ch, spell, def, lib.items, { skip: ctx.rules.skipComponents, pick, noMaterial }), [ch, spell, def, lib.items, ctx.rules.skipComponents, pick, noMaterial]);
   const picked = comps.material?.use?.[0]?.itemId ?? pick;
   const [useUp, setUseUp] = useState(true);
   const { guard, panel: cursePanel } = useCurseGuard(ctx);
@@ -661,6 +665,7 @@ function SpellDetails({
       lines.push(t(n.kind === 'heal' ? 'spells.rolledHeal' : 'spells.rolledDamage', { rolls: n.type ? `${rolls} ${t(`damageTypes.${n.type}`)}` : rolls }));
       how();
       if (n.selfHeal) lines.push(t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount }));
+      if (n.allyHeal) lines.push(t('spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount }));
     }
     for (const e of res.events) {
       if (e.type === 'concentrationEnded') lines.push(t('spells.concentrationEndedOn', { name: e.name }));
@@ -732,6 +737,7 @@ function SpellDetails({
           <Text style={{ color: n.kind === 'damage' ? c.hlDamage : c.hlHealing, fontWeight: '800', fontSize: 16 }}>{numbersText(t, n)}</Text>
           <Text style={{ color: c.muted, fontSize: 13 }}>{partsText(t, n)}</Text>
           {n.selfHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t('spells.selfHeal', { label: n.selfHeal.label, amount: n.selfHeal.amount })}</Text> : null}
+          {n.allyHeal ? <Text style={{ color: c.success, fontSize: 13 }}>{t('spells.allyHeal', { label: n.allyHeal.label, amount: n.allyHeal.amount })}</Text> : null}
         </View>
       ))}
       {numbers.length === 0 && spell.effect ? <RulesText text={spell.effect} /> : null}

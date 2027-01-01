@@ -13,7 +13,7 @@
  *   times the spell's level; it flies from a level 4 slot; its Slam deals 1d8 + the spell's level.
  */
 import type { BeastDef, StatBlockEntry } from '../content/types';
-import { abilityModifier, spellAttackBonus, spellSaveDC } from './abilities';
+import { abilityModifier, pbOf, spellAttackBonus, spellSaveDC } from './abilities';
 import { summonForSpell, summonStats } from './summons';
 import { callingForSpell } from './callings';
 import type { Character, Companion, CompanionKind } from './types';
@@ -143,6 +143,89 @@ export function artificerConstructs(c: Character): ArtificerConstruct[] {
   return out;
 }
 
+/** True when the construct comes from a 2014 subclass (Tasha's Battle Smith or Artillerist, ids ending in -2014). */
+export function legacyConstruct(c: Character, kind: ArtificerConstruct): boolean {
+  const pattern = kind === 'defender' ? /battle-smith/ : kind === 'cannon' ? /artillerist/ : null;
+  if (!pattern) return false;
+  return (c.build?.classes ?? []).some((x) => /^artificer/.test(x.classId) && pattern.test(x.subclassId ?? '') && /-(?:ua)?2014$/.test(x.subclassId ?? ''));
+}
+
+/**
+ * 2014 (Tasha's) Artificer constructs:
+ * - Steel Defender: AC 15 (17 from level 15), HP 2 + INT + 5 × level, Rend 1d8 + PB Force, Repair 3/day 2d8 + PB,
+ *   Deflect Attack (from 15 the attacker takes 1d4 + INT Force).
+ * - Eldritch Cannon: AC 18, HP 5 × level, 2d8 Flamethrower / Force Ballista, 1d8 + INT Protector; +1d8 at 9,
+ *   and from 9 you can detonate it as an action (3d8 Force, DEX save, 20 ft).
+ */
+function legacyArtificerConstruct(c: Character, kind: 'defender' | 'cannon', lvl: number): BeastDef {
+  const int = abilityModifier(c.abilities.int);
+  const pb = pbOf(c);
+  const atk = spellAttackBonus(c) ?? 0;
+  const dc = spellSaveDC(c) ?? 10;
+  const base = { source: 'srd' as const, cr: 0, tags: ['2014'], languages: 'Understands the languages you know' };
+  const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+  if (kind === 'defender') {
+    const improved = lvl >= 15;
+    return {
+      ...base,
+      id: 'steel-defender-2014',
+      name: 'Steel Defender',
+      size: 'medium',
+      type: 'Construct',
+      ac: 15 + (improved ? 2 : 0),
+      hp: 2 + int + 5 * lvl,
+      hitDice: `${lvl}d8`,
+      speed: { walk: 40 },
+      abilities: { str: 14, dex: 12, con: 14, int: 4, wis: 10, cha: 6 },
+      saves: `DEX ${fmt(1 + pb)}, CON ${fmt(2 + pb)}`,
+      skills: `Athletics ${fmt(2 + pb)}, Perception ${fmt(2 * pb)}`,
+      senses: `Darkvision 60 ft., Passive Perception ${10 + 2 * pb}`,
+      traits: [
+        { name: 'Immunities', text: 'Poison damage; Charmed, Exhaustion, Poisoned.' },
+        { name: 'Vigilant', text: 'It can’t be surprised.' },
+        { name: 'Obedient', text: 'Acts right after you on your initiative and takes the Dodge action unless you command it with a Bonus Action (or you are Incapacitated).' },
+      ],
+      actions: [
+        { name: 'Force-Empowered Rend', text: 'Melee weapon attack with your spell attack modifier, reach 5 ft.', toHit: atk, damage: `1d8 + ${pb} Force` },
+        { name: 'Repair (3/Day)', text: `It, or one Construct or object within 5 ft., regains 2d8 + ${pb} Hit Points.` },
+      ],
+      reactions: [
+        {
+          name: 'Deflect Attack',
+          text: `A creature within 5 ft. attacks someone other than the defender: the attack has Disadvantage.${improved ? ` The attacker takes 1d4 + ${int} Force damage.` : ''}`,
+        },
+      ],
+    };
+  }
+  const extra = lvl >= 9 ? 1 : 0;
+  return {
+    ...base,
+    id: 'eldritch-cannon-2014',
+    name: 'Eldritch Cannon',
+    size: 'small',
+    type: 'Object',
+    ac: 18,
+    hp: 5 * lvl,
+    speed: { walk: 15 },
+    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    senses: '—',
+    languages: '—',
+    traits: [
+      { name: 'Immunities', text: 'Poison and Psychic damage. Mending restores 2d6 Hit Points. It lasts 1 hour; you can dismiss it as an action.' },
+      ...(lvl >= 15 ? [{ name: 'Fortified Position', text: 'You can have two cannons and activate both with one Bonus Action. You and your allies have Half Cover within 10 ft. of a cannon.' }] : []),
+    ],
+    actions:
+      lvl >= 9
+        ? [{ name: 'Detonate (your action)', text: `You within 60 ft.: it is destroyed and each creature within 20 ft. makes a DC ${dc} DEX save, half on a success.`, damage: '3d8 Force' }]
+        : [],
+    bonusActions: [
+      { name: 'Flamethrower', text: `Activate (you within 60 ft.; with legs it can move 15 ft.): 15-ft. Cone, DC ${dc} DEX save, half on a success.`, damage: `${2 + extra}d8 Fire` },
+      { name: 'Force Ballista', text: 'Activate: ranged spell attack, 120 ft.; a creature hit is pushed up to 5 ft. away.', toHit: atk, damage: `${2 + extra}d8 Force` },
+      { name: 'Protector', text: `Activate: the cannon and chosen creatures within 10 ft. gain ${1 + extra}d8 + ${Math.max(1, int)} Temporary Hit Points.` },
+    ],
+  };
+}
+
 /**
  * 2024 Artificer companions, worked out from the Artificer level and INT:
  * - Steel Defender (Battle Smith 3): AC 12 + INT, HP 5 + 5 × level, Rend 1d8 + 2 + INT Force, Repair 3/day.
@@ -151,6 +234,7 @@ export function artificerConstructs(c: Character): ArtificerConstruct[] {
  */
 export function artificerConstruct(c: Character, kind: ArtificerConstruct): BeastDef {
   const lvl = Math.max(artificerLevel(c), 3);
+  if ((kind === 'defender' || kind === 'cannon') && legacyConstruct(c, kind)) return legacyArtificerConstruct(c, kind, lvl);
   const int = abilityModifier(c.abilities.int);
   const atk = spellAttackBonus(c) ?? 0;
   const dc = spellSaveDC(c) ?? 10;

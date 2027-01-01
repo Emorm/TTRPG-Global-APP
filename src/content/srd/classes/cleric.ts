@@ -61,6 +61,12 @@ export const cleric: ClassDef = {
               name: 'Thaumaturge',
               text: 'Learn one extra Cleric cantrip. Your Intelligence (Arcana or Religion) checks gain a bonus equal to your Wisdom modifier (minimum +1).',
               choices: [{ id: 'cantrip', kind: 'cantrip', count: 1, spellList: 'cleric' }],
+              grants: {
+                mods: [
+                  { target: 'check', skill: 'arcana', value: 'mod:wis', min: 1 },
+                  { target: 'check', skill: 'religion', value: 'mod:wis', min: 1 },
+                ],
+              },
             },
           ],
         },
@@ -79,7 +85,7 @@ export const cleric: ClassDef = {
       level: 2,
       activation: 'action',
       cost: { feature: 'channel-divinity' },
-      roll: { dice: '{at:2=1d8,7=2d8,13=3d8,18=4d8}+{mod:wis}', kind: 'damage', label: 'Radiant or Necrotic (or Hit Points restored)' },
+      roll: { dice: '{at:2=1d8,7=2d8,13=3d8,18=4d8}+{mod:wis}', kind: 'heal', touch: true, orDamage: 'Radiant or Necrotic' },
       text: 'Channel Divinity (Magic action): point your Holy Symbol at a creature within 30 feet and roll 1d8 + Wisdom modifier. Either restore that many Hit Points, or the target makes a Constitution save, taking that much Radiant or Necrotic damage (your choice) on a failure and half on a success. The dice become 2d8 at level 7, 3d8 at 13 and 4d8 at 18.',
     },
     {
@@ -126,6 +132,15 @@ export const cleric: ClassDef = {
               name: 'Potent Spellcasting',
               text: 'Add your Wisdom modifier to the damage of any Cleric cantrip. At level 14, when you deal damage with a Cleric cantrip you can also give yourself or a creature within 60 feet Temporary Hit Points equal to twice your Wisdom modifier.',
               grants: { spellBonus: { label: 'Potent Spellcasting', damage: { ability: 'wis', cantripsOnly: true, classes: ['cleric'] } } },
+              features: [
+                {
+                  id: 'potent-spellcasting-temp',
+                  name: 'Potent Spellcasting: Temporary Hit Points',
+                  level: 14,
+                  roll: { dice: '{mod:wis}+{mod:wis}', kind: 'temp', touch: true },
+                  text: 'When a Cleric cantrip you cast deals damage, you or a creature within 60 feet gains Temporary Hit Points equal to twice your Wisdom modifier.',
+                },
+              ],
             },
           ],
         },
@@ -138,7 +153,7 @@ export const cleric: ClassDef = {
       level: 10,
       activation: 'action',
       uses: { count: 1, recharge: 'long' },
-      text: 'As a Magic action, choose any Cleric spell of level 5 or lower that doesn\'t take a Reaction to cast, and cast it without a spell slot or Material components.',
+      text: 'As a Magic action, choose any Cleric spell of level 5 or lower that doesn\'t take a Reaction to cast, and cast it without a spell slot or Material components. Once per Long Rest.',
     },
     asi(12),
     {
@@ -159,7 +174,10 @@ export const cleric: ClassDef = {
       id: 'greater-divine-intervention',
       name: 'Greater Divine Intervention',
       level: 20,
-      text: 'When you use Divine Intervention, you can choose Wish. If you do, you can\'t use Divine Intervention again until you finish 2d4 Long Rests.',
+      cost: { feature: 'divine-intervention' },
+      roll: { dice: '2d4', kind: 'other', label: 'Long Rests' },
+      grants: { spells: [{ id: 'wish', free: 'feature', noSlots: true }] },
+      text: 'When you use Divine Intervention, you can choose Wish: cast it from your spells with your Divine Intervention use. If you do, you can\'t use Divine Intervention again until you finish 2d4 Long Rests (roll them here after the Wish).',
     },
   ],
   equipment: {
@@ -227,6 +245,7 @@ export const lifeDomain: SubclassDef = {
       level: 3,
       activation: 'action',
       cost: { feature: 'channel-divinity' },
+      roll: { dice: '{at:3=15,4=20,5=25,6=30,7=35,8=40,9=45,10=50,11=55,12=60,13=65,14=70,15=75,16=80,17=85,18=90,19=95,20=100}', kind: 'heal', touch: true },
       text: 'Channel Divinity (Magic action): restore a total of Hit Points equal to five times your Cleric level, divided as you choose among Bloodied creatures in a 30-foot Emanation. No creature can be healed above half its Hit Point maximum this way.',
     },
     {

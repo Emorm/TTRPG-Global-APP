@@ -97,7 +97,7 @@ export const paladin: ClassDef = {
       name: 'Channel Divinity',
       level: 3,
       uses: { count: 'col:channel-divinity', recharge: 'long', shortRest: 1 },
-      text: 'You channel divine energy (2 uses, 3 from level 11); you regain one use on a Short Rest and all on a Long Rest. Divine Sense: as a Bonus Action, for 10 minutes you know the location of any Celestial, Fiend or Undead within 60 feet, and sense consecrated or desecrated places there.',
+      text: 'You channel divine energy (2 uses, 3 from level 11); you regain one use on a Short Rest and all on a Long Rest. An option that forces a save uses your spell save DC. Divine Sense: as a Bonus Action, for 10 minutes you know the location of any Celestial, Fiend or Undead within 60 feet, and sense consecrated or desecrated places there.',
     },
     {
       id: 'divine-sense',
@@ -119,7 +119,7 @@ export const paladin: ClassDef = {
     },
     {
       id: 'aura-of-protection',
-      grants: { mods: [{ target: 'save', value: 'mod:cha', min: 1 }] },
+      grants: { mods: [{ target: 'save', value: 'mod:cha', min: 1, when: 'notIncapacitated' }] },
       name: 'Aura of Protection',
       level: 6,
       text: 'You radiate a 10-foot Emanation while not Incapacitated. You and allies in it add your Charisma modifier (minimum +1) to saving throws. A creature benefits from only one Aura of Protection at a time.',
@@ -143,7 +143,7 @@ export const paladin: ClassDef = {
     {
       id: 'radiant-strikes',
       name: 'Radiant Strikes',
-      grants: { mods: [{ target: 'damage', value: '1d8', weapon: 'melee' }] },
+      grants: { mods: [{ target: 'damage', value: '1d8', weapon: 'melee', damageType: 'radiant' }] },
       level: 11,
       text: 'When you hit with a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage.',
     },
@@ -234,6 +234,7 @@ export const oathOfDevotion: SubclassDef = {
       level: 20,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
+      roll: { dice: '{mod:cha}+{pb}', kind: 'damage', label: 'Radiant (enemy starting its turn in the aura)' },
       text: 'As a Bonus Action, your Aura of Protection is empowered for 10 minutes (or until you end it): you have Advantage on saves against Fiends and Undead; enemies starting their turn in the aura take Radiant damage equal to your Charisma modifier + Proficiency Bonus; and the aura is filled with Bright Light. Once per Long Rest, or restore the use by expending a level 5 spell slot.',
     },
   ],

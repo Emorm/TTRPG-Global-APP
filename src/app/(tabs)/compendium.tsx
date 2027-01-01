@@ -11,7 +11,8 @@ import type { FeatureDef, LoreDef, Tagged } from '@/content/types';
 import { useI18n, type TKey } from '@/i18n';
 import { CONDITIONS } from '@/rules';
 import type { Library } from '@/rules/builder';
-import { matchesSpellFilter, type SpellFilter } from '@/rules/spellInfo';
+import { matchesSpellFilter, sortSpells, type SpellFilter } from '@/rules/spellInfo';
+import { ITEM_DEF_SORTS, sortItemDefs, type ItemDefSort } from '@/rules/inventoryFilter';
 import { entryTags, matchesTagFilter, tagChoices, type EntryTags, type TagFilter } from '@/rules/tags';
 import { loreFullText, loreLink, loreLinkTranslated } from '@/rules/lore';
 import { compendiumHref } from '@/builder/compendiumLink';
@@ -59,6 +60,7 @@ export default function CompendiumScreen() {
   const [level, setLevel] = useState<number>();
   const [open, setOpen] = useState<string>();
   const [limit, setLimit] = useState(PAGE);
+  const [itemSort, setItemSort] = useState<ItemDefSort>('name');
   // Opened from elsewhere at one entry: /compendium?kind=feats&open=alert (see compendiumHref).
   const params = useLocalSearchParams<{ kind?: string; open?: string }>();
   const link = params.kind && (KINDS as readonly string[]).includes(params.kind) ? `${params.kind}|${params.open ?? ''}` : '';
@@ -78,7 +80,7 @@ export default function CompendiumScreen() {
 
   const all = useMemo(() => entries(lib, kind, t, language).filter((e) => !off.has(e.source)), [lib, kind, t, language, off]);
   const q = query.trim().toLocaleLowerCase(language);
-  const shown = all.filter((e) => {
+  const matching = all.filter((e) => {
     if (q && !`${e.name} ${e.sub}`.toLocaleLowerCase(language).includes(q)) return false;
     if (e.tags && !matchesTagFilter(e.tags, tagFilter)) return false;
     if (kind === 'spells') {
@@ -88,6 +90,7 @@ export default function CompendiumScreen() {
     }
     return true;
   });
+  const shown = kind === 'spells' ? sortSpells(matching, (e) => { const s = lib.spells[e.id]; return s && { name: e.name, level: s.level, school: s.school, ritual: s.ritual, concentration: s.concentration }; }, filter.sort, language) : kind === 'items' && itemSort !== 'name' ? sortItemDefs(matching, (e) => lib.items[e.id], itemSort, (e) => e.name, language) : matching;
   const choices = useMemo(() => tagChoices(all.flatMap((e) => (e.tags ? [e.tags] : []))), [all]);
   const shownTags = choices.tags.filter((x) => (SHOWN_TAGS as readonly string[]).includes(x));
   const pick = (k: Kind) => {
@@ -117,6 +120,14 @@ export default function CompendiumScreen() {
             </Row>
             <SpellFilterBar filter={filter} onChange={setFilter} books={booksOf(Object.values(lib.spells), lib.packs)} packs={lib.packs} />
           </>
+        ) : null}
+        {kind === 'items' ? (
+          <Row>
+            <T kind="label">{t('compendium.sortBy')}</T>
+            {ITEM_DEF_SORTS.map((s) => (
+              <Chip key={s} label={t(`inventory.sort.${s}`)} selected={itemSort === s} onPress={() => (setItemSort(s), setLimit(PAGE))} />
+            ))}
+          </Row>
         ) : null}
         {choices.versions.length > 1 ? (
           <Row>

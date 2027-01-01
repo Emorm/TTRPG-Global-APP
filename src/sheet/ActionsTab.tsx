@@ -512,7 +512,7 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
                 key={x.featureId}
                 selected={picked.includes(x.featureId)}
                 disabled={x.spends && !x.left}
-                label={[x.rider !== undefined ? `${x.name}${x.rider ? ` (${x.rider})` : ''}` : `${x.name} ${x.dice}${x.featureId.startsWith('item:') && x.label ? ` ${x.label}` : ''}`, x.condition ? t('attacks.onlyIf', { condition: x.condition }) : '', x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
+                label={[x.rider !== undefined ? `${x.name}${x.rider ? ` (${x.rider})` : ''}` : `${x.name}${x.slot ? ` (${t('attacks.paidSlot', { level: x.slot.level })})` : x.freeSpellId ? ` (${t('attacks.paidFree')})` : ''} ${x.dice}${x.featureId.startsWith('item:') && x.label ? ` ${x.label}` : ''}`, x.condition ? t('attacks.onlyIf', { condition: x.condition }) : '', x.oncePerTurn ? t('attacks.oncePerTurn') : '', x.spends ? t('attacks.spendsOne', { left: x.left ?? 0 }) : ''].filter(Boolean).join(' · ')}
                 onPress={() => {
                   if (picked.includes(x.featureId)) return setPicked(picked.filter((y) => y !== x.featureId));
                   // Extras that don't add up (the Crown's Choir and Hunter's Mark): picking one drops the other.

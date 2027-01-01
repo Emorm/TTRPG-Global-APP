@@ -269,6 +269,7 @@ const aPalWatchers: SubclassDef = {
       id: 'aura-of-the-sentinel',
       name: 'Aura of the Sentinel',
       level: 7,
+      grants: { mods: [{ target: 'initiative', value: 'mod:cha', min: 1, when: 'notIncapacitated' }] },
       text: "While you aren't Incapacitated, you and creatures of your choice within 10 feet add your CHA modifier (min +1) to Initiative. The range becomes 30 feet at level 18.",
     },
     {
@@ -285,7 +286,7 @@ const aPalWatchers: SubclassDef = {
       level: 20,
       activation: 'bonus',
       uses: { count: 1, recharge: 'long' },
-      text: "Bonus Action: for 1 minute you have Truesight 120 feet and Advantage on attacks against elementals, fey, fiends and aberrations; when you damage a creature with an attack it makes a CHA save or is banished to its home plane (if not there already); on a success it can't be banished this way for 24 hours. Once per Long Rest.",
+      text: "Bonus Action: for 1 minute you have Truesight 120 feet and Advantage on attacks against elementals, fey, fiends and aberrations; when you damage a creature with an attack it makes a CHA save against your spell save DC or is banished to its home plane (if not there already); on a success it can't be banished this way for 24 hours. Once per Long Rest.",
     },
   ],
 };
@@ -828,10 +829,26 @@ const aArtArchivist: SubclassDef = {
       choices: [{ id: 'mind-skills', kind: 'skill', count: 2, label: 'Artificial Mind skills (by material)' }],
     },
     {
+      id: 'information-overload',
+      name: 'Information Overload',
+      level: 3,
+      activation: 'action',
+      roll: { dice: '{at:3=1d8,5=2d8,11=3d8,17=4d8}', kind: 'damage', label: 'Psychic (INT save)' },
+      text: 'Action: a creature within 5 feet of your spectral mind makes an INT save against your spell save DC or takes the Psychic damage, and the next attack against it before the end of your next turn has Advantage. Expending a spell slot adds 2d8, plus 1d8 per slot level above 1.',
+    },
+    {
+      id: 'mind-casting',
+      name: 'Manifest Mind: Cast Through It',
+      level: 3,
+      uses: { count: 'mod:int', recharge: 'long' },
+      text: 'While your spectral mind is manifested, you can cast an Artificer spell as if you were in its space, a number of times per Long Rest equal to your INT modifier (minimum 1).',
+    },
+    {
       id: 'mind-network',
       name: 'Mind Network',
       level: 5,
       text: 'While carrying your Artificial Mind, you can talk telepathically, even across planes, with anyone carrying an item bearing your infusion. Your Artificer spells and Information Overload add your INT modifier (min +1) to Psychic damage rolls.',
+      grants: { spellBonus: { damage: { ability: 'int', types: ['psychic'], classes: ['artificer'] } } },
     },
     {
       id: 'pure-information',
@@ -870,7 +887,7 @@ const aArtArmorer: SubclassDef = {
       name: 'Power Armor',
       level: 3,
       activation: 'action',
-      text: "Action, with smith's tools in hand: the heavy armor you wear becomes power armor until you doff it, don other armor or die. It has no Strength requirement for you, works as your spellcasting focus, can't be removed against your will, covers your whole body and replaces missing limbs.",
+      text: "Action, with smith's tools in hand: the heavy armor you wear becomes power armor until you doff it, don other armor or die. The armor works as a Spellcasting Focus for your Artificer spells. It has no Strength requirement for you, can't be removed against your will, covers your whole body and replaces missing limbs.",
     },
     {
       id: 'armor-model',
@@ -888,6 +905,16 @@ const aArtArmorer: SubclassDef = {
               id: 'guardian',
               name: 'Guardian',
               text: 'Thunder Gauntlets: each fist is a simple melee weapon dealing 1d8 Thunder; a creature hit has Disadvantage on attacks against anyone but you until the start of your next turn. Defensive Field: on each of your turns, as a Bonus Action, gain Temporary HP equal to your Artificer level (replacing any you have; lost if you doff the armor).',
+              features: [
+                {
+                  id: 'defensive-field',
+                  name: 'Defensive Field',
+                  level: 3,
+                  activation: 'bonus',
+                  roll: { dice: '{level}', kind: 'temp' },
+                  text: 'Bonus Action on each of your turns: gain Temporary HP equal to your Artificer level, replacing any you have; you lose them if you doff the armor.',
+                },
+              ],
             },
             {
               id: 'infiltrator',
