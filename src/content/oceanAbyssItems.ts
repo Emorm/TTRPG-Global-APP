@@ -611,7 +611,7 @@ export const OCEAN_ABYSS_ITEMS: OceanAbyssItemsFile = {
         "required": false
       },
       "cursed": false,
-      "appearance": "A leather quiver with five coloured bands: green for Acid, red for Fire, white for Frost, blue for Lightning and purple for Poison. An arrow takes the colour of the band she touches when she draws it.",
+      "appearance": "A leather quiver with five coloured bands: green for Acid, red for Fire, white for Cold, blue for Lightning and purple for Poison. An arrow takes the colour of the band she touches when she draws it.",
       "quote": "You were good this year. This one has no price.",
       "properties": [
         {
@@ -688,7 +688,7 @@ export const OCEAN_ABYSS_ITEMS: OceanAbyssItemsFile = {
         },
         {
           "id": "frost",
-          "name": "Frost arrow",
+          "name": "Cold arrow",
           "damage": {
             "dice": "1d6",
             "type": "Cold"
@@ -783,7 +783,7 @@ export const OCEAN_ABYSS_ITEMS: OceanAbyssItemsFile = {
             "useAs": [
               "Always on"
             ],
-            "description": "Dawn: +2d4 + 2 elemental arrows (max 10). Choose the element when you fire; used up hit or miss. Hit: +1d6 of the element.\nAcid: -1 AC until your next turn. Frost (Cold): -20 ft Speed until your next turn. Lightning: no Reactions until your next turn.\nFire: burning, 1d4 Fire at the start of each of its turns until it uses an action to put it out.\nPoison: DC 14 CON save or Poisoned and 1d6 Poison at the start of each of its turns; save again at the end of each turn.",
+            "description": "Dawn: +2d4 + 2 elemental arrows (max 10). Choose the element when you fire; used up hit or miss. Hit: +1d6 of the element.\nAcid: -1 AC until your next turn. Cold: -20 ft Speed until your next turn. Lightning: no Reactions until your next turn.\nFire: burning, 1d4 Fire at the start of each of its turns until it uses an action to put it out.\nPoison: DC 14 CON save or Poisoned and 1d6 Poison at the start of each of its turns; save again at the end of each turn.",
             "recharge": [
               "Other"
             ]

@@ -1977,9 +1977,7 @@ const tr: Strings = {
   },
   shots: {
     label: 'Atış',
-    withLeft: '{{name}} ({{left}})',
     fired: '{{name}}.',
-    firedPaid: '{{name}}: kalan {{counter}}: {{left}}.',
     miss: 'Iska [Miss]: hasar yok, etki yok.',
     noDamage: 'Bu atış hasar vermez.',
     hitEffect: 'İsabet [Hit]: {{text}}',

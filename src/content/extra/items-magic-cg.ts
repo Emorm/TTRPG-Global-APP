@@ -894,7 +894,20 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longbow', 'shortbow'] },
-    effects: { bonus: 1, damageType: 'force', noAmmo: true },
+    effects: {
+      bonus: 1,
+      damageType: 'force',
+      noAmmo: true,
+      shots: [
+        { id: 'golden', name: 'Golden arrow' },
+        {
+          id: 'restraint',
+          name: 'Arrow of Restraint',
+          replacesDamage: true,
+          effect: { text: 'No damage. DC 15 Strength save or Restrained for 1 minute; a DC 20 Strength (Athletics) check as an action breaks free.', save: { ability: 'STR', dc: '15' }, condition: 'Restrained' },
+        },
+      ],
+    },
     text: "A stringless +1 bow: drawing it conjures a glowing golden arrow that deals Force instead of Piercing damage, sheds Bright Light 20 ft and Dim Light 20 ft more, and vanishes after the shot. Restraint: instead of damage, a hit forces a DC 15 STR save or the target is Restrained for 1 minute (it can try a DC 20 Strength (Athletics) check as an action to break free). Transport (Magic action): shoot a willing Medium or smaller creature or an unattended object fitting a 5-ft Cube within 60 ft to teleport it to a space within 10 ft of you. Ladder (Magic action): shoot a wall up to 60 ft away to create a glowing ladder up to 60 ft long for 1 minute.",
   },
   {

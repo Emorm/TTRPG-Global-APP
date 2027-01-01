@@ -1,5 +1,6 @@
 import { abilityModifier } from './abilities';
 import { concentrationLost } from './casting';
+import { ammoFromCounters } from './customItemDefs';
 import { isPortrait } from './portrait';
 import { classSaves } from './proficiency';
 import type { Attack, Campaign, Character, Condition, Defenses, Feature, HitDie, Item, Profile, Spell, Training, TurnNotes } from './types';
@@ -140,6 +141,8 @@ export function normalizeCharacter(stored: Partial<Character> & Pick<Character, 
     // A portrait from a shared file must be a real picture: it is put into the printed page.
     profile: { ...raw.profile, portrait: isPortrait(raw.profile?.portrait) ? raw.profile.portrait : undefined },
     build,
+    // Elemental arrows saved as a number on the Quiver of Elements become arrows inside it.
+    inventory: ammoFromCounters(raw.inventory ?? DEFAULTS.inventory, newId),
     format: Math.max(CHARACTER_FORMAT, raw.format ?? 0),
   } as Character;
 }

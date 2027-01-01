@@ -1,5 +1,5 @@
 /**
- * The Ocean Abyss custom items on the sheet: their counters (pearls, beads, elemental arrows), the
+ * The Ocean Abyss custom items on the sheet: their counters (pearls, beads), the
  * items made for this character, and the Dawn button. The rules are in src/rules/customItems.ts.
  */
 import { View } from 'react-native';

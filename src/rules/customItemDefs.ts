@@ -2,12 +2,16 @@
  * The Ocean Abyss custom items as catalogue entries (ItemDef). Kept apart from customItems.ts and
  * free of other rule imports, so the Ocean Abyss content pack can use it without an import cycle.
  */
-import type { ItemProperty, OceanAbyssItem } from '../../items/item';
+import type { ItemCounter, ItemProperty, OceanAbyssItem } from '../../items/item';
 import type { AttunementRule, ItemCategory, ItemDef, Rarity } from '../content/types';
 import type { Item } from './types';
 import { OCEAN_ABYSS_ITEMS } from '../content/oceanAbyssItems';
 
-export const CUSTOM_ITEMS: readonly OceanAbyssItem[] = OCEAN_ABYSS_ITEMS.items;
+/**
+ * The homebrew items. An official item in the file (the DMG's Energy Bow) is skipped: the catalogue
+ * already has it, with everything it does, so it works the same in every campaign.
+ */
+export const CUSTOM_ITEMS: readonly OceanAbyssItem[] = OCEAN_ABYSS_ITEMS.items.filter((it) => it.source === 'homebrew');
 export const CUSTOM_BY_ID = new Map(CUSTOM_ITEMS.map((it) => [it.id, it]));
 
 /** The custom item an inventory item is (by catalogue id). */
@@ -83,11 +87,56 @@ export function toItemDef(it: OceanAbyssItem): ItemDef {
 }
 
 /**
- * Catalogue entries for the homebrew items. An official item (the DMG's Energy Bow) is already in the
- * catalogue under the same id and keeps that entry: the custom data only adds its shot picker.
+ * Counters the item's own shots are paid with (the Quiver of Elements' elemental arrows). These are
+ * arrows, so the app keeps them as real ammunition inside the item, not as a number.
  */
+export function ammoCounters(it: OceanAbyssItem | undefined): ItemCounter[] {
+  if (!it) return [];
+  const ids = new Set((it.shotOptions ?? []).filter((o) => o.cost && (o.cost.item ?? it.id) === it.id).map((o) => o.cost!.counter));
+  return (it.counters ?? []).filter((k) => ids.has(k.id));
+}
+
+/** The catalogue entry for those arrows: ammunition any bow can fire, used up hit or miss. */
+export function ammoDef(it: OceanAbyssItem, counter: ItemCounter): ItemDef {
+  const uses = it.properties.filter((p) => p.cost?.counter === counter.id && p.status !== 'proposal').map((p) => `${p.name}. ${p.text}`);
+  return {
+    id: counter.id,
+    name: counter.label,
+    source: 'oceanAbyss',
+    category: 'ammunition',
+    rarity: RARITY[it.rarity],
+    effects: { usedUp: true },
+    text: [`Made by the ${it.name}${counter.max !== undefined ? `, which holds at most ${counter.max}` : ''}.`, ...uses, `The element works only while the arrow is in the ${it.name}; anywhere else it is an ordinary arrow. Used up hit or miss, so none are recovered.`].join('\n\n'),
+  };
+}
+
+/** Catalogue entries for the homebrew items, and for the ammunition they make. */
 export function customItemDefs(): ItemDef[] {
-  return CUSTOM_ITEMS.filter((it) => it.source === 'homebrew').map(toItemDef);
+  return CUSTOM_ITEMS.flatMap((it) => [toItemDef(it), ...ammoCounters(it).map((k) => ammoDef(it, k))]);
+}
+
+/**
+ * Characters saved before the arrows were ammunition kept them as a number on the quiver: turn that
+ * number into arrows inside the quiver. Returns the same list when there is nothing to move.
+ */
+export function ammoFromCounters(inventory: Item[], makeId: () => string): Item[] {
+  let out = inventory;
+  for (const box of inventory) {
+    const def = customItem(box);
+    for (const k of ammoCounters(def)) {
+      const n = box.counters?.[k.id];
+      if (n === undefined) continue;
+      const { [k.id]: _gone, ...rest } = box.counters!;
+      out = out.map((i) => (i.id === box.id ? { ...i, counters: Object.keys(rest).length ? rest : undefined } : i));
+      if (n > 0) out = [...out, ammoItem(k, box.id, n, makeId())];
+    }
+  }
+  return out;
+}
+
+/** A stack of arrows made by an item, kept inside it. */
+export function ammoItem(counter: ItemCounter, boxId: string, quantity: number, id: string): Item {
+  return { id, itemId: counter.id, name: counter.label, kind: 'consumable', quantity, weight: 0, equipped: false, requiresAttunement: false, attuned: false, notes: '', containerId: boxId, madeBy: boxId };
 }
 
 /** Counters that start at a number; those without `start` wait for the player (or GM) to type one. */

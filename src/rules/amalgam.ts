@@ -11,9 +11,9 @@ import { RARITIES, type ItemDef, type ItemEffects } from '../content/types';
 const SUMMED = ['ac', 'saves', 'spellAttack', 'spellDc', 'initiative', 'speed', 'pb', 'hpPerLevel', 'healUpcast'] as const;
 const BEST = ['bonus', 'darkvision', 'baseAc', 'scoreMax', 'minSpeed', 'deathSaveMin', 'darkvisionPlus'] as const;
 const LISTS = ['resistances', 'immunities', 'vulnerabilities', 'conditionImmunities', 'chooseResistance', 'notes', 'mods', 'spellClasses'] as const;
-const FLAGS = ['exhaustionImmunity', 'noStrength', 'noStealthPenalty', 'noAmmo', 'hitDiceDouble'] as const;
+const FLAGS = ['exhaustionImmunity', 'noStrength', 'noStealthPenalty', 'noAmmo', 'hitDiceDouble', 'usedUp'] as const;
 /** One part decides these: the first part that has one. */
-const FIRST = ['acWhen', 'castingScore', 'damageType', 'makesAmmo', 'toggle', 'spellDamage', 'spellMinDie', 'weaponMinDie', 'featureDc', 'damageAbility', 'unarmed', 'paired', 'speciesEffects'] as const;
+const FIRST = ['acWhen', 'castingScore', 'damageType', 'makesAmmo', 'shots', 'toggle', 'spellDamage', 'spellMinDie', 'weaponMinDie', 'featureDc', 'damageAbility', 'unarmed', 'paired', 'speciesEffects'] as const;
 const MOVES = ['fly', 'swim', 'climb'] as const;
 
 export function mergeEffects(all: ItemEffects[]): ItemEffects | undefined {

@@ -605,6 +605,20 @@ export interface ArmorStats {
  * What a magic item does to the sheet while it is active (equipped, and attuned when it needs
  * attunement). Anything that can't be counted goes in the text only.
  */
+/** One shot a weapon or quiver offers: extra damage on a hit, or an effect instead of damage. */
+export interface ItemShot {
+  id: string;
+  name: string;
+  replacesDamage?: boolean;
+  damage?: { dice?: string; type: string };
+  effect?: {
+    text: string;
+    condition?: string;
+    save?: { ability: 'STR' | 'DEX' | 'CON' | 'INT' | 'WIS' | 'CHA'; dc: string; dcMax?: number };
+    ongoing?: { dice: string; type: string; at: string };
+  };
+}
+
 export interface ItemEffects {
   /** The "+N" of a weapon (attack and damage), armor or shield (AC) or ammunition. */
   bonus?: number;
@@ -652,6 +666,13 @@ export interface ItemEffects {
   damageType?: DamageType;
   /** The weapon makes its own ammunition, so firing it spends none (Energy Bow). */
   noAmmo?: boolean;
+  /**
+   * Shots to pick from when the weapon fires its own ammunition (the Energy Bow's golden arrow or its
+   * Arrow of Restraint). The pick stays on the weapon; `replacesDamage`: the shot deals no damage.
+   */
+  shots?: ItemShot[];
+  /** Ammunition that is used up when fired, hit or miss: none of it is recovered after the fight. */
+  usedUp?: boolean;
   /**
    * The item makes ammunition when it recharges (a quiver that grows magic arrows each dawn). `ammoId`
    * is the catalogue ammunition it makes (its magic comes from that entry), `count` a number or dice,

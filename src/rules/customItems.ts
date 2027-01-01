@@ -2,14 +2,18 @@
  * The Ocean Abyss custom items (items/ocean-abyss-custom-items.json, player copy in
  * src/content/oceanAbyssItems.ts) inside the app's own item system: each one becomes a catalogue
  * ItemDef, a character carries it as an ordinary inventory Item, and this module adds what the
- * catalogue can't express: counters kept per character (pearls, beads, arrows), the shot picker of
- * the Energy Bow and Quiver of Elements, what happens at dawn, and the sheet fragment each item adds
- * to the printed character.
+ * catalogue can't express: counters kept per character (pearls, beads), the elemental arrows the
+ * Quiver of Elements makes, the shot picker (the elements of those arrows, and the Energy Bow's own
+ * shots from its catalogue entry), what happens at dawn, and the sheet fragment each item adds to
+ * the printed character.
  */
-import type { Cost, Damage, ItemCounter, OceanAbyssItem, Save, ShotOption } from '../../items/item';
-import { CUSTOM_BY_ID as BY_ID, customItem } from './customItemDefs';
+import type { ItemCounter, OceanAbyssItem, Save, ShotOption } from '../../items/item';
+import type { ItemShot } from '../content/types';
+import { ammoChoices, CONJURED } from './ammo';
+import { ammoCounters, ammoItem, CUSTOM_BY_ID as BY_ID, customItem } from './customItemDefs';
 import { roll, rollDie, type Rng } from './dice';
-import { itemFromDef, type ItemLib } from './items';
+import { newId } from './factory';
+import { findItemDef, itemFromDef, type ItemLib } from './items';
 import { saveBonus } from './proficiency';
 import type { Ability, Attack, Character, Item } from './types';
 
@@ -61,11 +65,12 @@ export interface CounterState {
   value?: number;
 }
 
-/** Every counter of the custom items a character carries. */
+/** Every counter of the custom items a character carries (not the arrows: those are real ammunition). */
 export function characterCounters(c: Pick<Character, 'inventory'>): CounterState[] {
   return c.inventory.flatMap((item) => {
     const def = customItem(item);
-    return def ? (def.counters ?? []).map((counter) => ({ item, def, counter, value: item.counters?.[counter.id] })) : [];
+    const ammo = new Set(ammoCounters(def).map((k) => k.id));
+    return def ? (def.counters ?? []).filter((k) => !ammo.has(k.id)).map((counter) => ({ item, def, counter, value: item.counters?.[counter.id] })) : [];
   });
 }
 
@@ -136,42 +141,41 @@ export function hauntingRolls(pearls: number): number {
 const ABILITY: Record<Save['ability'], Ability> = { STR: 'str', DEX: 'dex', CON: 'con', INT: 'int', WIS: 'wis', CHA: 'cha' };
 
 // ---------------------------------------------------------------------------------------------
-// Shots (Energy Bow + Quiver of Elements)
+// Shots: the Energy Bow's own arrows, and elemental arrows fired from the Quiver of Elements
 // ---------------------------------------------------------------------------------------------
 
-export interface ShotChoice {
-  option: ShotOption;
-  /** The custom item the option comes from (the bow itself, or the quiver). */
-  from: OceanAbyssItem;
-  /** What it costs now and how many are left, for options with a cost. */
-  cost?: Cost;
-  left?: number;
-  /** Nothing left to pay with: can't be picked. */
-  disabled: boolean;
+export interface ShotChoices {
+  /** What the next shot can be; empty when there is nothing to pick. */
+  shots: ItemShot[];
+  /** The one it will be: the weapon's pick when it is still on offer, else the first. */
+  selected?: ItemShot;
+  /** The weapon item (its `shot` keeps the pick). */
+  weaponItemId?: string;
 }
 
-function costLeft(c: Pick<Character, 'inventory'>, cost: Cost, from: OceanAbyssItem): number {
-  return counterOn(c, cost.item ?? from.id, cost.counter) ?? 0;
+/**
+ * The elements an arrow can take: those of the item it sits in when that item makes it (an elemental
+ * arrow in the Quiver of Elements). Outside that item it is an ordinary arrow, so none.
+ */
+export function ammoShots(c: Pick<Character, 'inventory'>, ammo: Pick<Item, 'itemId' | 'containerId'>): ShotOption[] {
+  const box = ammo.containerId ? c.inventory.find((i) => i.id === ammo.containerId) : undefined;
+  const def = customItem(box);
+  if (!box || !def || box.quantity <= 0 || !ammo.itemId) return [];
+  return (def.shotOptions ?? []).filter((o) => !!o.cost && o.cost.counter === ammo.itemId && (o.cost.item ?? def.id) === def.id);
 }
 
-/** The choices when firing this weapon: its own shotOptions, then those of carried items it lists in shotOptionsFrom. */
-export function shotChoices(c: Pick<Character, 'inventory'>, weapon: Pick<Item, 'itemId'>): ShotChoice[] {
-  const def = customItem(weapon);
-  if (!def) return [];
-  const sources = [def, ...(def.shotOptionsFrom ?? []).map((id) => (c.inventory.some((i) => i.itemId === id && i.quantity > 0) ? BY_ID.get(id) : undefined)).filter((x): x is OceanAbyssItem => !!x)];
-  return sources.flatMap((from) =>
-    (from.shotOptions ?? []).map((option) => {
-      if (!option.cost) return { option, from, disabled: false };
-      const left = costLeft(c, option.cost, from);
-      return { option, from, cost: option.cost, left, disabled: left < option.cost.amount };
-    }),
-  );
-}
-
-/** The option the next shot uses: the one picked, if it can still be paid for, else the first free one. */
-export function selectedShot(c: Pick<Character, 'inventory'>, weapon: Pick<Item, 'itemId' | 'shot'>): ShotChoice | undefined {
-  const all = shotChoices(c, weapon);
-  return all.find((x) => x.option.id === weapon.shot && !x.disabled) ?? all.find((x) => !x.disabled);
+/**
+ * The shot picker of an attack: the weapon's own shots when it fires its own ammunition (Energy Bow),
+ * or the elements of the arrow it fires (any bow, with an elemental arrow from the quiver).
+ */
+export function shotChoices(c: Character, lib: ItemLib, attackId: string): ShotChoices {
+  const a = ammoChoices(c, lib, attackId);
+  const weapon = a.weaponItemId ? c.inventory.find((i) => i.id === a.weaponItemId) : undefined;
+  if (!weapon || !a.selected) return { shots: [] };
+  const ammo = a.selected === CONJURED ? undefined : a.ammo.find((i) => i.id === a.selected);
+  const shots: ItemShot[] = a.selected === CONJURED ? (findItemDef(lib, weapon)?.effects?.shots ?? []) : ammo ? ammoShots(c, ammo) : [];
+  if (!shots.length) return { shots, weaponItemId: weapon.id };
+  return { shots, selected: shots.find((s) => s.id === weapon.shot) ?? shots[0], weaponItemId: weapon.id };
 }
 
 /** Keep the weapon's pick for the next shots. */
@@ -179,27 +183,9 @@ export function chooseShot(c: Character, weaponItemId: string, optionId: string)
   return { ...c, inventory: c.inventory.map((i) => (i.id === weaponItemId ? { ...i, shot: optionId } : i)), updatedAt: Date.now() };
 }
 
-/**
- * Fire one shot: pay its cost (hit or miss). Undefined when the option can't be paid for or the
- * weapon has no such option.
- */
-export function fireShot(c: Character, weaponItemId: string, optionId?: string): { character: Character; choice: ShotChoice; left?: number } | undefined {
-  const weapon = c.inventory.find((i) => i.id === weaponItemId);
-  if (!weapon) return undefined;
-  const choice = optionId ? shotChoices(c, weapon).find((x) => x.option.id === optionId) : selectedShot(c, weapon);
-  if (!choice || choice.disabled) return undefined;
-  if (!choice.cost) return { character: c, choice };
-  const payer = c.inventory.find((i) => i.itemId === (choice.cost!.item ?? choice.from.id));
-  const counter = customItem(payer)?.counters?.find((x) => x.id === choice.cost!.counter);
-  if (!payer || !counter) return undefined;
-  const left = clampCounter(counter, (payer.counters?.[counter.id] ?? 0) - choice.cost.amount);
-  const next: Item = { ...payer, counters: { ...payer.counters, [counter.id]: left } };
-  return { character: { ...c, inventory: c.inventory.map((i) => (i.id === payer.id ? next : i)), updatedAt: Date.now() }, choice, left };
-}
-
 export interface ShotResult {
   /** Damage added to the weapon's own (none on a miss). */
-  extraDamage?: Damage;
+  extraDamage?: { dice?: string; type: string };
   /** The weapon deals no damage of its own (Arrow of Restraint). */
   noWeaponDamage: boolean;
   /** What happens to the target (none on a miss). */
@@ -209,8 +195,8 @@ export interface ShotResult {
   condition?: string;
 }
 
-/** What a shot does: on a miss nothing at all (the cost is already paid); on a hit its damage and effect. */
-export function shotResult(option: ShotOption, hit: boolean): ShotResult {
+/** What a shot does: on a miss nothing at all (the arrow is still used up); on a hit its damage and effect. */
+export function shotResult(option: ItemShot, hit: boolean): ShotResult {
   const noWeaponDamage = !!option.replacesDamage;
   if (!hit) return { noWeaponDamage };
   const e = option.effect;
@@ -225,7 +211,7 @@ export function shotResult(option: ShotOption, hit: boolean): ShotResult {
 }
 
 /** The attack row with the shot in it: its damage added as extra damage, or no damage at all. */
-export function withShot(a: Attack, option: ShotOption | undefined): Attack {
+export function withShot(a: Attack, option: ItemShot | undefined): Attack {
   if (!option) return a;
   if (option.replacesDamage) return { ...a, damage: '', extra: [] };
   const d = option.damage;
@@ -237,7 +223,7 @@ export function withShot(a: Attack, option: ShotOption | undefined): Attack {
 // ---------------------------------------------------------------------------------------------
 
 export type DawnLine =
-  | { kind: 'restore'; item: string; counter: string; gained: number; value: number; max?: number }
+  | { kind: 'restore'; item: string; counter: string; gained: number; value: number; max?: number; ammo?: boolean }
   | { kind: 'save'; item: string; property: string; ability: Save['ability']; dc: number; roll: number; total: number; success: boolean; table: { roll: number; text: string }[] }
   | { kind: 'reminder'; item: string; property: string; text: string };
 
@@ -281,11 +267,21 @@ export function dawn(c: Character, rng: Rng = Math.random): { character: Charact
     const refills = new Map<string, { dice: string; max?: number }>();
     for (const k of def.counters ?? []) if (k.restore && /dawn/i.test(k.restore.at)) refills.set(k.id, { dice: k.restore.dice, max: k.max });
     for (const p of props) if (p.restore && (p.trigger === 'dawn' || p.recharge === 'dawn')) refills.set(p.restore.counter, { dice: p.restore.dice, max: p.restore.max });
+    const ammo = ammoCounters(def);
     for (const [id, r] of refills) {
       const k = def.counters?.find((x) => x.id === id);
       if (!k) continue;
-      const before = counters[id] ?? k.min ?? 0;
       const max = r.max !== undefined && k.max !== undefined ? Math.min(r.max, k.max) : (r.max ?? k.max);
+      if (ammo.includes(k)) {
+        // Arrows: new ones appear inside the item, never more than it can hold of them.
+        const mine = inventory.filter((i) => i.itemId === k.id && i.containerId === item.id);
+        const have = mine.reduce((n, i) => n + i.quantity, 0);
+        const gained = Math.max(0, Math.min(rollTotal(r.dice, rng), max === undefined ? Infinity : max - have));
+        if (gained) inventory = mine.length ? inventory.map((i) => (i === mine[0] ? { ...i, quantity: i.quantity + gained } : i)) : [...inventory, ammoItem(k, item.id, gained, newId())];
+        lines.push({ kind: 'restore', item: def.name, counter: k.label, gained, value: have + gained, max, ammo: true });
+        continue;
+      }
+      const before = counters[id] ?? k.min ?? 0;
       const value = clampCounter({ ...k, max }, before + rollTotal(r.dice, rng));
       counters[id] = value;
       lines.push({ kind: 'restore', item: def.name, counter: k.label, gained: value - before, value, max });
@@ -384,9 +380,17 @@ export function sheetFragment(item: Item): Obj | undefined {
   const sheet = def.sheet as Obj;
   const out: Obj = { ...sheet };
   if (Array.isArray(sheet.magicItems)) out.magicItems = (sheet.magicItems as Obj[]).map((m) => ({ ...m, attuned: item.attuned || undefined }));
-  const counter = def.counters?.[0];
-  const value = counter ? item.counters?.[counter.id] : undefined;
-  if (Array.isArray(sheet.consumables) && value !== undefined) out.consumables = (sheet.consumables as Obj[]).map((m) => ({ ...m, name: `${String(m.name)}: ${value}` }));
+  if (Array.isArray(sheet.consumables)) {
+    // Arrows the item makes are printed as the ammunition they are, not as a line of the item.
+    const ammo = ammoCounters(def);
+    const counter = def.counters?.find((k) => !ammo.includes(k));
+    const value = counter ? item.counters?.[counter.id] : undefined;
+    const list = (sheet.consumables as Obj[])
+      .filter((m) => !ammo.some((k) => String(m.name).toLowerCase().startsWith(k.label.toLowerCase())))
+      .map((m) => (value === undefined ? m : { ...m, name: `${String(m.name)}: ${value}` }));
+    if (list.length) out.consumables = list;
+    else delete out.consumables;
+  }
   return out;
 }
 

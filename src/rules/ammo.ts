@@ -64,7 +64,10 @@ export function chooseAmmo(c: Character, weaponItemId: string, choice: string): 
   return { ...c, inventory: c.inventory.map((i) => (i.id === weaponItemId ? { ...i, ammoChoice: choice } : i)), updatedAt: Date.now() };
 }
 
-/** Ammunition in the inventory that fits: matching catalogue id first, then by name. Magic ammo first. */
+/**
+ * Ammunition in the inventory that fits: matching catalogue id first, then by name. Magic ammo first,
+ * ammunition that is used up (elemental arrows) last, so it is only fired when picked.
+ */
 export function ammoFor(c: Character, lib: ItemLib, attackId: string): { needs: boolean; ammo: Item[] } {
   const w = ammoWeapon(c, lib, attackId);
   if (!w) return { needs: false, ammo: [] };
@@ -74,7 +77,8 @@ export function ammoFor(c: Character, lib: ItemLib, attackId: string): { needs: 
     const base = i.baseItemId ?? '';
     return w.kind.ids.includes(i.itemId ?? '') || w.kind.ids.includes(base) || w.kind.ammo.test(i.name);
   };
-  const ammo = c.inventory.filter((i) => i !== w.item && isAmmo(i) && i.quantity > 0).sort((a, b) => Number(!!b.baseItemId) - Number(!!a.baseItemId));
+  const usedUp = (i: Item) => Number(!!findItemDef(lib, i)?.effects?.usedUp);
+  const ammo = c.inventory.filter((i) => i !== w.item && isAmmo(i) && i.quantity > 0).sort((a, b) => usedUp(a) - usedUp(b) || Number(!!b.baseItemId) - Number(!!a.baseItemId));
   return { needs: true, ammo };
 }
 
@@ -132,7 +136,9 @@ export function spendAmmo(c: Character, lib: ItemLib, attackId: string, ammoItem
   if (wanted === CONJURED) return { character: c, conjured: true };
   const pick = choice.ammo.find((i) => i.id === wanted) ?? choice.ammo[0];
   if (!pick) return { character: c, missing: true };
-  const used: Item = { ...pick, quantity: pick.quantity - 1, ammoSpent: (pick.ammoSpent ?? 0) + 1 };
+  // Ammunition used up hit or miss (elemental arrows) leaves nothing to recover.
+  const usedUp = !!findItemDef(lib, pick)?.effects?.usedUp;
+  const used: Item = { ...pick, quantity: pick.quantity - 1, ammoSpent: usedUp ? pick.ammoSpent : (pick.ammoSpent ?? 0) + 1 };
   return { character: { ...c, inventory: c.inventory.map((i) => (i.id === pick.id ? used : i)), updatedAt: Date.now() }, item: used };
 }
 

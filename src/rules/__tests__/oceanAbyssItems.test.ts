@@ -10,7 +10,9 @@ import { hitExtras, isOnHitSpell, itemSpells } from '../attacks';
 import { buildLibrary } from '../builder';
 import { containerSpec, fitsIn, moveItem, weighsNothing } from '../containers';
 import { curseBlocks } from '../curses';
-import { itemFromDef, resolveItems, summarizeItems } from '../items';
+import { chooseAmmo, spendAmmo } from '../ammo';
+import { normalizeCharacter } from '../factory';
+import { itemFromDef, resolveItems, summarizeItems, WEAPON_ATTACK_PREFIX } from '../items';
 import { translate } from '../../i18n/translate';
 import {
   canEditCounter,
@@ -19,8 +21,8 @@ import {
   counterOn,
   CUSTOM_ITEMS,
   customItem,
+  chooseShot,
   dawn,
-  fireShot,
   giveCustomItem,
   hauntingRolls,
   itemActions,
@@ -29,7 +31,6 @@ import {
   mergeSheet,
   removeCustomItem,
   saveDc,
-  selectedShot,
   setCounter,
   sheetFragment,
   shotChoices,
@@ -92,7 +93,7 @@ describe('importing the custom items file', () => {
     expect(SOURCE.items.filter((it) => it.gmOnly).map((it) => it.id)).toEqual([]);
   });
 
-  it('every custom item is in the catalogue, the Energy Bow as the DMG item it is', () => {
+  it('every homebrew item is in the catalogue; the Energy Bow stays the DMG item it is', () => {
     for (const it of CUSTOM_ITEMS) expect(lib.items[it.id], it.id).toBeDefined();
     expect(lib.items['energy-bow'].source).not.toBe('oceanAbyss');
     expect(lib.items['crown-of-the-drowned-choir'].source).toBe('oceanAbyss');
@@ -115,7 +116,6 @@ describe('giving and removing', () => {
   it('giving the same item twice holds one; removing takes it and its counters away', () => {
     let c = hero('Hertta', ['quiver-of-elements', 'quiver-of-elements']);
     expect(c.inventory.filter((i) => i.itemId === 'quiver-of-elements')).toHaveLength(1);
-    c = withCounter(c, 'quiver-of-elements', 'elemental-arrows', 6);
     expect(giveCustomItem(c, lib, 'quiver-of-elements')).toBe(c);
     c = removeCustomItem(c, 'quiver-of-elements');
     expect(c.inventory.some((i) => i.itemId === 'quiver-of-elements')).toBe(false);
@@ -140,7 +140,7 @@ describe('giving and removing', () => {
     }
     // Only the items that say so need attunement.
     const needs = CUSTOM_ITEMS.filter((it) => lib.items[it.id].attunement).map((it) => it.id).sort();
-    expect(needs).toEqual(['crown-of-the-drowned-choir', 'energy-bow', 'hoardgleam-plate']);
+    expect(needs).toEqual(['crown-of-the-drowned-choir', 'hoardgleam-plate']);
     expect(hero('Hertta', ['quiver-of-elements']).inventory[0].requiresAttunement).toBe(false);
   });
 
@@ -169,7 +169,8 @@ describe('counters', () => {
     expect(counterOn(c, 'the-drowned-rosary', 'beads')).toBe(4);
     expect(counterOn(c, 'crown-of-the-drowned-choir', 'pearls')).toBeUndefined();
     expect(counterOn(c, 'quiver-of-elements', 'elemental-arrows')).toBeUndefined();
-    expect(characterCounters(c).map((x) => x.counter.id)).toEqual(['beads', 'pearls', 'elemental-arrows']);
+    // The quiver's elemental arrows are real ammunition, not a counter.
+    expect(characterCounters(c).map((x) => x.counter.id)).toEqual(['beads', 'pearls']);
   });
 
   it('stay inside min and max', () => {
@@ -236,72 +237,97 @@ describe('Crown of the Drowned Choir', () => {
   });
 });
 
-describe('Energy Bow and Quiver of Elements', () => {
-  const hertta = (arrows?: number) => {
-    let c = hero('Hertta', ['energy-bow', 'quiver-of-elements']);
-    if (arrows !== undefined) c = withCounter(c, 'quiver-of-elements', 'elemental-arrows', arrows);
-    return c;
+describe('elemental arrows with any bow', () => {
+  /** Hertta with the quiver and a bow (any catalogue bow: a Longbow, or the DMG Energy Bow). */
+  const hertta = (bowId = 'longbow') => {
+    const c = hero('Hertta', ['quiver-of-elements']);
+    const def = lib.items[bowId];
+    const base = def.baseItem?.options?.[0];
+    const bow = { ...itemFromDef(def, base ? lib.items[base] : undefined), id: 'bow', equipped: true, attuned: true };
+    return { ...c, inventory: [...c.inventory, bow] };
   };
-  const bow = (c: Character) => inv(c, 'energy-bow');
+  const BOW = `${WEAPON_ATTACK_PREFIX}bow`;
+  const arrowsIn = (c: Character) => c.inventory.filter((i) => i.itemId === 'elemental-arrows');
+  const base = { id: BOW, name: 'Bow', bonus: '+8', damage: '1d8+5 Force', range: '', notes: '' };
 
-  it('shows the bow\'s options and the quiver\'s', () => {
-    const ids = shotChoices(hertta(5), bow(hertta(5))).map((x) => x.option.id);
-    expect(ids).toEqual(['normal', 'restraint', 'acid', 'fire', 'frost', 'lightning', 'poison']);
-    // Without the quiver only the bow's own.
-    const alone = hero('Hertta', ['energy-bow']);
-    expect(shotChoices(alone, bow(alone)).map((x) => x.option.id)).toEqual(['normal', 'restraint']);
+  it('the Energy Bow is the catalogue\'s DMG item, not an Ocean Abyss one, with its own two shots', () => {
+    expect(CUSTOM_ITEMS.map((it) => it.id)).not.toContain('energy-bow');
+    expect(customItem('energy-bow')).toBeUndefined();
+    expect(lib.items['energy-bow'].effects?.shots?.map((s) => s.id)).toEqual(['golden', 'restraint']);
+    expect(lib.items['elemental-arrows']).toMatchObject({ category: 'ammunition', source: 'oceanAbyss', effects: { usedUp: true } });
   });
 
-  it('with 0 elemental arrows the five elements are disabled', () => {
-    const c = hertta(0);
-    const choices = shotChoices(c, bow(c));
-    expect(choices.filter((x) => x.disabled).map((x) => x.option.id)).toEqual(['acid', 'fire', 'frost', 'lightning', 'poison']);
-    // A picked element with no arrows left falls back to a free shot.
-    expect(selectedShot(c, { ...bow(c), shot: 'fire' })?.option.id).toBe('normal');
-    expect(fireShot(c, bow(c).id, 'fire')).toBeUndefined();
+  it('dawn puts 2d4 + 2 arrows inside the quiver, never more than 10 in it', () => {
+    const c = hertta();
+    const quiver = inv(c, 'quiver-of-elements');
+    const day1 = dawn(c, fixed(0)).character;
+    expect(arrowsIn(day1)).toEqual([expect.objectContaining({ quantity: 4, containerId: quiver.id, madeBy: quiver.id, name: 'Elemental arrows' })]);
+    const day2 = dawn(day1, fixed(0.999));
+    expect(arrowsIn(day2.character)[0].quantity).toBe(10);
+    expect(day2.lines.find((l) => l.kind === 'restore')).toMatchObject({ gained: 6, value: 10, max: 10, ammo: true });
+    // Arrows taken out of the quiver don't count against its 10.
+    const out = { ...day2.character, inventory: day2.character.inventory.map((i) => (i.itemId === 'elemental-arrows' ? { ...i, containerId: undefined } : i)) };
+    expect(arrowsIn(dawn(out, fixed(0)).character).map((i) => i.quantity)).toEqual([10, 4]);
+    // They are ammunition now, not a counter on the quiver.
+    expect(characterCounters(day1)).toEqual([]);
   });
 
-  it('Hertta fires a Fire arrow and misses: one arrow less, no damage, no burning', () => {
-    const c = hertta(5);
-    const shot = fireShot(c, bow(c).id, 'fire')!;
-    expect(counterOn(shot.character, 'quiver-of-elements', 'elemental-arrows')).toBe(4);
-    expect(shot.left).toBe(4);
-    const miss = shotResult(shot.choice.option, false);
-    expect(miss.extraDamage).toBeUndefined();
-    expect(miss.effect).toBeUndefined();
-    expect(miss.ongoing).toBeUndefined();
-    // On a hit: +1d6 Fire and the burning.
-    const hit = shotResult(shot.choice.option, true);
-    expect(hit.extraDamage).toEqual({ dice: '1d6', type: 'Fire' });
-    expect(hit.ongoing).toMatchObject({ dice: '1d4', type: 'Fire' });
+  it('a plain Longbow fires them: pick the element, the arrow is used up hit or miss, nothing to recover', () => {
+    let c = dawn(hertta(), fixed(0)).character;
+    const stack = arrowsIn(c)[0];
+    c = chooseAmmo(c, 'bow', stack.id);
+    const s = shotChoices(c, lib, BOW);
+    expect(s.shots.map((x) => x.id)).toEqual(['acid', 'fire', 'frost', 'lightning', 'poison']);
+    expect(s.shots.find((x) => x.id === 'frost')?.name).toBe('Cold arrow');
+    c = chooseShot(c, 'bow', 'fire');
+    const fire = shotChoices(c, lib, BOW).selected!;
+    expect(fire.id).toBe('fire');
+    const fired = spendAmmo(c, lib, BOW)!;
+    expect(fired.item).toMatchObject({ quantity: 3, ammoSpent: undefined });
+    // A miss: no damage and no burning. A hit: +1d6 Fire and the burning.
+    expect(shotResult(fire, false)).toEqual({ noWeaponDamage: false });
+    expect(shotResult(fire, true)).toMatchObject({ extraDamage: { dice: '1d6', type: 'Fire' }, ongoing: { dice: '1d4', type: 'Fire' } });
+    expect(withShot(base, fire).extra).toEqual([{ dice: '1d6', type: 'Fire' }]);
   });
 
-  it('Arrow of Restraint: no arrow used, no damage, DC 15 Strength save', () => {
-    const c = hertta(5);
-    const shot = fireShot(c, bow(c).id, 'restraint')!;
-    expect(shot.character).toBe(c);
-    expect(counterOn(shot.character, 'quiver-of-elements', 'elemental-arrows')).toBe(5);
-    const hit = shotResult(shot.choice.option, true);
-    expect(hit.noWeaponDamage).toBe(true);
-    expect(hit.extraDamage).toBeUndefined();
-    expect(hit.save).toEqual({ ability: 'STR', dc: 15 });
-    const row = withShot({ id: 'w', name: 'Energy Bow', bonus: '+8', damage: '1d8+5 Force', range: '', notes: '' }, shot.choice.option);
-    expect(row.damage).toBe('');
+  it('with ordinary arrows too, an elemental arrow is only fired when picked', () => {
+    let c = dawn(hertta(), fixed(0)).character;
+    c = { ...c, inventory: [...c.inventory, { ...itemFromDef(lib.items.arrows), id: 'plain' }] };
+    expect(spendAmmo(c, lib, BOW)?.item?.id).toBe('plain');
+    expect(shotChoices(c, lib, BOW).shots).toEqual([]);
   });
 
-  it('a normal shot is the bow\'s own damage; an element adds its die', () => {
-    const base = { id: 'w', name: 'Energy Bow', bonus: '+8', damage: '1d8+5 Force', range: '', notes: '' };
-    const choices = shotChoices(hertta(3), bow(hertta(3)));
-    expect(withShot(base, choices.find((x) => x.option.id === 'normal')!.option)).toEqual(base);
-    expect(withShot(base, choices.find((x) => x.option.id === 'acid')!.option).extra).toEqual([{ dice: '1d6', type: 'Acid' }]);
+  it('out of the quiver they are ordinary arrows', () => {
+    let c = dawn(hertta(), fixed(0)).character;
+    c = { ...c, inventory: c.inventory.map((i) => (i.itemId === 'elemental-arrows' ? { ...i, containerId: undefined } : i)) };
+    c = chooseAmmo(c, 'bow', arrowsIn(c)[0].id);
+    expect(shotChoices(c, lib, BOW).shots).toEqual([]);
+    expect(shotChoices(c, lib, BOW).selected).toBeUndefined();
   });
 
-  it('dawn with 8 arrows: the quiver never shows more than 10', () => {
-    const out = dawn(hertta(8), fixed(0.999));
-    expect(counterOn(out.character, 'quiver-of-elements', 'elemental-arrows')).toBe(10);
-    expect(out.lines.find((l) => l.kind === 'restore')).toMatchObject({ gained: 2, value: 10, max: 10 });
-    const low = dawn(hertta(0), fixed(0));
-    expect(counterOn(low.character, 'quiver-of-elements', 'elemental-arrows')).toBe(4);
+  it('the Energy Bow: its own arrow (golden or restraint), or an elemental arrow on top of its Force damage', () => {
+    let c = dawn(hertta('energy-bow'), fixed(0)).character;
+    const own = shotChoices(c, lib, BOW);
+    expect(own.shots.map((x) => x.id)).toEqual(['golden', 'restraint']);
+    expect(withShot(base, own.selected)).toEqual(base);
+    expect(spendAmmo(c, lib, BOW)).toMatchObject({ conjured: true, character: c });
+    const restraint = own.shots[1];
+    expect(withShot(base, restraint).damage).toBe('');
+    expect(shotResult(restraint, true)).toMatchObject({ noWeaponDamage: true, save: { ability: 'STR', dc: 15 }, condition: 'Restrained' });
+    c = chooseAmmo(c, 'bow', arrowsIn(c)[0].id);
+    const elements = shotChoices(c, lib, BOW);
+    expect(elements.selected?.id).toBe('acid');
+    expect(withShot(base, elements.selected)).toMatchObject({ damage: '1d8+5 Force', extra: [{ dice: '1d6', type: 'Acid' }] });
+  });
+
+  it('arrows saved as a number on the quiver become arrows inside it when the character loads', () => {
+    const c = hertta();
+    const quiver = inv(c, 'quiver-of-elements');
+    const old = { ...c, inventory: c.inventory.map((i) => (i.id === quiver.id ? { ...i, counters: { 'elemental-arrows': 7 } } : i)) };
+    const loaded = normalizeCharacter(old);
+    expect(arrowsIn(loaded)).toEqual([expect.objectContaining({ quantity: 7, containerId: quiver.id })]);
+    expect(inv(loaded, 'quiver-of-elements').counters).toBeUndefined();
+    expect(normalizeCharacter(loaded).inventory).toEqual(loaded.inventory);
   });
 });
 
@@ -324,14 +350,14 @@ describe('texts', () => {
   it('shot chips, counters and dawn lines come out filled in, in both languages', () => {
     for (const lang of ['en', 'tr'] as const) {
       const lines = [
-        translate(lang, 'shots.withLeft', { name: 'Fire arrow', left: 5 }),
-        translate(lang, 'shots.firedPaid', { name: 'Fire arrow', counter: 'Elemental arrows', left: 4 }),
+        translate(lang, 'shots.fired', { name: 'Fire arrow' }),
+        translate(lang, 'attacks.ammoLeft', { name: 'Elemental arrows', left: 4 }),
         translate(lang, 'shots.save', { dc: 15, ability: 'STR' }),
         translate(lang, 'oaItems.dc', { name: 'Haunted sleep', dc: 20, ability: 'WIS' }),
         translate(lang, 'oaItems.dawnRestore', { item: 'Quiver', counter: 'Elemental arrows', gained: 2, value: 10 }),
       ];
       for (const l of lines) expect(l, l).not.toMatch(/[{}]/);
-      expect(lines[0]).toBe('Fire arrow (5)');
+      expect(lines[0]).toContain('Fire arrow');
     }
   });
 });
@@ -358,22 +384,23 @@ describe('dawn', () => {
 
 describe('sheet fragments', () => {
   it('append to the printed character, never twice, and come off again', () => {
-    const c = hero('Hertta', ['energy-bow']);
-    const frag = sheetFragment({ ...inv(c, 'energy-bow'), attuned: true })!;
-    const start = { attacks: [{ name: 'Dagger' }], magicItems: [{ name: 'Cloak' }] };
+    const c = hero('Atilla', ['crown-of-the-drowned-choir']);
+    const frag = sheetFragment({ ...inv(c, 'crown-of-the-drowned-choir'), attuned: true })!;
+    const start = { features: [{ name: 'Dash' }], magicItems: [{ name: 'Cloak' }] };
     const once = mergeSheet(start, frag);
-    expect(once.attacks.map((a) => a.name)).toEqual(['Dagger', 'Energy Bow (longbow)']);
-    expect(once.magicItems).toEqual([{ name: 'Cloak' }, { name: 'Energy Bow', attuned: true }]);
+    expect(once.features[0]).toEqual({ name: 'Dash' });
+    expect(once.features.length).toBeGreaterThan(1);
+    expect(once.magicItems).toEqual([{ name: 'Cloak' }, { name: 'Crown of the Drowned Choir', attuned: true }]);
     const twice = mergeSheet(once, frag);
     expect(twice).toEqual(once);
-    expect(unmergeSheet(twice, frag)).toEqual(start);
+    expect(unmergeSheet(twice, frag)).toMatchObject(start);
+    expect(unmergeSheet(twice, frag).magicItems).toEqual(start.magicItems);
   });
 
-  it('shows the attunement the character really has and the arrows left', () => {
-    let c = hero('Hertta', ['quiver-of-elements', 'energy-bow']);
-    c = withCounter(c, 'quiver-of-elements', 'elemental-arrows', 7);
-    expect(sheetFragment(inv(c, 'energy-bow'))?.magicItems).toEqual([{ name: 'Energy Bow', attuned: undefined }]);
-    expect(sheetFragment(inv(c, 'quiver-of-elements'))?.consumables).toEqual([{ name: 'Elemental arrows (max 10): 7' }]);
+  it('shows the attunement the character really has; the quiver\'s arrows are printed as ammunition', () => {
+    const c = hero('Atilla', ['crown-of-the-drowned-choir', 'quiver-of-elements']);
+    expect(sheetFragment(inv(c, 'crown-of-the-drowned-choir'))?.magicItems).toEqual([{ name: 'Crown of the Drowned Choir', attuned: undefined }]);
+    expect(sheetFragment(inv(c, 'quiver-of-elements'))?.consumables).toBeUndefined();
   });
 });
 

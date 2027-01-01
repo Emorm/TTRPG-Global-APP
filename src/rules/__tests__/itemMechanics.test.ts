@@ -280,6 +280,8 @@ describe('amalgams', () => {
       notes: ['x'],
       damageType: 'force',
       noAmmo: true,
+      shots: [{ id: 'x', name: 'x' }],
+      usedUp: true,
       makesAmmo: { name: 'arrow', count: 1 },
       mods: [{ target: 'ac', value: 1 }],
       toggle: { label: 'x', effects: { bonus: 1 } },

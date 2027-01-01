@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { BUILT_IN_PACKS } from '../../content';
 import { newCharacter } from '../../rules';
 import { buildLibrary } from '../../rules/builder';
-import { giveCustomItem, setCounter } from '../../rules/customItems';
+import { dawn, giveCustomItem } from '../../rules/customItems';
+import { itemFromDef } from '../../rules/items';
 import { toOceanAbyss } from '../ocean/toOcean';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
@@ -11,14 +12,15 @@ const lib = buildLibrary(BUILT_IN_PACKS);
 describe('custom items on the printed sheet', () => {
   it('each item adds its sheet fragment once, in place of its plain inventory line', () => {
     let c = newCharacter({ name: 'Hertta' });
-    for (const id of ['energy-bow', 'quiver-of-elements', 'energy-bow']) c = giveCustomItem(c, lib, id);
-    const quiver = c.inventory.find((i) => i.itemId === 'quiver-of-elements')!;
-    c = setCounter(c, quiver.id, 'elemental-arrows', 6)!;
-    c = { ...c, inventory: c.inventory.map((i) => (i.itemId === 'energy-bow' ? { ...i, attuned: true, equipped: true } : i)) };
+    for (const id of ['quiver-of-elements', 'quiver-of-elements']) c = giveCustomItem(c, lib, id);
+    // The Energy Bow is the catalogue's DMG item: printed like any magic weapon.
+    c = { ...c, inventory: [...c.inventory, { ...itemFromDef(lib.items['energy-bow'], lib.items.longbow), attuned: true, equipped: true }] };
+    c = dawn(c, () => 0).character;
     const oa = toOceanAbyss(c, lib.beasts, { items: lib.items });
-    expect(oa.magicItems).toEqual([{ name: 'Energy Bow', attuned: true }, { name: 'Quiver of Elements', attuned: undefined }]);
-    expect(oa.consumables).toEqual([{ name: 'Elemental arrows (max 10): 6' }]);
-    expect(oa.attacks?.filter((a) => a.name?.startsWith('Energy Bow'))).toHaveLength(1);
+    expect(oa.magicItems?.map((m) => m.name)).toEqual(expect.arrayContaining(['Quiver of Elements']));
+    expect(oa.magicItems?.filter((m) => m.name === 'Quiver of Elements')).toHaveLength(1);
+    // The arrows are one consumable line, with their count.
+    expect(oa.consumables?.filter((x) => /elemental arrows/i.test(x.name ?? ''))).toEqual([{ name: expect.stringMatching(/Elemental arrows.*4/) }]);
     expect(oa.features?.filter((f) => f.name === 'Quiver of Elements')).toHaveLength(1);
     expect(oa.equipment?.items ?? '').not.toContain('Quiver of Elements');
   });

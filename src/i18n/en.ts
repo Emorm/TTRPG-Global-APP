@@ -1971,9 +1971,7 @@ const en = {
   },
   shots: {
     label: 'Shot',
-    withLeft: '{{name}} ({{left}})',
     fired: '{{name}}.',
-    firedPaid: '{{name}}: {{counter}} left: {{left}}.',
     miss: 'Miss: no damage and no effect.',
     noDamage: 'This shot deals no damage.',
     hitEffect: 'Hit: {{text}}',
