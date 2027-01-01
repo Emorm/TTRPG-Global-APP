@@ -114,3 +114,47 @@ export function sorcerousRestoration(c: Character): { character: Character; rega
   );
   return { character: { ...c, features, updatedAt: Date.now() }, regained };
 }
+
+// ---- Mystic Focus (Warrior of the Mystic Arts, Arcana Unleashed): slots and Focus Points ----
+
+/** Focus Points that recover a slot of level 1–4, and the Monk level each needs. */
+export const MYSTIC_SLOT_COST = [2, 3, 5, 6] as const;
+export const MYSTIC_MIN_MONK_LEVEL = [6, 7, 13, 19] as const;
+
+/** Mystic Focus and the Focus pool it trades with, when the character has both. */
+export function mysticFocus(c: Character): { feature: Feature; pool: Feature } | undefined {
+  const feature = c.features.find((f) => /^mystic focus\b/i.test(f.name));
+  const pool = c.features.find((f) => f.uses && /^(?:monk's focus|focus points|ki)\b/i.test(f.name));
+  return feature && pool?.uses ? { feature, pool } : undefined;
+}
+
+/** Expend a slot (no action) to regain Focus Points equal to its level, never past the maximum. */
+export function slotToFocus(c: Character, option: CastOption): Character | undefined {
+  const m = mysticFocus(c);
+  if (!m?.pool.uses || m.pool.uses.used <= 0) return undefined;
+  const spent = spendSlot(c, option);
+  if (!spent) return undefined;
+  const used = Math.max(0, m.pool.uses.used - option.level);
+  return { ...spent, features: spent.features.map((f) => (f.id === m.pool.id ? { ...f, uses: { ...m.pool.uses!, used } } : f)), updatedAt: Date.now() };
+}
+
+/** Slot levels Mystic Focus can recover now: enough Focus Points, Monk level and a spent slot of that level. */
+export function focusSlotsToRecover(c: Character): number[] {
+  const m = mysticFocus(c);
+  if (!m) return [];
+  const level = classLevel(c, 'monk') || classLevel(c, 'monk-2014');
+  const max = spellSlots(c);
+  return MYSTIC_SLOT_COST.map((_, i) => i + 1).filter(
+    (l) => level >= MYSTIC_MIN_MONK_LEVEL[l - 1] && usesLeft(m.pool) >= MYSTIC_SLOT_COST[l - 1] && (max[l - 1] ?? 0) > 0 && (c.slotsUsed[l - 1] ?? 0) > 0,
+  );
+}
+
+/** Spend Focus Points to recover one spent slot (after a Short Rest or Uncanny Metabolism). */
+export function focusToSlot(c: Character, level: number): Character | undefined {
+  const m = mysticFocus(c);
+  if (!m?.pool.uses || !focusSlotsToRecover(c).includes(level)) return undefined;
+  const slotsUsed = [...c.slotsUsed];
+  slotsUsed[level - 1] -= 1;
+  const features = c.features.map((f) => (f.id === m.pool.id ? { ...f, uses: { ...m.pool.uses!, used: m.pool.uses!.used + MYSTIC_SLOT_COST[level - 1] } } : f));
+  return { ...c, slotsUsed, features, updatedAt: Date.now() };
+}

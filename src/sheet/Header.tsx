@@ -32,6 +32,7 @@ import {
   initiativeMods,
   initiativeTest,
   isDead,
+  onInitiative,
   poolExpression,
   roll,
   rollNumbers,
@@ -406,7 +407,7 @@ function AcBreakdown({ ctx }: { ctx: SheetContext }) {
 
 /** What Initiative adds up to and why it has Advantage, with the roll. */
 function InitiativeBreakdown({ ctx }: { ctx: SheetContext }) {
-  const { ch, t, report } = ctx;
+  const { ch, t, report, save } = ctx;
   const mods = initiativeMods(ch);
   const invisible = ch.conditions.includes('invisible');
   const exhaustion = exhaustionD20Penalty(ch.exhaustion);
@@ -416,7 +417,14 @@ function InitiativeBreakdown({ ctx }: { ctx: SheetContext }) {
   if (exhaustion) lines.push([t('sheet.exhaustion'), formatModifier(exhaustion)]);
   const rollIt = () => {
     const info = initiativeTest(ch);
-    report(rollTest(t, t('sheet.initiative'), { ...info, advantageFrom: [...(invisible ? [t('conditions.invisible.name')] : []), ...(info.advantageFrom ?? [])] }));
+    const lines = rollTest(t, t('sheet.initiative'), { ...info, advantageFrom: [...(invisible ? [t('conditions.invisible.name')] : []), ...(info.advantageFrom ?? [])] });
+    // Perfect Focus: 3 or fewer Focus Points go up to 4 when you roll Initiative.
+    const topUp = onInitiative(ch);
+    if (topUp.refills.length) {
+      save(topUp.character);
+      for (const r of topUp.refills) lines.push(t('features.initiativeRefill', { name: r.feature.name, owner: r.owner.name, from: r.from, to: r.to }));
+    }
+    report(lines);
   };
   return (
     <>

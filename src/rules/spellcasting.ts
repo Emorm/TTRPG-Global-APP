@@ -91,8 +91,13 @@ export function pactSlots(c: SlotInput): { count: number; level: number } {
   return { count, level };
 }
 
+/** Slots of a level, with extra slots that last until the next Long Rest (Drain Magic Item). */
+export function slotMax(c: Character, spellLevel: number): number {
+  return (spellSlots(c)[spellLevel - 1] ?? 0) + (c.bonusSlots?.[spellLevel - 1] ?? 0);
+}
+
 export function slotsAvailable(c: Character, spellLevel: number): number {
-  const max = spellSlots(c)[spellLevel - 1] ?? 0;
+  const max = slotMax(c, spellLevel);
   return Math.max(0, max - (c.slotsUsed[spellLevel - 1] ?? 0));
 }
 
@@ -133,7 +138,7 @@ export function spendSlot(c: Character, option: CastOption): Character | undefin
 
 /** Manually set how many slots of a level are spent (tap a slot pip). */
 export function setSlotsUsed(c: Character, spellLevel: number, used: number): Character {
-  const max = spellSlots(c)[spellLevel - 1] ?? 0;
+  const max = slotMax(c, spellLevel);
   const slotsUsed = [...c.slotsUsed];
   while (slotsUsed.length < spellLevel) slotsUsed.push(0);
   slotsUsed[spellLevel - 1] = Math.min(Math.max(used, 0), max);

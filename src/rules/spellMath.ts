@@ -10,6 +10,7 @@
  */
 import { abilityModifier, spellcastingAbility } from './abilities';
 import { roll, type Rng } from './dice';
+import { arcaneFirearmActive } from './replicate';
 import type { Ability, Character, DamageType, Spell, SpellBonus } from './types';
 import { DAMAGE_TYPES } from './types';
 
@@ -280,6 +281,11 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
         const found = d.dice ? [...d.dice.matchAll(/(\d+)d(\d+)/g)] : [];
         for (const m of found) extraDice.push({ count: +m[1], sides: +m[2] });
         if (found.length) parts.push({ label: d.label, value: d.dice! });
+      }
+      // Artillerist: an Artificer spell cast through the Arcane Firearm adds 1d8 to one damage roll.
+      if (arcaneFirearmActive(c) && /^artificer/.test(spell.classId ?? '')) {
+        extraDice.push({ count: 1, sides: 8 });
+        parts.push({ label: 'Arcane Firearm', value: '1d8' });
       }
     }
     // Ashen Bands: low dice count as more (a 1 counts as 2).

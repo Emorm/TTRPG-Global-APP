@@ -1,10 +1,15 @@
-/** Getting slots back or trading them (2024): Arcane / Natural Recovery, Font of Magic and Sorcerous Restoration. */
+/** Getting slots back or trading them (2024): Arcane / Natural Recovery, Font of Magic, Sorcerous Restoration and Mystic Focus. */
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
   castOptions,
+  focusSlotsToRecover,
+  focusToSlot,
   fontOfMagic,
+  mysticFocus,
+  MYSTIC_SLOT_COST,
+  slotToFocus,
   pointsToSlot,
   recoverSlots,
   restorationPoints,
@@ -27,7 +32,8 @@ export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
   const recoveries = slotRecoveries(ch);
   const font = fontOfMagic(ch);
   const restore = restorationPoints(ch);
-  if (!recoveries.length && !font) return null;
+  const mystic = mysticFocus(ch);
+  if (!recoveries.length && !font && !mystic) return null;
 
   // Slots you could turn into points: the lowest way to pay for each level you have.
   const spendable: CastOption[] = [];
@@ -36,6 +42,7 @@ export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
     if (o) spendable.push(o);
   }
   const make = slotsToMake(ch);
+  const recoverable = focusSlotsToRecover(ch);
 
   return (
     <Card title={t('slotRecovery.title')}>
@@ -134,6 +141,47 @@ export function SlotRecoveryCard({ ctx }: { ctx: SheetContext }) {
               }}
             />
           ) : null}
+        </View>
+      ) : null}
+      {mystic ? (
+        <View style={{ gap: Space.xs }}>
+          <T style={{ fontWeight: '700' }}>{t('slotRecovery.mystic', { name: mystic.feature.name, left: usesLeft(mystic.pool), max: mystic.pool.uses?.max ?? 0, owner: mystic.pool.name })}</T>
+          <T kind="muted">{t('slotRecovery.mysticToPoints')}</T>
+          <Row>
+            {spendable.map((o) => (
+              <Button
+                key={`${o.kind}${o.level}`}
+                kind="secondary"
+                label={o.kind === 'pact' ? t('slotRecovery.pactLevel', { level: o.level }) : t('spells.levelN', { level: o.level })}
+                disabled={!mystic.pool.uses?.used}
+                onPress={() => {
+                  const next = slotToFocus(ch, o);
+                  if (next) {
+                    save(next);
+                    report([t('slotRecovery.mysticGot', { points: Math.min(o.level, mystic.pool.uses?.used ?? 0), owner: mystic.pool.name })]);
+                  }
+                }}
+              />
+            ))}
+          </Row>
+          <T kind="muted">{t('slotRecovery.mysticToSlot')}</T>
+          <Row>
+            {MYSTIC_SLOT_COST.map((cost, i) => (
+              <Button
+                key={i}
+                kind="secondary"
+                label={t('slotRecovery.makeSlot', { level: i + 1, cost })}
+                disabled={!recoverable.includes(i + 1)}
+                onPress={() => {
+                  const next = focusToSlot(ch, i + 1);
+                  if (next) {
+                    save(next);
+                    report([t('slotRecovery.mysticMade', { level: i + 1, cost, owner: mystic.pool.name })]);
+                  }
+                }}
+              />
+            ))}
+          </Row>
         </View>
       ) : null}
     </Card>

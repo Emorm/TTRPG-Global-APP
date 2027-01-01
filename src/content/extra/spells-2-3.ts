@@ -257,7 +257,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   {
     id: 'stinking-spotlight', name: 'Stinking Spotlight', source: 'oceanAbyss', level: 2, school: 'illusion',
     tags: ['debuff'],
-    classes: [],
+    classes: ['bard'],
     castingTime: 'Action', range: '60 feet (20-foot-radius sphere)', components: { v: true, s: false },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'CON save', effect: 'Poisoned',
@@ -285,7 +285,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   {
     id: 'toxique-toot', name: 'Toxique Toot', source: 'oceanAbyss', level: 2, school: 'conjuration',
     tags: ['damage'],
-    classes: [],
+    classes: ['bard'],
     castingTime: 'Action', range: 'Self (15-foot cone)', components: { v: true, s: true, m: 'a slice of cheese' },
     duration: '1 minute', concentration: false, ritual: false,
     attackOrSave: 'CON save', effect: '3d10 Poison',
@@ -471,7 +471,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   {
     id: 'glitched-recollection', name: 'Glitched Recollection', source: 'oceanAbyss', level: 3, school: 'enchantment',
     tags: ['damage', 'debuff'],
-    classes: [],
+    classes: ['artificer'],
     castingTime: 'Action', range: '60 feet', components: { v: true, s: true },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'INT save', effect: '3d8 Psychic, −1d4',
@@ -645,7 +645,7 @@ export const EXTRA_SPELLS_2_3: SpellDef[] = [
   {
     id: 'unholy-cheese-storm', name: 'Unholy Cheese Storm', source: 'oceanAbyss', level: 3, school: 'conjuration',
     tags: ['damage'],
-    classes: [],
+    classes: ['bard'],
     castingTime: 'Action', range: '60 feet (20-foot-radius cylinder)', components: { v: true, s: true, m: 'a hunk of moldy cheese' },
     duration: 'Up to 1 minute', concentration: true, ritual: false,
     attackOrSave: 'DEX save', effect: '2d6 Acid per turn',

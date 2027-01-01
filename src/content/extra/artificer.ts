@@ -478,7 +478,7 @@ export const armorer: SubclassDef = {
       id: 'improved-armorer',
       name: 'Improved Armorer',
       level: 9,
-      text: 'Armor Replication: you learn one extra Magic Item Plan from the Armor category (its replacement must also be Armor), and you can have one extra Replicate Magic Item item, which must be Armor. Improved Arsenal: your model\'s special weapon gains +1 to attack and damage rolls.',
+      text: 'Armor Replication: you learn one extra Magic Item Plan from the Armor category (its replacement must also be Armor), and when you finish a Long Rest you can make one extra item with Replicate Magic Item, which must be Armor. Improved Arsenal: your model\'s special weapon gains +1 to attack and damage rolls.',
       choices: [{ id: 'armor-plan', kind: 'option', count: 1, group: 'plans', options: ARMOR_PLAN_OPTIONS, label: 'Choose an Armor plan' }],
     },
     {

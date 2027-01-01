@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { castOptions, costAmount, costMax, featureCost, featureEffect, featureSaveDc, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
+import { applyRefill, castOptions, costAmount, costMax, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, slotCost, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -41,7 +41,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       const next = spendFeature(ch, feature, pay);
       if (!next) return report([t('featureUse.noneLeft', { name: cost?.owner.name ?? feature.name })]);
       save(next);
-      report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - pay }) : t('turn.used', { name: feature.name, left: left - 1 })]);
+      report([cost ? t('featureUse.usedOther', { name: feature.name, owner: cost.owner.name, left: costLeft - pay }) : t('turn.used', { name: feature.name, left: left - 1 }), ...(strikes ? [t('features.flurryStrikes', { count: strikes })] : [])]);
     }, false);
   };
 
@@ -63,6 +63,16 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
     save(next);
     report([t('featureUse.usedSlot', { name: feature.name })]);
   };
+
+  // Perfect Focus: after rolling Initiative at the table, top the Focus Points up (the header's roll does it by itself).
+  const refill = initiativeRefill(ch, feature);
+  const useRefill = () => {
+    if (!refill) return;
+    save(applyRefill(ch, refill));
+    report([t('features.initiativeRefill', { name: feature.name, owner: refill.owner.name, from: refill.from, to: refill.to })]);
+  };
+  // Flurry of Blows: two Unarmed Strikes, three from Monk level 10.
+  const strikes = flurryStrikes(ch, feature);
 
   const n = Math.max(1, Math.min(amount, left));
   const spend = (healSelf: boolean) => {
@@ -100,6 +110,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
     <View style={{ gap: Space.xs }}>
       {dc ? <T kind="muted">{t('featureUse.saveDc', { dc: dc.dc, how: dcHow })}</T> : null}
       {isPactOfTheBlade(feature.name) ? <PactWeaponControl ctx={ctx} /> : null}
+      {strikes ? <T kind="muted">{t('features.flurryStrikes', { count: strikes })}</T> : null}
       {cost ? <T kind="muted">{t('featureUse.costLine', { amount: cost.amount, name: cost.owner.name, left: costLeft, max: cost.owner.uses?.max ?? 0 })}</T> : null}
       {pool && uses ? (
         <View style={{ gap: Space.xs }}>
@@ -132,6 +143,9 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
         {cost?.optional ? <Button kind="secondary" label={t('featureUse.useFree')} onPress={useFree} /> : null}
         {slotMin ? <Button label={t('featureUse.useSlotLevel', { level: slotMin })} disabled={castOptions(ch, slotMin).length === 0} onPress={useWithSlot} /> : null}
         {cost?.orSlot ? <Button kind="secondary" label={t('featureUse.useSlot')} disabled={!slotOk} onPress={useSlot} /> : null}
+        {initiativeRefillRule(feature) ? (
+          <Button kind="secondary" label={t('features.initiativeRefillButton')} disabled={!refill} onPress={useRefill} />
+        ) : null}
         {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={!!tooSmall || (cost ? costLeft < pay : left <= 0)} onPress={use} /> : null}
       </Row>
       {tooSmall ? <T style={{ fontWeight: '700' }}>{t(`gorging.needs.${tooSmall}`)}</T> : null}

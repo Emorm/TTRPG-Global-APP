@@ -38,6 +38,7 @@ import {
   setPactSlotsUsed,
   setSlotsUsed,
   setSpellUsesUsed,
+  slotMax,
   slotsAvailable,
   spellAttackBonus,
   spellCasting,
@@ -258,17 +259,20 @@ export function SpellsTab({ ctx }: { ctx: SheetContext }) {
       </Panel>
       {slots.length > 0 || pact.count > 0 ? (
         <Card title={t('spells.slots')}>
-          {slots.map((max, i) => (
-            <Row key={i} style={{ justifyContent: 'space-between' }}>
-              <T>{t('spells.levelN', { level: i + 1 })}</T>
-              <PipButtons
-                label={t('spells.levelN', { level: i + 1 })}
-                total={max}
-                available={slotsAvailable(ch, i + 1)}
-                onChange={(available) => save(setSlotsUsed(ch, i + 1, max - available))}
-              />
-            </Row>
-          ))}
+          {slots.map((_, i) => {
+            const max = slotMax(ch, i + 1);
+            return (
+              <Row key={i} style={{ justifyContent: 'space-between' }}>
+                <T>{t('spells.levelN', { level: i + 1 })}{ch.bonusSlots?.[i] ? ` ${t('spells.bonusSlots', { count: ch.bonusSlots[i] })}` : ''}</T>
+                <PipButtons
+                  label={t('spells.levelN', { level: i + 1 })}
+                  total={max}
+                  available={slotsAvailable(ch, i + 1)}
+                  onChange={(available) => save(setSlotsUsed(ch, i + 1, max - available))}
+                />
+              </Row>
+            );
+          })}
           {pact.count > 0 ? (
             <Row style={{ justifyContent: 'space-between' }}>
               <T>{t('spells.pactSlots', { level: pact.level })}</T>

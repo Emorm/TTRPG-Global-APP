@@ -161,6 +161,8 @@ export interface OnHit {
   spends?: boolean;
   /** Short name shown on the attack row when it differs from the feature's ('Psionic Strike'). */
   name?: string;
+  /** Only while this effect is on, by its effect key (Elemental Epitome: 'elemental-attunement'). */
+  whileEffect?: string;
 }
 
 /**
@@ -529,6 +531,12 @@ export interface Item {
   shot?: string;
   /** Goods held as an amount worth this many GP, not counted (Diamond dust, 2,300 GP worth): see measured.ts. */
   gpAmount?: number;
+  /** Made with the Artificer's Replicate Magic Item: from this plan, the `at`-th made (oldest vanishes first). */
+  replicated?: { plan: string; at: number };
+  /** Artillerist: the Arcane Firearm sigils are carved on this item. */
+  arcaneFirearm?: boolean;
+  /** Made with the Artificer's Tinker's Magic: it vanishes when a Long Rest ends. */
+  tinkered?: boolean;
 }
 
 /**
@@ -749,6 +757,10 @@ export interface Character {
   arcaneWard?: boolean;
   /** Diviner: the Portent numbers still unused since the last Long Rest. */
   portent?: number[];
+  /** Extra spell slots by level (index 0 = level 1) until the next Long Rest: Magic Item Tinker's Drain. */
+  bonusSlots?: number[];
+  /** Artificer: items made with Replicate Magic Item since the last Long Rest. */
+  replicatedSinceRest?: number;
   currency: Currency;
   /** Things being crafted with tools, worked on a day at a time (see crafting.ts). */
   crafting?: CraftProject[];

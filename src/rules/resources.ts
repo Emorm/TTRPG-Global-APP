@@ -101,6 +101,59 @@ export function refillOnUse(c: Character, feature: Feature): Character {
   return { ...c, features: c.features.map((f) => (f === owner ? { ...f, uses: { ...owner.uses!, used: 0 } } : f)), updatedAt: Date.now() };
 }
 
+/** A refill that happens when you roll Initiative: the feature, the pool it fills, and the points before and after. */
+export interface InitiativeRefill {
+  feature: Feature;
+  owner: Feature;
+  from: number;
+  to: number;
+}
+
+/**
+ * What a feature gives back when you roll Initiative, if anything: Perfect Focus (2024, "regain Focus
+ * Points until you have 4": 3 or fewer go up to 4) and Perfect Self (2014, "with no ki points left,
+ * you regain 4"). Never past the pool's maximum. Undefined when it gives nothing now.
+ */
+export function initiativeRefill(c: Character, feature: Feature): InitiativeRefill | undefined {
+  const rule = initiativeRefillRule(feature);
+  if (!rule) return undefined;
+  const { m, fromEmpty } = rule;
+  const r = RESOURCES.find((x) => x.spend.test(`spend 1 ${m[1]}`));
+  const owner = r && c.features.find((f) => f !== feature && f.uses && r.owner.test(f.name));
+  if (!owner?.uses) return undefined;
+  const from = usesLeft(owner);
+  if (fromEmpty && from > 0) return undefined;
+  const to = Math.min(owner.uses.max, Math.max(from, numberOf(m[2])));
+  return to > from ? { feature, owner, from, to } : undefined;
+}
+
+/** Give the points of a refill (Perfect Focus) back: the pool ends with `to` points left. */
+export function applyRefill(c: Character, r: Pick<InitiativeRefill, 'owner' | 'to'>): Character {
+  return { ...c, features: c.features.map((x) => (x.id === r.owner.id && x.uses ? { ...x, uses: { ...x.uses, used: Math.max(0, x.uses.max - r.to) } } : x)), updatedAt: Date.now() };
+}
+
+/** The feature's text gives points back when you roll Initiative (Perfect Focus), whether or not it would now. */
+export function initiativeRefillRule(feature: Pick<Feature, 'description'>): { m: RegExpExecArray; fromEmpty: boolean } | undefined {
+  const text = feature.description ?? '';
+  const upTo = /\bregain(?:s)? (focus points|ki points)(?: \w+)? until you have (\d+|four)\b/i.exec(text);
+  if (upTo) return { m: upTo, fromEmpty: false };
+  const empty = /\bwith no (focus points|ki points)(?: left)?, you regain (\d+|four)\b/i.exec(text);
+  return empty ? { m: empty, fromEmpty: true } : undefined;
+}
+
+/** Roll Initiative: every refill that applies (Perfect Focus), with the character after them. */
+export function onInitiative(c: Character): { character: Character; refills: InitiativeRefill[] } {
+  let character = c;
+  const refills: InitiativeRefill[] = [];
+  for (const f of c.features) {
+    const r = initiativeRefill(character, character.features.find((x) => x.id === f.id) ?? f);
+    if (!r) continue;
+    refills.push(r);
+    character = applyRefill(character, r);
+  }
+  return { character, refills };
+}
+
 /** Uses or points left. */
 export const usesLeft = (f: Feature): number => (f.uses ? Math.max(0, f.uses.max - f.uses.used) : 0);
 

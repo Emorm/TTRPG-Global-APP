@@ -77,6 +77,8 @@ import { locText } from '@/builder/labels';
 import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { CustomItemsCard, ItemCounters } from './CustomItems';
+import { ReplicateCard, TinkersMagicCard } from './ReplicateCard';
+import { arcaneFirearmFeature, canBeFirearm, setArcaneFirearm } from '@/rules/replicate';
 import { gpText, WorthControls } from './WorthControls';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
@@ -114,6 +116,10 @@ export function InventoryTab({ ctx }: { ctx: SheetContext }) {
       <ItemEffectsCard ctx={ctx} lib={lib} />
 
       <CustomItemsCard ctx={ctx} lib={lib} />
+
+      <TinkersMagicCard ctx={ctx} lib={lib} />
+
+      <ReplicateCard ctx={ctx} lib={lib} />
 
       <Coins ctx={ctx} />
 
@@ -582,6 +588,10 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           {focusClasses(item, def) ? (
             <SwitchRow label={t('inventory.focusInHand')} value={ch.focusItemId === item.id} onChange={(on) => save(setFocus(ch, on ? item.id : undefined))} />
           ) : null}
+          {arcaneFirearmFeature(ch) && canBeFirearm(def, item.baseItemId ? lib.items[item.baseItemId] : undefined) ? (
+            <SwitchRow label={t('inventory.arcaneFirearm')} value={!!item.arcaneFirearm} onChange={(on) => save(setArcaneFirearm(ch, on ? item.id : undefined))} />
+          ) : null}
+          {item.replicated ? <T kind="muted">{t('inventory.replicatedFrom')}</T> : null}
           {curse?.trigger === 'manual' && item.curse !== 'gone' ? (
             <SwitchRow label={t('curses.activeSwitch')} value={item.curse === 'active'} onChange={(on) => save(setCurseActive(ch, item.id, on))} />
           ) : null}

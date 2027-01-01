@@ -2,6 +2,7 @@
  * HP, death saves, Hit Dice, Exhaustion, Supplies and rests. Every function is pure: it returns a new
  * Character plus a list of events the UI can show (as i18n keys), and never mutates its input.
  */
+import { dropTinkered } from './replicate';
 import { abilityModifier } from './abilities';
 import { concentrationDC, rechargeSpellUses } from './casting';
 import { restCompanions } from './companions';
@@ -322,12 +323,16 @@ export function longRest(
     pactSlotsUsed: 0,
     features: rechargeFeatures(c.features, 'long'),
     spells: rechargeSpellUses(c.spells, 'long'),
-    inventory: restItemSpells(c.inventory),
+    // Tinker's Magic gear vanishes.
+    inventory: restItemSpells(dropTinkered(c.inventory)),
     // Human Resourceful (and the like): Heroic Inspiration after every Long Rest.
     heroicInspiration: c.heroicInspiration || c.features.some((f) => /Heroic Inspiration (?:whenever|when) you finish a Long Rest/i.test(f.description)),
     // Abjurer: the Arcane Ward falls until an Abjuration spell raises it again. Diviner: new Portent dice to roll.
     arcaneWard: undefined,
     portent: undefined,
+    // Drain Magic Item's extra slot is gone; Replicate Magic Item can make new items.
+    bonusSlots: undefined,
+    replicatedSinceRest: undefined,
     deathSaves: NO_DEATH_SAVES,
   };
   events.push({ type: 'hitDiceRestored' }, { type: 'resourcesRestored' });

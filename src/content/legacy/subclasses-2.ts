@@ -1164,33 +1164,35 @@ const drunkenMaster: SubclassDef = {
   ],
 };
 
-function discipline(id: string, name: string, text: string, spell?: string, level?: number): OptionDef {
+function discipline(id: string, name: string, text: string, spell?: string, level?: number, roll?: OptionDef['roll']): OptionDef {
   return {
     id,
     name,
     text,
-    ...(spell ? { grants: { spells: [{ id: spell, ability: 'wis' as const }] } } : {}),
+    ...(roll ? { roll, activation: 'action' as const } : {}),
+    // Discipline spells are cast with the ki in the text (the feature's cost), never with a slot.
+    ...(spell ? { grants: { spells: [{ id: spell, ability: 'wis' as const, free: 'feature' as const, noSlots: true }] } } : {}),
     ...(level ? { prerequisite: { level } } : {}),
   };
 }
 
 const DISCIPLINES: OptionDef[] = [
   discipline('fangs-of-the-fire-snake', 'Fangs of the Fire Snake', 'When you take the Attack action, spend 1 ki: your Unarmed Strikes have 10 feet more reach this turn and deal Fire instead of Bludgeoning; spend 1 more ki on a hit for +1d10 Fire.'),
-  discipline('fist-of-four-thunders', 'Fist of Four Thunders', 'Spend 2 ki to cast Thunderwave.', 'thunderwave'),
-  discipline('fist-of-unbroken-air', 'Fist of Unbroken Air', 'As an action, spend 2 ki: a creature within 30 feet makes a STR save, taking 3d10 Bludgeoning (+1d10 per extra ki) and being pushed up to 20 feet and knocked Prone on a failure, or half damage only on a success.'),
-  discipline('rush-of-the-gale-spirits', 'Rush of the Gale Spirits', 'Spend 2 ki to cast Gust of Wind.', 'gust-of-wind'),
+  discipline('fist-of-four-thunders', 'Fist of Four Thunders', 'Spend 2 ki to cast Thunderwave without Material components.', 'thunderwave'),
+  discipline('fist-of-unbroken-air', 'Fist of Unbroken Air', 'As an action, spend 2 ki: a creature within 30 feet makes a STR save, taking 3d10 Bludgeoning (+1d10 per extra ki) and being pushed up to 20 feet and knocked Prone on a failure, or half damage only on a success.', undefined, undefined, { dice: '3d10', kind: 'damage', label: 'Bludgeoning (+1d10 per extra ki)' }),
+  discipline('rush-of-the-gale-spirits', 'Rush of the Gale Spirits', 'Spend 2 ki to cast Gust of Wind without Material components.', 'gust-of-wind'),
   discipline('shape-the-flowing-river', 'Shape the Flowing River', "As an action, spend 1 ki to reshape ice or water in an area up to 30 feet on a side within 120 feet: turn water to ice or back, raise or lower it, dig trenches, raise walls or pillars, up to half the area's largest dimension. It can't trap or hurt creatures."),
-  discipline('sweeping-cinder-strike', 'Sweeping Cinder Strike', 'Spend 2 ki to cast Burning Hands.', 'burning-hands'),
-  discipline('water-whip', 'Water Whip', 'As an action, spend 2 ki: a creature you can see within 30 feet makes a DEX save, taking 3d10 Bludgeoning (+1d10 per extra ki) and being knocked Prone or pulled up to 25 feet closer on a failure, or half damage only on a success.'),
-  discipline('clench-of-the-north-wind', 'Clench of the North Wind', 'Spend 3 ki to cast Hold Person.', 'hold-person', 6),
-  discipline('gong-of-the-summit', 'Gong of the Summit', 'Spend 3 ki to cast Shatter.', 'shatter', 6),
-  discipline('eternal-mountain-defense', 'Eternal Mountain Defense', 'Spend 5 ki to cast Stoneskin on yourself.', 'stoneskin', 17),
-  discipline('flames-of-the-phoenix', 'Flames of the Phoenix', 'Spend 4 ki to cast Fireball.', 'fireball', 11),
-  discipline('mist-stance', 'Mist Stance', 'Spend 4 ki to cast Gaseous Form on yourself.', 'gaseous-form', 11),
-  discipline('ride-the-wind', 'Ride the Wind', 'Spend 4 ki to cast Fly on yourself.', 'fly', 11),
-  discipline('breath-of-winter', 'Breath of Winter', 'Spend 6 ki to cast Cone of Cold.', 'cone-of-cold', 17),
-  discipline('river-of-hungry-flame', 'River of Hungry Flame', 'Spend 5 ki to cast Wall of Fire.', 'wall-of-fire', 17),
-  discipline('wave-of-rolling-earth', 'Wave of Rolling Earth', 'Spend 6 ki to cast Wall of Stone.', 'wall-of-stone', 17),
+  discipline('sweeping-cinder-strike', 'Sweeping Cinder Strike', 'Spend 2 ki to cast Burning Hands without Material components.', 'burning-hands'),
+  discipline('water-whip', 'Water Whip', 'As an action, spend 2 ki: a creature you can see within 30 feet makes a DEX save, taking 3d10 Bludgeoning (+1d10 per extra ki) and being knocked Prone or pulled up to 25 feet closer on a failure, or half damage only on a success.', undefined, undefined, { dice: '3d10', kind: 'damage', label: 'Bludgeoning (+1d10 per extra ki)' }),
+  discipline('clench-of-the-north-wind', 'Clench of the North Wind', 'Spend 3 ki to cast Hold Person without Material components.', 'hold-person', 6),
+  discipline('gong-of-the-summit', 'Gong of the Summit', 'Spend 3 ki to cast Shatter without Material components.', 'shatter', 6),
+  discipline('eternal-mountain-defense', 'Eternal Mountain Defense', 'Spend 5 ki to cast Stoneskin on yourself without Material components.', 'stoneskin', 17),
+  discipline('flames-of-the-phoenix', 'Flames of the Phoenix', 'Spend 4 ki to cast Fireball without Material components.', 'fireball', 11),
+  discipline('mist-stance', 'Mist Stance', 'Spend 4 ki to cast Gaseous Form on yourself without Material components.', 'gaseous-form', 11),
+  discipline('ride-the-wind', 'Ride the Wind', 'Spend 4 ki to cast Fly on yourself without Material components.', 'fly', 11),
+  discipline('breath-of-winter', 'Breath of Winter', 'Spend 6 ki to cast Cone of Cold without Material components.', 'cone-of-cold', 17),
+  discipline('river-of-hungry-flame', 'River of Hungry Flame', 'Spend 5 ki to cast Wall of Fire without Material components.', 'wall-of-fire', 17),
+  discipline('wave-of-rolling-earth', 'Wave of Rolling Earth', 'Spend 6 ki to cast Wall of Stone without Material components.', 'wall-of-stone', 17),
 ];
 
 const fourElements2014: SubclassDef = {
@@ -1394,10 +1396,11 @@ const shadow2014: SubclassDef = {
       grants: {
         spells: [
           { id: 'minor-illusion', ability: 'wis' },
-          { id: 'darkness', ability: 'wis' },
-          { id: 'darkvision', ability: 'wis' },
-          { id: 'pass-without-trace', ability: 'wis' },
-          { id: 'silence', ability: 'wis' },
+          // Cast for 2 ki each (the feature's cost), never with a slot.
+          { id: 'darkness', ability: 'wis', free: 'feature', noSlots: true },
+          { id: 'darkvision', ability: 'wis', free: 'feature', noSlots: true },
+          { id: 'pass-without-trace', ability: 'wis', free: 'feature', noSlots: true },
+          { id: 'silence', ability: 'wis', free: 'feature', noSlots: true },
         ],
       },
     },

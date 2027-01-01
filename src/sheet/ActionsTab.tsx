@@ -19,6 +19,8 @@ import {
   attackTest,
   currentSpeed,
   damageRoll,
+  damageTypeChoices,
+  withDamageType,
   FORM_ATTACK_PREFIX,
   hideTurnItem,
   hitExtras,
@@ -337,6 +339,8 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  // Empowered Strikes (Force) or Elemental Attunement (an element): the type this Unarmed Strike deals.
+  const [dmgType, setDmgType] = useState<string | undefined>(undefined);
   const lib = useLibrary();
   // The ammunition the next shot uses: +N, a damage type or extra damage of its own goes into the rolls.
   const ammoPick = ammoChoices(ch, lib, row.id);
@@ -344,7 +348,11 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
   const shotDef = shot ? findItemDef(lib, shot) : undefined;
   // The shot picker: the Energy Bow's own arrows, or the element of an arrow fired from the Quiver of Elements.
   const { shots, selected: shotPick, weaponItemId: shotWeapon } = shotChoices(ch, lib, row.id);
-  const attack = withShot(withAmmo(row, shotDef, weaponExtras), shotPick);
+  const shotRow = withShot(withAmmo(row, shotDef, weaponExtras), shotPick);
+  const typeChoices = damageTypeChoices(ch, shotRow);
+  const ownType = damageRoll(shotRow.damage)?.type;
+  const attack = withDamageType(shotRow, dmgType && typeChoices.includes(dmgType) ? dmgType : undefined);
+  const typeLabel = (x: string) => ((DAMAGE_TYPES as readonly string[]).includes(x.toLowerCase()) ? t(`damageTypes.${x.toLowerCase() as DamageType}`) : x);
 
   if (editing) {
     return (
@@ -485,6 +493,15 @@ function AttackRow({ ctx, attack: row }: { ctx: SheetContext; attack: Attack }) 
         </Row>
       ) : null}
       {shotPick?.effect ? <T kind="muted" style={{ paddingHorizontal: Space.xs }}>{shotPick.effect.text}</T> : null}
+      {/* Damage type: Force with Empowered Strikes, an element while Elemental Attunement is on. */}
+      {typeChoices.length && ownType ? (
+        <Row style={{ paddingHorizontal: Space.xs }}>
+          <T kind="label">{t('attacks.damageType')}</T>
+          {[ownType, ...typeChoices].map((x) => (
+            <Chip key={x} label={typeLabel(x)} selected={(dmgType && typeChoices.includes(dmgType) ? dmgType : ownType) === x} onPress={() => setDmgType(x === ownType ? undefined : x)} />
+          ))}
+        </Row>
+      ) : null}
       {/* On-hit extras (Psionic Strike, Sneak Attack, smites) stay in sight: pick them after a hit, then roll damage. */}
       {extras.length && dmg ? (
         <View style={{ gap: Space.xs, paddingHorizontal: Space.xs }}>

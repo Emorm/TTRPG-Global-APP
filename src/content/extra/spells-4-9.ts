@@ -313,8 +313,8 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
   {
     id: 'emotional-detonation', name: 'Emotional Detonation', source: 'oceanAbyss', level: 5, school: 'enchantment',
     tags: ['damage', 'control'],
-    classes: [],
-    castingTime: 'Bonus Action', range: '60 feet', components: { v: true, s: false },
+    classes: ['bard'],
+    castingTime: 'Action', range: '60 feet', components: { v: true, s: false },
     duration: 'Instantaneous', concentration: false, ritual: false,
     attackOrSave: 'WIS save', effect: '6d10 Psychic + Stunned',
     text: 'A psychic shriek hits creatures you choose in range: each makes a WIS save, taking 6d10 Psychic and Stunned until the end of its next turn on a failure, or half damage on a success. If any creature fails, you regain 2 Bardic Inspiration dice.',
@@ -399,7 +399,7 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
   {
     id: 'scorched-world', name: 'Scorched World', source: 'oceanAbyss', level: 5, school: 'evocation',
     tags: ['damage'],
-    classes: [],
+    classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: '120 feet', components: { v: true, s: true, m: 'a ruby worth 1,000 GP' },
     duration: 'Instantaneous', concentration: false, ritual: false,
     attackOrSave: 'DEX save', effect: '4d6 Fire + 2d10 Force',
@@ -436,11 +436,11 @@ export const EXTRA_SPELLS_4_9: SpellDef[] = [
   {
     id: 'spatial-displacement', name: 'Spatial Displacement', source: 'oceanAbyss', level: 5, school: 'conjuration',
     tags: ['movement'],
-    classes: [],
+    classes: ['sorcerer', 'wizard'],
     castingTime: 'Action', range: 'Touch', components: { v: true, s: true },
     duration: 'Instantaneous', concentration: false, ritual: false,
-    attackOrSave: 'CON save', effect: 'Teleport 300 ft; 5d10 Force if in matter',
-    text: 'A touched creature or object (up to 500 lb) swaps places with a spot within 300 feet you can see or describe, unless it passes a CON save (a willing creature can choose to fail); whatever was at that spot appears where the target stood. If it lands in solid matter it is Restrained, takes 5d10 Force and 2d10 Force each turn, and can escape with STR (Athletics) or a DEX save against your DC at the end of its turn.',
+    attackOrSave: 'CHA save', effect: 'Teleport 300 ft; 5d10 Force if in matter',
+    text: 'A touched creature or object (up to 500 lb) swaps places with a spot within 300 feet you can see or describe, unless it passes a CHA save (a willing creature can choose to fail); whatever was at that spot appears where the target stood. If it lands in solid matter it is Restrained, takes 5d10 Force and 2d10 Force each turn, and can escape with STR (Athletics) or a DEX save against your DC at the end of its turn.',
     upcast: 'One more creature or object per slot level above 5.',
   },
   {

@@ -5,7 +5,7 @@
 import type { SpellDef } from '../content/types';
 import type { Library } from './builder/library';
 import { parseDice, rollDie, type D20Mode, type Rng } from './dice';
-import { spellEffect, startEffect } from './effects';
+import { effectKey, spellEffect, startEffect } from './effects';
 import { findItemDef, FORM_ATTACK_PREFIX, resolveItems, WEAPON_ATTACK_PREFIX } from './items';
 import { abilityModifier, pbOf } from './abilities';
 import type { Ability, Attack, Character, Condition, Feature, Item, OnHit, Spell } from './types';
@@ -197,6 +197,8 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
     // Damage dice, or an effect without dice (Stunning Strike: roll kind 'other', no dice).
     const rider = r?.kind === 'other' && !r.dice;
     if (!r?.onHit || (r.kind !== 'damage' && !rider) || !attackFits(attack, r.onHit.weapon)) continue;
+    // Only while an effect is on (Elemental Epitome needs Elemental Attunement).
+    if (r.onHit.whileEffect && !effectOn(c, r.onHit.whileEffect)) continue;
     const payer = r.onHit.spends && f.uses ? f : featureCost(c, f)?.owner;
     const dc = rider ? featureSaveDc(c, f)?.dc : undefined;
     out.push({
@@ -213,6 +215,37 @@ export function hitExtras(c: Character, attack: Attack): HitExtra[] {
   }
   const items = itemHitExtras(c).map((x) => ({ featureId: x.id, name: x.name, dice: x.dice, label: x.type, oncePerTurn: false, spends: false, condition: x.condition, notWith: x.notWith }));
   return [...out, ...spellHitExtras(c, attack, out), ...items];
+}
+
+/** An effect with this key (a feature or spell name made into a key: 'elemental-attunement') is on. */
+export function effectOn(c: Pick<Character, 'effects'>, key: string): boolean {
+  return (c.effects ?? []).some((e) => effectKey(e.name) === key);
+}
+
+/** The five elements Elemental Attunement strikes with (2024 Warrior of the Elements). */
+export const ATTUNED_TYPES = ['Acid', 'Cold', 'Fire', 'Lightning', 'Thunder'] as const;
+
+/**
+ * Damage types an attack row may deal instead of its own: Unarmed Strikes can deal Force with
+ * Empowered Strikes (2024 Monk 6), and Acid, Cold, Fire, Lightning or Thunder while Elemental
+ * Attunement is on. Empty when there is no choice.
+ */
+export function damageTypeChoices(c: Pick<Character, 'features' | 'effects'>, attack: Pick<Attack, 'id' | 'damage'>): string[] {
+  if (attack.id !== `${WEAPON_ATTACK_PREFIX}unarmed`) return [];
+  const own = damageRoll(attack.damage)?.type;
+  if (!own) return [];
+  const out: string[] = [];
+  if (c.features.some((f) => /^empowered strikes$/i.test(f.name))) out.push('Force');
+  if (effectOn(c, 'elemental-attunement') && c.features.some((f) => f.name === 'Elemental Attunement' && /Acid, Cold, Fire, Lightning or Thunder/.test(f.description))) out.push(...ATTUNED_TYPES);
+  return out.filter((x) => x.toLowerCase() !== own.toLowerCase());
+}
+
+/** The row with another damage type in place of its own ("1d8+4 Bludgeoning" → "1d8+4 Force"). */
+export function withDamageType<A extends Pick<Attack, 'damage'>>(attack: A, type: string | undefined): A {
+  const own = type ? damageRoll(attack.damage)?.type : undefined;
+  if (!type || !own || !attack.damage.trimEnd().endsWith(own)) return attack;
+  const head = attack.damage.trimEnd().slice(0, -own.length).trimEnd();
+  return { ...attack, damage: `${head} ${type}` };
 }
 
 /** Spells whose damage lands on later hits (Hunter's Mark, Hex): casting them rolls no damage. */

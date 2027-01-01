@@ -34,6 +34,8 @@ import { wardAbsorb, wardHp } from '@/rules/wizardSchools';
 import { Radius, Space, useColors } from '@/ui/theme';
 
 import { rollTest, type SheetContext } from './context';
+import { CheatDeath } from './ReplicateCard';
+import { useLibrary } from '@/builder/useLibrary';
 
 /** Speed, Proficiency and spellcasting numbers. AC and Initiative are in the header. */
 export function QuickStats({ ctx }: { ctx: SheetContext }) {
@@ -182,6 +184,7 @@ export function DeathSaves({ ctx }: { ctx: SheetContext }) {
   const { ch, rules, t, apply } = ctx;
   const c = useColors();
   const stable = ch.deathSaves.successes >= 3;
+  const lib = useLibrary();
   return (
     <View style={{ backgroundColor: c.surfaceAlt, borderRadius: Radius.md, padding: Space.md, gap: Space.sm }}>
       <T kind="label">{t('deathSaves.title')}</T>
@@ -213,6 +216,7 @@ export function DeathSaves({ ctx }: { ctx: SheetContext }) {
           }}
         />
       )}
+      <CheatDeath ctx={ctx} lib={lib} />
     </View>
   );
 }

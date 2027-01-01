@@ -585,7 +585,7 @@ export const elements: SubclassDef = {
       id: 'elemental-epitome',
       name: 'Elemental Epitome',
       level: 17,
-      roll: { dice: '{col:martial-arts}', kind: 'damage', label: 'Same type as the strike', onHit: { weapon: 'unarmed', oncePerTurn: true, name: 'Empowered Strikes (attuned, Unarmed Strike)' } },
+      roll: { dice: '{col:martial-arts}', kind: 'damage', label: 'Same type as the strike', onHit: { weapon: 'unarmed', oncePerTurn: true, name: 'Empowered Strikes (attuned, Unarmed Strike)', whileEffect: 'elemental-attunement' } },
       text: 'While attuned: at the start of each turn pick Resistance to Acid, Cold, Fire, Lightning or Thunder; Step of the Wind adds 20 feet of Speed, and creatures you choose take one Martial Arts die of elemental damage when you move within 5 feet of them (once per turn each); and once per turn an Unarmed Strike hit deals an extra Martial Arts die of its damage type.',
     },
   ],

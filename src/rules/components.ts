@@ -145,8 +145,17 @@ function classesIn(text: string): string[] {
 
 /** The classes whose spells may be cast through this item, or undefined if it is no focus. */
 export function focusClasses(item: Item, def: ItemDef | undefined): string[] | undefined {
+  const own = ownFocusClasses(item, def);
+  // Replicate Magic Item: a Wand or weapon an Artificer made can be their Spellcasting Focus.
+  if (item.quantity > 0 && item.replicated && (def?.category === 'wand' || !!def?.weapon || !!item.baseItemId)) return [...new Set([...(own ?? []), 'artificer'])];
+  return own;
+}
+
+function ownFocusClasses(item: Item, def: ItemDef | undefined): string[] | undefined {
   if (item.quantity <= 0) return undefined;
   if (item.pact) return ['warlock'];
+  // Artillerist: the item with the Arcane Firearm sigils is a focus for Artificer spells.
+  if (item.arcaneFirearm) return ['artificer'];
   // A Wizard can use the spellbook as a Spellcasting Focus (2024).
   if (/\bspellbook\b/i.test(def?.name ?? item.name) && def?.category !== 'focus') return ['wizard'];
   const text = def?.text ?? item.notes ?? '';
