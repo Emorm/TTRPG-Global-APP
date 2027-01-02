@@ -21,7 +21,8 @@ import tr from '../../i18n/tr';
 import { applyStartingEquipment, buildLibrary, premadeBuild, refreshCharacter, spellFields } from '../builder';
 import { BUILT_IN_PACKS } from '../../content';
 import { callingForSpell } from '../callings';
-import { effectTurnTempHp } from '../spellEffects';
+import { effectTurnTempHp, rollSpellEffect, spellEffectOptions } from '../spellEffects';
+import { castSpell, concentrationAtSlot, noConcentrationFrom } from '../casting';
 import { spellEffect, startEffect } from '../effects';
 import { newCharacter } from '../factory';
 import { isOnHitSpell } from '../attacks';
@@ -31,7 +32,7 @@ import { spellAttackFor, spellDcFor, spellLines, type LineParam, type SpellLine 
 import { spellNumbers } from '../spellMath';
 import { summonForSpell } from '../summons';
 import type { Character, Spell } from '../types';
-import { setTempHp } from '../vitals';
+import { adjustDamage, liveDefenses, setTempHp } from '../vitals';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 const made = (id: string, level = 20): Character => {
@@ -214,5 +215,67 @@ describe('spells tables use a lot', () => {
     expect(line(druid, 'arcane-vigor', 'extra', 4)?.params).toEqual({ n: 2, what: { tk: 'spellLines.things.hit_die' } });
     expect(line(druid, 'flame-arrows', 'extra', 4)?.params).toEqual({ n: 2, what: { tk: 'spellLines.things.piece_of_ammunition' } });
     expect(line({ ...druid, level: 1 }, 'green-flame-blade', 's.greenFlameBlade1')).toBeDefined();
+  });
+});
+
+describe('spell choices and rules that were reminders before', () => {
+  // Concentration effects last only while you concentrate on their spell.
+  const concentrating = (e: { spellId?: string; name: string }): Character => ({ ...druid, concentration: { spellId: e.spellId!, name: e.name } });
+  const wis = Math.floor((druid.abilities.wis - 10) / 2);
+
+  it('Bestow Curse needs no Concentration with a level 5+ slot (2024 and 2014)', () => {
+    expect(noConcentrationFrom(byId('bestow-curse'))).toBe(5);
+    expect(noConcentrationFrom(byId('bestow-curse-2014'))).toBe(5);
+    expect(noConcentrationFrom(byId('bless'))).toBeUndefined();
+    expect(concentrationAtSlot(byId('bestow-curse'), 4)).toBe(true);
+    expect(concentrationAtSlot(byId('bestow-curse'), 5)).toBe(false);
+    const curse = byId('bestow-curse');
+    const c = { ...druid, spells: [...druid.spells, curse], concentration: { spellId: 'x', name: 'Bless' }, slotsUsed: [] };
+    const at5 = castSpell(c, curse.id, { kind: 'slot', level: 5, left: 1 })!;
+    expect(at5.character.concentration?.name).toBe('Bless');
+    expect(at5.events.some((e) => e.type === 'concentrating')).toBe(false);
+    const at3 = castSpell(c, curse.id, { kind: 'slot', level: 3, left: 1 })!;
+    expect(at3.character.concentration?.name).toBe(curse.name);
+  });
+
+  it('Enlarge or Reduce, the Enhance Ability ability and the Alter Self form are picked', () => {
+    expect(spellEffectOptions(byId('enlarge-reduce'))).toEqual(['enlarge', 'reduce']);
+    expect(spellEffectOptions(byId('enhance-ability-2014'))).toHaveLength(6);
+    const reduce = spellEffect(druid, byId('enlarge-reduce'), 2, ['reduce'])!;
+    expect(reduce).toMatchObject({ notes: ['reduced'], options: ['reduce'] });
+    expect(reduce.mods).toBeUndefined();
+    expect(spellEffect(druid, byId('enlarge-reduce'), 2, ['enlarge'])!.mods).toContainEqual({ target: 'save', value: 0, ability: 'str', advantage: true });
+    expect(spellEffect(druid, byId('enhance-ability'), 2, ['dex'])!.mods).toEqual([{ target: 'check', value: 0, ability: 'dex', advantage: true }]);
+    expect(spellEffect(druid, byId('alter-self'), 2, ['aquatic'])!.notes).toEqual(['alterAquatic']);
+    // Natural weapons: attack and damage with the spellcasting ability (WIS for the Druid).
+    const weapons = spellEffect(druid, byId('alter-self'), 2, ['weapons'])!;
+    const c = refreshCharacter(startEffect(concentrating(weapons), weapons), lib);
+    const a = c.attacks.find((x) => x.name === 'Natural Weapon')!;
+    expect(a.bonus).toBe(`+${6 + wis}`);
+    expect(a.damage).toBe(`1d6+${wis} Slashing`);
+  });
+
+  it('Invulnerability gives Immunity: the damage box takes none', () => {
+    const e = spellEffect(druid, byId('invulnerability'))!;
+    expect(e.immunities).toContain('fire');
+    const c = refreshCharacter(startEffect(concentrating(e), e), lib);
+    expect(adjustDamage(30, 'fire', liveDefenses(c))).toBe(0);
+    expect(adjustDamage(30, 'force', liveDefenses(c))).toBe(0);
+  });
+
+  it("Heroes' Feast rolls 2d10 once when cast and raises the Hit Point maximum by it", () => {
+    const e = spellEffect(druid, byId('heroes-feast'))!;
+    expect(e.maxHp).toBeUndefined();
+    const rolled = rollSpellEffect(e, byId('heroes-feast'), () => 0.99);
+    expect(rolled.rolled).toEqual({ dice: '2d10', total: 20 });
+    const c = startEffect(druid, rolled.effect);
+    expect(c.hp.max).toBe(druid.hp.max + 20);
+    expect(rollSpellEffect(spellEffect(druid, byId('bless'))!, byId('bless')).rolled).toBeUndefined();
+  });
+
+  it('Tree of Life raises the spell save DC by 1', () => {
+    const before = spellDcFor(druid, byId('fireball'))!;
+    const c = startEffect(druid, spellEffect(druid, byId('tree-of-life'))!);
+    expect(spellDcFor(c, byId('fireball'))).toBe(before + 1);
   });
 });

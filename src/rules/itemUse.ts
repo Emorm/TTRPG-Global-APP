@@ -111,6 +111,26 @@ const USES: Record<string, ItemUse> = {
   'trolls-blood-elixir-greater': troll(4),
   'trolls-blood-elixir-superior': troll(6),
   'trolls-blood-elixir-supreme': troll(8),
+  // 2014 and setting books: potions, antidotes and one-use medals.
+  'blood-of-the-lycanthrope-antidote': {},
+  'mummy-rot-antidote': {},
+  'thessaltoxin-antidote': {},
+  'pressure-capsule': { effect: { notes: ['waterBreathing'], duration: '1 hour' } },
+  'potion-of-advantage': { effect: { notes: ['itemAdvantageOnce'], duration: '1 hour' } },
+  'potion-of-aqueous-form': { effect: { mods: [{ target: 'save', value: 0, ability: ['str', 'dex', 'con'], advantage: true }], notes: ['itemAqueous', 'itemSwimWalk'], duration: '10 minutes' } },
+  'potion-of-dragons-majesty': { effect: { notes: ['itemDragon'], duration: '1 hour' } },
+  'potion-of-giant-size': { effect: { setScores: { str: 25 }, size: 'Huge', notes: ['itemGiant'], duration: '24 hours', lasts: 'untilEnded' } },
+  'potion-of-maximum-power': { effect: { notes: ['itemMaxPower'], duration: '1 minute' } },
+  'potion-of-polychromy': { effect: { mods: [{ target: 'check', value: 0, skill: 'stealth', advantage: true }], duration: '1 hour' } },
+  'potion-of-possibility': { effect: { notes: ['itemPossibility'], duration: '8 hours', lasts: 'untilEnded' } },
+  'potion-of-psionic-fortitude': { effect: { mods: [{ target: 'save', value: 0, advantage: true, vs: 'charmed' }], duration: '1 hour' } },
+  'potion-of-watchful-rest': { effect: { notes: ['itemNoSleep'], duration: '8 hours', lasts: 'untilEnded' } },
+  'medal-of-muscle': { effect: { mods: [{ target: 'check', value: 0, ability: 'str', advantage: true }, { target: 'save', value: 0, ability: 'str', advantage: true }], duration: '1 hour' } },
+  'medal-of-wit': { effect: { mods: [{ target: 'check', value: 0, ability: 'int', advantage: true }, { target: 'save', value: 0, ability: 'int', advantage: true }], duration: '1 hour' } },
+  'medal-of-the-maze': { effect: { mods: [{ target: 'check', value: 0, ability: 'wis', advantage: true }], duration: '1 hour' } },
+  'medal-of-the-conch': { effect: { notes: ['itemSwimWalk'], duration: '1 hour' } },
+  'medal-of-the-wetlands': { effect: { notes: ['itemNoDifficult'], duration: '1 hour' } },
+  'moodmark-paint': { effect: { duration: '8 hours', lasts: 'untilEnded' } },
   'manual-of-bodily-health': book('con'),
   'manual-of-gainful-exercise': book('str'),
   'manual-of-quickness-of-action': book('dex'),
@@ -157,7 +177,7 @@ export function consumeItem(c: Character, item: Item, rules: RuleSet, rng?: Rng)
     const extra = activationEffect({ id: item.itemId! }, ch);
     const mods = [...(body.mods ?? []), ...(extra?.mods ?? [])];
     const notes = [...new Set([...(body.notes ?? []), ...(extra?.notes ?? [])])];
-    const e: ActiveEffect = { id: `item:${item.itemId}`, name: item.name, source: item.name, duration, ...body, ...(mods.length ? { mods } : {}), ...(notes.length ? { notes } : {}) };
+    const e: ActiveEffect = { id: `item:${item.itemId}`, name: item.name, source: item.name, duration, ...body, ...extra, ...(mods.length ? { mods } : {}), ...(notes.length ? { notes } : {}) };
     ch = startEffect(ch, e);
     out.effect = item.name;
   }

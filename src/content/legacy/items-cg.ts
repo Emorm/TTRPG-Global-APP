@@ -94,7 +94,8 @@ const DRAGONS_WRATH_WEAPONS: ItemDef[] = HOARD_STATES.map((s, i) => ({
   rarity: s.rarity,
   attunement: true,
   baseItem: { kind: 'weapon' },
-  ...(i > 0 ? { effects: { bonus: i } } : {}),
+  // Its extra breath-type damage is the weapon's own type (the breath type matches it).
+  ...(i > 0 ? { effects: { bonus: i, notes: [`Extra ${i}d6 on a hit`] } } : {}),
   text: `A weapon steeped in a dragon's hoard; its damage type matches that dragon's breath weapon. ${WRATH_TEXT[i]}`,
 }));
 
@@ -469,7 +470,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'gloves',
-    effects: { notes: ['Burrow 20 ft (tunnel 1 ft of rock per round)', 'Claws: 1d8 Slashing (proficient, STR)', "Can't handle objects or cast somatic spells"] },
+    effects: { unarmed: { die: '1d8', type: 'slashing' }, notes: ['Burrow 20 ft (tunnel 1 ft of rock per round)', 'Claws: 1d8 Slashing (proficient, STR)', "Can't handle objects or cast somatic spells"] },
     text: 'Elbow-length iron gauntlets. Wearing both, you have a burrowing speed of 20 ft and can tunnel through solid rock at 1 ft per round. Each claw is a melee weapon you are proficient with (1d8 slashing plus Strength). While wearing them you cannot manipulate objects or cast spells with somatic components.',
   },
   {
@@ -652,7 +653,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon' },
-    effects: { bonus: 1 },
+    effects: { toggle: { label: 'Against Undead', effects: { notes: ['Extra 1d8 on a hit'] } }, bonus: 1 },
     text: '+1 to attack and damage rolls. When you hit an undead with it, the target takes an extra 1d8 damage of the weapon\'s type and has Disadvantage on saves against turning effects until the start of your next turn.',
   },
   {
@@ -868,7 +869,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'legendary',
     attunement: { text: 'a creature of non-evil alignment' },
     baseItem: { kind: 'weapon', options: ['longsword'] },
-    effects: { bonus: 2 },
+    effects: { damageType: 'radiant', toggle: { label: 'Against Undead', effects: { notes: ['Extra 1d8 Radiant on a hit'] } }, bonus: 2 },
     spells: [{ id: 'lesser-restoration' }],
     text: "A gilded hilt that grows a blade of radiance as a Bonus Action (another Bonus Action dismisses it); it works as a Sun Blade (+2, radiant damage, finesse, extra 1d8 against undead, sunlight it can widen or narrow). Once per dawn, touch a creature with the blade to cast Lesser Restoration on it. Sentient, neutral good (Int 12, Wis 15, Cha 14), hearing and darkvision 120 ft, speaks Common and telepathically; it is kind, hates darkness and fears being abandoned.",
   },
@@ -1089,6 +1090,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'rare',
     attunement: { species: ['warforged'] },
+    spells: [{ id: 'detect-magic', atWill: true }, { id: 'detect-evil-and-good', atWill: true }],
     text: 'A small dragonshard-studded sphere embedded in a warforged\'s body. Sentient (Int 16, Wis 14, Cha 14), it perceives through your senses and talks to you telepathically. It knows Common, Giant and 1d4 more languages (learning new ones up to six), has +7 in one of Arcana, History, Investigation or Nature, and can cast Detect Evil and Good or Detect Magic at will. If you end your turn at 0 hit points it can try a +6 Medicine check to stabilize you. It may refuse to help if you treat it badly.',
   },
   {
@@ -1134,7 +1136,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon', options: SWORDS },
-    effects: { bonus: 1 },
+    effects: { toggle: { label: 'Against a Dragon', effects: { notes: ['Extra 3d6 on a hit'] } }, bonus: 1 },
     text: '+1 to attack and damage rolls. When you hit a dragon with it, the dragon takes an extra 3d6 damage of the weapon\'s type.',
   },
   ...DRAGON_VESSELS,
@@ -1157,7 +1159,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['lance', 'pike'] },
-    effects: { bonus: 3 },
+    effects: { toggle: { label: 'Against a Dragon', effects: { notes: ['Extra 3d6 Force on a hit'] } }, bonus: 3 },
     text: '+3 to attack and damage rolls. When you hit a dragon with it, the dragon takes an extra 3d6 force damage, and any dragon you choose that you can see within 30 ft can immediately use its Reaction to make a melee attack.',
   },
   ...DRAGON_MASKS,
@@ -1245,7 +1247,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['warhammer'] },
-    effects: { bonus: 2 },
+    effects: { toggle: { label: 'Lit', effects: { notes: ['Extra 1d8 Radiant on a hit'], damageType: 'radiant' } }, bonus: 2 },
     spells: [{ id: 'sunbeam' }],
     text: "A rod bearing Pelor's symbol. As a Bonus Action a radiant hammer head appears (an action dismisses it), shedding sunlight 15 ft bright and 15 ft dim. While it is lit: +2 to attack and damage, its damage is radiant, undead take an extra 1d8 radiant, and once per dawn you can use an action to cast Sunbeam (save DC 15) from it.",
   },
@@ -1343,6 +1345,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     source: 'xge2014',
     category: 'wondrous',
     rarity: 'common',
+    effects: { conditionImmunities: ['deafened'] },
     text: 'While you hold it to your ear, the deafened condition has no effect on you.',
   },
   {
@@ -1580,7 +1583,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'eyes',
-    effects: { notes: ['Advantage on sight-based Wisdom (Perception) checks'] },
+    effects: { mods: [{ target: 'check', skill: 'perception', value: 0, advantage: true }], notes: ['Advantage on sight-based Wisdom (Perception) checks'] },
     text: 'Crystal lenses that give you Advantage on Wisdom (Perception) checks that rely on sight. In clear conditions you can pick out details of very distant things, even ones only 2 ft across from 1 mile away.',
   },
 
@@ -1744,7 +1747,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['greataxe'] },
-    effects: { bonus: 1 },
+    effects: { toggle: { label: 'Against an Aberration', effects: { notes: ['Extra 1d12 Slashing on a hit'] } }, bonus: 1 },
     text: '+1 to attack and damage rolls. An aberration you hit takes an extra 1d12 slashing damage, and if it is grappling anyone it must succeed on a DC 15 Strength save or let go of all of them.',
   },
   {
@@ -1916,7 +1919,7 @@ export const ITEMS_2014_CG: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon', options: ['weapon:Slashing'] },
-    effects: { bonus: 1 },
+    effects: { toggle: { label: 'Against a Giant', effects: { notes: ['Extra 2d6 on a hit'] } }, bonus: 1 },
     text: 'An axe or sword with +1 to attack and damage. When you hit a giant with it, the giant takes an extra 2d6 damage of the weapon\'s type and must succeed on a DC 15 Strength save or fall prone.',
   },
   ...GLAMERWEAVE,

@@ -22,7 +22,7 @@ const SCROLL_NUMBERS: { dc: number; atk: number }[] = [
 
 /** The spell level a generic Spell Scroll item holds (0 = cantrip), or undefined if it is not one. */
 export function scrollLevel(item: Pick<Item, 'itemId'>): number | undefined {
-  const m = /^spell-scroll-(cantrip|\d)$/.exec(item.itemId ?? '');
+  const m = /^spell-scroll-(cantrip|\d)(?:-2014)?$/.exec(item.itemId ?? '');
   if (!m) return undefined;
   return m[1] === 'cantrip' ? 0 : Number(m[1]);
 }

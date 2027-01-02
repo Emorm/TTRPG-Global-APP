@@ -362,7 +362,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'legendary',
     attunement: { classes: ['paladin', 'paladin-2014'] },
     baseItem: { kind: 'weapon', options: SWORDS },
-    effects: { bonus: 3 },
+    effects: { toggle: { label: 'Against a Fiend or Undead', effects: { notes: ['Extra 2d10 Radiant on a hit'] } }, bonus: 3 },
     text: 'A +3 sword that deals an extra 2d10 radiant damage to fiends and undead. While you hold it drawn, you and friendly creatures within 10 feet (30 feet from paladin level 17) have advantage on saving throws against spells and other magical effects.',
   },
   {
@@ -1030,7 +1030,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     slot: 'eyes',
-    effects: { notes: ['Advantage on sight-based Perception checks', 'Immune to thought reading and lie detection'] },
+    effects: { mods: [{ target: 'check', skill: 'perception', value: 0, advantage: true }], notes: ['Advantage on sight-based Perception checks', 'Immune to thought reading and lie detection'] },
     text: 'While you wear it you have advantage on Wisdom (Perception) checks that use sight, Sunlight Sensitivity doesn\'t affect you, and magic can\'t read your thoughts or tell whether you lie. Telepathy reaches you only if you allow it.',
   },
   {
@@ -1550,6 +1550,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'rare',
     attunement: { text: 'a specific mind flayer or one of its thralls' },
     baseItem: { kind: 'weapon', options: SWORDS },
+    effects: { toggle: { label: 'Wielded by its mind flayer', effects: { notes: ['Extra 2d6 Psychic on a hit'] } } },
     text: 'A sword altered by mind flayers; only its chosen mind flayer or one of that flayer\'s thralls can attune. For anyone else it is a normal sword. In its intended wielder\'s hands it is magic and deals an extra 2d6 psychic damage on a hit.',
   },
   {
@@ -1634,6 +1635,7 @@ export const ITEMS_2014_HM: ItemDef[] = [
     rarity: 'rare',
     attunement: { text: 'a mind flayer' },
     baseItem: { kind: 'weapon', options: ['whip'] },
+    effects: { toggle: { label: 'Wielded by a mind flayer', effects: { notes: ['Extra 2d4 Psychic on a hit'] } } },
     text: 'For anyone but a mind flayer it is a normal whip. Wielded by an illithid it deals an extra 2d4 psychic damage on a hit, and the target must pass a DC 15 Wisdom save or have disadvantage on Intelligence, Wisdom and Charisma saves for 1 minute (repeating the save at the end of each of its turns).',
   },
   {

@@ -30,7 +30,7 @@ import { customItem } from '../customItemDefs';
 import { enspelledRule } from '../enspelled';
 import { activateItem, itemActivations } from '../itemActivations';
 import { ACTIVATION_EFFECT_IDS, ITEM_LINE_IDS, itemLine, itemLineView, setLineCounter, applyItemLine } from '../itemLines';
-import { baseItemOptions, combineItems, itemFromDef, resolveItems, weaponExtras, WEAPON_ATTACK_PREFIX } from '../items';
+import { applyItems, baseItemOptions, combineItems, itemFromDef, resolveItems, weaponExtras, WEAPON_ATTACK_PREFIX } from '../items';
 import { tableKind } from '../itemTables';
 import { consumeItem, itemUse } from '../itemUse';
 import { itemSpellNumbers, itemSpells } from '../attacks';
@@ -57,7 +57,12 @@ const COSMETIC = new Set([
   'staff-of-adornment',
   'eternal-chalk',
   'boots-of-false-tracks',
+  // Your looks change, nothing else (2014 and setting items).
+  'circlet-of-human-perfection',
+  'instrument-of-illusions',
 ]);
+/** The 2014 copies of the cosmetic items are cosmetic too. */
+const cosmetic = (id: string) => COSMETIC.has(id.replace(/-2014$/, ''));
 
 /** Plain gear that is neither used up nor magic (a rope, a backpack's strap): the ammo, weight and focus rules cover what they do. */
 const inScope = (d: ItemDef) => !!d.rarity || !!d.consumable || !!itemLine(d);
@@ -109,8 +114,8 @@ const seq = (...rolls: number[]) => {
 };
 
 describe('items audit: nothing text-only', () => {
-  it('every 2024 and extended item in scope does something on the sheet', () => {
-    const textOnly = SCOPE.filter((d) => inScope(d) && !COSMETIC.has(d.id) && !doesSomething(d)).map((d) => d.id);
+  it('every 2024, extended and 2014 item in scope does something on the sheet', () => {
+    const textOnly = SCOPE.filter((d) => inScope(d) && !cosmetic(d.id) && !doesSomething(d)).map((d) => d.id);
     expect(textOnly).toEqual([]);
   });
 
@@ -120,7 +125,8 @@ describe('items audit: nothing text-only', () => {
       const base = d.baseItem ? baseItemOptions(lib, d)[0] : undefined;
       const it = { ...itemFromDef(d, base), equipped: true, attuned: !!d.attunement };
       try {
-        const ch = refreshCharacter({ ...WIZ, inventory: [it] }, lib);
+        // applyItems alone (no full rebuild) keeps this fast over ~1,300 items.
+        const ch = applyItems({ ...WIZ, inventory: [it] }, lib);
         if (!resolveItems(ch, lib)[0]?.active) broken.push(`${d.id}: not active`);
       } catch (err) {
         broken.push(`${d.id}: ${(err as Error).message}`);
@@ -133,8 +139,7 @@ describe('items audit: nothing text-only', () => {
     const missing = SCOPE.filter((d) => d.baseItem?.kind === 'weapon' && /\bextra \d+d\d+\b/i.test(d.text))
       .filter((d) => !weaponExtras(d.effects?.notes).length && !weaponExtras(d.effects?.toggle?.effects.notes).length && !itemLine(d) && !itemActivations(d).some((a) => /extra \d+d\d+/i.test(a.text)))
       .map((d) => d.id);
-    // Moonblade: its runes are rolled by the GM, so its properties vary.
-    expect(missing.filter((id) => id !== 'moonblade')).toEqual([]);
+    expect(missing).toEqual([]);
   });
 
   it('every line and activation effect belongs to a catalogue item', () => {
@@ -298,6 +303,34 @@ describe('the items tables use most', () => {
     for (const d of SCOPE.filter((x) => x.id.startsWith('figurine-of-wondrous-power'))) expect(doesSomething(d), d.id).toBe(true);
     expect(tableKind('deck-of-many-things')).toBe('manyThings');
     expect(tableKind('deck-of-illusions')).toBe('illusions');
+  });
+});
+
+describe('2014 items', () => {
+  it('2014 copies roll on the same tables and read as scrolls', () => {
+    expect(tableKind('bag-of-beans-2014')).toBe('beans');
+    expect(tableKind('deck-of-many-things-2014')).toBe('manyThings');
+    expect(scrollLevel({ itemId: 'spell-scroll-5-2014' })).toBe(5);
+  });
+
+  it('Potion of Giant Size: STR 25 and HP maximum doubled', () => {
+    const big = refreshCharacter(consumeItem({ ...WIZ, inventory: [item('potion-of-giant-size')] }, item('potion-of-giant-size'), RULES)!.character, lib);
+    expect(big.abilities.str).toBe(25);
+    expect(big.hp.max).toBe(WIZ.hp.max * 2);
+  });
+
+  it('Sun Blade (2014) deals Radiant, with 1d8 more against Undead on its switch', () => {
+    const sun = weapon('longsword', 'sun-blade-2014', { switchedOn: true });
+    const r = row(wear(WIZ, [sun]), sun)!;
+    expect(r.damage).toMatch(/Radiant/);
+    expect(r.extra).toEqual([{ dice: '1d8', type: 'Radiant' }]);
+  });
+
+  it('Medal of the Meat Pie gives 2d4 + 2 Temporary HP and is used up', () => {
+    const medal = item('medal-of-the-meat-pie');
+    const r = applyItemLine({ ...WIZ, inventory: [medal] }, lib, medal.id, RULES, seq(0.99))!;
+    expect(r.temp).toBe(10);
+    expect(r.character.inventory).toEqual([]);
   });
 });
 

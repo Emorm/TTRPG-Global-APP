@@ -277,6 +277,8 @@ export interface ActiveEffect {
   /** AC can't be lower than this (Barkskin: 17). */
   acMin?: number;
   resistances?: DamageType[];
+  /** Immunity to these damage types while it lasts (Invulnerability: all of them). */
+  immunities?: DamageType[];
   /** Resistance to one type picked from these, changeable while it lasts (Protection from Energy). */
   pickResistance?: DamageType[];
   /** The type picked from `pickResistance`. */
@@ -318,7 +320,8 @@ export interface ActiveEffect {
   /** Conditions it makes you immune to while it lasts (Mindless Rage: Charmed and Frightened). */
   conditionImmunities?: Condition[];
   /** Natural weapons it gives while it lasts, STR attacks you are proficient with (Form of the Beast's Bite). */
-  attacks?: { name: string; dice: string; type: string; reach?: number; notes?: string }[];
+  /** `ability`: attack and damage use it instead of STR (Alter Self: the spellcasting ability). */
+  attacks?: { name: string; dice: string; type: string; reach?: number; notes?: string; ability?: Ability }[];
 }
 
 export interface SpellBonus {

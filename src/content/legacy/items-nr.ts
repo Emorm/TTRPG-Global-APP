@@ -158,7 +158,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'legendary',
     attunement: { classes: ['paladin'] },
     baseItem: { kind: 'weapon', options: ['longsword'] },
-    effects: { bonus: 3 },
+    effects: { toggle: { label: 'Against a Fiend or Undead', effects: { notes: ['Extra 2d10 Radiant on a hit'] } }, bonus: 3 },
     text: 'A +3 longsword that deals an extra 2d10 radiant damage to fiends and undead. While you hold it drawn, you and friendly creatures within 10 feet (30 feet once you are a level 17 paladin) have advantage on saves against spells and magical effects. Sentient (neutral evil; Int 10, Wis 8, Cha 18; hearing and 60-ft darkvision): an executioner\'s blade that hungers for "justice", speaking Elvish only through its wielder\'s voice and telepathy.',
   },
   {
@@ -241,6 +241,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longbow'] },
+    effects: { toggle: { label: 'Against your sworn enemy', effects: { notes: ['Extra 3d6 Piercing on a hit'], mods: [{ target: 'attack', value: 0, advantage: true, weapon: 'ranged' }] } } },
     text: 'When you nock an arrow and attack, you can speak the command phrase to make the target your sworn enemy until it dies or until dawn seven days later (only one at a time; after it dies you can choose a new one at the next dawn). Against your sworn enemy you have advantage on attacks with this bow, ignore all cover except total cover, take no penalty at long range, and deal an extra 3d6 piercing damage. While it lives, you have disadvantage on attacks with any other weapon.',
   },
   {
@@ -1367,7 +1368,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     slot: 'ring',
-    effects: { notes: ['Advantage on saves against spells that target only you'] },
+    effects: { mods: [{ target: 'save', value: 0, advantage: true, vs: 'spells' }], notes: ['Advantage on saves against spells that target only you'] },
     text: 'You have advantage on saves against spells that target only you (not areas). If you roll a 20 on that save and the spell is 7th level or lower, it doesn\'t affect you and targets its caster instead, with the original slot level, DC, attack bonus and ability.',
   },
   {
@@ -1442,7 +1443,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'uncommon',
     attunement: true,
     slot: 'ring',
-    effects: { notes: ['Advantage on Insight checks to tell if someone lies to you'] },
+    effects: { mods: [{ target: 'check', skill: 'insight', value: 0, advantage: true }], notes: ['Advantage on Insight checks to tell if someone lies to you'] },
     text: 'While wearing it you have advantage on Wisdom (Insight) checks to tell whether someone is lying to you.',
   },
   {
@@ -1808,7 +1809,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['greatsword'] },
     spells: [{ id: 'blight' }, { id: 'disintegrate' }],
-    effects: { bonus: 2 },
+    effects: { toggle: { label: 'Against Undead', effects: { notes: ['Extra 1d8 Force on a hit'] } }, bonus: 2 },
     text: 'Moghadam\'s rusted-looking +2 greatsword, dealing an extra 1d8 force damage to undead. It casts Blight (DC 15) once per dawn, and Disintegrate (only on nonmagical objects or magical force) once every seven days. Curse: you won\'t part with it, and it demands the destruction of 1,000 gp of goods every seven days or it turns against you. Sentient (lawful evil; Int 15, Wis 8, Cha 16; hearing and 120-ft darkvision; speaks Common and telepathy) and bent on ruin.',
   },
   {
@@ -1830,7 +1831,7 @@ export const ITEMS_2014_NR: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['spear'] },
-    effects: { bonus: 1 },
+    effects: { notes: ['Extra 1d8 Piercing on a hit'], bonus: 1 },
     text: 'A gold-dragon-bone spear holding a bloodthirsty balor (sentient chaotic evil; Int 20, Wis 16, Cha 22; telepathy; Abyssal, Common, Orc). Dormant: you know Abyssal and Orc; +1, extra 1d8 piercing, returns after a ranged attack; once per short or long rest, when hit in melee, react with an attack at advantage. Awakened: +2 and 2d8. Once per dawn (awakened or better), hurl it as an 8d6 lightning line (5 by 120 ft, DC 15 Dexterity half). Exalted: +3. Once per dawn (exalted), a battle cry gives allies within 30 feet advantage on attacks until your next turn. Once per dawn (exalted), you regain HP equal to the damage of a killing blow.',
   },
   {

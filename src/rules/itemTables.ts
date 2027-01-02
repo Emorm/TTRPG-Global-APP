@@ -14,8 +14,10 @@ export type TableKind = 'beans' | 'tricks' | 'manyThings' | 'illusions' | 'singl
 const SINGLE: Record<string, string> = { 'wand-of-wonder': 'wand-of-wonder', 'hat-of-many-spells': 'hat-of-many-spells', 'iron-flask': 'iron-flask' };
 
 /** Which table machinery this item uses, if any. */
-export function tableKind(itemId: string | undefined): TableKind | undefined {
-  if (!itemId) return undefined;
+export function tableKind(raw: string | undefined): TableKind | undefined {
+  if (!raw) return undefined;
+  // The 2014 copies (bag-of-beans-2014) roll on the same table.
+  const itemId = raw.replace(/-2014$/, '');
   if (itemId === 'bag-of-beans') return 'beans';
   if (itemId === 'bag-of-tricks') return 'tricks';
   if (itemId === 'deck-of-many-things' || itemId === 'deck-of-wonder') return 'manyThings';

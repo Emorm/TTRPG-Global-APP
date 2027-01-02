@@ -179,7 +179,7 @@ function ownFocusClasses(item: Item, def: ItemDef | undefined): string[] | undef
     return named.length ? named : CLASS_NAMES;
   }
   // A magic item that works as one kind of focus ("Works as an Arcane Focus"): that kind's classes.
-  const kindFocus = def?.rarity ? /\b(?:works|serves|use it|used|be used) as (?:[\w ]+ and )?an? (Arcane Focus|Holy Symbol|Druidic Focus)\b/i.exec(text) : null;
+  const kindFocus = def?.rarity ? /\b(?:(?:works|serves|use it|used|be used) as (?:[\w ]+ and )?|It is )an? (Arcane Focus|Holy Symbol|Druidic Focus)\b/i.exec(text) : null;
   if (kindFocus) {
     if (item.requiresAttunement && !item.attuned) return undefined;
     const kind = KIND_WORDS.slice(0, 3).find(([re]) => re.test(kindFocus[1]))![1];

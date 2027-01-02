@@ -164,9 +164,27 @@ export function disciplineKiCap(c: Character): number {
 }
 
 /** Casting `spell` now would end Concentration on this other spell. */
-export function breaksConcentration(c: Character, spell: Spell): string | undefined {
+export function breaksConcentration(c: Character, spell: Spell, level?: number): string | undefined {
   if (!spell.concentration || !c.concentration || c.concentration.spellId === spell.id) return undefined;
+  if (level !== undefined && !concentrationAtSlot(spell, level)) return undefined;
   return c.concentration.name;
+}
+
+/**
+ * The slot level from which the spell needs no Concentration, read from its upcast text (Bestow Curse:
+ * "level 5–6: 8 hours without Concentration"; 2014: "From 5th level up it does not need Concentration").
+ */
+export function noConcentrationFrom(spell: Pick<Spell, 'upcast'>): number | undefined {
+  const up = spell.upcast ?? '';
+  const m = /level (\d)[^;.]*?without Concentration/i.exec(up) ?? /from (\d)(?:st|nd|rd|th)? level (?:up|or higher)[^.;]*?(?:does not|doesn['’]t) need Concentration/i.exec(up);
+  return m ? +m[1] : undefined;
+}
+
+/** Cast at this slot level, the spell needs Concentration. */
+export function concentrationAtSlot(spell: Pick<Spell, 'concentration' | 'upcast'>, level: number): boolean {
+  if (!spell.concentration) return false;
+  const from = noConcentrationFrom(spell);
+  return from === undefined || level < from;
 }
 
 /** This way of casting may go without Concentration (a free cast of Favored Enemy, Remastered). */
@@ -219,7 +237,8 @@ export function castSpell(c: Character, spellId: string, way: CastWay, opts: { c
   const school = afterSchoolCast(next, spell, way.kind === 'slot' || way.kind === 'pact' ? castLevel(spell, way) : undefined);
   next = school.character;
   events.push(...school.events);
-  if (spell.concentration && !opts.circleNoConcentration && !(opts.concentrate === false && canSkipConcentration(c, spell, way))) {
+  // Bestow Curse with a level 5+ slot: no Concentration at that level.
+  if (spell.concentration && concentrationAtSlot(spell, castLevel(spell, way)) && !opts.circleNoConcentration && !(opts.concentrate === false && canSkipConcentration(c, spell, way))) {
     const old = breaksConcentration(c, spell);
     if (old) events.push({ type: 'concentrationEnded', name: old });
     next.concentration = { spellId: spell.id, name: spell.name, level: castLevel(spell, way) };

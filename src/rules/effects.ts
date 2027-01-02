@@ -185,6 +185,8 @@ interface Ctx {
   slot?: number;
   /** The spell cast, for its casting ability (Heroism). */
   spell?: Spell;
+  /** Choices made when cast (Enlarge or Reduce, the Enhance Ability ability, the Alter Self form). */
+  options?: string[];
 }
 
 const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
@@ -336,11 +338,11 @@ function spellKey(s: Pick<Spell, 'spellId' | 'name'>): { key: string; legacy: bo
 }
 
 /** The effect this spell turns on for you, if it has one. */
-export function spellEffect(c: Character, s: Spell, slot?: number): ActiveEffect | undefined {
+export function spellEffect(c: Character, s: Spell, slot?: number, options?: string[]): ActiveEffect | undefined {
   const { key, legacy } = spellKey(s);
   const make = SPELL_EFFECTS[key];
   if (!make) return undefined;
-  return { id: `spell:${s.id}`, name: s.name, source: s.name, spellId: s.id, concentration: s.concentration || undefined, ...make({ legacy, c, slot: slot ?? (s.level || undefined), spell: s }) };
+  return { id: `spell:${s.id}`, name: s.name, source: s.name, spellId: s.id, concentration: s.concentration || undefined, ...make({ legacy, c, slot: slot ?? (s.level || undefined), spell: s, options }) };
 }
 
 /** The effect this feature turns on, if it has one (Rage, Bladesong, Pact of the Blade). */

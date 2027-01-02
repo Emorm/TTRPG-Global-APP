@@ -290,6 +290,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     category: 'wondrous',
     rarity: 'veryRare',
     attunement: { text: 'a creature missing a hand or an arm' },
+    effects: { unarmed: { die: '1d8', type: 'force' } },
     text: 'A House Cannith prosthetic you attach at wrist, elbow or shoulder; it forms a working copy of the missing limb and can\'t be removed against your will (an action removes it; it detaches if attunement ends). It is a magic melee weapon you are proficient with, dealing 1d8 force damage, with the thrown property (20/60): when thrown it flies to the target and immediately returns and reattaches.',
   },
   {
@@ -470,7 +471,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'legendary',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['battleaxe'] },
-    effects: { bonus: 3 },
+    effects: { toggle: { label: 'Against a Fiend or Undead', effects: { notes: ['Extra 2d6 Radiant on a hit'] } }, bonus: 3 },
     charges: { max: 3, recharge: 'dawn', regain: '3' },
     text: 'Sentient lawful neutral +3 battleaxe made to defend Waterdeep (Int 12, Wis 15, Cha 15; hearing and darkvision 120 ft.; telepathy and Common; senses non-lawful creatures within 120 ft.). The Shield spell doesn\'t stop it, and hits on fiends or undead deal an extra 2d6 radiant damage. Spend 1 charge to throw it (range 60/180); it returns at the end of the turn. As an action it glows blue (bright light 30 ft., dim 30 ft. more) or goes dark. If used against its will it can grow ten times heavier and stick to a surface until it chooses to let go.',
   },
@@ -880,7 +881,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['greataxe'] },
-    effects: { bonus: 2 },
+    effects: { notes: ['Extra 1d6 Necrotic on a hit'], bonus: 2 },
     text: 'Grog Strongjaw\'s +2 greataxe. It deals an extra 1d6 necrotic damage to creatures that aren\'t constructs or undead, and dropping such a creature to 0 HP gives you 10 temporary HP.',
   },
   {
@@ -1000,7 +1001,7 @@ export const ITEMS_2014_AB: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'boots',
-    effects: { notes: ['Silent steps; Advantage on Stealth checks to move silently'] },
+    effects: { mods: [{ target: 'check', skill: 'stealth', value: 0, advantage: true }], notes: ['Silent steps; Advantage on Stealth checks to move silently'] },
     text: 'While worn, your footsteps make no sound on any surface, and you have Advantage on Dexterity (Stealth) checks that depend on moving quietly.',
   },
   {

@@ -4,6 +4,7 @@
  * effects.ts, which looks them up by content id without the 2014 suffix.
  */
 import { abilityModifier, spellcastingAbility } from './abilities';
+import { roll, type Rng } from './dice';
 import type { Ability, ActiveEffect, Character, DamageType, Spell } from './types';
 
 /** What an effect does (as in effects.ts). */
@@ -14,6 +15,8 @@ export interface SpellEffectCtx {
   c: Character;
   slot?: number;
   spell?: Spell;
+  /** Choices made when cast (see SPELL_EFFECT_OPTIONS). */
+  options?: string[];
 }
 
 /** Short reminders shown with these effects (keys of `effects.notes`). */
@@ -26,6 +29,9 @@ export const SPELL_EFFECT_NOTES = [
   'darkvision60',
   'darkvision150',
   'alterSelf',
+  'alterAquatic',
+  'alterAppearance',
+  'reduced',
   'enhanceAbility',
   'seeInvisible',
   'beaconOfHope',
@@ -72,17 +78,38 @@ export const SPELL_EFFECTS_MORE: Record<string, (x: SpellEffectCtx) => Body> = {
   jump: ({ legacy }) => ({ notes: [legacy ? 'jumpTriple' : 'jump30'] }),
   sanctuary: () => ({ notes: ['sanctuary'] }),
   darkvision: ({ legacy }) => ({ notes: [legacy ? 'darkvision60' : 'darkvision150'], lasts: 'long' }),
-  'alter-self': () => ({ notes: ['alterSelf'] }),
-  'enhance-ability': () => ({ notes: ['enhanceAbility'] }),
-  // Enlarge (the usual pick for yourself): Advantage on STR checks and saves, +1d4 weapon damage.
-  'enlarge-reduce': () => ({
-    mods: [
-      { target: 'damage', value: '1d4', weapon: 'any' },
-      { target: 'check', value: 0, ability: 'str', advantage: true },
-      { target: 'save', value: 0, ability: 'str', advantage: true },
-    ],
-    notes: ['enlarged'],
-  }),
+  // Alter Self: the form picked when cast. 2024 natural weapons use the spellcasting ability; 2014 ones are STR with +1.
+  'alter-self': (x) => {
+    const form = pick(x, 'alter-self');
+    if (form === 'aquatic') return { notes: ['alterAquatic'], options: [form] };
+    if (form === 'appearance') return { notes: ['alterAppearance'], options: [form] };
+    const legacy = x.legacy;
+    return {
+      attacks: [{ name: 'Natural Weapon', dice: '1d6', type: 'Slashing', ...(legacy ? {} : { ability: abilityOf(x.c, x.spell) }) }],
+      ...(legacy ? { mods: [{ target: 'attack' as const, value: 1, weapons: ['Natural Weapon'] }, { target: 'damage' as const, value: 1, weapons: ['Natural Weapon'] }] } : {}),
+      notes: ['alterSelf'],
+      options: ['weapons'],
+    };
+  },
+  // Enhance Ability: Advantage on checks with the ability picked when cast.
+  'enhance-ability': (x) => {
+    const a = (pick(x, 'enhance-ability') ?? 'str') as Ability;
+    return { mods: [{ target: 'check', value: 0, ability: a, advantage: true }], options: [a] };
+  },
+  // Enlarge: Advantage on STR checks and saves, +1d4 weapon damage. Reduce: the opposite (no minus dice
+  // or Disadvantage in the modifiers, so it is a reminder).
+  'enlarge-reduce': (x) =>
+    pick(x, 'enlarge-reduce') === 'reduce'
+      ? { notes: ['reduced'], options: ['reduce'] }
+      : {
+          mods: [
+            { target: 'damage', value: '1d4', weapon: 'any' },
+            { target: 'check', value: 0, ability: 'str', advantage: true },
+            { target: 'save', value: 0, ability: 'str', advantage: true },
+          ],
+          notes: ['enlarged'],
+          options: ['enlarge'],
+        },
   'spider-climb': () => ({ notes: ['climbSpeed'] }),
   'protection-from-poison': () => ({ resistances: ['poison'], mods: [{ target: 'save', value: 0, advantage: true, vs: 'poisoned' }] }),
   'see-invisibility': () => ({ notes: ['seeInvisible'] }),
@@ -97,11 +124,12 @@ export const SPELL_EFFECTS_MORE: Record<string, (x: SpellEffectCtx) => Body> = {
   'heroes-feast': () => ({ resistances: ['poison'], conditionImmunities: ['frightened', 'poisoned'], notes: ['heroesFeast'], lasts: 'long' }),
   glibness: () => ({ mods: [{ target: 'check', value: 0, ability: 'cha', minD20: 15 }], notes: ['glibness'] }),
   'iron-body': () => ({ resistances: ['bludgeoning', 'fire', 'piercing', 'slashing'], conditionImmunities: ['paralyzed', 'petrified', 'poisoned'] }),
-  'tree-of-life': () => ({ mods: [{ target: 'ac', value: 2 }], tempHp: 10, conditionImmunities: ['paralyzed', 'restrained'], size: 'Large', notes: ['treeOfLife'] }),
+  // Druid spell DC +1: a spell DC modifier (it raises every spell DC the sheet shows; Tree of Life is a Druid spell).
+  'tree-of-life': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'spellDc', value: 1 }], tempHp: 10, conditionImmunities: ['paralyzed', 'restrained'], size: 'Large', notes: ['treeOfLife'] }),
   apotheosis: () => ({ resistances: ['bludgeoning', 'piercing', 'radiant', 'slashing'], notes: ['fly90'] }),
-  // Immunity to all damage: listed as every Resistance (the damage box halves), with the note that it is none.
-  invulnerability: () => ({ resistances: EVERY, notes: ['immuneAllDamage'] }),
-  'divine-shield': () => ({ resistances: EVERY, notes: ['immuneAllDamage', 'shieldTurn'] }),
+  // Immunity to all damage: the damage box takes none.
+  invulnerability: () => ({ immunities: EVERY, notes: ['immuneAllDamage'] }),
+  'divine-shield': () => ({ immunities: EVERY, notes: ['immuneAllDamage', 'shieldTurn'] }),
   'thought-form': () => ({ resistances: ['poison', 'psychic'], notes: ['hoverFly60'] }),
   'demon-spikes': () => ({ mods: [{ target: 'ac', value: 2 }], notes: ['demonSpikes'] }),
   'tortoise-shell': () => ({ mods: [{ target: 'ac', value: 3 }], notes: ['tortoiseShell'] }),
@@ -122,6 +150,39 @@ export const SPELL_EFFECTS_MORE: Record<string, (x: SpellEffectCtx) => Body> = {
   'aura-of-purity': () => ({ resistances: ['poison'] }),
   'aura-of-life': () => ({ resistances: ['necrotic'] }),
 };
+
+/** Choices a spell's effect offers when cast: Enlarge or Reduce, the Enhance Ability ability, the Alter Self form. */
+export const SPELL_EFFECT_OPTIONS: Record<string, string[]> = {
+  'enlarge-reduce': ['enlarge', 'reduce'],
+  'enhance-ability': ['str', 'dex', 'con', 'int', 'wis', 'cha'],
+  'alter-self': ['weapons', 'aquatic', 'appearance'],
+};
+
+const baseId = (s: Pick<Spell, 'spellId' | 'name'> | undefined) => (s?.spellId ?? s?.name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-') ?? '').replace(/-2014$/, '');
+
+/** The option picked for this cast, if it is one the spell offers. */
+function pick(x: SpellEffectCtx, key: string): string | undefined {
+  return x.options?.find((o) => SPELL_EFFECT_OPTIONS[key].includes(o));
+}
+
+/** The choices this spell's effect offers (undefined when none). */
+export function spellEffectOptions(spell: Pick<Spell, 'spellId' | 'name'>): string[] | undefined {
+  return SPELL_EFFECT_OPTIONS[baseId(spell)];
+}
+
+/** Hit Point maximum rolled once when the spell is cast (Heroes' Feast: 2d10 for each diner). */
+const MAX_HP_DICE: Record<string, string> = { 'heroes-feast': '2d10' };
+
+/**
+ * Roll what the effect rolls once when cast, in the casting action (the effect body stays pure): Heroes'
+ * Feast's 2d10, stored as the effect's Hit Point maximum like Aid's.
+ */
+export function rollSpellEffect(effect: ActiveEffect, spell: Pick<Spell, 'spellId' | 'name'>, rng: Rng = Math.random): { effect: ActiveEffect; rolled?: { dice: string; total: number } } {
+  const dice = MAX_HP_DICE[baseId(spell)];
+  if (!dice) return { effect };
+  const total = roll(dice, rng).total;
+  return { effect: { ...effect, maxHp: total }, rolled: { dice, total } };
+}
 
 /** Start of your turn: an effect that gives Temporary HP each turn (Heroism) gives them again. */
 export function effectTurnTempHp(c: Character, effectId: string): number | undefined {

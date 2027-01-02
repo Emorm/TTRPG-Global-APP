@@ -546,7 +546,8 @@ export function summarizeItems(c: Character, lib: ItemLib): ItemSummary {
     initiative: sum('initiative'),
     // Petrified: Resistance to all damage.
     resistances: [...new Set([...collect<DamageType>('resistances'), ...chosen, ...effects.flatMap((e) => [...(e.resistances ?? []), ...(e.picked && e.pickResistance?.includes(e.picked) ? [e.picked] : [])]), ...(c.conditions?.includes('petrified') ? DAMAGE_TYPES : [])])],
-    immunities: collect('immunities'),
+    // Active effects too (Invulnerability: every type).
+    immunities: [...new Set([...collect<DamageType>('immunities'), ...effects.flatMap((e) => e.immunities ?? [])])],
     vulnerabilities: collect('vulnerabilities'),
     // Active effects too (Mindless Rage: Charmed and Frightened).
     conditionImmunities: [...new Set([...collect<Condition>('conditionImmunities'), ...effects.flatMap((e) => e.conditionImmunities ?? [])])],
@@ -815,14 +816,17 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
   for (const e of c.effects ?? []) {
     for (const w of e.attacks ?? []) {
       const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: w.name, oneHanded: false, properties: [] } };
-      const atk = sumMods(c, 'attack', { ctx, ability: 'str' });
-      const dmgMods = sumMods(c, 'damage', { ctx, ability: 'str' });
+      // Alter Self's natural weapons use the spellcasting ability instead of STR.
+      const ab = w.ability ?? 'str';
+      const am = w.ability ? abilityModifier(abilities[w.ability]) : str;
+      const atk = sumMods(c, 'attack', { ctx, ability: ab });
+      const dmgMods = sumMods(c, 'damage', { ctx, ability: ab });
       const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
-      const flat = str + dmgMods.flat;
+      const flat = am + dmgMods.flat;
       out.push({
         id: `${WEAPON_ATTACK_PREFIX}effect:${w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         name: w.name,
-        bonus: `${formatModifier(str + pb + atk.flat)}${extra(atk)}`,
+        bonus: `${formatModifier(am + pb + atk.flat)}${extra(atk)}`,
         damage: `${w.dice}${flat ? formatModifier(flat) : ''}${extra(dmgMods)} ${w.type}`,
         range: `${w.reach ?? 5} ft`,
         notes: [e.name, w.notes].filter(Boolean).join(', '),

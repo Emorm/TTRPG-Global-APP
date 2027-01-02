@@ -96,6 +96,8 @@ import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
 import { SpellAreaGrid } from './SpellAreaGrid';
 import { SpellLinesView, spellLineTexts } from './SpellLinesView';
+import { SpellEffectOptions } from './SpellEffectOptions';
+import { rollSpellEffect, spellEffectOptions } from '@/rules/spellEffects';
 import { SlotRecoveryCard } from './SlotRecovery';
 import { afterSorcererCast, payForCast, SorcererCastPanel, useSorcererCast } from './SorcererControls';
 import { CallingPicker, type CallingPick } from './CallingPicker';
@@ -623,8 +625,11 @@ function SpellDetails({
   const circleOn = !!circleDef && asCircle;
   const circleNoConc = circleOn && circleDef!.concentration === false;
   const skip = (skippable && !concentrate) || circleNoConc;
-  const conflict = skip ? undefined : breaksConcentration(ch, spell);
-  const effect = spellEffect(ch, spell, level);
+  const conflict = skip ? undefined : breaksConcentration(ch, spell, level);
+  // Enlarge or Reduce, Enhance Ability's ability, Alter Self's form: picked before casting.
+  const effectOptions = spellEffectOptions(spell);
+  const [effectOption, setEffectOption] = useState(effectOptions?.[0]);
+  const effect = spellEffect(ch, spell, level, effectOption ? [effectOption] : undefined);
   const [withEffect, setWithEffect] = useState(true);
   const summon = summonForSpell(spell.spellId);
   const [withSummon, setWithSummon] = useState(true);
@@ -763,7 +768,10 @@ function SpellDetails({
       lines.push(t('callings.called', { name: called.name, count: callPick.count }));
     }
     if (effect && withEffect) {
-      next = startEffect(next, skip ? { ...effect, concentration: undefined, lasts: 'short' } : effect);
+      // Heroes' Feast: the 2d10 Hit Point maximum is rolled once, here.
+      const rolled = rollSpellEffect(effect, spell);
+      next = startEffect(next, skip ? { ...rolled.effect, concentration: undefined, lasts: 'short' } : rolled.effect);
+      if (rolled.rolled) lines.push(t('spellLines.maxHpRolled', { name: spell.name, ...rolled.rolled }));
       lines.push(t('effects.started', { name: spell.name }));
     }
     // Sorcerer: Metamagic reminders and rerolls, Tides of Chaos and the surge, subclass hooks.
@@ -864,6 +872,7 @@ function SpellDetails({
           ) : null}
           <SorcererCastPanel ctx={ctx} spell={spell} sorc={sorc} numbers={baseNumbers} withSlot={way?.kind === 'slot' || way?.kind === 'pact'} />
           {effect ? <SwitchRow label={t('effects.onMe')} value={withEffect} onChange={setWithEffect} /> : null}
+          {effect && withEffect ? <SpellEffectOptions ctx={ctx} options={effectOptions} value={effectOption} onChange={setEffectOption} /> : null}
           {summon ? (
             <>
               <SwitchRow label={t('companions.summonOnCast')} value={withSummon} onChange={setWithSummon} />
