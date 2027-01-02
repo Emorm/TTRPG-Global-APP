@@ -243,7 +243,8 @@ describe('spell choices and rules that were reminders before', () => {
     expect(spellEffectOptions(byId('enhance-ability-2014'))).toHaveLength(6);
     const reduce = spellEffect(druid, byId('enlarge-reduce'), 2, ['reduce'])!;
     expect(reduce).toMatchObject({ notes: ['reduced'], options: ['reduce'] });
-    expect(reduce.mods).toBeUndefined();
+    expect(reduce.mods).toContainEqual({ target: 'save', value: 0, ability: 'str', disadvantage: true });
+    expect(reduce.mods).toContainEqual({ target: 'damage', value: '-1d4', weapon: 'any' });
     expect(spellEffect(druid, byId('enlarge-reduce'), 2, ['enlarge'])!.mods).toContainEqual({ target: 'save', value: 0, ability: 'str', advantage: true });
     expect(spellEffect(druid, byId('enhance-ability'), 2, ['dex'])!.mods).toEqual([{ target: 'check', value: 0, ability: 'dex', advantage: true }]);
     expect(spellEffect(druid, byId('alter-self'), 2, ['aquatic'])!.notes).toEqual(['alterAquatic']);

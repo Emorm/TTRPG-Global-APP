@@ -46,7 +46,7 @@ export function d20Detail(t: T, r: RollResult, mode: D20Mode, modifier: number):
     parts.push(t('sheet.rollDetailTwo', { mode: t(mode === 'disadvantage' ? 'dice.disadvantage' : 'dice.advantage'), a: d20.rolls[0], b: d20.rolls[1], kept: d20.rolls[d20.kept[0]] }));
   } else parts.push(t('sheet.rollDetailOne', { value: d20.rolls[0] }));
   // Bless, Guidance and other added dice, with what they rolled.
-  for (const x of rest) if (x.term.kind === 'dice') parts.push(`+${x.term.count}d${x.term.sides}: ${x.rolls.join(', ')}`);
+  for (const x of rest) if (x.term.kind === 'dice') parts.push(`${x.term.sign < 0 ? '−' : '+'}${x.term.count}d${x.term.sides}: ${x.rolls.join(', ')}`);
   if (modifier) parts.push(t('sheet.rollDetailMod', { mod: formatModifier(modifier) }));
   return parts.join(' · ');
 }
@@ -82,12 +82,14 @@ export function rollTest(t: T, label: string, info: D20TestInfo, onRoll?: (natur
   if (raised) lines.push(t('sheet.rollRaised', { min: info.minD20! }));
   for (const m of info.reminders ?? []) {
     const vs = t(`mods.vs.${m.vs}`);
-    const what = m.advantage ? t('mods.vsAdvantage', { vs }) : t('mods.vsBonus', { value: typeof m.value === 'number' ? formatModifier(m.value) : `+${m.value ?? ''}`, vs });
+    const what = m.advantage ? t('mods.vsAdvantage', { vs }) : m.disadvantage ? t('mods.vsDisadvantage', { vs }) : t('mods.vsBonus', { value: typeof m.value === 'number' ? formatModifier(m.value) : `+${m.value ?? ''}`, vs });
     lines.push(t('sheet.rollReminder', { label: m.label, what }));
   }
   for (const n of info.conditionNotes ?? []) lines.push(t(`conditionNotes.${n}`));
   if (info.mode === 'advantage' && info.advantageFrom?.length) lines.push(t('sheet.rollAdvantage', { reasons: info.advantageFrom.join(', ') }));
   const against = [...info.reasons.map((x) => t(`conditions.${x}.name`)), ...(info.disadvantageFrom ?? [])];
   if (against.length) lines.push(t('sheet.rollDisadvantage', { reasons: against.join(', ') }));
+  // Any Advantage and any Disadvantage cancel: the d20 was rolled once.
+  if (info.cancelled) lines.push(t('sheet.rollCancelled'));
   return lines;
 }

@@ -16,7 +16,7 @@ import type { Library } from './builder/library';
 import { newId } from './factory';
 import { gorgingInfo } from './gorging';
 import { maxAttuned } from './inventory';
-import { sumMods, type ModContext, type ModSum } from './modifiers';
+import { diceText, sumMods, type ModContext, type ModSum } from './modifiers';
 import { ABILITIES, DAMAGE_TYPES, type Ability, type AbilityScores, type Attack, type AcPart, type Character, type Condition, type DamageRollRules, type DamageType, type Item, type ItemEffectsApplied, type SourcedModifier } from './types';
 import { noteMods, textMods } from './textMods';
 
@@ -619,13 +619,14 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const mod = abilityModifier(abilities[ability]);
     // Disadvantage: a Heavy weapon needs STR 13 (melee) or DEX 13 (ranged); armor without training hurts STR and DEX attacks.
     const heavyShort = w.properties.includes('Heavy') && (w.ranged ? abilities.dex : abilities.str) < 13;
-    const disadvantage = [heavyShort ? `Heavy (${w.ranged ? 'DEX' : 'STR'} 13)` : '', c.itemEffects?.untrainedArmor ?? ''].filter(Boolean);
-    const rowDisadvantage = disadvantage.length ? disadvantage : undefined;
     const held = items.filter((x) => x.weapon && x.item.equipped);
     const twoHanded = w.properties.includes('Two-Handed');
     const ctx: ModContext = { weapon: { ranged: w.ranged, thrown, name: baseName, oneHanded: !twoHanded && held.length === 1, properties: w.properties } };
     const atk = sumMods(c, 'attack', { ctx, ability });
     const dmgMods = sumMods(c, 'damage', { ctx, ability });
+    // …and features and effects that give attack rolls Disadvantage (Sunlight Sensitivity).
+    const disadvantage = [heavyShort ? `Heavy (${w.ranged ? 'DEX' : 'STR'} 13)` : '', c.itemEffects?.untrainedArmor ?? '', ...(atk.disadvantage ? (atk.disadvantageFrom ?? []) : [])].filter(Boolean);
+    const rowDisadvantage = disadvantage.length ? [...new Set(disadvantage)] : undefined;
     const proficient = !!r.item.pact || c.training.weapons.includes(w.category) || other.includes(baseName.toLowerCase());
     if (!proficient) warnings.push({ type: 'weaponUntrained', item: r.item.name });
     // Improved Pact Weapon (2014, XGE): a pact weapon without a bonus of its own gets +1 to attack and damage.
@@ -672,7 +673,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     // Bloodshed Blade: an ability modifier (at least +1) added to this weapon's damage.
     const abilityDamage = r.active && r.effects?.damageAbility ? Math.max(1, abilityModifier(abilities[r.effects.damageAbility])) : 0;
     const dmg = mod + magic + dmgMods.flat + abilityDamage;
-    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    const extra = (s: ModSum) => diceText(s.dice);
     // Great Weapon Fighting: a melee weapon held in two hands (Two-Handed, or Versatile with nothing else held).
     const rules = c.attackRules;
     // Versatile: a second row for both hands, when nothing else is held and no Shield is worn.
@@ -780,7 +781,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: 'Unarmed Strike', oneHanded: false, properties: [] } };
     const atk = sumMods(c, 'attack', { ctx, ability });
     const dmgMods = sumMods(c, 'damage', { ctx, ability });
-    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    const extra = (s: ModSum) => diceText(s.dice);
     const flat = mod + dmgMods.flat;
     out.push({
       id: `${WEAPON_ATTACK_PREFIX}unarmed`,
@@ -790,6 +791,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range: '5 ft',
       notes: '',
       advantage: atk.advantage || undefined,
+      disadvantage: atk.disadvantage ? atk.disadvantageFrom : undefined,
       extra: dmgMods.typed,
     });
   }
@@ -800,7 +802,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const ctx: ModContext = { weapon: { ranged: false, thrown: false, name: 'Jaws', oneHanded: false, properties: [] } };
     const atk = sumMods(c, 'attack', { ctx, ability: 'str' });
     const dmgMods = sumMods(c, 'damage', { ctx, ability: 'str' });
-    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    const extra = (s: ModSum) => diceText(s.dice);
     const flat = str + dmgMods.flat;
     out.push({
       id: `${WEAPON_ATTACK_PREFIX}jaws`,
@@ -810,6 +812,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range: `${g.reach} ft`,
       notes: 'Action (Attack) or Bonus Action',
       advantage: atk.advantage || undefined,
+      disadvantage: atk.disadvantage ? atk.disadvantageFrom : undefined,
     });
   }
   // Natural weapons an active effect gives (Form of the Beast's Bite, Claws or Tail): STR, proficient.
@@ -821,7 +824,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       const am = w.ability ? abilityModifier(abilities[w.ability]) : str;
       const atk = sumMods(c, 'attack', { ctx, ability: ab });
       const dmgMods = sumMods(c, 'damage', { ctx, ability: ab });
-      const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+      const extra = (s: ModSum) => diceText(s.dice);
       const flat = am + dmgMods.flat;
       out.push({
         id: `${WEAPON_ATTACK_PREFIX}effect:${w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
@@ -831,6 +834,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
         range: `${w.reach ?? 5} ft`,
         notes: [e.name, w.notes].filter(Boolean).join(', '),
         advantage: atk.advantage || undefined,
+        disadvantage: atk.disadvantage ? atk.disadvantageFrom : undefined,
         extra: dmgMods.typed,
       });
     }
@@ -841,7 +845,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const ctx: ModContext = { weapon: { ranged: false, thrown: true, name: r.name, oneHanded: true, properties: r.spell ? [] : r.notes.split(', ') } };
     const atk = r.spell ? undefined : sumMods(c, 'attack', { ctx, ability: mod === dex ? 'dex' : 'str' });
     const dmgMods = r.spell ? undefined : sumMods(c, 'damage', { ctx, ability: mod === dex ? 'dex' : 'str' });
-    const extra = (s: ModSum | undefined) => (s?.dice ?? []).map((d) => ` +${d}`).join('');
+    const extra = (s: ModSum | undefined) => diceText(s?.dice ?? []);
     const flat = (r.noMod ? Math.min(0, mod) : mod) + (dmgMods?.flat ?? 0);
     out.push({
       id: `${WEAPON_ATTACK_PREFIX}rogue:${r.key}`,
@@ -851,6 +855,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range: r.range,
       notes: r.notes,
       advantage: atk?.advantage || undefined,
+      disadvantage: atk?.disadvantage ? atk?.disadvantageFrom : undefined,
       extra: dmgMods?.typed,
       ...(r.mastery ? { mastery: { kind: r.mastery, dc: 8 + mod + pb, graze: Math.max(0, mod) } } : {}),
     });
@@ -874,7 +879,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
     const ctx: ModContext = { weapon: { ranged, thrown: false, name, oneHanded: false, properties: [] } };
     const atk = sumMods(c, 'attack', { ctx, ability });
     const dmgMods = sumMods(c, 'damage', { ctx, ability });
-    const extra = (s: ModSum) => s.dice.map((d) => ` +${d}`).join('');
+    const extra = (s: ModSum) => diceText(s.dice);
     const note =
       model === 'Dreadnaught'
         ? 'Arcane Armor, Reach: push or pull a smaller target up to 10 ft on a hit'
@@ -891,6 +896,7 @@ function weaponAttacksFor(c: Character, items: ResolvedItem[], abilities: Abilit
       range: ranged ? '90/300 ft' : model === 'Dreadnaught' ? '10 ft' : '5 ft',
       notes: note,
       advantage: atk.advantage || undefined,
+      disadvantage: atk.disadvantage ? atk.disadvantageFrom : undefined,
     });
   }
   // Rows made from magic weapons (Arcane Jolt and the like need one).

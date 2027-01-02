@@ -24,12 +24,12 @@ import { consumeScroll, readScroll, rollScrollCheck, scrollLevel } from './scrol
 import { enspelledNumbers, enspelledRule, enspelledSpell } from './enspelled';
 import type { D20TestInfo } from './proficiency';
 
-/** "+7 +1d4" → 7 and ['1d4']. Undefined when the row has no to-hit number (a save DC, or blank). */
+/** "+7 +1d4" → 7 and ['1d4']; "+7 -1d4" → 7 and ['-1d4']. Undefined when the row has no to-hit number (a save DC, or blank). */
 export function parseAttackBonus(bonus: string): { modifier: number; dice: string[] } | undefined {
   const parts = bonus.trim().split(/\s+/).filter(Boolean);
   if (!parts.length || !/^[+-]?\d+$/.test(parts[0])) return undefined;
   const dice = parts.slice(1).map((p) => p.replace(/^\+/, ''));
-  if (!dice.every((d) => /^\d*d\d+$/i.test(d))) return undefined;
+  if (!dice.every((d) => /^-?\d*d\d+$/i.test(d))) return undefined;
   return { modifier: Number(parts[0]), dice };
 }
 
@@ -40,19 +40,21 @@ export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advanta
   const has = (x: Condition) => c.conditions.includes(x);
   // Prone Fighting: being Prone gives your attacks no Disadvantage.
   const reasons = (['frightened', 'poisoned', 'restrained', 'prone', 'blinded'] as Condition[]).filter((x) => has(x) && !(x === 'prone' && featProneFighting(c)));
+  // Reminders (Precise Hunter: Advantage on the marked target), Halfling Luck, and Disadvantage on
+  // every attack roll (Sunlight Sensitivity), which a row not made from a weapon doesn't carry.
+  const mods = sumMods(c, 'attack');
   // Invisible gives Advantage; with Disadvantage too they cancel out.
   const adv = has('invisible') || !!attack.advantage;
-  const gear = attack.disadvantage ?? [];
+  const gear = [...new Set([...(attack.disadvantage ?? []), ...(mods.disadvantage ? (mods.disadvantageFrom ?? []) : [])])];
   const dis = reasons.length > 0 || gear.length > 0;
   const mode: D20Mode = dis && adv ? 'normal' : dis ? 'disadvantage' : adv ? 'advantage' : 'normal';
-  // Reminders (Precise Hunter: Advantage on the marked target) and Halfling Luck.
-  const mods = sumMods(c, 'attack');
   return {
     modifier: b.modifier + exhaustionD20Penalty(c.exhaustion),
     dice: b.dice,
     mode,
     reasons,
     ...(gear.length ? { disadvantageFrom: gear } : {}),
+    ...(dis && adv ? { cancelled: true } : {}),
     ...(mods.reminders?.length ? { reminders: mods.reminders } : {}),
     ...(mods.rerollOnes ? { rerollOnes: true } : {}),
   };
@@ -110,6 +112,12 @@ export function rollAttackDamage(attack: Pick<Attack, 'damage' | 'rolls'>, crit 
       }
       for (let i = 0; i < term.count; i++) {
         let v = rollDie(term.sides, rng);
+        // A die taken away (Reduce: −1d4) is not the weapon's: Great Weapon Fighting doesn't touch it.
+        if (term.sign < 0) {
+          dice.push(v);
+          total -= v;
+          continue;
+        }
         if (rules.rerollLow && v <= 2) {
           v = rollDie(term.sides, rng);
           raised = true;
@@ -122,6 +130,8 @@ export function rollAttackDamage(attack: Pick<Attack, 'damage' | 'rolls'>, crit 
         total += term.sign * v;
       }
     }
+    // Reduce's −1d4 can't take the damage below 1.
+    if (parseDice(d.expression).some((x) => x.kind === 'dice' && x.sign < 0)) total = Math.max(1, total);
     return { total, dice, expression: d.expression, type: d.type, raised };
   };
   const first = once();

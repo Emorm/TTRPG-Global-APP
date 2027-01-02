@@ -123,7 +123,7 @@ export function speciesTextMods(text: string | undefined): Modifier[] {
 // ---- Switches ----
 
 /** Reminders of species effects (keys of `effects.notes` in the strings). */
-export const SPECIES_EFFECT_NOTES = ['largeForm', 'flyWalk', 'flyWalkHover', 'tremorsense60', 'chromaticWarding', 'shellDefense', 'bloodiedOnly', 'felineAgility', 'revelationDamage', 'innerRadiance', 'necroticShroud', 'razorclaw', 'cliffwalk'] as const;
+export const SPECIES_EFFECT_NOTES = ['largeForm', 'flyWalk', 'flyWalkHover', 'tremorsense60', 'chromaticWarding', 'shellDefense', 'bloodiedOnly', 'felineAgility', 'revelationDamage', 'innerRadiance', 'necroticShroud', 'razorclaw', 'cliffwalk', 'inSunlight'] as const;
 type SpeciesEffectNote = (typeof SPECIES_EFFECT_NOTES)[number];
 
 /** Celestial Revelation forms (2024: picked on each use; 2014: picked once). */
@@ -164,10 +164,17 @@ export const SPECIES_EFFECTS: Record<string, (x: { c: Character }) => Body | und
   // 2024 Stonecunning (a Bonus Action with uses): Tremorsense 60 feet on stone. The 2014 trait is a History bonus.
   stonecunning: ({ c }) => (trait(c, 'stonecunning')?.uses ? { notes: ['tremorsense60'] as Body['notes'] } : undefined),
   'chromatic-warding': () => ({ notes: ['chromaticWarding'] as Body['notes'] }),
-  // Tortle: +4 AC and Advantage on STR and CON saves while withdrawn.
-  'shell-defense': () => ({ mods: [{ target: 'ac', value: 4 }, { target: 'save', value: 0, ability: ['str', 'con'], advantage: true }], notes: ['shellDefense'] as Body['notes'], lasts: 'untilEnded' }),
+  // Tortle: +4 AC and Advantage on STR and CON saves while withdrawn, Disadvantage on DEX saves.
+  'shell-defense': () => ({ mods: [{ target: 'ac', value: 4 }, { target: 'save', value: 0, ability: ['str', 'con'], advantage: true }, { target: 'save', value: 0, ability: 'dex', disadvantage: true }], notes: ['shellDefense'] as Body['notes'], lasts: 'untilEnded' }),
   'bloodied-frenzy': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['bloodiedOnly'] as Body['notes'], lasts: 'untilEnded' }),
   'feline-agility': () => ({ notes: ['felineAgility'] as Body['notes'] }),
+  // Drow, Duergar, Kobold (2014)…: switched on while in direct sunlight. Disadvantage on attack rolls and
+  // on Perception checks (those that rely on sight; the app can't tell, so all of them).
+  'sunlight-sensitivity': () => ({
+    mods: [{ target: 'attack', value: 0, disadvantage: true }, { target: 'check', value: 0, skill: 'perception', disadvantage: true }],
+    notes: ['inSunlight'] as Body['notes'],
+    lasts: 'untilEnded',
+  }),
   // Shifter: the benefit of the picked Shifting option while shifted.
   'shifting-beasthide': () => ({ mods: [{ target: 'ac', value: 1 }] }),
   'shifting-swiftstride': () => ({ mods: [{ target: 'speed', value: 10 }] }),

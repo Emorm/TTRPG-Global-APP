@@ -43,7 +43,7 @@ export function wonderCard(name: string, rng: Rng = Math.random, hpMax = 100): W
     case 'Destiny':
       return { effect: { notes: ['destiny'], lasts: 'untilEnded' } };
     case 'Dusk':
-      return { effect: { notes: ['initiativeDisadvantage'], lasts: 'long' } };
+      return { effect: { mods: [{ target: 'initiative', value: 0, disadvantage: true }], notes: ['initiativeDisadvantage'], lasts: 'long' } };
     case 'End': {
       const n = roll('2d10', rng).total;
       // The maximum can't go below 10.
@@ -54,9 +54,9 @@ export function wonderCard(name: string, rng: Rng = Math.random, hpMax = 100): W
     case 'Lock':
       return { spell: { spellId: 'knock', times: roll('1d3', rng).total } };
     case 'Monster':
-      return { effect: { notes: ['savePenaltyD4'], lasts: 'long' } };
+      return { effect: { mods: [{ target: 'save', value: '-1d4' }], notes: ['savePenaltyD4'], lasts: 'long' } };
     case 'Mystery':
-      return { effect: { notes: ['intSaveDisadvantage'], duration: '1 hour' } };
+      return { effect: { mods: [{ target: 'save', value: 0, ability: 'int', disadvantage: true }], notes: ['intSaveDisadvantage'], duration: '1 hour' } };
     case 'Night':
       return { effect: { notes: ['darkvision300'], duration: '8 hours', lasts: 'long' } };
     default:

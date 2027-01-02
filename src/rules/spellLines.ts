@@ -8,7 +8,7 @@
  * to translate (`{ tk, p }`), for ability names and durations.
  */
 import { abilityModifier, pbOf, spellcastingAbility } from './abilities';
-import { sumMods } from './modifiers';
+import { spellClassOf, sumMods } from './modifiers';
 import { cantripTier } from './spellMath';
 import type { Ability, Character, Spell } from './types';
 
@@ -57,14 +57,29 @@ export function spellAbilityFor(c: Character, spell: Spell): Ability | undefined
 export function spellDcFor(c: Character, spell: Spell): number | undefined {
   const a = spellAbilityFor(c, spell);
   if (!a) return undefined;
-  return 8 + pbOf(c) + abilityModifier(c.abilities[a]) + (c.itemEffects?.spellDc ?? 0) + sumMods(c, 'spellDc').flat;
+  return 8 + pbOf(c) + abilityModifier(c.abilities[a]) + (c.itemEffects?.spellDc ?? 0) + sumMods(c, 'spellDc', { spellClass: spellClassOf(c, spell) }).flat;
 }
 
 /** This spell's attack bonus: PB + its ability + items and features that raise spell attacks. */
 export function spellAttackFor(c: Character, spell: Spell): number | undefined {
   const a = spellAbilityFor(c, spell);
   if (!a) return undefined;
-  return pbOf(c) + abilityModifier(c.abilities[a]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack').flat;
+  return pbOf(c) + abilityModifier(c.abilities[a]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack', { spellClass: spellClassOf(c, spell) }).flat;
+}
+
+/**
+ * Advantage or Disadvantage on this spell's attack roll: spell-attack modifiers for its class (Tree of
+ * Life: Druid spells) and those on every attack roll (Sunlight Sensitivity). Both cancel.
+ */
+export function spellAttackEdge(c: Character, spell: Spell): { mode: 'advantage' | 'disadvantage' | 'cancelled'; from: string[] } | undefined {
+  const own = sumMods(c, 'spellAttack', { spellClass: spellClassOf(c, spell) });
+  const all = sumMods(c, 'attack');
+  const adv = [...(own.advantage ? (own.advantageFrom ?? []) : []), ...(all.advantage ? (all.advantageFrom ?? []) : [])];
+  const dis = [...(own.disadvantage ? (own.disadvantageFrom ?? []) : []), ...(all.disadvantage ? (all.disadvantageFrom ?? []) : [])];
+  if (adv.length && dis.length) return { mode: 'cancelled', from: [...new Set([...adv, ...dis])] };
+  if (adv.length) return { mode: 'advantage', from: [...new Set(adv)] };
+  if (dis.length) return { mode: 'disadvantage', from: [...new Set(dis)] };
+  return undefined;
 }
 
 /** The content id without the 2014 suffix, or a key made from the name for hand-added spells. */
@@ -86,7 +101,11 @@ export function attackSaveLines(x: LineCtx): SpellLine[] {
   const text = x.spell.attackOrSave ?? '';
   if (!text || /^varies$/i.test(text)) return [];
   const out: SpellLine[] = [];
-  if (/\battack\b/i.test(text) && !/weapon attack/i.test(text) && x.attack !== undefined) out.push(L('attack', { bonus: sign(x.attack) }));
+  if (/\battack\b/i.test(text) && !/weapon attack/i.test(text) && x.attack !== undefined) {
+    out.push(L('attack', { bonus: sign(x.attack) }));
+    const edge = spellAttackEdge(x.c, x.spell);
+    if (edge) out.push(L(edge.mode === 'advantage' ? 'attackAdvantage' : edge.mode === 'disadvantage' ? 'attackDisadvantage' : 'attackCancelled', { from: edge.from.join(', ') }));
+  }
   const fixed = /DC (\d+)/.exec(text);
   const upper = text.toUpperCase();
   const abilities = ABILITIES.filter((a) => new RegExp(`\\b${a.toUpperCase()}\\b`).test(upper));

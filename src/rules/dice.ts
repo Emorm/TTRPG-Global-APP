@@ -94,8 +94,8 @@ export type D20Mode = 'normal' | 'advantage' | 'disadvantage';
 export function rollD20(modifier: number, mode: D20Mode = 'normal', rng: Rng = Math.random, extraDice: string[] = []): RollResult {
   const die = mode === 'advantage' ? '2d20kh1' : mode === 'disadvantage' ? '2d20kl1' : '1d20';
   const mod = modifier === 0 ? '' : modifier > 0 ? `+${modifier}` : `${modifier}`;
-  // Bless, Guidance and the like add their dice to the roll.
-  return roll(die + extraDice.map((d) => `+${d}`).join('') + mod, rng);
+  // Bless, Guidance and the like add their dice to the roll; Bane and Reduce take theirs away ('-1d4').
+  return roll(die + extraDice.map((d) => (d.startsWith('-') ? d : `+${d}`)).join('') + mod, rng);
 }
 
 /** The natural d20 that counted (for crit / fumble highlighting), if the roll has a d20 term. */

@@ -5,7 +5,7 @@
  */
 import { abilityModifier, spellcastingAbility } from './abilities';
 import { roll, type Rng } from './dice';
-import type { Ability, ActiveEffect, Character, DamageType, Spell } from './types';
+import type { Ability, ActiveEffect, Character, DamageType, Modifier, Spell } from './types';
 
 /** What an effect does (as in effects.ts). */
 type Body = Omit<ActiveEffect, 'id' | 'name' | 'source' | 'spellId' | 'concentration'>;
@@ -54,6 +54,13 @@ export const SPELL_EFFECT_NOTES = [
 ] as const;
 
 const BPS: DamageType[] = ['bludgeoning', 'piercing', 'slashing'];
+
+/** Reduce (Enlarge/Reduce, Potion of Diminution): −1d4 weapon damage, Disadvantage on STR checks and STR saves. */
+export const REDUCE_MODS: Modifier[] = [
+  { target: 'damage', value: '-1d4', weapon: 'any' },
+  { target: 'check', value: 0, ability: 'str', disadvantage: true },
+  { target: 'save', value: 0, ability: 'str', disadvantage: true },
+];
 const ELEMENTS: DamageType[] = ['acid', 'cold', 'fire', 'lightning', 'thunder'];
 const EVERY: DamageType[] = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
 
@@ -96,11 +103,10 @@ export const SPELL_EFFECTS_MORE: Record<string, (x: SpellEffectCtx) => Body> = {
     const a = (pick(x, 'enhance-ability') ?? 'str') as Ability;
     return { mods: [{ target: 'check', value: 0, ability: a, advantage: true }], options: [a] };
   },
-  // Enlarge: Advantage on STR checks and saves, +1d4 weapon damage. Reduce: the opposite (no minus dice
-  // or Disadvantage in the modifiers, so it is a reminder).
+  // Enlarge: Advantage on STR checks and saves, +1d4 weapon damage. Reduce: the opposite.
   'enlarge-reduce': (x) =>
     pick(x, 'enlarge-reduce') === 'reduce'
-      ? { notes: ['reduced'], options: ['reduce'] }
+      ? { mods: REDUCE_MODS, notes: ['reduced'], options: ['reduce'] }
       : {
           mods: [
             { target: 'damage', value: '1d4', weapon: 'any' },
@@ -124,8 +130,8 @@ export const SPELL_EFFECTS_MORE: Record<string, (x: SpellEffectCtx) => Body> = {
   'heroes-feast': () => ({ resistances: ['poison'], conditionImmunities: ['frightened', 'poisoned'], notes: ['heroesFeast'], lasts: 'long' }),
   glibness: () => ({ mods: [{ target: 'check', value: 0, ability: 'cha', minD20: 15 }], notes: ['glibness'] }),
   'iron-body': () => ({ resistances: ['bludgeoning', 'fire', 'piercing', 'slashing'], conditionImmunities: ['paralyzed', 'petrified', 'poisoned'] }),
-  // Druid spell DC +1: a spell DC modifier (it raises every spell DC the sheet shows; Tree of Life is a Druid spell).
-  'tree-of-life': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'spellDc', value: 1 }], tempHp: 10, conditionImmunities: ['paralyzed', 'restrained'], size: 'Large', notes: ['treeOfLife'] }),
+  // Druid spells only: DC +1 and Advantage on their spell attacks (a Druid/Wizard's Wizard spells don't change).
+  'tree-of-life': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'spellDc', value: 1, spellClass: 'druid' }, { target: 'spellAttack', value: 0, advantage: true, spellClass: 'druid' }], tempHp: 10, conditionImmunities: ['paralyzed', 'restrained'], size: 'Large', notes: ['treeOfLife'] }),
   apotheosis: () => ({ resistances: ['bludgeoning', 'piercing', 'radiant', 'slashing'], notes: ['fly90'] }),
   // Immunity to all damage: the damage box takes none.
   invulnerability: () => ({ immunities: EVERY, notes: ['immuneAllDamage'] }),

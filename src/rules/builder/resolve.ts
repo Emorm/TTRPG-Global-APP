@@ -1106,7 +1106,7 @@ export function resolve(build: Build, lib: Library): Resolution {
 
   const tagged: SourcedModifier[] = grantFrom.flatMap((g) => (g.grants.mods ?? []).map((m) => ({ ...m, label: m.label ?? g.source })));
   // Bonuses only written in the text (Fey Ancestry, Halfling Luck, Spell Resistance), unless already tagged.
-  const same = (a: Modifier, b: Modifier) => a.target === b.target && !!a.advantage === !!b.advantage && a.vs === b.vs && !!a.rerollOnes === !!b.rerollOnes;
+  const same = (a: Modifier, b: Modifier) => a.target === b.target && !!a.advantage === !!b.advantage && !!a.disadvantage === !!b.disadvantage && a.vs === b.vs && !!a.rerollOnes === !!b.rerollOnes;
   // Species traits also say some in words only species.ts reads ("Advantage on Wisdom and Charisma saving throws").
   const fromText: SourcedModifier[] = features.flatMap((f) => [...textMods(f.text), ...(f.origin === 'species' ? speciesTextMods(f.text).filter((m) => !textMods(f.text).some((x) => same(x, m) && x.skill === m.skill)) : [])].filter((m) => !tagged.some((x) => x.label === f.name && same(x, m))).map((m) => ({ ...m, label: f.name })));
   const mods = [...tagged, ...fromText];

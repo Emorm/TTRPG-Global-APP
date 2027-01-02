@@ -212,8 +212,11 @@ export type ModTarget = 'initiative' | 'ac' | 'speed' | 'save' | 'check' | 'atta
  */
 export interface Modifier {
   target: ModTarget;
-  /** A number, an ability modifier, the Proficiency Bonus (or half, rounded down), or dice rolled with the test ('1d4'). */
-  value: number | `mod:${Ability}` | 'pb' | 'halfPb' | 'halfPbUp' | `${number}d${number}`;
+  /**
+   * A number, an ability modifier, the Proficiency Bonus (or half, rounded down), or dice rolled with
+   * the test ('1d4'), or taken away from it ('-1d4': Reduce's weapon damage, Bane).
+   */
+  value: number | `mod:${Ability}` | 'pb' | 'halfPb' | 'halfPbUp' | `${number}d${number}` | `-${number}d${number}`;
   /** Saves and checks: only this ability (all when left out). */
   ability?: Ability | Ability[];
   /** Checks: only this skill. */
@@ -236,6 +239,16 @@ export interface Modifier {
   min?: number;
   /** The roll has Advantage (Keen Rover: Initiative); `value` 0 then adds nothing. */
   advantage?: boolean;
+  /**
+   * The roll has Disadvantage (Reduce: STR checks and saves; Sunlight Sensitivity: attacks). Any
+   * Advantage and any Disadvantage cancel to a straight roll.
+   */
+  disadvantage?: boolean;
+  /**
+   * spellDc / spellAttack: only spells of this class (class id, any version: 'druid'). Tree of Life
+   * raises Druid spells only, not a multiclass character's Wizard spells.
+   */
+  spellClass?: string;
   /** A d20 lower than this counts as this (Reliable Talent: 10). */
   minD20?: number;
   /** Name shown in the breakdown; defaults to the feature, item or effect it comes from. */

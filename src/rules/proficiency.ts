@@ -37,8 +37,10 @@ export interface D20TestInfo {
   dice?: string[];
   /** Features, items and effects that give Advantage (for showing why). */
   advantageFrom?: string[];
-  /** Gear that gives Disadvantage (armor without training, a Stealth penalty, a Heavy weapon). */
+  /** Gear, features and effects that give Disadvantage (armor without training, a Stealth penalty, a Heavy weapon, Reduce). */
   disadvantageFrom?: string[];
+  /** The roll had both Advantage and Disadvantage, which cancel to a straight roll (shown with the roll). */
+  cancelled?: boolean;
   /** A lower d20 counts as this (Reliable Talent). */
   minD20?: number;
   /** Bonuses that only count against something, to mention with the roll. */
@@ -56,8 +58,8 @@ export interface D20TestInfo {
 export function withForcedMode(info: D20TestInfo, mode: D20Mode): D20TestInfo {
   const hasDis = info.mode === 'disadvantage' || info.reasons.length > 0 || !!info.disadvantageFrom?.length;
   const hasAdv = info.mode === 'advantage' || !!info.advantageFrom?.length;
-  if (mode === 'advantage') return { ...info, mode: hasDis ? 'normal' : 'advantage' };
-  if (mode === 'disadvantage') return { ...info, mode: hasAdv ? 'normal' : 'disadvantage' };
+  if (mode === 'advantage') return { ...info, mode: hasDis ? 'normal' : 'advantage', cancelled: hasDis || undefined };
+  if (mode === 'disadvantage') return { ...info, mode: hasAdv ? 'normal' : 'disadvantage', cancelled: hasAdv || undefined };
   return { ...info, mode: 'normal' };
 }
 
@@ -74,19 +76,20 @@ export function rollMode(
   ability?: Ability,
   mods?: ModSum,
   skill?: Skill,
-): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom' | 'disadvantageFrom' | 'reminders' | 'rerollOnes' | 'conditionNotes'> {
+): Pick<D20TestInfo, 'mode' | 'reasons' | 'advantageFrom' | 'disadvantageFrom' | 'reminders' | 'rerollOnes' | 'conditionNotes' | 'cancelled'> {
   const base = modeFrom(c, kind, ability);
   const notes = conditionNotes(c, kind);
-  const gear = gearDisadvantage(c, kind, ability, skill);
+  // Gear first, then features and effects (Reduce, Sunlight Sensitivity).
+  const against = [...new Set([...gearDisadvantage(c, kind, ability, skill), ...(mods?.disadvantage ? (mods.disadvantageFrom ?? []) : [])])];
   const extra = {
     ...(mods?.reminders?.length ? { reminders: mods.reminders } : {}),
     ...(mods?.rerollOnes ? { rerollOnes: true } : {}),
     ...(notes.length ? { conditionNotes: notes } : {}),
-    ...(gear.length ? { disadvantageFrom: gear } : {}),
+    ...(against.length ? { disadvantageFrom: against } : {}),
   };
-  const dis = base.mode === 'disadvantage' || gear.length > 0;
+  const dis = base.mode === 'disadvantage' || against.length > 0 || !!mods?.disadvantage;
   if (!mods?.advantage) return { mode: dis ? 'disadvantage' : 'normal', reasons: base.reasons, ...extra };
-  return { mode: dis ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom, ...extra };
+  return { mode: dis ? 'normal' : 'advantage', reasons: base.reasons, advantageFrom: mods.advantageFrom, ...extra, ...(dis ? { cancelled: true } : {}) };
 }
 
 /** Armor without training: Disadvantage on STR and DEX D20 Tests. Armor with a Stealth penalty: on Stealth. */
@@ -192,6 +195,8 @@ export function concentrationSave(c: Character): D20TestInfo {
     parts: [],
     advantage: save.advantage || conc.advantage,
     advantageFrom: [...(save.advantageFrom ?? []), ...(conc.advantageFrom ?? [])],
+    disadvantage: save.disadvantage || conc.disadvantage,
+    disadvantageFrom: [...(save.disadvantageFrom ?? []), ...(conc.disadvantageFrom ?? [])],
     reminders: [...(save.reminders ?? []), ...(conc.reminders ?? [])],
     rerollOnes: save.rerollOnes || conc.rerollOnes,
   };
@@ -213,6 +218,8 @@ export function deathSaveMods(c: Character): ModSum {
     parts: [...d.parts, ...s.parts],
     advantage: d.advantage || s.advantage,
     advantageFrom: [...(d.advantageFrom ?? []), ...(s.advantageFrom ?? [])],
+    disadvantage: d.disadvantage || s.disadvantage,
+    disadvantageFrom: [...(d.disadvantageFrom ?? []), ...(s.disadvantageFrom ?? [])],
   };
 }
 
@@ -238,13 +245,16 @@ export function initiativeTest(c: Character): D20TestInfo {
   const mods = initiativeMods(c);
   const incap = c.conditions.filter((x) => INCAPACITATING.includes(x));
   const adv = c.conditions.includes('invisible') || !!mods.advantage;
-  const mode: D20Mode = adv && incap.length ? 'normal' : adv ? 'advantage' : incap.length ? 'disadvantage' : 'normal';
+  const dis = incap.length > 0 || !!mods.disadvantage;
+  const mode: D20Mode = adv && dis ? 'normal' : adv ? 'advantage' : dis ? 'disadvantage' : 'normal';
   return {
     modifier: initiativeBonus(c) + exhaustionD20Penalty(c.exhaustion),
     mode,
     reasons: incap,
     dice: mods.dice,
     advantageFrom: mods.advantageFrom ?? [],
+    ...(mods.disadvantage ? { disadvantageFrom: mods.disadvantageFrom } : {}),
+    ...(adv && dis ? { cancelled: true } : {}),
     ...(mods.rerollOnes ? { rerollOnes: true } : {}),
   };
 }
@@ -252,15 +262,27 @@ export function initiativeTest(c: Character): D20TestInfo {
 /** A Death Saving Throw as a D20 Test (Halfling Luck rerolls a 1; Durable and Bless help). */
 export function deathSaveTest(c: Character): D20TestInfo {
   const m = deathSaveMods(c);
-  return { modifier: m.flat, mode: m.advantage ? 'advantage' : 'normal', reasons: [], dice: m.dice, ...(m.rerollOnes ? { rerollOnes: true } : {}) };
+  const mode: D20Mode = m.advantage && m.disadvantage ? 'normal' : m.advantage ? 'advantage' : m.disadvantage ? 'disadvantage' : 'normal';
+  return {
+    modifier: m.flat,
+    mode,
+    reasons: [],
+    dice: m.dice,
+    ...(m.advantage ? { advantageFrom: m.advantageFrom } : {}),
+    ...(m.disadvantage ? { disadvantageFrom: m.disadvantageFrom } : {}),
+    ...(m.advantage && m.disadvantage ? { cancelled: true } : {}),
+    ...(m.rerollOnes ? { rerollOnes: true } : {}),
+  };
 }
 
 /** Passive Perception: 10 + Perception bonus. Exhaustion lowers it too (it is a D20 Test value). */
 /** A passive score (Perception, Insight, Investigation…): 10 + the skill's bonus, less Exhaustion. */
 export function passiveScore(c: Character, skill: Skill): number {
-  // Advantage counts +5 on a passive score; Observant (2014) adds +5.
+  // Advantage counts +5 on a passive score, Disadvantage −5 (both: neither); Observant (2014) adds +5.
   const extra = sumMods(c, 'passive', { skill });
-  return 10 + skillBonus(c, skill) + extra.flat + (skillMods(c, skill).advantage ? 5 : 0) + exhaustionD20Penalty(c.exhaustion);
+  const m = skillMods(c, skill);
+  const edge = m.advantage && !m.disadvantage ? 5 : m.disadvantage && !m.advantage ? -5 : 0;
+  return 10 + skillBonus(c, skill) + extra.flat + edge + exhaustionD20Penalty(c.exhaustion);
 }
 
 export function passivePerception(c: Character): number {

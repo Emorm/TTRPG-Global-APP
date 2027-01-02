@@ -1,4 +1,4 @@
-import { sumMods } from './modifiers';
+import { spellClassOf, sumMods } from './modifiers';
 import { ABILITIES, type Ability, type AbilityScores, type Character } from './types';
 
 export function abilityModifier(score: number): number {
@@ -38,13 +38,13 @@ export function spellcastingAbility(c: Pick<Character, 'className' | 'spellcasti
 export function spellSaveDC(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return 8 + pbOf(c) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellDc ?? 0) + sumMods(c, 'spellDc').flat;
+  return 8 + pbOf(c) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellDc ?? 0) + sumMods(c, 'spellDc', { spellClass: spellClassOf(c) }).flat;
 }
 
 export function spellAttackBonus(c: Character): number | undefined {
   const ability = spellcastingAbility(c);
   if (!ability) return undefined;
-  return pbOf(c) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack').flat;
+  return pbOf(c) + abilityModifier(c.abilities[ability]) + (c.itemEffects?.spellAttack ?? 0) + sumMods(c, 'spellAttack', { spellClass: spellClassOf(c) }).flat;
 }
 
 /** One line of the spell save DC or spell attack bonus, for "how is this worked out". */
@@ -59,7 +59,7 @@ export function spellNumberParts(c: Character, which: 'dc' | 'attack'): SpellNum
   const ability = spellcastingAbility(c);
   if (!ability) return [];
   const items = which === 'dc' ? (c.itemEffects?.spellDc ?? 0) : (c.itemEffects?.spellAttack ?? 0);
-  const other = sumMods(c, which === 'dc' ? 'spellDc' : 'spellAttack').flat;
+  const other = sumMods(c, which === 'dc' ? 'spellDc' : 'spellAttack', { spellClass: spellClassOf(c) }).flat;
   const parts: SpellNumberPart[] = [
     ...(which === 'dc' ? [{ kind: 'base' as const, value: 8 }] : []),
     { kind: 'pb', value: pbOf(c) },

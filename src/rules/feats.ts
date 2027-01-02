@@ -126,6 +126,12 @@ const SPECS: Record<string, Spec> = {
   'savage-attacker': { lines: ({ c }) => [line('savage', { list: listOf(weaponRows(c, () => true)) })] },
   grappler: { lines: ({ c, pb }) => [line('grappleDc', { dc: 8 + pb + mod(c, 'str') })] },
   defense: { lines: ({ c }) => [line('defense', { ac: c.armorClass })] },
+  // 2024: PB on every Heavy weapon hit made with the Attack action on your turn (no once-per-turn cap; in
+  // the rows already). Hew, or the 2014 Bonus Action attack: a Use button. 2014's −5/+10 is a switch (effects.ts).
+  'great-weapon-master': {
+    lines: ({ c, pb, legacy }) => (legacy ? [line('gwm2014')] : [line('gwm', { pb, list: listOf(weaponRows(c, (a) => /\bHeavy\b/.test(a.notes))) })]),
+    buttons: () => [ANNOUNCE],
+  },
   'great-weapon-fighting': { lines: ({ c }) => [line('gwf', { list: listOf(weaponRows(c, (a) => !!a.rolls?.minDie || !!a.rolls?.rerollLow)) })] },
   'two-weapon-fighting': { lines: ({ c }) => [line('twf', { list: listOf(weaponRows(c, named(/\(Light\)$/))) })] },
   'boon-of-combat-prowess': announce,

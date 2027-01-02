@@ -9,6 +9,7 @@ import { removeItem, upsertItem } from './inventory';
 import type { Ability, ActiveEffect, Character, Condition, DamageType, Item } from './types';
 import { heal, setTempHp } from './vitals';
 import { activationEffect } from './itemLines';
+import { REDUCE_MODS } from './spellEffects';
 import type { RuleSet } from './modules';
 
 export interface ItemUse {
@@ -96,7 +97,8 @@ const USES: Record<string, ItemUse> = {
   'philter-of-love': { effect: { notes: ['itemCharmed'], duration: '1 hour' } },
   'potion-of-clairvoyance': spellLike('10 minutes'),
   'potion-of-comprehension': spellLike('1 hour'),
-  'potion-of-diminution': { effect: { size: 'Small', notes: ['itemReduced'], duration: '1d4 hours' } },
+  // The Reduce effect of Enlarge/Reduce.
+  'potion-of-diminution': { effect: { size: 'Small', mods: REDUCE_MODS, notes: ['itemReduced'], duration: '1d4 hours' } },
   'potion-of-gaseous-form': { effect: { notes: ['itemGaseous'], duration: '1 hour' } },
   'potion-of-mana': { slot: 1 },
   'potion-of-mana-greater': { slot: 3 },

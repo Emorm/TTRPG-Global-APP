@@ -105,6 +105,10 @@ export interface ModSum {
   advantage?: boolean;
   /** Where the Advantage comes from (labels). */
   advantageFrom?: string[];
+  /** A modifier gives the roll Disadvantage (Reduce: STR checks and saves). */
+  disadvantage?: boolean;
+  /** Where the Disadvantage comes from (labels). */
+  disadvantageFrom?: string[];
   /** The lowest d20 that counts (Reliable Talent). */
   minD20?: number;
   /** Bonuses that only count against something (Fey Ancestry: Advantage vs Charmed), shown with the roll. */
@@ -119,6 +123,7 @@ export interface Reminder {
   label: string;
   vs: VsKey;
   advantage?: boolean;
+  disadvantage?: boolean;
   value?: number | string;
 }
 
@@ -126,23 +131,29 @@ export interface Reminder {
  * Add up the modifiers for one number. `ability`/`skill` narrow saves and checks (a skill-only bonus
  * never counts for a plain ability check); `ctx` checks armor, weapons and proficiency.
  */
-export function sumMods(c: Character, target: ModTarget, opts: { ability?: Ability; skill?: Skill; ctx?: ModContext } = {}): ModSum {
+export function sumMods(c: Character, target: ModTarget, opts: { ability?: Ability; skill?: Skill; ctx?: ModContext; spellClass?: string } = {}): ModSum {
   const ctx: ModContext = { armor: c.itemEffects?.armor, shield: c.itemEffects?.shield, concentrating: !!c.concentration, incapacitated: isIncapacitated(c), wildShape: c.wildShape?.active?.how === 'wildShape', ...opts.ctx };
   const out: ModSum = { flat: 0, dice: [], parts: [] };
   for (const m of activeMods(c)) {
     if (m.target !== target) continue;
     if (!abilityMatches(m, opts.ability)) continue;
     if (m.skill && m.skill !== opts.skill) continue;
+    // Only one class's spells (Tree of Life: Druid spells).
+    if (m.spellClass && (!opts.spellClass || baseClassId(opts.spellClass) !== baseClassId(m.spellClass))) continue;
     if (!whenHolds(m, ctx) || !weaponMatches(m, ctx)) continue;
     if (m.rerollOnes) out.rerollOnes = true;
     if (m.vs) {
       const v = modValue(c, m);
-      out.reminders = [...(out.reminders ?? []), { label: m.label, vs: m.vs, advantage: m.advantage, value: v === 0 ? undefined : v }];
+      out.reminders = [...(out.reminders ?? []), { label: m.label, vs: m.vs, advantage: m.advantage, ...(m.disadvantage ? { disadvantage: true } : {}), value: v === 0 ? undefined : v }];
       continue;
     }
     if (m.advantage) {
       out.advantage = true;
       out.advantageFrom = [...(out.advantageFrom ?? []), m.label];
+    }
+    if (m.disadvantage) {
+      out.disadvantage = true;
+      out.disadvantageFrom = [...(out.disadvantageFrom ?? []), m.label];
     }
     if (m.minD20) out.minD20 = Math.max(out.minD20 ?? 0, m.minD20);
     const v = modValue(c, m);
@@ -161,7 +172,26 @@ export function sumMods(c: Character, target: ModTarget, opts: { ability?: Abili
   return out;
 }
 
-/** "+2 (Archery), +1d4 (Bless)" for a breakdown line. */
+/** "+2 (Archery), +1d4 (Bless), -1d4 (Reduce)" for a breakdown line. */
 export function modParts(sum: ModSum): string {
-  return sum.parts.map((p) => `${typeof p.value === 'number' ? (p.value >= 0 ? `+${p.value}` : String(p.value)) : `+${p.value}`} (${p.label})`).join(', ');
+  return sum.parts.map((p) => `${typeof p.value === 'number' ? (p.value >= 0 ? `+${p.value}` : String(p.value)) : signedDice(p.value)} (${p.label})`).join(', ');
+}
+
+/** A die with its sign: '1d4' → '+1d4', '-1d4' stays. */
+export const signedDice = (d: string): string => (d.startsWith('-') ? d : `+${d}`);
+
+/** Dice of a sum added to a bonus or damage text: ' +1d4 -1d4' (Bless, Reduce). */
+export const diceText = (dice: readonly string[]): string => dice.map((d) => ` ${signedDice(d)}`).join('');
+
+/** A class id without its version ('druid-2014' → 'druid'), to match class-limited modifiers. */
+export const baseClassId = (id: string): string => id.trim().toLowerCase().replace(/(?:-revised)?-(?:ua)?2014$/, '');
+
+/**
+ * The class a spell is cast for: the class it was learned or prepared for, else the character's
+ * spellcasting class (the first class that casts). Class-limited modifiers (Tree of Life) check it.
+ */
+export function spellClassOf(c: Pick<Character, 'classes' | 'className' | 'spellcastingAbility'>, spell?: { classId?: string }): string {
+  if (spell?.classId) return spell.classId;
+  const caster = c.classes?.find((x) => x.spellAbility && x.caster !== 'none' && (!c.spellcastingAbility || x.spellAbility === c.spellcastingAbility)) ?? c.classes?.find((x) => x.caster !== 'none');
+  return caster?.classId ?? c.className;
 }
