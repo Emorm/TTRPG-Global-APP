@@ -26,7 +26,7 @@ export const BUILT_IN_IDS = ['srd', 'oceanAbyss', 'saxRanger', 'phb2024', 'wow',
 export const PACK_FORMAT = 'ttrpg-global-content-pack';
 export const PACK_FORMAT_VERSION = 1;
 
-export const CHOICE_KINDS: ChoiceKind[] = ['skill', 'expertise', 'tool', 'skillOrTool', 'language', 'cantrip', 'spell', 'feat', 'option', 'ability', 'weaponMastery', 'damageType'];
+export const CHOICE_KINDS: ChoiceKind[] = ['skill', 'expertise', 'tool', 'skillOrTool', 'language', 'cantrip', 'spell', 'feat', 'option', 'ability', 'weaponMastery', 'weapon', 'damageType'];
 
 /** "Circle of the Sea!" → "circle-of-the-sea". Turkish letters become plain ones. */
 export function slugify(text: string): string {

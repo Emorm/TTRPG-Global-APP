@@ -1,4 +1,5 @@
 /** Spell slots (SRD 5.2.1 tables), Pact Magic and casting. */
+import { featSlots } from './featHooks';
 import type { CasterType, Character } from './types';
 
 /** Full caster slots by class level: index = level − 1, inner array index 0 = 1st-level slots. */
@@ -66,7 +67,7 @@ export function multiclassCasterLevel(classes: { level: number; caster: CasterTy
   return Math.min(total, 20);
 }
 
-type SlotInput = Pick<Character, 'className' | 'casterType' | 'level' | 'classes'>;
+type SlotInput = Pick<Character, 'className' | 'casterType' | 'level' | 'classes'> & Partial<Pick<Character, 'features'>>;
 
 /** Maximum spell slots per spell level (index 0 = 1st). Empty for non-casters and Warlocks. */
 export function spellSlots(c: SlotInput): number[] {
@@ -74,10 +75,11 @@ export function spellSlots(c: SlotInput): number[] {
   if (c.classes && c.classes.length > 1) {
     // One slot-casting class: its own table; several: the multiclass table.
     const tableLevel = casters.length === 1 ? slotTableLevel(casters[0].caster, casters[0].level) : multiclassCasterLevel(casters);
-    return tableLevel > 0 ? [...FULL_CASTER[tableLevel - 1]] : [];
+    // Boon of High Magic: one more level 9 slot (featHooks.ts).
+    return tableLevel > 0 ? featSlots(c, [...FULL_CASTER[tableLevel - 1]]) : [];
   }
   const tableLevel = slotTableLevel(casterType(c), Math.min(Math.max(c.level, 1), 20));
-  return tableLevel > 0 ? [...FULL_CASTER[tableLevel - 1]] : [];
+  return tableLevel > 0 ? featSlots(c, [...FULL_CASTER[tableLevel - 1]]) : [];
 }
 
 /** Warlock Pact Magic: number of slots and their (single) level. Uses Warlock levels only. */

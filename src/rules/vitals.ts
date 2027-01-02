@@ -92,6 +92,8 @@ export function otherSpeeds(c: Character): { kind: SpeedKind; feet: number; hove
   }
   for (const e of c.effects ?? []) {
     if (e.notes?.includes('flySpeed')) add('fly', walk === 0 ? 0 : Math.max(0, 60 + exhaustionSpeedPenalty(c.exhaustion)));
+    // Winged Boots, Broom of Flying and the like: Fly Speed 30 feet.
+    if (e.notes?.includes('itemFly30')) add('fly', walk === 0 ? 0 : Math.max(0, 30 + exhaustionSpeedPenalty(c.exhaustion)));
     if (e.notes?.includes('climbSpeed') || e.notes?.includes('cliffwalk')) add('climb', e.notes.includes('cliffwalk') ? Math.min(walk, 30) : walk);
     // Species wings (Draconic Flight, Gem Flight, Heavenly Wings): a Fly Speed equal to your Speed.
     if (e.notes?.includes('flyWalk') || e.notes?.includes('flyWalkHover')) add('fly', walk, e.notes.includes('flyWalkHover'));

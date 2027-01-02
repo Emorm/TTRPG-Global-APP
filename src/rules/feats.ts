@@ -18,6 +18,7 @@ import { featKey, featPicks, isFeat, isLegacyFeat, raisedAbility } from './featH
 import { WEAPON_ATTACK_PREFIX } from './items';
 import { skillBonus } from './proficiency';
 import { psionicTalentDie } from './sorcerer';
+import { spellSlots } from './spellcasting';
 import type { Ability, Attack, Character, Condition, Feature } from './types';
 import { heal, hitDicePools, hitDiceAvailable, isDead, type VitalsResult } from './vitals';
 import type { RuleSet } from './modules';
@@ -114,6 +115,12 @@ const opportunity = (x: Ctx): FeatLine => {
   return row ? line('opportunity', { weapon: `${row.name} ${row.bonus} (${row.damage})` }) : line('opportunityNone');
 };
 
+/** The familiar at your side, with its Hit Points, or a reminder to cast Find Familiar. */
+function familiarLine(c: Character): FeatLine {
+  const fam = (c.companions ?? []).find((x) => x.kind === 'familiar');
+  return fam ? line('familiar', { name: fam.name, hp: fam.hp.current, max: fam.hp.max }) : line('noFamiliar');
+}
+
 const SPECS: Record<string, Spec> = {
   // ---- 2024 PHB and SRD ----
   'savage-attacker': { lines: ({ c }) => [line('savage', { list: listOf(weaponRows(c, () => true)) })] },
@@ -157,6 +164,8 @@ const SPECS: Record<string, Spec> = {
   sharpshooter: { lines: ({ c, legacy }) => (legacy ? [] : [line('sharpshooter', { list: listOf(weaponRows(c, ranged).map((a) => ({ ...a, damage: `${a.range}` }))) })]) },
   'spell-sniper': { lines: ({ c }) => [line('spellSniper', { bonus: signed(spellAttackBonus(c) ?? 0) })] },
   'will-to-survive': { buttons: () => [{ kind: 'exhaustion' }] },
+  // Short Rest meal for 4 + PB creatures (the feat's roll); PB treats, each PB Temporary HP.
+  chef: { lines: ({ pb }) => [line('chef', { creatures: 4 + pb, treats: pb })], buttons: ({ pb }) => [{ kind: 'tempHp', amount: pb }] },
   // Spells ignore Resistance to the picked type; its 1s count as 2s (featHooks.ts, spell math).
   'elemental-adept': { lines: ({ c, f }) => [line('elementalAdept', { types: featPicks(c, f, 'element').join(', ') || '—' })] },
 
@@ -174,8 +183,8 @@ const SPECS: Record<string, Spec> = {
     lines: ({ c, f, pb }) => [line('dc', { dc: 8 + pb + castMod(c, f) })],
     buttons: () => [{ kind: 'roll', dice: '2d4', label: 'burst' }],
   },
-  'otherworldly-familiar': { lines: () => [line('otherworldlyFamiliar')] },
-  'soothing-familiar': { lines: () => [line('soothingFamiliar')] },
+  'otherworldly-familiar': { lines: ({ c }) => [line('otherworldlyFamiliar'), familiarLine(c)] },
+  'soothing-familiar': { lines: ({ c }) => [line('soothingFamiliar'), familiarLine(c)] },
   'spell-subterfuge': { lines: ({ c, f }) => [line('timesPerLongRest', { n: Math.max(1, mod(c, raised(c, f))) })], buttons: () => [ANNOUNCE] },
   'greater-mark-of-detection': greaterMark,
   'greater-mark-of-finding': greaterMark,
@@ -222,14 +231,16 @@ const SPECS: Record<string, Spec> = {
   athlete: { lines: ({ c, legacy }) => (legacy ? [line('athlete2014', { speed: c.speed })] : []) },
   charger: { lines: ({ legacy }) => (legacy ? [line('charger2014')] : []), buttons: ({ legacy }) => (legacy ? [ANNOUNCE] : []) },
   'dungeon-delver': { lines: () => [line('dungeonDelver')] },
-  durable: { lines: ({ c, legacy }) => (legacy ? [line('durable2014', { min: Math.max(2, 2 * mod(c, 'con')) })] : []) },
+  // 2024: a Bonus Action spends one Hit Point Die and regains its roll. 2014: each Hit Point Die heals at least 2 × CON.
+  durable: { lines: ({ c, legacy }) => (legacy ? [line('durable2014', { min: Math.max(2, 2 * mod(c, 'con')) })] : []), buttons: ({ legacy }) => (legacy ? [] : [{ kind: 'hitDie', addCon: false }]) },
   'keen-mind': { lines: ({ legacy }) => (legacy ? [line('keenMind2014')] : []) },
   'shield-master': { lines: ({ c }) => [line(c.itemEffects?.shield ? 'shieldMaster' : 'shieldMasterOff')], buttons: ({ legacy }) => (legacy ? [ANNOUNCE] : []) },
   skulker: { lines: ({ c }) => [line('skulker', { stealth: signed(skillBonus(c, 'stealth')) })] },
-  'weapon-master': { lines: () => [line('weaponMaster')] },
-  'boon-of-high-magic': { lines: () => [line('highMagic')] },
+  // One more level 9 slot, added to the slot table (featHooks.ts featSlots).
+  'boon-of-high-magic': { lines: ({ c }) => [line('highMagic', { slots: spellSlots(c)[8] ?? 0 })] },
   'boon-of-immortality': { lines: () => [line('immortality')] },
-  'boon-of-quick-casting': { lines: () => [line('quickCasting')] },
+  // The level 1–3 spells with an action casting time the boon can pick from.
+  'boon-of-quick-casting': { lines: ({ c }) => [line('quickCasting', { list: c.spells.filter((x) => x.level >= 1 && x.level <= 3 && /^(?:1 )?action$/i.test(x.castingTime ?? '')).map((x) => x.name).join(', ') || '—' })] },
   'boon-of-the-unfettered': { buttons: () => [{ kind: 'endCondition', conditions: ['grappled', 'restrained'] }] },
   'bountiful-luck': announce,
   'dwarven-fortitude': { buttons: () => [{ kind: 'hitDie', addCon: true }] },
@@ -323,7 +334,7 @@ function spendOne(c: Character, die: number): Character {
 
 /**
  * Spend one Hit Point Die (the biggest left) and regain the roll, plus the CON modifier with `addCon`
- * (Dwarven Fortitude; the 2024 Durable is its own feature roll). Undefined with none left.
+ * (Dwarven Fortitude; the 2024 Durable adds nothing). Undefined with none left.
  */
 export function featHitDieHeal(c: Character, rules: RuleSet, addCon: boolean, rng: Rng = Math.random): { result: VitalsResult; die: number; roll: number; amount: number } | undefined {
   if (hitDiceAvailable(c) === 0 || isDead(c)) return undefined;

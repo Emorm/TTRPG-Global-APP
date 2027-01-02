@@ -442,6 +442,7 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
   }
   if (!def?.spells?.length || item.lostMagic) return [];
   const charges = def.charges ? Math.max(0, def.charges.max - (item.chargesUsed ?? 0)) : undefined;
+  const own = itemSpellNumbers(def.text);
   return def.spells.map((s) => {
     const sd = lib.spells[s.id];
     // Free as often as wanted: at will, or cost 0 on an item with charges (Staff of the Magi's Light).
@@ -449,8 +450,30 @@ export function itemSpells(lib: SpellLib, item: Item): ItemSpell[] {
     const cost = def.charges && !s.perDay && !free ? (s.cost ?? 1) : 0;
     const usedToday = (item.spellsUsed?.[s.id] ?? 0) > 0;
     const left = free ? 1 : cost ? Math.floor((charges ?? 0) / cost) : usedToday ? 0 : 1;
-    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost, left, level: s.level ?? sd?.level ?? 0, maxCost: cost ? Math.max(cost, s.maxCost ?? cost) : 0, charges, atWill: free || undefined };
+    return { spellId: s.id, name: sd?.name ?? s.id, def: sd, cost, left, level: s.level ?? sd?.level ?? 0, maxCost: cost ? Math.max(cost, s.maxCost ?? cost) : 0, charges, atWill: free || undefined, ...own };
   });
+}
+
+/**
+ * The item's own save DC and spell attack bonus, when its text gives them for the spells it casts
+ * ("cast Fireball (save DC 15)", "casts its spells at DC 18", "with a +5 attack bonus"); otherwise the
+ * caster's own numbers are used. A DC for a check or for another property ("a DC 15 Constitution
+ * save") is not the spell's.
+ */
+export function itemSpellNumbers(text: string): { dc?: number; atk?: number } {
+  const out: { dc?: number; atk?: number } = {};
+  for (const sentence of text.split(/(?<=[.;])\s+/)) {
+    if (!/\bcasts?\b|\bcasting\b|\bspells?\b/i.test(sentence)) continue;
+    if (out.dc === undefined) {
+      for (const m of sentence.matchAll(/\b(?:spell )?(?:save )?DC (\d+)\b(?!\s+(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma|STR|DEX|CON|INT|WIS|CHA)\b)(?!\s+check)/gi)) {
+        out.dc = Number(m[1]);
+        break;
+      }
+    }
+    const atk = /\+(\d+) (?:spell )?attack bonus\b|\battack bonus of \+(\d+)/i.exec(sentence);
+    if (atk && out.atk === undefined) out.atk = Number(atk[1] ?? atk[2]);
+  }
+  return out;
 }
 
 /**

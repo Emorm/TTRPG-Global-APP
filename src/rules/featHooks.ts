@@ -56,6 +56,17 @@ export const featProneFighting = (c: Pick<Character, 'features'>): boolean => !!
 /** Boon of Bountiful Health: 5 more Temporary Hit Points whenever you gain some. */
 export const featTempHpBonus = (c: Pick<Character, 'features'>): number => (featNamed(c, 'boon-of-bountiful-health') ? 5 : 0);
 
+// ---- Spell slots ----
+
+/**
+ * Spell slots after feats: the 2014 Boon of High Magic adds one level 9 slot when the table already
+ * gives you one. Takes and returns the slot maxima (index 0 = level 1).
+ */
+export function featSlots(c: Partial<Pick<Character, 'features'>>, slots: number[]): number[] {
+  if (!c.features || !(slots[8] > 0) || !featNamed({ features: c.features }, 'boon-of-high-magic')) return slots;
+  return slots.map((n, i) => (i === 8 ? n + 1 : n));
+}
+
 // ---- Hit Point Dice ----
 
 /**

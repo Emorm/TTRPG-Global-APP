@@ -807,7 +807,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longsword'] },
-    effects: { bonus: 2 },
+    effects: { bonus: 2, damageType: 'radiant', toggle: { label: 'Against Undead', effects: { notes: ['Extra 1d8 Radiant on a hit'] } } },
     text: 'A hilt that grows a blade of radiance as a Bonus Action (or loses it). The blade is a +2 longsword with Finesse that deals Radiant instead of Slashing damage and an extra 1d8 Radiant to Undead; proficiency with Longswords or Shortswords covers it. It sheds sunlight: Bright Light 15 feet and Dim Light 15 more, adjustable by 5 feet each as a Magic action (10 to 30 feet).',
   },
   {
@@ -860,7 +860,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longsword'] },
     spells: [{ id: 'call-lightning' }, { id: 'divine-word' }, { id: 'finger-of-death' }],
-    effects: { mods: [{ target: 'initiative', value: '1d10' }], bonus: 3, resistances: ['necrotic'], notes: ['Add 1d10 to Initiative rolls'] },
+    effects: { mods: [{ target: 'initiative', value: '1d10' }], bonus: 3, resistances: ['necrotic'], toggle: { label: 'Against Undead', effects: { notes: ['Extra 2d10 Slashing on a hit'] } }, notes: ['Add 1d10 to Initiative rolls'] },
     text: 'A +3 longsword that scores a Critical Hit on 19–20 and deals an extra 2d10 Slashing to Undead. If it tastes no blood within 1 minute of being drawn, its wielder makes a DC 15 Charisma save: 3d6 Psychic damage on a success, or domination by the sword until it gets blood. On your person, it lets you add 1d10 to Initiative, gives Necrotic Resistance, lets you move some or all of its attack bonus to your AC until your next turn when you attack with it, and casts Call Lightning, Divine Word and Finger of Death (DC 18) once each per dawn. It has 1 minor and 1 major beneficial and 1 minor and 1 major detrimental property. Sentient (Chaotic Evil; Int 15, Wis 13, Cha 16; telepathic, Common), it craves Vecna\'s ruin. Only a Wish from someone attuned to both the Eye and Hand of Vecna can unmake it.',
   },
   {
@@ -1146,7 +1146,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     attunement: true,
     baseItem: { kind: 'weapon', options: ['scimitar'] },
     spells: [{ id: 'summon-fiend' }],
-    effects: { bonus: 3 },
+    effects: { bonus: 3, toggle: { label: 'Against a Fiend', effects: { notes: ['Extra 2d8 Psychic on a hit'] } } },
     text: 'A pair of +3 warglaives (scimitars) that each deal an extra 2d8 Psychic damage to Fiends, ignoring Resistance and Immunity. Hitting one creature with both in a turn forces a DC 18 Wisdom save or it is Stunned until the end of its next turn. As a Magic action, hurl one blade to a space within 30 feet to become a fel fiend as Summon Fiend (Devil) for 1 minute, after which the blade returns; each blade can do this once per 7 days. They have 1 minor and 1 major beneficial and 1 minor detrimental property. Reciting the lost poem "Gift of the Light" over them turns them to dust.',
   },
   {
@@ -1529,7 +1529,7 @@ export const ITEMS_MAGIC_SZ: ItemDef[] = [
     attunement: { text: 'a Dwarf or a creature attuned to a Belt of Dwarvenkind' },
     baseItem: { kind: 'weapon', options: ['warhammer'] },
     spells: [{ id: 'detect-evil-and-good' }, { id: 'locate-object' }],
-    effects: { bonus: 3 },
+    effects: { bonus: 3, notes: ['Extra 1d8 Force on ranged hits'] },
     text: 'A +3 warhammer with Thrown (60/180) that flies back to your hand; ranged hits deal an extra 1d8 Force damage (4d8 against Constructs, Elementals and Giants). Once per dawn, a Magic action slams the ground: chosen creatures on the ground within 60 feet pass a DC 20 Constitution save or are Stunned for 1 minute (repeating the save each turn). While held it reveals secret doors within 30 feet and casts Detect Evil and Good and Locate Object once each per dawn. Sentient (Lawful Neutral; Int 15, Wis 12, Cha 15; telepathic, Dwarvish, Giant and Goblin), it wants to protect dwarves and return to the Mightyhammer clan. Ancient black dragon bile or the clan\'s forges (by its rightful leader) can destroy it.',
   },
   {

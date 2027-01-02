@@ -172,6 +172,7 @@ export const ITEMS_MAGIC_NR: ItemDef[] = [
     rarity: 'veryRare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longbow', 'shortbow'] },
+    effects: { toggle: { label: 'Against your sworn enemy', effects: { notes: ['Extra 3d6 Piercing on a hit'], mods: [{ target: 'attack', value: 0, advantage: true, weapon: 'ranged' }] } } },
     text: 'When you make a ranged attack with it, you can speak or sign its command phrase to mark the target as your sworn enemy until it dies or until dawn seven days later (one enemy at a time; after it dies, you can choose a new one after the next dawn). Your ranged attacks with the bow against that enemy have Advantage, ignore Half and Three-Quarters Cover, suffer no long-range Disadvantage and deal an extra 3d6 Piercing damage on a hit. While the sworn enemy lives, your attacks with any other weapon have Disadvantage.',
   },
   {

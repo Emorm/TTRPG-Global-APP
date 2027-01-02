@@ -53,6 +53,7 @@ import { rollTest, type RollLines, type SheetContext } from './context';
 import { HitPoints } from './Overview';
 import { SECTIONS, sectionLabel, type Section } from './sections';
 import { PortraitBadge } from './Portrait';
+import { EffectTurnButton } from './EffectTurnButton';
 import { SpellRow, usePreparedSetter } from './SpellsTab';
 import { Conditions, Rests } from './Status';
 
@@ -361,6 +362,7 @@ function EffectsBanner({ ctx }: { ctx: SheetContext }) {
               </Text>
             ) : null}
           </Pressable>
+          <EffectTurnButton ctx={ctx} effect={e} />
           <Button kind="secondary" label={t('effects.end')} accessibilityLabel={t('effects.endNamed', { name: e.name })} style={styles.concButton} onPress={() => save(endEffect(ch, e.id))} />
         </Row>
       ))}

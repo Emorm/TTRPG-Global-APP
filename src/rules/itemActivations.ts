@@ -7,6 +7,7 @@
 import type { ItemDef } from '../content/types';
 import { startEffect } from './effects';
 import { findItemDef, resolveItems, type ItemLib } from './items';
+import { activationEffect } from './itemLines';
 import type { Character } from './types';
 
 /** 'free': no action of its own, used when something happens ("Once per dawn, when you miss…"). */
@@ -79,7 +80,7 @@ export function itemActivations(def: ItemDef | undefined): ItemActivation[] {
       after.push(next);
     }
     const rest = after.join(' ');
-    const cost = /\b(?:ex|s)pend(?:s|ing)? (\d+|one|two|three|four|five|six) (?:of its )?charges?/i.exec(sentence);
+    const cost = /\b(?:(?:ex|s)pend(?:s|ing)?|and|using) (\d+|one|two|three|four|five|six) (?:of its )?charges?\b/i.exec(sentence);
     const toggle = /\bagain to stop\b|until you (?:repeat|press another|drop|stow)|\blasts until\b/i.test(`${sentence} ${rest}`);
     const once = st.lead || ONCE.test(`${sentence} ${rest}`);
     const duration = /\bfor (1 minute|10 minutes|1 hour|8 hours|24 hours|1 day)\b/i.exec(sentence);
@@ -144,7 +145,10 @@ export function activateItem(c: Character, lib: ItemLib, itemId: string, a: Item
     const extra = /\bextra (\d+d\d+) ([A-Za-z]+) damage\b/.exec(a.text);
     const weapon = item.baseItemId ? lib.items[item.baseItemId]?.name : def?.weapon ? def.name : undefined;
     const mods = extra && weapon ? [{ target: 'damage' as const, value: extra[1] as `${number}d${number}`, weapons: [weapon], label: `${item.name} (${extra[2]})` }] : undefined;
-    next = startEffect(next, { id: `item:${itemId}:${a.index}`, name: item.name, source: item.name, duration: a.duration, mods });
+    // What the item does while on (Boots of Speed: Speed doubled), when the app knows it.
+    const body = activationEffect(def, c);
+    const all = [...(mods ?? []), ...(body?.mods ?? [])];
+    next = startEffect(next, { ...body, id: `item:${itemId}:${a.index}`, name: item.name, source: item.name, duration: a.duration, mods: all.length ? all : undefined });
   }
   return next;
 }

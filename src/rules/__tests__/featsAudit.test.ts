@@ -13,7 +13,8 @@ import { newCharacter } from '../factory';
 import { buildRuleSet } from '../modules';
 import { spellNumbers } from '../spellMath';
 import type { Character, Feature } from '../types';
-import { setTempHp, spendHitDie, takeDamage } from '../vitals';
+import { castOptions, slotsAvailable, spellSlots, spendSlot } from '../spellcasting';
+import { longRest, setTempHp, spendHitDie, takeDamage } from '../vitals';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 const RULES = buildRuleSet();
@@ -223,6 +224,30 @@ describe('feats the engine reads', () => {
 });
 
 describe('content the audit asked for', () => {
+  it('Boon of High Magic: one more level 9 slot that spends and comes back on a Long Rest', () => {
+    const plain = make('alert', {}, 20, 'wizard');
+    const boon = make('boon-of-high-magic', {}, 20, 'wizard');
+    expect(spellSlots(plain)[8]).toBe(1);
+    expect(spellSlots(boon)[8]).toBe(2);
+    // No level 9 slots yet: nothing added.
+    expect(spellSlots(make('boon-of-high-magic', {}, 15, 'wizard'))[8] ?? 0).toBe(0);
+    let c = boon;
+    for (let i = 0; i < 2; i++) c = spendSlot(c, castOptions(c, 9).find((o) => o.level === 9)!)!;
+    expect(slotsAvailable(c, 9)).toBe(0);
+    const r = longRest(c, RULES, { place: 'standard' });
+    if (!r.ok) throw new Error('no rest');
+    expect(slotsAvailable(r.result.character, 9)).toBe(2);
+  });
+
+  it('Weapon Master (2014): four picked weapons count as trained in attack math', () => {
+    const c = make('weapon-master-2014', { ability: ['str'], weapons: ['Longsword', 'Rapier', 'Whip', 'Longbow'] }, 4, 'wizard');
+    const other = c.training.otherWeapons.toLowerCase();
+    for (const w of ['longsword', 'rapier', 'whip', 'longbow']) expect(other).toContain(w);
+    const without = make('alert', {}, 4, 'wizard');
+    expect(without.training.otherWeapons.toLowerCase()).not.toContain('longsword');
+  });
+
+
   it('Boon of Magic School Mastery: the picked school offers its two spells', () => {
     const c = make('boon-of-magic-school-mastery', { ability: ['int'], school: ['evocation'], 'school:evocation/level-1': ['magic-missile'], 'school:evocation/level-7': ['fireball'] }, 19, 'wizard');
     const from = 'Boon of Magic School Mastery: Evocation';

@@ -95,6 +95,7 @@ import { confirmThen } from '@/ui/alert';
 import type { SheetContext } from './context';
 import { SpellPicker } from './SpellPicker';
 import { SpellAreaGrid } from './SpellAreaGrid';
+import { SpellLinesView, spellLineTexts } from './SpellLinesView';
 import { SlotRecoveryCard } from './SlotRecovery';
 import { afterSorcererCast, payForCast, SorcererCastPanel, useSorcererCast } from './SorcererControls';
 import { CallingPicker, type CallingPick } from './CallingPicker';
@@ -677,6 +678,8 @@ function SpellDetails({
     if (!res) return;
     const lines = [t('spells.castDone', { name: spell.name, how: paidLabel(t, way) })];
     if (circleOn) lines.push(t('spells.circleCast', { helpers, level: circleDef!.helperSlot }));
+    // The DC or attack bonus, targets and duration at this slot, and the spell's own reminder.
+    lines.push(...spellLineTexts(t, ch, spell, level));
     let tempGained = 0;
     const damageDice: { dice: number[]; sides: number }[] = [];
     for (const n of numbers) {
@@ -807,6 +810,7 @@ function SpellDetails({
         </Row>
       ) : null}
       {numbers.length === 0 && spell.effect ? <RulesText text={spell.effect} /> : null}
+      <SpellLinesView ctx={ctx} spell={spell} level={level} />
       {spell.upcast ? <RulesText kind="muted" text={`${t('spells.upcast')}: ${rulesText(spell.upcast, ctx.language, t)}`} /> : null}
       {spell.notes ? <RulesText kind="muted" text={rulesText(spell.notes, ctx.language, t)} /> : null}
       {/* Invocations and patron features on this spell (Repelling Blast, Psychic Spells, Create Thrall…). */}

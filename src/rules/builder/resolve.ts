@@ -278,6 +278,7 @@ function baseValues(def: ChoiceDef, lib: Library): string[] {
     case 'ability':
       return [...ABILITIES];
     case 'weaponMastery':
+    case 'weapon':
       return WEAPONS.map((w) => w.name);
     case 'damageType':
       return [...DAMAGE_TYPES];
@@ -778,6 +779,8 @@ export function resolve(build: Build, lib: Library): Resolution {
       }
       else if (c.def.kind === 'language') grants.languages.add(p);
       else if (c.def.kind === 'weaponMastery') grants.masteries.add(p);
+      // A picked weapon counts as trained (the 2014 Weapon Master).
+      else if (c.def.kind === 'weapon') grants.otherWeapons.add(p);
     }
     if (c.def.kind === 'ability') abilityPicks.push({ key: c.key, def: c.def, picks: c.picks });
   }

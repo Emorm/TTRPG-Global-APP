@@ -16,6 +16,8 @@ import { BARD_EFFECTS } from './bard';
 import { DIVINE_EFFECT_NOTES, PALADIN_EFFECTS } from './paladin';
 import { CLERIC_EFFECTS } from './cleric';
 import { SPECIES_EFFECT_NOTES, speciesEffect } from './species';
+import { ITEM_EFFECT_NOTES } from './itemNotes';
+import { SPELL_EFFECT_NOTES, SPELL_EFFECTS_MORE } from './spellEffects';
 import { featEffect } from './featHooks';
 import type { ActiveEffect, Character, DamageType, Feature, Spell } from './types';
 
@@ -165,6 +167,10 @@ export const EFFECT_NOTES = [
   ...DIVINE_EFFECT_NOTES,
   // Species (see species.ts).
   ...SPECIES_EFFECT_NOTES,
+  // Items (see itemLines.ts).
+  ...ITEM_EFFECT_NOTES,
+  // Spells (see spellEffects.ts).
+  ...SPELL_EFFECT_NOTES,
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -177,6 +183,8 @@ interface Ctx {
   c: Character;
   /** Slot level it was cast with, when known. */
   slot?: number;
+  /** The spell cast, for its casting ability (Heroism). */
+  spell?: Spell;
 }
 
 const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
@@ -195,7 +203,6 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   // Hunter's Lore, Skulker's Mark, Torment and Hunter's Rime add what the mark does for you.
   'hunters-mark': ({ c }) => ({ notes: ['markedTarget', ...markNotes(c)] }),
   hex: () => ({ notes: ['cursedTarget'] }),
-  heroism: () => ({ notes: ['heroism'] }),
   'protection-from-evil-and-good': () => ({ notes: ['protection'] }),
   stoneskin: () => ({ resistances: ['bludgeoning', 'piercing', 'slashing'] }),
   'warding-bond': () => ({ mods: [{ target: 'ac', value: 1 }, { target: 'save', value: 1 }], resistances: ALL_DAMAGE, notes: ['wardingBond'] }),
@@ -214,6 +221,8 @@ const SPELL_EFFECTS: Record<string, (x: Ctx) => EffectBody> = {
   shillelagh: () => ({ attackAbility: 'wis', notes: ['shillelagh'] }),
   // +5 Hit Point maximum and current HP, +5 more per slot level above 2; 8 hours.
   aid: ({ slot }) => ({ maxHp: 5 * Math.max(1, (slot ?? 2) - 1), lasts: 'long' }),
+  // Heroism, Enlarge/Reduce, Beacon of Hope, Darkvision, Mind Blank… (see spellEffects.ts).
+  ...SPELL_EFFECTS_MORE,
 };
 
 /** Every damage type but Force (Superior Defense, Warding Bond's 'all damage' is close enough to list). */
@@ -331,7 +340,7 @@ export function spellEffect(c: Character, s: Spell, slot?: number): ActiveEffect
   const { key, legacy } = spellKey(s);
   const make = SPELL_EFFECTS[key];
   if (!make) return undefined;
-  return { id: `spell:${s.id}`, name: s.name, source: s.name, spellId: s.id, concentration: s.concentration || undefined, ...make({ legacy, c, slot: slot ?? (s.level || undefined) }) };
+  return { id: `spell:${s.id}`, name: s.name, source: s.name, spellId: s.id, concentration: s.concentration || undefined, ...make({ legacy, c, slot: slot ?? (s.level || undefined), spell: s }) };
 }
 
 /** The effect this feature turns on, if it has one (Rage, Bladesong, Pact of the Blade). */

@@ -326,7 +326,7 @@ export const FEATS_2014: FeatDef[] = [
   gen('tough-2014', 'Tough (2014)', 'phb2014', 'Your Hit Point maximum increases by 2 for every character level you have, now and later.', { grants: { hpPerLevel: 2 } }),
   giantFeat('vigor-of-the-hill-giant', 'Vigor of the Hill Giant', 'Hill Strike', ['str', 'con', 'wis'], "Bulwark: when an effect would move you 5+ feet or knock you Prone, use your Reaction to stay put and upright. Iron Stomach: when you eat during a Short Rest and spend Hit Dice, regain extra HP equal to your CON modifier + PB.", { activation: 'reaction' }),
   gen('war-caster-2014', 'War Caster (2014)', 'phb2014', "Advantage on CON saves to keep Concentration when damaged; you can perform somatic components with weapons or a shield in your hands; and when a hostile creature provokes an Opportunity Attack, you can instead cast a 1-action spell that targets only it.", { activation: 'reaction', grants: { mods: [{ target: 'concentration', value: 0, advantage: true }] } }, { spellcasting: true }),
-  gen('weapon-master-2014', 'Weapon Master (2014)', 'phb2014', 'Increase STR or DEX by 1 (max 20). You gain proficiency with four Simple or Martial weapons of your choice (note them on the sheet).', { choices: [plusOne(['str', 'dex'])] }),
+  gen('weapon-master-2014', 'Weapon Master (2014)', 'phb2014', 'Increase STR or DEX by 1 (max 20). You gain proficiency with four Simple or Martial weapons of your choice.', { choices: [plusOne(['str', 'dex']), { id: 'weapons', kind: 'weapon', count: 4, label: 'Four weapons', tr: { label: 'Dört silah' } }] }),
 
   // ---- Planescape: Adventures in the Multiverse ----
   {

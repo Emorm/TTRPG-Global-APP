@@ -307,6 +307,8 @@ export interface ActiveEffect {
   spellHeal?: { dice: string; slotOnly?: boolean };
   /** Gained as Temporary Hit Points when it starts (Symbiotic Entity: four per Druid level). */
   tempHp?: number;
+  /** Gained again as Temporary Hit Points at the start of each of your turns (Heroism: the spellcasting modifier). */
+  turnTempHp?: number;
   /** A healing spell cast with a slot also heals chosen creatures nearby by this much (Unicorn Spirit). */
   healAllies?: number;
   /** The Temporary HP it gave vanish when it ends (Vitality of the Tree's, with the Rage). */

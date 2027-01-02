@@ -251,7 +251,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     rarity: 'legendary',
     attunement: { classes: ['paladin'] },
     baseItem: { kind: 'weapon' },
-    effects: { bonus: 3 },
+    effects: { bonus: 3, toggle: { label: 'Against a Fiend or Undead', effects: { notes: ['Extra 2d10 Radiant on a hit'] } } },
     text: 'A +3 weapon that deals an extra 2d10 Radiant damage to Fiends and Undead. While you hold it drawn, you and Friendly creatures within 10 feet of you have Advantage on saves against spells and other magical effects; the radius grows to 30 feet once you have 17 Paladin levels.',
   },
   {
@@ -625,6 +625,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     category: 'weapon',
     rarity: 'uncommon',
     baseItem: { kind: 'weapon', options: ['javelin'] },
+    effects: { toggle: { label: 'Lightning', effects: { damageType: 'lightning' } } },
     text: 'When this magic javelin hits, you can make its damage Lightning instead of Piercing. Once per dawn, when you throw it at a target within 120 feet, you can skip the attack roll and turn it into a 5-foot-wide Line of lightning to that target: the target and every other creature in the Line make a DC 13 Dexterity save, taking 4d6 Lightning damage on a failure or half on a success. The javelin then reappears in your hand.',
   },
   {
@@ -719,7 +720,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['maul'] },
-    effects: { bonus: 3 },
+    effects: { bonus: 3, toggle: { label: 'Against Undead', effects: { notes: ['Extra 2d10 Radiant on a hit'] } } },
     text: 'The silver-headed maul Arthas carried as a paladin before he took up Frostmourne. It is a +3 weapon that deals an extra 2d10 Radiant damage to Undead. As a Magic action, you can unleash a 30-foot Emanation of light: each Undead there makes a DC 20 Wisdom save or takes 4d8 Radiant damage and is Frightened and Incapacitated for 1 minute, spending its movement fleeing you; the effect ends on a creature that takes damage. Tainted by the Lich King, it carries two minor beneficial, one major beneficial and two minor detrimental random properties. A blow from Frostmourne destroys it.',
   },
   {
@@ -770,6 +771,7 @@ export const ITEMS_MAGIC_HM: ItemDef[] = [
     rarity: 'rare',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['mace'] },
+    effects: { toggle: { label: 'Against a Fiend or Undead', effects: { notes: ['Extra 2d6 Radiant on a hit'] } } },
     text: 'Hitting a Fiend or Undead with this magic mace deals an extra 2d6 Radiant damage; if the target is left with 25 Hit Points or fewer, it must pass a DC 15 Wisdom save or be destroyed, and on a success it is Frightened until the end of your next turn. While you hold it, it sheds Bright Light in 20 feet and Dim Light 20 feet beyond.',
   },
   {

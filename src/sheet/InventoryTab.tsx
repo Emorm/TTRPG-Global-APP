@@ -87,6 +87,7 @@ import { gpText, WorthControls } from './WorthControls';
 import { CombineItems } from './CombineItems';
 import { useCurseGuard } from './curseGuard';
 import { ItemTableCard } from './ItemTables';
+import { ItemLinesCard } from './ItemLines';
 import { copyFromScroll, copyPlan, spellbookClass } from '@/rules/spellbook';
 import { ItemPicker, itemSubtitle } from './ItemPicker';
 
@@ -329,6 +330,9 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
     if (res.temp) lines.push(t('items.usedTemp', { amount: res.temp }));
     if (res.effect) lines.push(t('effects.started', { name: res.effect }));
     if (res.boost) lines.push(t('items.usedBoost', { ability: t(`abilityNames.${res.boost.ability}`), score: res.boost.to }));
+    if (res.slot) lines.push(t('items.usedSlot', { level: res.slot }));
+    if (res.cured) lines.push(t('items.usedCured', { list: res.cured.map((x) => t(`conditions.${x}.name`)).join(', ') }));
+    if (res.exhaustion) lines.push(t('items.usedExhaustion', { levels: res.exhaustion }));
     save(res.character);
     report(lines);
   };
@@ -445,6 +449,7 @@ export function ItemRow({ ctx, item, lib }: { ctx: SheetContext; item: Item; lib
           {sLevel !== undefined ? <ScrollPicker ctx={ctx} lib={lib} item={item} level={sLevel} /> : null}
           {enspelledRule(item.itemId) ? <EnspelledPicker ctx={ctx} lib={lib} item={item} /> : null}
           <ItemTableCard ctx={ctx} item={item} def={def} spent={spent} />
+          <ItemLinesCard ctx={ctx} item={item} lib={lib} spent={spent} />
           {sLevel !== undefined && item.scrollSpellId && spellbookClass(ch, lib) && lib.spells[item.scrollSpellId]?.classes.includes(spellbookClass(ch, lib)!) ? (
             (() => {
               const plan = copyPlan(ch, lib, item.scrollSpellId!, highestSlotLevel(ch));
@@ -648,7 +653,7 @@ function ItemSpellRow({ ctx, spell: s, canCast, onCast }: { ctx: SheetContext; s
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
           <T style={{ fontWeight: '700' }}>{`${s.name} ⓘ`}</T>
           <T kind="muted">
-            {[s.cost ? t('items.spellCost', { cost: pay }) : s.left ? t('items.spellDaily') : t('items.spellUsed'), s.dc ? t('items.scrollNumbers', { dc: s.dc, atk: s.atk ?? 0 }) : '', s.level ? t('items.spellAtLevel', { level }) : t('spells.cantrips'), s.def?.castingTime, s.def?.duration, s.def?.concentration ? t('effects.concentration') : '']
+            {[s.cost ? t('items.spellCost', { cost: pay }) : s.left ? t('items.spellDaily') : t('items.spellUsed'), s.dc ? (s.atk !== undefined ? t('items.scrollNumbers', { dc: s.dc, atk: s.atk }) : t('itemLines.spellDc', { dc: s.dc })) : s.atk !== undefined ? t('itemLines.spellAttack', { atk: s.atk }) : '', s.level ? t('items.spellAtLevel', { level }) : t('spells.cantrips'), s.def?.castingTime, s.def?.duration, s.def?.concentration ? t('effects.concentration') : '']
               .filter(Boolean)
               .join(' · ')}
           </T>

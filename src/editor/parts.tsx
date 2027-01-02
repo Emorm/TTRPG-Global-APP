@@ -145,7 +145,7 @@ function ChoiceEditor({ choice, onChange, onRemove, lib }: { choice: ChoiceDef; 
       {choice.kind === 'skill' || choice.kind === 'expertise' ? (
         <ChipPicker label={t('content.choice.fromSkills')} values={SKILL_LIST} selected={(choice.from ?? []) as typeof SKILL_LIST} onChange={(from) => set({ from })} labelOf={(s) => t(`skills.${s}`)} />
       ) : null}
-      {['tool', 'skillOrTool', 'language', 'weaponMastery', 'damageType'].includes(choice.kind) ? (
+      {['tool', 'skillOrTool', 'language', 'weaponMastery', 'weapon', 'damageType'].includes(choice.kind) ? (
         <TextBox label={t('content.choice.from')} value={(choice.from ?? []).join(', ')} onChange={(text) => set({ from: splitList(text) })} />
       ) : null}
       {choice.kind === 'cantrip' || choice.kind === 'spell' ? (

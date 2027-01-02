@@ -80,6 +80,8 @@ export type ChoiceKind =
   | 'ability'
   /** Weapon Mastery: weapon names. */
   | 'weaponMastery'
+  /** Weapon proficiency: Simple or Martial weapon names (the 2014 Weapon Master). */
+  | 'weapon'
   /** Damage type, e.g. Dragonborn ancestry or a resistance choice. */
   | 'damageType';
 

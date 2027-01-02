@@ -727,7 +727,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon' },
-    effects: { bonus: 1 },
+    effects: { bonus: 1, toggle: { label: 'Against a Dragon', effects: { notes: ['Extra 3d6 on a hit'] } } },
     text: "+1 to attack and damage rolls, and an extra 3d6 damage of the weapon's type against Dragons.",
   },
   {
@@ -812,6 +812,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     source: 'phb2024',
     category: 'wondrous',
     rarity: 'common',
+    effects: { conditionImmunities: ['deafened'] },
     text: 'While you hold it to your ear, the Deafened condition has no effect on you.',
   },
   {
@@ -822,7 +823,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     rarity: 'artifact',
     attunement: true,
     baseItem: { kind: 'weapon', options: ['longsword'] },
-    effects: { bonus: 3, notes: ['Advantage on saves against spells and magical effects (while held)'] },
+    effects: { bonus: 3, toggle: { label: 'Against a Celestial or Humanoid', effects: { notes: ['Extra 3d6 Necrotic on a hit'] } }, notes: ['Advantage on saves against spells and magical effects (while held)'] },
     text: "The sentient longsword that is Darklord of the Shadowlands. +3 to attack and damage rolls, and an extra 3d6 Necrotic damage against Celestials and Humanoids; while holding it you have Advantage on saves against spells and magical effects. Leaving the Shadowlands ends your attunement and sends it back to Shadowborn Manor. If it hasn't killed a Celestial or Humanoid for 3 days, at dawn you make a DC 17 CHA save: success means 8d8 Force damage, failure means it dominates you (as Dominate Monster) until it gets that blood. Sentient (Chaotic Evil, INT 17, WIS 14, CHA 19, 120 ft Truesight, telepathy), it hates good knights and treats its wielder as a servant. Only a weapon forged from the Four Keys can destroy it.",
   },
   {
@@ -964,7 +965,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'weapon',
     rarity: 'veryRare',
     baseItem: { kind: 'weapon', options: ['battleaxe', 'greataxe', 'halberd', 'handaxe'] },
-    effects: { bonus: 1 },
+    effects: { bonus: 1, toggle: { label: 'Against a Humanoid', effects: { notes: ['Extra 2d6 Slashing on a hit'] } } },
     text: '+1 to attack and damage rolls. A Humanoid you hit takes an extra 2d6 Slashing damage, and you gain Temporary Hit Points equal to that extra damage.',
   },
   {
@@ -1031,7 +1032,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'wondrous',
     rarity: 'uncommon',
     slot: 'eyes',
-    effects: { notes: ['+5 to Deception checks'] },
+    effects: { mods: [{ target: 'check', skill: 'deception', value: 5 }], notes: ['+5 to Deception checks'] },
     text: 'Tinted lenses that give you +5 to Charisma (Deception) checks while worn.',
   },
   {
@@ -1168,7 +1169,7 @@ export const ITEMS_MAGIC_CG: ItemDef[] = [
     category: 'weapon',
     rarity: 'rare',
     baseItem: { kind: 'weapon' },
-    effects: { bonus: 1 },
+    effects: { bonus: 1, toggle: { label: 'Against a Giant', effects: { notes: ['Extra 2d6 on a hit'] } } },
     text: "+1 to attack and damage rolls. A Giant you hit takes an extra 2d6 damage of the weapon's type and must pass a DC 15 STR save or fall Prone.",
   },
   {
