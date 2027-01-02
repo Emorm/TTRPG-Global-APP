@@ -75,7 +75,7 @@ export function damageRoll(damage: string, crit = false): { expression: string; 
     const expression = terms
       .map((t, i) => {
         const sign = t.sign < 0 ? '-' : i ? '+' : '';
-        return t.kind === 'const' ? `${sign}${t.value}` : `${sign}${crit ? t.count * 2 : t.count}d${t.sides}`;
+        return t.kind === 'const' ? `${sign}${t.value}` : `${sign}${crit && t.sign > 0 ? t.count * 2 : t.count}d${t.sides}`;
       })
       .join('');
     return { expression, type: m[2].trim() };

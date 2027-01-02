@@ -5,7 +5,7 @@ import type { OceanAbyssItemsFile } from '../../items/item';
 export const OCEAN_ABYSS_ITEMS: OceanAbyssItemsFile = {
   "schema": "ocean-abyss-items",
   "version": 2,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "items": [
     {
       "id": "crown-of-the-drowned-choir",
@@ -892,6 +892,40 @@ export const OCEAN_ABYSS_ITEMS: OceanAbyssItemsFile = {
         ],
         "mastery": "Slow"
       }
+    },
+    {
+      "id": "ring-of-shield",
+      "name": "Ring of Shield",
+      "type": "Ring",
+      "rarity": "Uncommon",
+      "edition": "2024",
+      "source": "homebrew",
+      "campaign": "Ocean Abyss",
+      "attunement": {
+        "required": false
+      },
+      "cursed": false,
+      "appearance": "A plain silver band with a tiny kite shield of blue glass set into it. The glass flickers when danger is near.",
+      "properties": [
+        {
+          "name": "Warding Band",
+          "text": "While wearing this ring, you can cast Shield from it twice, with no spell slot. It regains all expended uses at dawn.",
+          "activation": "reaction",
+          "uses": "2",
+          "recharge": "dawn",
+          "spell": {
+            "spell": "Shield",
+            "level": "1",
+            "uses": "2/day",
+            "castingTime": "Reaction",
+            "range": "Self",
+            "components": "V, S",
+            "duration": "1 round",
+            "source": "PHB 2024",
+            "text": "When you are hit by an attack roll or targeted by Magic Missile, you gain +5 AC until the start of your next turn, including against the triggering attack, and you take no damage from Magic Missile."
+          }
+        }
+      ]
     }
   ]
 };

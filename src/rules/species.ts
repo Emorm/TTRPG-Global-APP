@@ -169,9 +169,9 @@ export const SPECIES_EFFECTS: Record<string, (x: { c: Character }) => Body | und
   'bloodied-frenzy': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['bloodiedOnly'] as Body['notes'], lasts: 'untilEnded' }),
   'feline-agility': () => ({ notes: ['felineAgility'] as Body['notes'] }),
   // Drow, Duergar, Kobold (2014)…: switched on while in direct sunlight. Disadvantage on attack rolls and
-  // on Perception checks (those that rely on sight; the app can't tell, so all of them).
+  // on Perception checks that rely on sight (the app can't tell which, so the roll shows it as a reminder).
   'sunlight-sensitivity': () => ({
-    mods: [{ target: 'attack', value: 0, disadvantage: true }, { target: 'check', value: 0, skill: 'perception', disadvantage: true }],
+    mods: [{ target: 'attack', value: 0, disadvantage: true }, { target: 'check', value: 0, skill: 'perception', disadvantage: true, vs: 'sight' }],
     notes: ['inSunlight'] as Body['notes'],
     lasts: 'untilEnded',
   }),

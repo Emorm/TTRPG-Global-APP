@@ -6,8 +6,9 @@ import schemaJson from '../../../items/item.schema.json';
 import { BUILT_IN_PACKS } from '../../content';
 import { OCEAN_ABYSS_ITEMS } from '../../content/oceanAbyssItems';
 import { newCharacter, type Character } from '..';
-import { hitExtras, isOnHitSpell, itemSpells } from '../attacks';
+import { castFromItem, hitExtras, isOnHitSpell, itemSpells } from '../attacks';
 import { buildLibrary } from '../builder';
+import { toItemDef } from '../customItemDefs';
 import { containerSpec, fitsIn, moveItem, weighsNothing } from '../containers';
 import { curseBlocks } from '../curses';
 import { chooseAmmo, spendAmmo } from '../ammo';
@@ -453,5 +454,31 @@ describe("Hunter's Mark", () => {
     expect(isOnHitSpell('hunters-mark')).toBe(true);
     expect(isOnHitSpell('hex-2014')).toBe(true);
     expect(isOnHitSpell('fireball')).toBe(false);
+  });
+});
+
+describe('Ring of Shield (homebrew)', () => {
+  it('casts Shield twice with no slot, no attunement, and the charges come back at dawn', () => {
+    const def = toItemDef(customItem('ring-of-shield')!);
+    expect(def).toMatchObject({ category: 'ring', rarity: 'uncommon', charges: { max: 2, recharge: 'dawn' }, spells: [{ id: 'shield', cost: 1 }] });
+    expect(def.attunement).toBeUndefined();
+    let c = hero('Luna', ['ring-of-shield']);
+    c = { ...c, inventory: c.inventory.map((i) => ({ ...i, equipped: true })) };
+    const ring = inv(c, 'ring-of-shield');
+    expect(ring.requiresAttunement).toBe(false);
+    expect(itemSpells(lib, ring)[0]).toMatchObject({ spellId: 'shield', left: 2, cost: 1 });
+    c = castFromItem(c, lib, ring.id, 'shield')!.character;
+    expect(itemSpells(lib, inv(c, 'ring-of-shield'))[0].left).toBe(1);
+    c = castFromItem(c, lib, ring.id, 'shield')!.character;
+    expect(itemSpells(lib, inv(c, 'ring-of-shield'))[0].left).toBe(0);
+    expect(castFromItem(c, lib, ring.id, 'shield')).toBeUndefined();
+    // Shield's +5 AC effect turns on when cast from the ring.
+    expect(c.effects?.some((e) => /shield/i.test(e.name))).toBe(true);
+  });
+
+  it('other custom spells stay once a day or at will', () => {
+    const mirror = toItemDef(customItem('mirror-of-the-ninth-tail')!);
+    expect(mirror.charges).toBeUndefined();
+    expect(mirror.spells).toEqual([{ id: 'disguise-self', atWill: true }, { id: 'mirror-image' }]);
   });
 });

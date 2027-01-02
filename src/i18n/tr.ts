@@ -2559,7 +2559,7 @@ const tr: Strings = {
       necroticShroud: 'Dönüşünce: 10 fit içindeki dost olmayanlar CHA kurtarması yapar ya da bir sonraki turunun sonuna kadar Korkmuş [Frightened] olur',
       razorclaw: 'Bonus Aksiyon Silahsız Vuruş [Unarmed Strike] (Kesme, DEX kullanabilir)',
       cliffwalk: 'Tırmanma Hızı 30 fit',
-      inSunlight: 'Doğrudan güneşte: saldırılarda ve görmeye dayalı Algı [Perception] becerilerinde Dezavantaj [Disadvantage] (her Algı atışında sayılır)',
+      inSunlight: 'Doğrudan güneşte: saldırılarda ve görmeye dayalı Algı [Perception] becerilerinde Dezavantaj [Disadvantage] (Algı atışlarında hatırlatma olarak gösterilir)',
       tempestuousFlight: 'Fırtınalı Büyü [Tempestuous Magic]: bu tur Fırsat Saldırısı [Opportunity Attack] çekmeden 10 fit uç (tur bitince kapat)',
       stormGuide: 'Fırtına Rehberi [Storm Guide]: 20 fit yarıçapta yağmur durdu (Bonus Aksiyon ile biter) ya da 100 fitte rüzgâr bir sonraki turunun sonuna kadar senin yönünde',
     },
@@ -3702,6 +3702,7 @@ const tr: Strings = {
       favoredEnemy: 'gözde düşmanlarına [Favored Enemy]',
       favoredTerrain: 'gözde arazinle [Favored Terrain] ilgili zarlara',
       dancing: 'dans içeren sınamalara (zırhsız ve Kalkansız [Shield])',
+      sight: 'görmeye dayalı sınamalara',
     },
   },
   versions: {

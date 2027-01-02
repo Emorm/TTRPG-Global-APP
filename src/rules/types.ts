@@ -263,7 +263,7 @@ export interface Modifier {
 }
 
 /** What a conditional bonus works against (keys of `mods.vs` in the strings). */
-export const VS_KEYS = ['charmed', 'frightened', 'poisoned', 'grappled', 'paralyzed', 'prone', 'spells', 'magic', 'marked', 'illusions', 'traps', 'disease', 'lightning', 'sleep', 'plants', 'favoredEnemy', 'favoredTerrain', 'dancing'] as const;
+export const VS_KEYS = ['charmed', 'frightened', 'poisoned', 'grappled', 'paralyzed', 'prone', 'spells', 'magic', 'marked', 'illusions', 'traps', 'disease', 'lightning', 'sleep', 'plants', 'favoredEnemy', 'favoredTerrain', 'dancing', 'sight'] as const;
 export type VsKey = (typeof VS_KEYS)[number];
 
 /** A modifier with the name of what it comes from, as stored on a character. */

@@ -2553,7 +2553,7 @@ const en = {
       necroticShroud: 'On transforming: non-allies within 10 ft make a CHA save or are Frightened until the end of your next turn',
       razorclaw: 'Bonus Action Unarmed Strike (Slashing, may use DEX)',
       cliffwalk: 'Climb Speed 30 ft',
-      inSunlight: 'In direct sunlight: Disadvantage on attack rolls and Perception checks that rely on sight (counted on every Perception roll)',
+      inSunlight: 'In direct sunlight: Disadvantage on attack rolls and Perception checks that rely on sight (shown as a reminder on Perception rolls)',
       tempestuousFlight: 'Tempestuous Magic: fly up to 10 feet this turn without provoking Opportunity Attacks (end it when the turn ends)',
       stormGuide: 'Storm Guide: rain held off in a 20-foot radius (ends with a Bonus Action), or the wind turned your way in 100 feet until the end of your next turn',
     },
@@ -3696,6 +3696,7 @@ const en = {
       favoredEnemy: 'your favored enemies',
       favoredTerrain: 'checks tied to your favored terrain',
       dancing: 'checks that involve dancing (no armor or Shield)',
+      sight: 'checks that rely on sight',
     },
   },
   versions: {

@@ -57,8 +57,8 @@ describe('Disadvantage and minus dice in modifiers', () => {
     const dmg = row(c, 'Longsword').damage;
     expect(dmg).toBe(`${row(plain, 'Longsword').damage.replace(' Slashing', '')} -1d4 Slashing`);
     expect(damageRoll(dmg)!.expression).toBe('1d8+3-1d4');
-    // Crits double the dice; the total never drops below 1.
-    expect(damageRoll(dmg, true)!.expression).toBe('2d8+3-2d4');
+    // Crits double the damage dice, not the minus die; the total never drops below 1.
+    expect(damageRoll(dmg, true)!.expression).toBe('2d8+3-1d4');
     const low: Rng = () => 0; // every die rolls 1
     const high: Rng = () => 0.999; // every die rolls its maximum
     expect(rollAttackDamage({ damage: '1d4 -1d4 Slashing' }, false, () => 0.999)!.total).toBe(1);
@@ -89,7 +89,7 @@ describe('Disadvantage and minus dice in modifiers', () => {
     expect(withForcedMode(savingThrow(c, 'str'), 'advantage')).toMatchObject({ mode: 'normal', cancelled: true });
   });
 
-  it('Sunlight Sensitivity is a switch: Disadvantage on attack rolls and Perception, −5 passive', () => {
+  it('Sunlight Sensitivity is a switch: Disadvantage on attack rolls; sight-based Perception is a reminder', () => {
     const c = make(fighter, ['longsword']);
     const trait = { id: 'species:sunlight', name: 'Sunlight Sensitivity', origin: 'species' } as Feature;
     const sun = refreshCharacter(startEffect(c, featureEffect(c, trait)!), lib);
@@ -98,9 +98,12 @@ describe('Disadvantage and minus dice in modifiers', () => {
     expect(attackTest(sun, sword)).toMatchObject({ mode: 'disadvantage', disadvantageFrom: ['Sunlight Sensitivity'] });
     // A row not made from a weapon (a spell attack typed in) has it too.
     expect(attackTest(sun, { bonus: '+5' })!.mode).toBe('disadvantage');
-    expect(skillCheck(sun, 'perception').mode).toBe('disadvantage');
-    expect(skillCheck(sun, 'insight').mode).toBe('normal');
-    expect(passiveScore(sun, 'perception')).toBe(passiveScore(c, 'perception') - 5);
+    // Only Perception that relies on sight: the app can't tell, so the roll carries a reminder.
+    const perception = skillCheck(sun, 'perception');
+    expect(perception.mode).toBe('normal');
+    expect(perception.reminders).toEqual([expect.objectContaining({ vs: 'sight', disadvantage: true })]);
+    expect(skillCheck(sun, 'insight').reminders ?? []).toEqual([]);
+    expect(passiveScore(sun, 'perception')).toBe(passiveScore(c, 'perception'));
     expect(attackTest(c, row(c, 'Longsword'))!.mode).toBe('normal');
   });
 

@@ -59,14 +59,25 @@ export function customItemText(it: OceanAbyssItem): string {
 
 const AT_WILL = /at will/i;
 
+/** How many times a day a property can be used: its "uses" ("2"), or the spell's ("2/day"). */
+function timesPerDay(p: ItemProperty): number {
+  const n = parseInt(p.uses ?? p.spell?.uses ?? '', 10);
+  return Number.isFinite(n) ? n : 1;
+}
+
 /**
  * The catalogue entry for one custom item: the app's own ItemDef, so equipping, attunement, the
  * weapon's attack, armor AC and item spells all work as for any other magic item.
  */
 export function toItemDef(it: OceanAbyssItem): ItemDef {
-  const spells = [...it.properties, ...(it.curse ?? [])]
-    .filter((p) => p.spell && p.status !== 'proposal')
-    .map((p) => ({ id: slug(p.spell!.spell), ...(AT_WILL.test(p.spell!.uses) ? { atWill: true } : {}) }));
+  const spellProps = [...it.properties, ...(it.curse ?? [])].filter((p) => p.spell && p.status !== 'proposal');
+  // A spell cast more than once a day ("uses": "2", the Ring of Shield) runs on charges; the others stay
+  // once a day (or at will).
+  const charged = spellProps.find((p) => !AT_WILL.test(p.spell!.uses) && timesPerDay(p) > 1);
+  const spells = spellProps.map((p) =>
+    AT_WILL.test(p.spell!.uses) ? { id: slug(p.spell!.spell), atWill: true } : p === charged ? { id: slug(p.spell!.spell), cost: 1 } : { id: slug(p.spell!.spell), ...(charged ? { perDay: true } : {}) },
+  );
+  const charges = charged ? { max: timesPerDay(charged), recharge: charged.recharge === 'longRest' || charged.recharge === 'shortRest' ? charged.recharge : ('dawn' as const) } : undefined;
   const damageType = it.weapon?.damage.type.toLowerCase();
   return {
     id: it.id,
@@ -78,6 +89,7 @@ export function toItemDef(it: OceanAbyssItem): ItemDef {
     ...(it.weapon ? { baseItem: { kind: 'weapon' as const, options: [slug(it.weapon.base)] } } : {}),
     ...(it.armor ? { baseItem: { kind: 'armor' as const, options: [slug(it.armor.base)] } } : {}),
     ...(spells.length ? { spells } : {}),
+    ...(charges ? { charges } : {}),
     effects: {
       ...(it.weapon?.bonus || it.armor?.bonus ? { bonus: it.weapon?.bonus ?? it.armor?.bonus } : {}),
       ...(damageType && !['piercing', 'slashing', 'bludgeoning'].includes(damageType) ? { damageType: damageType as never } : {}),
