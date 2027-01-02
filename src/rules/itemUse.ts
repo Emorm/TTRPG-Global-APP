@@ -95,7 +95,7 @@ export function consumeItem(c: Character, item: Item, rules: RuleSet, rng?: Rng)
   }
   if (use.temp) {
     out.temp = use.temp === 'pb' ? pbOf(ch) : use.temp;
-    ch = setTempHp(ch, Math.max(ch.hp.temp, out.temp)).character;
+    ch = setTempHp(ch, out.temp).character;
   }
   if (use.effect) {
     const { duration, ...body } = use.effect;

@@ -488,6 +488,7 @@ export const abjurer: SubclassDef = {
       name: 'Spell Resistance',
       level: 14,
       text: 'You have Advantage on saving throws against spells and Resistance to the damage of spells.',
+      grants: { mods: [{ target: 'save', value: 0, advantage: true, vs: 'spells' }] },
     },
   ],
 };

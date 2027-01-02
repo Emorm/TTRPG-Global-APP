@@ -340,7 +340,7 @@ function attackRulesOf(features: { id: string; text: string }[]): AttackRules | 
   const rules: AttackRules = {
     ...(gwf ? { greatWeapon: /reroll/i.test(gwf.text) ? 'reroll' : 'min3' } : {}),
     ...(features.some((f) => f.id === 'two-weapon-fighting') ? { twoWeapon: true } : {}),
-    ...(features.some((f) => f.id === 'savage-attacker') ? { savage: true } : {}),
+    ...(features.some((f) => f.id === 'savage-attacker' || f.id === 'savage-attacker-2014') ? { savage: true } : {}),
   };
   return Object.keys(rules).length ? rules : undefined;
 }

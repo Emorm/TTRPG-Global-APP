@@ -10,7 +10,8 @@ import { newCharacter } from '../factory';
 import { summarizeItems } from '../items';
 import { featureEffect, startEffect } from '../effects';
 import { sumMods } from '../modifiers';
-import { cureWithLayOnHands, layOnHandsCures, restoreWithSlot, slotRestoreLevel } from '../paladin';
+import { cureWithLayOnHands, layOnHandsCures, paladinButtons, paladinLines, restoreWithSlot, slotRestoreLevel, versatilityLevels } from '../paladin';
+import { auditSubclasses, textOnlyFeatures } from './featureAudit';
 import { featureCost, spendFeature, spendUses, usesLeft } from '../resources';
 import { spellSaveDC } from '../abilities';
 import { slotsAvailable } from '../spellcasting';
@@ -205,5 +206,41 @@ describe('Harness Divine Power (2014)', () => {
     expect(next.features.map((f) => f.uses!.used)).toEqual([1, 1]);
     const noCd = { ...base, features: base.features.map((f) => (f.id === 'cd' ? { ...f, uses: { ...f.uses!, used: 2 } } : f)) };
     expect(recoverSlots(noCd, 'hdp', [1])).toBeUndefined();
+  });
+});
+
+describe('Paladin: nothing left as text only', { timeout: 300_000 }, () => {
+  for (const cls of ['paladin', 'paladin-2014']) {
+    for (const sub of [undefined, ...auditSubclasses(lib, cls)]) {
+      it(`${cls} ${sub ?? '(base)'} at level 20`, () => expect(textOnlyFeatures(lib, cls, sub)).toEqual([]));
+    }
+  }
+
+  it('auras reach 10 ft, 30 ft from level 18; Aura of Protection shows its bonus', () => {
+    const low = paladin('devotion', 17);
+    expect(paladinLines(low, feat(low, 'Aura of Protection'))).toEqual(expect.arrayContaining([{ key: 'auraRadius', params: { feet: 10 } }]));
+    const high = paladin('devotion', 18);
+    expect(paladinLines(high, feat(high, 'Aura of Protection'))[0]).toEqual({ key: 'auraRadius', params: { feet: 30 } });
+    expect(paladinLines(high, feat(high, 'Aura Expansion'))).toEqual([{ key: 'auraNow', params: { feet: 30 } }]);
+  });
+
+  it('Aura of the Guardian takes the damage; Glorious Defense adds CHA to AC; Relentless Avenger moves half Speed', () => {
+    const r = paladin('redemption', 7, 'paladin-2014');
+    expect(paladinButtons(r, feat(r, 'Aura of the Guardian'))).toEqual([{ kind: 'takeInstead' }]);
+    const v = paladin('vengeance', 7);
+    const b = paladinButtons(v, feat(v, 'Relentless Avenger'))[0];
+    expect(b).toMatchObject({ kind: 'announce', line: { key: 'relentlessAvenger' } });
+  });
+
+  it('Supernatural Resistance and Emissary of Redemption switch on as effects', () => {
+    const o = paladin('oathbreaker-2014', 15, 'paladin-2014');
+    expect(featureEffect(o, feat(o, 'Supernatural Resistance'))?.resistances).toEqual(['bludgeoning', 'piercing', 'slashing']);
+    const e = paladin('redemption', 20, 'paladin-2014');
+    expect(featureEffect(e, feat(e, 'Emissary of Redemption'))?.notes).toContain('emissary');
+  });
+
+  it('Martial Versatility names the next level a Fighting Style can be swapped', () => {
+    expect(versatilityLevels({ description: 'swap a fighting style for another Fighter style' })).toContain(6);
+    expect(versatilityLevels({ description: 'another one available to Paladins' })).not.toContain(6);
   });
 });

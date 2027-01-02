@@ -138,6 +138,8 @@ export const SORCERER_EFFECTS: Record<string, (x: { c: Character; legacy: boolea
   'angelic-form': () => ({ notes: ['flySpeed'], lasts: 'untilEnded' }),
   'divine-wings': () => ({ notes: ['flySpeed'], lasts: 'untilEnded' }),
   'revelation-in-flesh': () => ({ notes: ['revelationInFlesh'] }),
+  'tempestuous-magic': () => ({ notes: ['tempestuousFlight'], lasts: 'untilEnded' }),
+  'storm-guide': () => ({ notes: ['stormGuide'], lasts: 'untilEnded' }),
   // A d20 of 9 or lower counts as 10 on your D20 Tests; attacks against you can't have Advantage.
   'trance-of-order': () => ({
     mods: [
@@ -231,9 +233,16 @@ const minutesOf = (duration: string | undefined): number => {
 };
 
 /** Why an option doesn't fit this spell, or undefined when it does. */
-export function metamagicProblem(id: MetamagicId, spell: Pick<Spell, 'castingTime' | 'range' | 'duration' | 'attackOrSave' | 'effect' | 'level'>, damageType?: DamageType): 'castingTime' | 'noSave' | 'noAttack' | 'duration' | 'range' | 'damageType' | undefined {
+export function metamagicProblem(
+  id: MetamagicId,
+  spell: Pick<Spell, 'castingTime' | 'range' | 'duration' | 'attackOrSave' | 'effect' | 'level' | 'upcast'>,
+  damageType?: DamageType,
+  legacy = false,
+): 'castingTime' | 'noSave' | 'noAttack' | 'duration' | 'range' | 'damageType' | 'twinned' | 'twinned2014' | undefined {
   const aos = `${spell.attackOrSave ?? ''} ${spell.effect ?? ''}`;
   switch (id) {
+    case 'twinned':
+      return legacy ? (twinnable2014(spell) ? undefined : 'twinned2014') : twinnable2024(spell) ? undefined : 'twinned';
     case 'quickened':
       return /^\s*(?:1\s+)?(?:magic\s+)?action\b/i.test(spell.castingTime ?? '') ? undefined : 'castingTime';
     case 'heightened':
@@ -250,6 +259,23 @@ export function metamagicProblem(id: MetamagicId, spell: Pick<Spell, 'castingTim
     default:
       return undefined;
   }
+}
+
+/** Twinned Spell (2024): a level 1-8 spell whose higher-level slot lets it target one more creature. */
+export function twinnable2024(spell: Pick<Spell, 'level' | 'upcast'>): boolean {
+  if (spell.level < 1 || spell.level > 8) return false;
+  return /\b(?:one|an?|two|extra|more|additional)\s+(?:extra\s+|more\s+|additional\s+)?(?:target|creature|humanoid|beast|undead|willing creature)s?\b/i.test(spell.upcast ?? '') && /\b(?:extra|more|additional|another)\b/i.test(spell.upcast ?? '');
+}
+
+/**
+ * Twinned Spell (2014): the spell targets only one creature and doesn't have a range of Self. Read from
+ * the spell's text, so the panel warns rather than blocks.
+ */
+export function twinnable2014(spell: Pick<Spell, 'range' | 'attackOrSave' | 'effect'>): boolean {
+  if (/^\s*self\b/i.test(spell.range ?? '')) return false;
+  const text = `${spell.attackOrSave ?? ''} ${spell.effect ?? ''}`;
+  if (/\b(?:cone|cube|sphere|emanation|cylinder|radius|line)\b|\beach creature\b|\bcreatures? of your choice\b|\bup to (?:two|three|four|five|six|\d+)\b/i.test(text)) return false;
+  return /\b(?:one|a|an)\s+(?:willing\s+)?(?:creature|target|humanoid|beast|ally|undead|object)\b|\btarget\b/i.test(text);
 }
 
 /** Distant Spell: a range of 5 feet or more doubles; Touch becomes 30 feet. */
@@ -682,15 +708,46 @@ export function sorcererDice(c: Character, f: Feature): { dice: string; label: s
       return [{ dice: '1d6', label: 'd6' }];
     case 'abyssal-rupture':
       return f.roll ? [{ dice: '1d4', label: 'psychic' }] : [];
+    // Stone Aegis: the Force damage of the Reaction's melee attack.
+    case 'stone-aegis':
+      return [{ dice: `${lvl >= 17 ? 3 : lvl >= 11 ? 2 : 1}d10`, label: 'force' }];
     default:
       return [];
   }
 }
 
 /** Features whose Use button only announces the action (a teleport, a link, a Reaction with no cost of its own). */
-const ANNOUNCE = new Set(['telepathic-speech', 'shadow-walk', 'tempestuous-magic', 'storm-guide', 'storms-fury', 'pyromancers-fury', 'ignite', 'stone-aegis', 'velocity-shift', 'null-equation', 'abyssal-realm', 'moon-fire', 'curse-of-the-sea']);
+const ANNOUNCE = new Set(['telepathic-speech', 'shadow-walk', 'storms-fury', 'pyromancers-fury', 'ignite', 'stone-aegis', 'velocity-shift', 'null-equation', 'abyssal-realm', 'moon-fire', 'curse-of-the-sea']);
 export const announcesUse = (c: Character, f: Feature): boolean => !f.uses && !f.cost && ownFeature(c, f) && ANNOUNCE.has(sorcererKey(f.name));
+
+/** What the Use button reports beside "used" (keys of `sorcerer.used`): Shadow Walk's teleport, Stone Aegis' reduction. */
+export function announceLine(c: Character, f: Feature): SorcererInfo | undefined {
+  const lvl = sorcererLevel(c) || c.level;
+  switch (sorcererKey(f.name)) {
+    case 'shadow-walk':
+      return { key: 'shadowWalk', params: { feet: 120 } };
+    case 'stone-aegis':
+      return { key: 'stoneAegis', params: { reduce: 2 + Math.floor(lvl / 4) } };
+    default:
+      return undefined;
+  }
+}
+
+// ---- Tamed Surge (2024 Wild Magic 18): pick a surge row instead of rolling ----
+
+/** Rows Tamed Surge can pick: every row of the surge table but the last. */
+export const TAMED_SURGE_ROWS = WILD_MAGIC_SURGE.slice(0, -1).map(([from], i) => ({ index: i, ...surgeRow(from) }));
+
+/** The first dice a surge row rolls ("1d4: 1 Modron…"), if any. */
+export const surgeRowDice = (text: string): string | undefined => /\b(\d+d\d+)\b/.exec(text)?.[1];
+
+/** Tamed Surge used: its once-per-Long-Rest use spent. Undefined when it is spent already or the row is the last. */
+export function spendTamedSurge(c: Character, f: Feature, index: number): Character | undefined {
+  const own = c.features.find((x) => x.id === f.id);
+  if (!own?.uses || own.uses.used >= own.uses.max || !TAMED_SURGE_ROWS[index]) return undefined;
+  return { ...c, features: c.features.map((x) => (x.id === f.id && x.uses ? { ...x, uses: { ...x.uses, used: x.uses.used + 1 } } : x)), updatedAt: Date.now() };
+}
 
 /** Features whose Use button lives in the Sorcerer controls: Sorcery Incarnate's 2 points switch Innate Sorcery on. */
 export const sorcererOwnsUse = (f: Pick<Feature, 'name' | 'source'>): boolean =>
-  /^sorcery incarnate$/i.test(f.name) || (/^psionic talent$/i.test(f.name) && /^psionic soul/i.test(f.source ?? ''));
+  /^(?:sorcery incarnate|tamed surge)$/i.test(f.name) || (/^psionic talent$/i.test(f.name) && /^psionic soul/i.test(f.source ?? ''));

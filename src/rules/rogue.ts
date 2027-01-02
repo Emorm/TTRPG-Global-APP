@@ -221,6 +221,10 @@ export function rogueHitExtras(c: Character, attack: Pick<Attack, 'id'>, sneakOf
     const absorbed = effectNamed(c, 'Empower Sneak Attack');
     const level = Number(absorbed?.options?.find((o) => o.startsWith('level:'))?.slice(6) ?? 0);
     if (absorbed && level > 0) out.push({ featureId: `${absorbed.id}:force`, name: 'Empower Sneak Attack', dice: `${level}d6`, label: 'Force', oncePerTurn: true, spends: false });
+    // Sudden Strike (Scout 17): the Bonus Action attack can Sneak Attack a second, different target this turn.
+    const sudden = find(c, 'Sudden Strike');
+    const dice = sneakAttackDice(c);
+    if (sudden && dice) out.push({ featureId: `${sudden.id}:sneak`, name: 'Sudden Strike', dice, label: 'Sneak Attack on another target (Bonus Action attack)', oncePerTurn: true, spends: false });
   }
   if (isPsychicBlade(attack)) {
     // Rend Mind: with Sneak Attack from a Psychic Blade, WIS save or Stunned; one use per Long Rest.
@@ -344,13 +348,22 @@ export const ROGUE_EFFECT_NOTES = ['steadyAim', 'steadyAimMove', 'assassinate', 
 const featureEffectId = (f: Pick<Feature, 'id'>) => `feature:${f.id}`;
 
 /**
- * Whispers of the Dead, Tokens of Past Lives (and the like): proficiency in one skill you lack until
- * you pick another. Modelled as your Proficiency Bonus on checks with that skill while you aren't
- * proficient (tools: the sheet can't add one, say so at the table).
+ * Whispers of the Dead, Tokens of Past Lives (and the like): proficiency in one skill or tool you lack
+ * until you pick another. A skill gets your Proficiency Bonus on its checks while you aren't
+ * proficient; a tool joins your trained tools (tools.ts reads 'tool:' options).
  */
 export function borrowedSkillEffect(f: Pick<Feature, 'id' | 'name'>, skill: Skill): ActiveEffect {
   return { id: featureEffectId(f), name: f.name, source: f.name, mods: [{ target: 'check', value: 'pb', skill, when: 'notProficient' }], options: [`skill:${skill}`], lasts: 'untilEnded' };
 }
+
+/** The same for a tool: it counts as trained while the effect is on. */
+export function borrowedToolEffect(f: Pick<Feature, 'id' | 'name'>, tool: string): ActiveEffect {
+  return { id: featureEffectId(f), name: f.name, source: f.name, options: [`tool:${tool}`], lasts: 'untilEnded' };
+}
+
+/** The tool picked with a borrowed-proficiency feature, if one is on. */
+export const borrowedTool = (c: Pick<Character, 'effects'>, f: Pick<Feature, 'id'>): string | undefined =>
+  (c.effects ?? []).find((e) => e.id === featureEffectId(f))?.options?.find((o) => o.startsWith('tool:'))?.slice(5);
 
 /** The skill picked with a borrowed-skill feature, if one is on. */
 export const borrowedSkill = (c: Pick<Character, 'effects'>, f: Pick<Feature, 'id'>): Skill | undefined =>
@@ -628,6 +641,8 @@ export type RogueButton =
   | { kind: 'wailsBoth' }
   /** Pick a borrowed skill (Whispers of the Dead). */
   | { kind: 'borrowSkill' }
+  /** Ethereal Jaunt: a teleport into a taken space shunts you, 2 Force damage per foot (taken on the sheet). */
+  | { kind: 'shunt' }
   /** Psionic Enhancement's pick until the next Long Rest. */
   | { kind: 'enhancement' }
   /** Empower Sneak Attack: the absorbed spell's level. */
@@ -720,7 +735,7 @@ export function rogueButtons(c: Character, f: Feature, speed: number): RogueButt
     case 'Master of Tactics':
       return [{ kind: 'report', key: 'help' }];
     case 'Insightful Manipulator':
-      return [{ kind: 'report', key: 'manipulator' }];
+      return [{ kind: 'report', key: 'manipulator', values: { int: c.abilities.int, wis: c.abilities.wis, cha: c.abilities.cha, levels: c.level } }];
     case 'Misdirection':
       return [{ kind: 'report', key: 'misdirection' }];
     case 'Skirmisher':
@@ -728,13 +743,22 @@ export function rogueButtons(c: Character, f: Feature, speed: number): RogueButt
     case 'Sudden Strike':
       return [{ kind: 'report', key: 'suddenStrike' }];
     case 'Ethereal Jaunt':
-      return [{ kind: 'report', key: 'etherealJaunt' }];
+      return [{ kind: 'report', key: 'etherealJaunt' }, { kind: 'shunt' }];
     case 'Master Duelist':
       return /another attack/i.test(d) ? [{ kind: 'report', key: 'masterDuelist' }] : [];
     default:
       return [];
   }
 }
+
+/**
+ * Use Magic Device (2014 Thief 13): class, species and level requirements on magic items don't apply
+ * (items.ts skips them for attunement).
+ */
+export const ignoresItemRequirements = (c: Features): boolean => c.features.some((f) => f.name === 'Use Magic Device' && /ignore all class, species and level requirements/i.test(f.description));
+
+/** Ethereal Jaunt's shunt: 2 Force damage per foot. */
+export const shuntDamage = (feet: number): number => 2 * Math.max(0, feet);
 
 /** Thief's Reflexes: the second turn's Initiative. */
 export const secondTurnInitiative = (initiative: number): number => initiative - 10;

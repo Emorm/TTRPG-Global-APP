@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { applyRefill, isFontOfInspiration, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, isPactRite, restoreOptions, restoresWithPactSlot, refillOnUse, isDruidConversion, slotCost, poolPerUse, poolTempPerDie, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature, sorcererOwnsUse } from '@/rules';
+import { applyRefill, isFontOfInspiration, castOptions, featureRollExpression, perSlotLevel, regainOwner, regainWithFeature, roll, costAmount, costMax, CURE_COST, cureWithLayOnHands, featureCost, featureEffect, featureSaveDc, flurryStrikes, initiativeRefill, initiativeRefillRule, layOnHandsCures, restoreWithSlot, isPactRite, restoreOptions, restoresWithPactSlot, refillOnUse, isDruidConversion, slotCost, poolPerUse, poolTempPerDie, slotRestoreLevel, type LayOnHandsCure, spendSlotFor, gorgingFeatureProblem, heal, rollPoolDice, setFeatureUsed, showsAsPool, spendFeature, spendFeatureWithSlot, spendPool, usesLeft, type Feature, sorcererOwnsUse, speciesOwnsUse } from '@/rules';
 import { confirmThen } from '@/ui/alert';
 import { Button, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
 
 import type { SheetContext } from './context';
+import { DivineControls } from './DivineControls';
 import { DruidControls } from './DruidControls';
 import { WarlockControls } from './WarlockControls';
 import { FighterControls, triggeredLines } from './FighterControls';
@@ -14,7 +15,11 @@ import { RangerControls } from './RangerControls';
 import { BarbarianControls } from './BarbarianControls';
 import { RogueControls } from './RogueControls';
 import { SorcererControls } from './SorcererControls';
+import { SpeciesControls } from './SpeciesControls';
+import { FeatControls } from './FeatControls';
 import { BardControls, bardOwnsUse } from './BardControls';
+import { ClassLineControls } from './ClassLineControls';
+import { MartialControls } from './MartialControls';
 import { EffectToggle } from './EffectToggle';
 import { FeatureRollButton } from './FeatureRollButton';
 import { isPactOfTheBlade, PactWeaponControl } from './PactWeapon';
@@ -41,7 +46,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
   const effectSpends = !!uses && !cost && !!featureEffect(ch, feature);
   // Wild Resurgence and Nature Magician trade uses and slots with buttons of their own (DruidControls).
   // Persistent Rage's use is spent by its Initiative button (all Rage uses back).
-  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && !isDruidConversion(feature) && !isPactRite(feature) && !initiativeRefillRule(feature)?.once && !bardOwnsUse(feature) && !sorcererOwnsUse(feature) && (cost || (uses && !pips));
+  const plainUse = !feature.roll && !pool && !paysForSpell && !effectSpends && !isDruidConversion(feature) && !isPactRite(feature) && !initiativeRefillRule(feature)?.once && !bardOwnsUse(feature) && !sorcererOwnsUse(feature) && !speciesOwnsUse(ch, feature) && (cost || (uses && !pips));
   // Naga features that need a bigger Gorging stage (Swallow only while Huge).
   const tooSmall = gorgingFeatureProblem(ch, feature);
   // "Spend 1 to 5 Sorcery Points": the player picks how many.
@@ -233,6 +238,7 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
         ) : null}
         {plainUse ? <Button label={cost?.optional || cost?.orSlot ? t('featureUse.usePaid', { name: cost.owner.name }) : t('turn.use')} disabled={!!tooSmall || (cost ? costLeft < pay : left <= 0)} onPress={use} /> : null}
       </Row>
+      <DivineControls ctx={ctx} feature={feature} />
       <DruidControls ctx={ctx} feature={feature} />
       <WarlockControls ctx={ctx} feature={feature} />
       <FighterControls ctx={ctx} feature={feature} />
@@ -241,6 +247,10 @@ export function FeatureControls({ ctx, feature, pips = false }: { ctx: SheetCont
       <RogueControls ctx={ctx} feature={feature} />
       <BardControls ctx={ctx} feature={feature} />
       <SorcererControls ctx={ctx} feature={feature} />
+      <SpeciesControls ctx={ctx} feature={feature} />
+      <FeatControls ctx={ctx} feature={feature} />
+      <ClassLineControls ctx={ctx} feature={feature} />
+      <MartialControls ctx={ctx} feature={feature} />
       {tooSmall ? <T style={{ fontWeight: '700' }}>{t(`gorging.needs.${tooSmall}`)}</T> : null}
       {feature.roll?.onHit ? <T kind="muted">{t('featureUse.onHitHint')}</T> : null}
     </View>

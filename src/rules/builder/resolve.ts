@@ -22,6 +22,7 @@ import { backgroundBonusComplete, backgroundBonusProblem, baseScoresValid, MAX_S
 import { characterLevel, offSources, optionalEnabled, optionalTaken, setChoice, type Build, type ClassLevels } from './build';
 import { newerVersion, otherVersionOf, withVersionTag } from '../versions';
 import { textMods } from '../textMods';
+import { speciesKin, speciesTextMods } from '../species';
 import type { Library } from './library';
 import { optionalFeaturesOf, spellsOnList, subclassFits } from './library';
 
@@ -400,6 +401,9 @@ export function grantsAtLevel(g: Grants, level: number): Grants {
   return out as Grants;
 }
 
+/** Feat text saying the raised score casts its spells ("the raised ability is your spellcasting ability", "using the raised score"). */
+const RAISED_CASTS = /(?:raised|increased) (?:ability|score)[^.]*casting ability|casting ability[^.]*(?:raised|increased)|using the (?:raised (?:ability|score)|ability this feat raised)/i;
+
 export function resolve(build: Build, lib: Library): Resolution {
   const level = characterLevel(build);
   const features: ResolvedFeature[] = [];
@@ -423,7 +427,11 @@ export function resolve(build: Build, lib: Library): Resolution {
   function visit(node: Node, ctx: Ctx): void {
     // A 'spell-ability' option choice sets the casting ability for spells under this node.
     const abilityChoice = node.choices?.find((c) => c.id === 'spell-ability');
-    const picked = abilityChoice ? build.choices[`${node.key}/${abilityChoice.id}`]?.[0] : undefined;
+    // A half-feat's raised score is the casting ability of its spells (Fey Touched, Telepathic): a choice of
+    // mental scores only, or text that says so ("using the raised score").
+    const raisedChoice = abilityChoice || node.origin !== 'feat' ? undefined : node.choices?.find((c) => c.kind === 'ability' && ((c.from?.length && c.from.every((a) => a === 'int' || a === 'wis' || a === 'cha')) || RAISED_CASTS.test(node.text ?? '')));
+    const pickedChoice = abilityChoice ?? raisedChoice;
+    const picked = pickedChoice ? build.choices[`${node.key}/${pickedChoice.id}`]?.[0] : undefined;
     const here: Ctx = picked && (ABILITIES as readonly string[]).includes(picked) ? { ...ctx, spellAbility: picked as Ability } : ctx;
     const origin = node.origin ?? here.origin;
 
@@ -586,7 +594,9 @@ export function resolve(build: Build, lib: Library): Resolution {
   if (!species) problems.push({ kind: 'missing', what: 'species' });
   else if (build.size && !species.sizes.includes(build.size)) problems.push({ kind: 'size' });
   else {
-    const ctx: Ctx = { origin: 'species', source: species.name, gate: level };
+    // A spell-ability pick on one trait (Fiendish Legacy) also counts for the other traits' spells (Otherworldly Presence).
+    const pickedAbility = species.features.map((f) => (f.choices?.some((c) => c.id === 'spell-ability') ? build.choices[`sp/${f.id}/spell-ability`]?.[0] : undefined)).find((a) => a && (ABILITIES as readonly string[]).includes(a)) as Ability | undefined;
+    const ctx: Ctx = { origin: 'species', source: species.name, gate: level, ...(pickedAbility ? { spellAbility: pickedAbility } : {}) };
     for (const f of species.features) {
       if (f.level > level) continue;
       visit({ ...f, key: `sp/${f.id}`, listed: !f.hidden }, ctx);
@@ -1045,7 +1055,8 @@ export function resolve(build: Build, lib: Library): Resolution {
     if (p.feature && !featureIds.has(p.feature)) return false;
     if (p.armor && !grants.armor.has(p.armor)) return false;
     if (p.feats?.length && !p.feats.some((id) => feats.some((f) => f.feat.id === id))) return false;
-    if (p.species?.length && !p.species.includes(build.speciesId ?? '')) return false;
+    // "Elf Kin" and the like count as that species too (species.ts).
+    if (p.species?.length && !p.species.some((id) => id === build.speciesId || speciesKin(species?.features).includes(id))) return false;
     if (p.classes?.length && !p.classes.some((id) => classes.some((c) => c.def.id === id))) return false;
     return true;
   }
@@ -1093,7 +1104,8 @@ export function resolve(build: Build, lib: Library): Resolution {
   const tagged: SourcedModifier[] = grantFrom.flatMap((g) => (g.grants.mods ?? []).map((m) => ({ ...m, label: m.label ?? g.source })));
   // Bonuses only written in the text (Fey Ancestry, Halfling Luck, Spell Resistance), unless already tagged.
   const same = (a: Modifier, b: Modifier) => a.target === b.target && !!a.advantage === !!b.advantage && a.vs === b.vs && !!a.rerollOnes === !!b.rerollOnes;
-  const fromText: SourcedModifier[] = features.flatMap((f) => textMods(f.text).filter((m) => !tagged.some((x) => x.label === f.name && same(x, m))).map((m) => ({ ...m, label: f.name })));
+  // Species traits also say some in words only species.ts reads ("Advantage on Wisdom and Charisma saving throws").
+  const fromText: SourcedModifier[] = features.flatMap((f) => [...textMods(f.text), ...(f.origin === 'species' ? speciesTextMods(f.text).filter((m) => !textMods(f.text).some((x) => same(x, m) && x.skill === m.skill)) : [])].filter((m) => !tagged.some((x) => x.label === f.name && same(x, m))).map((m) => ({ ...m, label: f.name })));
   const mods = [...tagged, ...fromText];
   return { level, classes, features, choices, feats, spells, spellBonuses, mods, grants, abilities, abilitiesBeforeFixed, maxHp, problems, warnings, pending };
 }

@@ -7,7 +7,7 @@
  * added in `itemEffects`, so stripItems can take them off again before anything is recomputed.
  */
 import { pactWeaponNote } from './warlock';
-import { rogueAttackSpecs } from './rogue';
+import { ignoresItemRequirements, rogueAttackSpecs } from './rogue';
 import type { ArmorStats, AttunementRule, ItemDef, ItemEffects, ItemSlot, WeaponStats } from '../content/types';
 import { abilityModifier, formatModifier, pbOf, spellcastingAbility } from './abilities';
 import { customItem, startCounters } from './customItemDefs';
@@ -308,6 +308,8 @@ export function unversioned(id: string): string {
 
 function attunementProblem(c: Character, rule: AttunementRule | undefined): string | undefined {
   if (!rule || rule === true) return undefined;
+  // Use Magic Device (2014 Thief): class, species and level requirements don't apply.
+  if (ignoresItemRequirements(c)) return undefined;
   const raw = [...(c.classes ?? []).map((x) => x.classId), c.className.trim().toLowerCase()];
   const classIds = new Set([...raw, ...raw.map(unversioned)]);
   const rawSpecies = [c.build?.speciesId, c.species.trim().toLowerCase()].filter(Boolean) as string[];

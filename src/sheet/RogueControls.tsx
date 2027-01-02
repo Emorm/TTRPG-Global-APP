@@ -5,6 +5,11 @@ import {
   absorbSpell,
   borrowedSkill,
   borrowedSkillEffect,
+  borrowedTool,
+  borrowedToolEffect,
+  shuntDamage,
+  takeDamage,
+  toolEntries,
   chargeSaved,
   currentSpeed,
   endEffect,
@@ -45,6 +50,7 @@ import {
   type RogueButton,
   type Skill,
 } from '@/rules';
+import { useLibrary } from '@/builder/useLibrary';
 import { confirmThen } from '@/ui/alert';
 import { Button, Chip, Row, Stepper, T } from '@/ui/kit';
 import { Space } from '@/ui/theme';
@@ -116,8 +122,10 @@ export function RogueControls({ ctx, feature }: { ctx: SheetContext; feature: Fe
 }
 
 function RogueButtonView({ ctx, feature, b, t }: { ctx: SheetContext; feature: Feature; b: RogueButton; t: SheetContext['t'] }) {
-  const { ch, save, report } = ctx;
+  const { ch, save, report, apply } = ctx;
   const [level, setLevel] = useState(1);
+  const [feet, setFeet] = useState(5);
+  const lib = useLibrary();
   const check = (skill: Skill, label: string, minD20?: number) => {
     const info = skillCheck(ch, skill);
     report(rollTest(t, t('rogue.check', { name: label, skill: t(`skills.${skill}`) }), minD20 && (info.minD20 ?? 0) < minD20 ? { ...info, minD20 } : info));
@@ -282,6 +290,10 @@ function RogueButtonView({ ctx, feature, b, t }: { ctx: SheetContext; feature: F
     }
     case 'borrowSkill': {
       const picked = borrowedSkill(ch, feature);
+      const pickedTool = borrowedTool(ch, feature);
+      const toolDefs = Object.values(lib.items).filter((d) => d.category === 'tool' && (d.source === 'srd' || !d.source.endsWith('2014')));
+      const own = toolEntries({ ...ch, effects: undefined }, toolDefs).map((x) => x.name.toLowerCase());
+      const tools = toolDefs.map((d) => d.name).filter((n) => n === pickedTool || !own.some((o) => o.includes(n.toLowerCase()))).sort();
       return (
         <View style={{ gap: Space.xs }}>
           <T kind="muted">{t('rogue.borrowHint')}</T>
@@ -299,9 +311,32 @@ function RogueButtonView({ ctx, feature, b, t }: { ctx: SheetContext; feature: F
               />
             ))}
           </Row>
+          {/* Or a tool: it counts as trained on the Tools card while the pick stands. */}
+          <T kind="label">{t('rogue.borrowTool')}</T>
+          <Row style={{ flexWrap: 'wrap', gap: Space.xs }}>
+            {tools.map((name) => (
+              <Chip
+                key={name}
+                label={name}
+                selected={pickedTool === name}
+                onPress={() => {
+                  if (pickedTool === name) return save(endEffect(ch, `feature:${feature.id}`));
+                  save(startEffect(ch, borrowedToolEffect(feature, name)));
+                  report([t('rogue.borrowed', { name: feature.name, skill: name })]);
+                }}
+              />
+            ))}
+          </Row>
         </View>
       );
     }
+    case 'shunt':
+      return (
+        <View style={{ gap: Space.xs }}>
+          <Stepper label={t('rogue.shuntFeet')} value={feet} min={5} max={60} onChange={(v) => setFeet(Math.round(v / 5) * 5 || 5)} />
+          <Button kind="secondary" label={t('rogue.button.shunt', { damage: shuntDamage(feet) })} onPress={() => apply(takeDamage(ch, shuntDamage(feet)), [t('rogue.shunted', { damage: shuntDamage(feet), feet })])} style={small} />
+        </View>
+      );
     case 'enhancement': {
       const on = (ch.effects ?? []).find((e) => e.id === `feature:${feature.id}`)?.options?.[0];
       return (

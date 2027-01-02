@@ -217,7 +217,7 @@ export const SRD_SPECIES: SpeciesDef[] = [
                 id: 'forest',
                 name: 'Forest Gnome',
                 text: 'You know Minor Illusion. You always have Speak with Animals prepared and can cast it without a spell slot a number of times equal to your Proficiency Bonus per Long Rest.',
-                grants: { spells: [{ id: 'minor-illusion' }, { id: 'speak-with-animals' }] },
+                grants: { spells: [{ id: 'minor-illusion' }, { id: 'speak-with-animals', free: 'pb' }] },
               },
               {
                 id: 'rock',

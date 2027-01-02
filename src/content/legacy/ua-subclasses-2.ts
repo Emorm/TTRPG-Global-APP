@@ -2035,7 +2035,7 @@ const cWarLurker: SubclassDef = {
       name: 'Guardian Grasp',
       level: 6,
       activation: 'reaction',
-      text: 'Reaction: when you or a creature you can see takes damage within 10 feet of your tentacle, halve that damage to one of them; the tentacle then disappears.',
+      text: 'Reaction: when you or a creature you can see takes damage within 10 feet of your tentacle, halve the damage to one of them; the tentacle then disappears.',
     },
     {
       id: 'devouring-maw',

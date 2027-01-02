@@ -4,7 +4,7 @@
  * and Unearthed Arcana. Summarised in our own words.
  */
 import type { Ability, DamageType } from '../../rules/types';
-import type { ChoiceDef, FeatDef } from '../types';
+import type { ChoiceDef, FeatDef, SpellSchool } from '../types';
 
 const ALL: Ability[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const MENTAL: Ability[] = ['int', 'wis', 'cha'];
@@ -63,6 +63,12 @@ const boon = (id: string, name: string, source: string, text: string, from: Abil
   ...extra,
   choices: [plusOne(from, 30), ...(extra.choices ?? [])],
 });
+
+/** Boon of Magic School Mastery: the level 1 spell and the level 1–7 spell of the picked school. */
+const school = (s: SpellSchool): ChoiceDef[] => [
+  { id: 'level-1', kind: 'spell', count: 1, schools: [s], minSpellLevel: 1, maxSpellLevel: 1, alwaysPrepared: true, label: 'Level 1 spell of the school' },
+  { id: 'level-7', kind: 'spell', count: 1, schools: [s], minSpellLevel: 1, maxSpellLevel: 7, alwaysPrepared: true, label: 'Spell of level 7 or lower of the school' },
+];
 
 export const FEATS_1: FeatDef[] = [
   // ---- Origin feats ----
@@ -461,14 +467,14 @@ export const FEATS_1: FeatDef[] = [
         count: 1,
         label: 'School of magic',
         options: [
-          { id: 'abjuration', name: 'Abjuration', text: 'Abjuration spells.' },
-          { id: 'conjuration', name: 'Conjuration', text: 'Conjuration spells.' },
-          { id: 'divination', name: 'Divination', text: 'Divination spells.' },
-          { id: 'enchantment', name: 'Enchantment', text: 'Enchantment spells.' },
-          { id: 'evocation', name: 'Evocation', text: 'Evocation spells.' },
-          { id: 'illusion', name: 'Illusion', text: 'Illusion spells.' },
-          { id: 'necromancy', name: 'Necromancy', text: 'Necromancy spells.' },
-          { id: 'transmutation', name: 'Transmutation', text: 'Transmutation spells.' },
+          { id: 'abjuration', name: 'Abjuration', text: 'Abjuration spells.', choices: school('abjuration') },
+          { id: 'conjuration', name: 'Conjuration', text: 'Conjuration spells.', choices: school('conjuration') },
+          { id: 'divination', name: 'Divination', text: 'Divination spells.', choices: school('divination') },
+          { id: 'enchantment', name: 'Enchantment', text: 'Enchantment spells.', choices: school('enchantment') },
+          { id: 'evocation', name: 'Evocation', text: 'Evocation spells.', choices: school('evocation') },
+          { id: 'illusion', name: 'Illusion', text: 'Illusion spells.', choices: school('illusion') },
+          { id: 'necromancy', name: 'Necromancy', text: 'Necromancy spells.', choices: school('necromancy') },
+          { id: 'transmutation', name: 'Transmutation', text: 'Transmutation spells.', choices: school('transmutation') },
         ],
       },
     ],

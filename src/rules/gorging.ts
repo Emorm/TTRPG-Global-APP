@@ -5,6 +5,7 @@
  * Each stage is an active effect on the character (id `feature:<Gorging feature id>`), so it changes
  * scores, size, carrying capacity and the Jaws attack the same way any other effect does.
  */
+import { carrySize } from './species';
 import type { ActiveEffect, Character, Feature } from './types';
 
 export type GorgingKey = 'hulking' | 'large' | 'towering' | 'huge';
@@ -113,6 +114,7 @@ export function currentSize(c: Character): string | undefined {
 
 /** 2024: Strength × 15 lb for Small and Medium, doubled for each size above (halved for Tiny). */
 export function carryMultiplier(c: Character): number {
-  const bySize = SIZE_CARRY[(currentSize(c) ?? 'medium').toLowerCase()] ?? 1;
+  // Powerful Build (and the like): one size larger for carrying.
+  const bySize = SIZE_CARRY[carrySize(c, currentSize(c) ?? 'medium').toLowerCase()] ?? 1;
   return Math.max(bySize, ...(c.effects ?? []).map((e) => e.carry ?? 0));
 }

@@ -42,6 +42,10 @@ import {
   rollSorcererTalent,
   sorcererSpellNumbers,
   steadyConcentration,
+  TAMED_SURGE_ROWS,
+  spendTamedSurge,
+  surgeRowDice,
+  announceLine,
 } from '../sorcerer';
 import { talentDie } from '../rogue';
 import { isWordOfPower, loreholdSpirits } from '../strixhaven';
@@ -315,7 +319,7 @@ describe('Other subclasses', () => {
     const c = make('sorcerer', 14, 'storm-sorcery');
     expect(sorcererInfo(c, feat(c, 'Heart of the Storm'))[0].params).toMatchObject({ damage: 7 });
     expect(sorcererInfo(c, feat(c, "Storm's Fury"))[0].params).toMatchObject({ damage: 14 });
-    expect(announcesUse(c, feat(c, 'Tempestuous Magic'))).toBe(true);
+    expect(announcesUse(c, feat(c, "Storm's Fury"))).toBe(true);
   });
 });
 
@@ -434,5 +438,43 @@ describe('Psionic Soul: the tracked Psionic Talent die', () => {
     c = rollSorcererTalent(c, 0, () => 0.999)!.character;
     expect(talentDie(c)?.gone).toBe(true);
     expect(rollSorcererTalent(c)).toBeUndefined();
+  });
+});
+
+describe('Leftover approximations made real', () => {
+  it('Tamed Surge picks any row but the last and spends its use', () => {
+    const c = make('sorcerer', 18, 'wild-magic');
+    const f = feat(c, 'Tamed Surge');
+    expect(sorcererOwnsUse(f)).toBe(true);
+    expect(TAMED_SURGE_ROWS).toHaveLength(WILD_MAGIC_SURGE.length - 1);
+    const used = spendTamedSurge(c, f, 1)!;
+    expect(feat(used, 'Tamed Surge').uses!.used).toBe(1);
+    expect(spendTamedSurge(used, f, 1)).toBeUndefined();
+    expect(surgeRowDice(TAMED_SURGE_ROWS[1].text)).toBe('1d4');
+  });
+
+  it('Twinned Spell: 2024 needs an upcast that adds a target; 2014 a single target, not Self', () => {
+    const hold = { level: 2, upcast: 'One more target per slot level above 2.' } as Spell;
+    const fireball = { level: 3, upcast: '+1d6 damage per slot level above 3.' } as Spell;
+    expect(metamagicProblem('twinned', hold)).toBeUndefined();
+    expect(metamagicProblem('twinned', fireball)).toBe('twinned');
+    expect(metamagicProblem('twinned', { ...hold, level: 9 })).toBe('twinned');
+    const touch = { level: 1, range: 'Touch', effect: 'One creature you touch regains 1d8 HP.' } as Spell;
+    const burst = { level: 3, range: '150 feet', effect: 'Each creature in a 20-foot-radius Sphere makes a DEX save.' } as Spell;
+    expect(metamagicProblem('twinned', touch, undefined, true)).toBeUndefined();
+    expect(metamagicProblem('twinned', burst, undefined, true)).toBe('twinned2014');
+    expect(metamagicProblem('twinned', { ...touch, range: 'Self' }, undefined, true)).toBe('twinned2014');
+  });
+
+  it('Tempestuous Magic and Storm Guide switch on effect notes', () => {
+    const c = make('sorcerer', 6, 'storm-sorcery');
+    expect(featureEffect(c, feat(c, 'Tempestuous Magic'))?.notes).toContain('tempestuousFlight');
+    expect(featureEffect(c, feat(c, 'Storm Guide'))?.notes).toContain('stormGuide');
+    expect(announcesUse(c, feat(c, 'Tempestuous Magic'))).toBe(false);
+  });
+
+  it('Shadow Walk reports its teleport', () => {
+    const c = make('sorcerer', 14, 'shadow-sorcery');
+    expect(announceLine(c, feat(c, 'Shadow Walk'))).toEqual({ key: 'shadowWalk', params: { feet: 120 } });
   });
 });

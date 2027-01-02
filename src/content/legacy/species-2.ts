@@ -1169,6 +1169,7 @@ export const SPECIES_2014_2: SpeciesDef[] = [
                 id: 'grappling-appendages',
                 name: 'Grappling Appendages',
                 text: "Two extra claws or tentacles: each is an Unarmed Strike dealing 1d6 + STR modifier Bludgeoning damage, and right after a hit you can try to grapple the target as a Bonus Action. They can't use weapons, magic items or other fine equipment.",
+                grants: { unarmed: { die: '1d6' } },
               },
               { id: 'carapace', name: 'Carapace', text: "+1 AC while you aren't wearing Heavy armor.", grants: { ac: 1 } },
               {
@@ -1245,6 +1246,7 @@ export const SPECIES_2014_2: SpeciesDef[] = [
         name: 'Astral Trance',
         level: 1,
         text: "You don't sleep and magic can't put you to sleep; a Long Rest takes 4 hours of conscious trance. After each trance, gain proficiency in one skill and one weapon or tool of your choice until your next Long Rest.",
+        choices: [{ id: 'skill', kind: 'skill', count: 1, onSheet: true, label: 'Skill until your next Long Rest', tr: { label: 'Sonraki Uzun Dinlenmeye [Long Rest] kadar beceri' } }, { id: 'tool', kind: 'tool', count: 1, onSheet: true, label: 'Tool until your next Long Rest', tr: { label: 'Sonraki Uzun Dinlenmeye [Long Rest] kadar alet' } }],
       },
     ],
   },

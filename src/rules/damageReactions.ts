@@ -3,6 +3,7 @@
  * damage, Slow Fall takes five times your Monk level off falling damage, Superior Hunter's Defense
  * gives Resistance. The damage box offers them as switches.
  */
+import { featDamageReactions } from './featHooks';
 import type { Character } from './types';
 
 export interface DamageReaction {
@@ -20,7 +21,7 @@ export interface DamageReaction {
 const NUMBERS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, ten: 10 };
 
 /** The damage-cutting reactions this character has. */
-export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'level'> & Partial<Pick<Character, 'effects' | 'conditions'>>): DamageReaction[] {
+export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'level'> & Partial<Pick<Character, 'effects' | 'conditions' | 'itemEffects' | 'abilities'>>): DamageReaction[] {
   const out: DamageReaction[] = [];
   // Evasion (Rogue, Monk, Hunter): a DEX save for half damage deals none on a success and half on a
   // failure; not while Incapacitated. Two classes granting it still give one.
@@ -51,6 +52,8 @@ export function damageReactions(c: Pick<Character, 'features' | 'classes' | 'lev
     // "halve the attack's damage against you", "gain Resistance to that damage"
     if (/\bhalve (?:the )?(?:attack's |attack’s )?damage\b|\bgain Resistance to that damage\b/i.test(text)) out.push({ id: f.id, name: f.name, kind: 'halve' });
   }
+  // Feats (Heavy Armor Master, Shield Master, Stagger and Sway…); see featHooks.ts.
+  for (const r of featDamageReactions(c)) if (!out.some((x) => x.name === r.name)) out.push(r);
   return out;
 }
 

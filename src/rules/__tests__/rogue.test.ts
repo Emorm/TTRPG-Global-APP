@@ -13,6 +13,9 @@ import { WEAPON_ATTACK_PREFIX } from '../items';
 import { skillCheck } from '../proficiency';
 import {
   absorbSpell,
+  borrowedToolEffect,
+  ignoresItemRequirements,
+  shuntDamage,
   afterHitExtras,
   psionicRegainUsed,
   regainPsionic,
@@ -44,6 +47,7 @@ import {
   wailsWithTrinket,
 } from '../rogue';
 import { spellSlots } from '../spellcasting';
+import { toolEntries } from '../tools';
 import type { Attack, Character, Item } from '../types';
 import { currentSpeed, longRest, shortRest } from '../vitals';
 import { buildRuleSet } from '../modules';
@@ -321,6 +325,22 @@ describe('Rogue features on the sheet', () => {
     expect(psionicRegainUsed(once)).toBe(true);
     expect(regainPsionic(once)).toBeUndefined();
     expect(psionicRegainUsed(shortRest(once).character)).toBe(false);
+  });
+
+  it('Scout Sudden Strike, 2014 Use Magic Device, Ethereal Jaunt, Insightful Manipulator, borrowed tools', () => {
+    const s = rogue(17, { classId: 'rogue-2014', sub: 'scout' });
+    expect(hitExtras(s, dagger(s)).find((x) => x.name === 'Sudden Strike')?.dice).toBe('9d6');
+    expect(ignoresItemRequirements(rogue(13, { classId: 'rogue-2014', sub: 'thief-2014' }))).toBe(true);
+    expect(ignoresItemRequirements(rogue(13))).toBe(false);
+    expect(shuntDamage(15)).toBe(30);
+    const r = rogue(17, { classId: 'rogue-2014', sub: 'revived-ua2014' });
+    expect(rogueButtons(r, feat(r, 'Ethereal Jaunt'), 30).map((b) => b.kind)).toEqual(['report', 'shunt']);
+    const m = rogue(9, { classId: 'rogue-2014', sub: 'mastermind' });
+    expect(rogueButtons(m, feat(m, 'Insightful Manipulator'), 30)[0]).toMatchObject({ values: { int: m.abilities.int, levels: 9 } });
+    const p = rogue(3, { sub: 'phantom' });
+    const on = startEffect(p, borrowedToolEffect(feat(p, 'Whispers of the Dead'), 'Herbalism Kit'));
+    expect(toolEntries(on, []).map((x) => x.name)).toContain('Herbalism Kit');
+    expect(toolEntries(p, []).map((x) => x.name)).not.toContain('Herbalism Kit');
   });
 
   it('attack reminders: Fancy Footwork on melee rolls, not on a shortbow', () => {

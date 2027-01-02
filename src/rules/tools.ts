@@ -38,9 +38,10 @@ export function craftList(text: string): string[] {
 }
 
 /** The tools the character is trained with ("Thieves' Tools, Lute"), each with the ability its checks use. */
-export function toolEntries(c: Pick<Character, 'training'>, tools: ItemDef[]): ToolEntry[] {
-  return c.training.tools
-    .split(/[,;\n]/)
+export function toolEntries(c: Pick<Character, 'training'> & Partial<Pick<Character, 'effects'>>, tools: ItemDef[]): ToolEntry[] {
+  // A tool borrowed for a while (Whispers of the Dead, Tokens of Past Lives: an effect's 'tool:' option).
+  const borrowed = (c.effects ?? []).flatMap((e) => (e.options ?? []).filter((o) => o.startsWith('tool:')).map((o) => o.slice(5)));
+  return [...c.training.tools.split(/[,;\n]/), ...borrowed]
     .map((s) => s.trim())
     .filter(Boolean)
     .map((name) => {
@@ -143,7 +144,7 @@ export function carriedTool(c: Pick<Character, 'inventory'>, name: string, tools
 }
 
 /** Tools carried but not trained with: anyone can use them, just without the Proficiency Bonus. */
-export function untrainedTools(c: Pick<Character, 'training' | 'inventory'>, tools: ItemDef[]): ToolEntry[] {
+export function untrainedTools(c: Pick<Character, 'training' | 'inventory'> & Partial<Pick<Character, 'effects'>>, tools: ItemDef[]): ToolEntry[] {
   const trained = toolEntries(c, tools);
   const seen = new Set<string>();
   const out: ToolEntry[] = [];

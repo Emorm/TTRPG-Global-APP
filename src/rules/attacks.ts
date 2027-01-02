@@ -17,6 +17,7 @@ import { featureCost } from './resources';
 import { castOptions, spendSlot, type CastOption } from './spellcasting';
 import { itemHitExtras } from './customItems';
 import { exhaustionD20Penalty } from './vitals';
+import { featProneFighting } from './featHooks';
 import { itemUse } from './itemUse';
 import { itemActivations } from './itemActivations';
 import { consumeScroll, readScroll, rollScrollCheck, scrollLevel } from './scrolls';
@@ -37,7 +38,8 @@ export function attackTest(c: Character, attack: Pick<Attack, 'bonus' | 'advanta
   const b = parseAttackBonus(attack.bonus);
   if (!b) return undefined;
   const has = (x: Condition) => c.conditions.includes(x);
-  const reasons = (['frightened', 'poisoned', 'restrained', 'prone', 'blinded'] as Condition[]).filter(has);
+  // Prone Fighting: being Prone gives your attacks no Disadvantage.
+  const reasons = (['frightened', 'poisoned', 'restrained', 'prone', 'blinded'] as Condition[]).filter((x) => has(x) && !(x === 'prone' && featProneFighting(c)));
   // Invisible gives Advantage; with Disadvantage too they cancel out.
   const adv = has('invisible') || !!attack.advantage;
   const gear = attack.disadvantage ?? [];
@@ -322,6 +324,12 @@ export function damageTypeChoices(c: Pick<Character, 'features' | 'effects'> & P
     const own = damageRoll(attack.damage)?.type;
     const lunar = c.wildShape?.active?.how === 'wildShape' && c.features.some((f) => /^improved circle forms$/i.test(f.name));
     return own && lunar && own.toLowerCase() !== 'radiant' ? ['Radiant'] : [];
+  }
+  // Hell-Forged Weapon (Hell Knight): a held weapon's hellfire can deal Cold, Fire or Necrotic instead.
+  const hellfire = c.features.some((f) => f.name === 'Hell-Forged Weapon' && /Cold, Fire or Necrotic/.test(f.description ?? ''));
+  if (hellfire && attack.id.startsWith(WEAPON_ATTACK_PREFIX) && attack.id !== `${WEAPON_ATTACK_PREFIX}unarmed`) {
+    const own = damageRoll(attack.damage)?.type;
+    return own ? ['Cold', 'Fire', 'Necrotic'].filter((x) => x.toLowerCase() !== own.toLowerCase()) : [];
   }
   if (attack.id !== `${WEAPON_ATTACK_PREFIX}unarmed`) return [];
   const own = damageRoll(attack.damage)?.type;

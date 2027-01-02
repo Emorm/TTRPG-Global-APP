@@ -5,7 +5,7 @@ import { PREMADES } from '../../content/premades';
 import { featureRollExpression, hitExtras } from '../attacks';
 import { applyStartingEquipment, buildLibrary, premadeBuild, refreshCharacter } from '../builder';
 import { canSkipConcentration, castSpell, castWays } from '../casting';
-import { divineInterventionFor, halfHpCap, healDiceMaxed, lockUses, perSlotLevel, regainOwner, regainWithFeature, restLock } from '../cleric';
+import { clericButtons, clericLines, destroyUndeadCr, divineInterventionFor, halfHpCap, hasBlessed, healDiceMaxed, lockUses, perSlotLevel, regainOwner, regainWithFeature, restLock } from '../cleric';
 import { componentCheck, freeCastSkipsMaterial } from '../components';
 import { slotRestoreLevel } from '../paladin';
 import { featureEffect, startEffect } from '../effects';
@@ -18,6 +18,7 @@ import { featureCost, slotCost, spendFeature, usesLeft } from '../resources';
 import { spellNumbers } from '../spellMath';
 import type { Character } from '../types';
 import { longRest, shortRest } from '../vitals';
+import { auditSubclasses, textOnlyFeatures } from './featureAudit';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 const cleric = (subclassId: string, level: number, prefer?: string[]): Character => {
@@ -287,5 +288,41 @@ describe('Cleric: nothing left as text only', { timeout: 60_000 }, () => {
     const flame = spell(c, 'sacred-flame');
     expect(flame.from).toBe('Magic Initiate (Cleric)');
     expect(spellNumbers(c, flame)[0].parts.some((p) => p.label === 'Potent Spellcasting')).toBe(true);
+  });
+});
+
+describe('Cleric: every feature does something (audit)', { timeout: 300_000 }, () => {
+  for (const cls of ['cleric', 'cleric-2014']) {
+    for (const sub of [undefined, ...auditSubclasses(lib, cls)]) {
+      it(`${cls} ${sub ?? '(base)'} at level 20`, () => expect(textOnlyFeatures(lib, cls, sub)).toEqual([]));
+    }
+  }
+
+  it('2014 Destroy Undead: CR 1/2 at 5 up to CR 4 at 17', () => {
+    expect(destroyUndeadCr(4)).toBeUndefined();
+    expect(destroyUndeadCr(5)).toBe('1/2');
+    expect(destroyUndeadCr(11)).toBe('2');
+    expect(destroyUndeadCr(20)).toBe('4');
+  });
+
+  it('Improved Blessed Strikes shows 2d8 and twice WIS in Temporary HP', () => {
+    const c = cleric('life', 14);
+    const wis = Math.floor((c.abilities.wis - 10) / 2);
+    expect(clericLines(c, feat(c, 'Improved Blessed Strikes'))).toEqual([{ key: 'blessedStrikes', params: { dice: '2d8', temp: 2 * wis } }]);
+  });
+
+  it('Atonement switches on: the blessed are tracked while its effect is on', () => {
+    const c = cleric('discipline', 3);
+    expect(hasBlessed(c)).toBe(false);
+    const on = startEffect(c, featureEffect(c, feat(c, 'Atonement'))!);
+    expect(hasBlessed(on)).toBe(true);
+    expect(on.effects?.[0].notes).toContain('atonementBlessed');
+  });
+
+  it("Order's Wrath rolls 2d8; Twilight Shroud gives Half Cover", () => {
+    const o = cleric('order', 17);
+    expect(clericButtons(o, feat(o, "Order's Wrath"))).toEqual(expect.arrayContaining([{ kind: 'roll', dice: '2d8', label: 'ordersWrath' }]));
+    const t = cleric('twilight', 17);
+    expect(featureEffect(t, feat(t, 'Twilight Shroud'))?.notes).toContain('halfCover');
   });
 });

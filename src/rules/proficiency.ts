@@ -4,6 +4,7 @@ import { indomitableMinD20, rageSkillAbility } from './barbarian';
 import type { D20Mode } from './dice';
 import { activeMods, sumMods, type ModSum, type Reminder } from './modifiers';
 import { exhaustionD20Penalty } from './vitals';
+import { featProneFighting } from './featHooks';
 import { SKILLS, type Ability, type Character, type Condition, type Skill } from './types';
 
 /** Saving throw proficiencies per SRD class. */
@@ -104,7 +105,8 @@ function modeFrom(c: Character, kind: 'check' | 'save' | 'attack', ability?: Abi
   if (has('frightened') && kind !== 'save') disadvantage.push('frightened');
   if (has('poisoned') && kind !== 'save') disadvantage.push('poisoned');
   if (has('restrained') && (kind === 'attack' || (kind === 'save' && ability === 'dex'))) disadvantage.push('restrained');
-  if (has('prone') && kind === 'attack') disadvantage.push('prone');
+  // Prone Fighting: being Prone gives your attacks no Disadvantage.
+  if (has('prone') && kind === 'attack' && !featProneFighting(c)) disadvantage.push('prone');
   if (has('blinded') && kind === 'attack') disadvantage.push('blinded');
   return { mode: disadvantage.length ? 'disadvantage' : 'normal', reasons: disadvantage };
 }

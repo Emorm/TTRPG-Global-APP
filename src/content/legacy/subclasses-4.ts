@@ -1091,6 +1091,7 @@ const abjuration: SubclassDef = {
       name: 'Spell Resistance',
       level: 14,
       text: 'You have Advantage on saving throws against spells and Resistance to damage from spells.',
+      grants: { mods: [{ target: 'save', value: 0, advantage: true, vs: 'spells' }] },
     },
   ],
 };

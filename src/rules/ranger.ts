@@ -126,7 +126,7 @@ export function sharesSpell(c: Pick<Character, 'features'>, spell: Pick<Spell, '
   return /^self\b/i.test(spell.range ?? '') && c.features.some((f) => f.name === 'Share Spells');
 }
 
-export type MarkNote = 'huntersLore' | 'skulkersMark' | 'tormentMark' | 'rimeMark';
+export type MarkNote = 'huntersLore' | 'skulkersMark' | 'tormentMark' | 'rimeMark' | 'preciseHunter';
 
 /** Extra reminders on your Hunter's Mark (keys of `effects.notes`). */
 export function markNotes(c: Pick<Character, 'features'>): MarkNote[] {
@@ -136,6 +136,8 @@ export function markNotes(c: Pick<Character, 'features'>): MarkNote[] {
   if (has('Umbral Sight (Remastered)', /Skulker's Mark/)) out.push('skulkersMark');
   if (has('Torment')) out.push('tormentMark');
   if (has("Hunter's Rime")) out.push('rimeMark');
+  // Precise Hunter (Ranger 17): Advantage on attack rolls against the marked creature.
+  if (has('Precise Hunter', /Hunter's Mark/)) out.push('preciseHunter');
   return out;
 }
 

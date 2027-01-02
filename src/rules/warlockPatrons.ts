@@ -17,6 +17,7 @@
  * - Misty Escape (2014 Archfey): Invisible until you attack or cast a spell.
  * - Shielding Aurora (Seeker): Resistance to all damage until the end of your next turn.
  * - Elemental Resistance (Noble Genie): Resistance to Acid, Cold, Fire or Lightning until a Long Rest.
+ * - Sentinel Raven (Raven Queen): CHA modifier to Perception while perched; Soul of the Raven: Tiny while merged.
  */
 import type { EffectBody } from './effects';
 import type { Character, DamageType } from './types';
@@ -46,4 +47,8 @@ export const WARLOCK_PATRON_EFFECTS: Record<string, (x: { legacy: boolean; c: Ch
   'misty-escape': ({ legacy }) => (legacy ? { mods: [{ target: 'attack', value: 0, advantage: true }], notes: ['invisibleEnds'] } : undefined),
   'shielding-aurora': () => ({ resistances: EVERY_TYPE, notes: ['shieldingAurora'] }),
   'elemental-resistance': () => ({ pickResistance: ['acid', 'cold', 'fire', 'lightning'], lasts: 'long' }),
+  // Raven Queen (playtest): the raven perched on your shoulder adds your CHA modifier to Perception checks (and passive Perception).
+  'sentinel-raven': () => ({ mods: [{ target: 'check', value: 'mod:cha', skill: 'perception' }], lasts: 'untilEnded' }),
+  // Merged with the raven: you are Tiny.
+  'soul-of-the-raven': () => ({ size: 'Tiny', lasts: 'untilEnded' }),
 };

@@ -14,6 +14,8 @@ import { featureFoci } from '../components';
 import {
   canShapeForSlot,
   cosmicOmen,
+  druidButtons,
+  druidLines,
   natureMagician,
   natureMagicianOptions,
   naturalRecoveryFor,
@@ -37,6 +39,7 @@ import { spellNumbers } from '../spellMath';
 import type { Character } from '../types';
 import { longRest, shortRest } from '../vitals';
 import { transform, wildShapeLimits, wildShapeUsesLeft } from '../wildShape';
+import { auditSubclasses, textOnlyFeatures } from './featureAudit';
 
 const lib = buildLibrary(BUILT_IN_PACKS);
 
@@ -508,5 +511,25 @@ describe('Druid (2014)', { timeout: 60_000 }, () => {
     const c20 = transform(make2014(20), wolf, 'wildShape', wildShapeLimits(make2014(20)));
     expect(castingBlocked(c20, 'a sprig of mistletoe')).toBeUndefined();
     expect(castingBlocked(c20, 'a diamond worth 300+ GP')).toBe('wildShape');
+  });
+});
+
+describe('Druid: every feature does something (audit)', { timeout: 300_000 }, () => {
+  for (const cls of ['druid', 'druid-2014']) {
+    for (const sub of [undefined, ...auditSubclasses(lib, cls)]) {
+      it(`${cls} ${sub ?? '(base)'} at level 20`, () => expect(textOnlyFeatures(lib, cls, sub)).toEqual([]));
+    }
+  }
+
+  it('Circle Forms shows the CR, the AC floor and the Temporary HP', () => {
+    const c = druid('moon', 9);
+    expect(druidLines(c, feat(c, 'Circle Forms'))).toEqual([{ key: 'circleForms', params: { cr: 3, ac: 13 + wis(c), temp: 27 } }]);
+  });
+
+  it('Vermin Dominion shows the spell save DC; Sacrosanct Land halves a hit with its button', () => {
+    const v = druid('vermin', 14);
+    expect(druidLines(v, feat(v, 'Vermin Dominion'))).toEqual([{ key: 'verminDominion', params: { dc: spellSaveDC(v) } }]);
+    const p = druid('preservation', 14);
+    expect(druidButtons(p, feat(p, 'Sacrosanct Land'))).toEqual([{ kind: 'announce', line: { key: 'sacrosanctLand' } }]);
   });
 });

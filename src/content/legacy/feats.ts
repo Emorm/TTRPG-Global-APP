@@ -171,7 +171,9 @@ export const FEATS_2014: FeatDef[] = [
   gen('crusher-2014', 'Crusher (2014)', 'tce2014', 'Increase STR or CON by 1 (max 20). Once per turn when you hit with Bludgeoning damage, move the target 5 feet to an empty space (no more than one size larger than you). On a Bludgeoning critical hit, attacks against the target have Advantage until the start of your next turn.', { choices: [plusOne(['str', 'con'])] }),
   gen('defensive-duelist-2014', 'Defensive Duelist (2014)', 'phb2014', 'While wielding a Finesse weapon you are proficient with, when a melee attack hits you, use your Reaction to add your PB to your AC against it, possibly turning it into a miss.', { activation: 'reaction' }, { allAbilities: { dex: 13 } }),
   gen('dual-wielder-2014', 'Dual Wielder (2014)', 'phb2014', "+1 AC while wielding a separate melee weapon in each hand. You can two-weapon fight with one-handed melee weapons that aren't Light, and draw or stow two one-handed weapons when you could normally handle one."),
-  gen('dungeon-delver', 'Dungeon Delver', 'phb2014', 'Advantage on Perception and Investigation checks to find secret doors and on saves against traps, and Resistance to trap damage. Fast travel pace no longer lowers your passive Perception.'),
+  gen('dungeon-delver', 'Dungeon Delver', 'phb2014', 'Advantage on Perception and Investigation checks to find secret doors and on saves against traps, and Resistance to trap damage. Fast travel pace no longer lowers your passive Perception.', {
+    grants: { mods: [{ target: 'save', value: 0, advantage: true, vs: 'traps' }, { target: 'check', value: 0, advantage: true, skill: 'perception', vs: 'traps' }, { target: 'check', value: 0, advantage: true, skill: 'investigation', vs: 'traps' }] },
+  }),
   gen('durable-2014', 'Durable (2014)', 'phb2014', 'Increase CON by 1 (max 20). When you roll a Hit Die to regain HP, you regain at least twice your CON modifier (minimum 2).', { choices: [plusOne(['con'])] }),
   gen('eldritch-adept', 'Eldritch Adept', 'tce2014', "You learn one Warlock Eldritch Invocation (INT, WIS or CHA is its ability). You can pick one with a prerequisite only if you're a Warlock who meets it. Whenever you gain a level, you can swap it for another.", { choices: [SPELL_ABILITY] }, { spellcasting: true }),
   gen('elemental-adept-2014', 'Elemental Adept (2014)', 'phb2014', 'Pick Acid, Cold, Fire, Lightning or Thunder: your spells ignore Resistance to it, and you treat 1s on its damage dice as 2s. Take it again for another type.', {
@@ -557,9 +559,9 @@ export const FEATS_2014: FeatDef[] = [
   boon('boon-of-the-fire-soul', 'Boon of the Fire Soul', 'You are immune to Fire damage and can cast Burning Hands (save DC 15) at will, without a slot or components.', { grants: { immunities: ['fire'], spells: [{ id: 'burning-hands' }] } }),
   boon('boon-of-the-night-spirit-2014', 'Boon of the Night Spirit (2014)', 'While fully in Dim Light or Darkness, you can turn Invisible as an action; it lasts until you take an action or Reaction.', { activation: 'action' }),
   boon('boon-of-the-stormborn', 'Boon of the Stormborn', 'You are immune to Lightning and Thunder damage and can cast Thunderwave (save DC 15) at will, without a slot or components.', { grants: { immunities: ['lightning', 'thunder'], spells: [{ id: 'thunderwave' }] } }),
-  boon('boon-of-the-unfettered', 'Boon of the Unfettered', 'You have Advantage on checks to resist being grappled, and as an action you can automatically escape a grapple or any restraints.', { activation: 'action' }),
+  boon('boon-of-the-unfettered', 'Boon of the Unfettered', 'You have Advantage on checks to resist being grappled, and as an action you can automatically escape a grapple or any restraints.', { activation: 'action', grants: { mods: [{ target: 'check', value: 0, advantage: true, vs: 'grappled' }] } }),
   boon('boon-of-truesight-2014', 'Boon of Truesight (2014)', 'You have Truesight out to 60 feet.', { grants: { senses: ['Truesight 60 ft'] } }),
-  boon('boon-of-undetectability', 'Boon of Undetectability', "You gain +10 to DEX (Stealth) checks, and divination magic (including scrying sensors) can't detect or target you."),
+  boon('boon-of-undetectability', 'Boon of Undetectability', "You gain +10 to DEX (Stealth) checks, and divination magic (including scrying sensors) can't detect or target you.", { grants: { mods: [{ target: 'check', value: 10, skill: 'stealth' }] } }),
 ];
 
 /** Mechanic tags shown on each feat and used by filters (lower case; see Tagged in ../types). */

@@ -3,7 +3,10 @@
  * Intervention casting a Cleric spell for free, and Greater Divine Intervention locking Divine
  * Intervention for 2d4 Long Rests. Pure functions.
  */
+import { abilityModifier, pbOf } from './abilities';
 import { roll, type RollResult } from './dice';
+import type { EffectBody } from './effects';
+import { divineKey, divineLevel, type DivineButton, type DivineLine } from './paladin';
 import { featureCost, RESOURCES, spendUses, usesLeft } from './resources';
 import type { Character, Feature, Spell } from './types';
 
@@ -117,3 +120,98 @@ export function atonementHeal(c: Pick<Character, 'features'>, slotLevel: number 
   if (!slotLevel || !c.features.some((f) => /^atonement$/i.test(f.name) && /blessed/i.test(f.description ?? ''))) return undefined;
   return slotLevel;
 }
+
+const isCleric = (f: Pick<Feature, 'source'>): boolean => /\b(?:cleric|domain)\b/i.test(f.source ?? '');
+const wis1 = (c: Pick<Character, 'abilities'>): number => Math.max(1, abilityModifier(c.abilities.wis));
+
+/** 2014 Destroy Undead: the highest challenge rating Turn Undead destroys at this Cleric level. */
+export function destroyUndeadCr(level: number): string | undefined {
+  if (level >= 17) return '4';
+  if (level >= 14) return '3';
+  if (level >= 11) return '2';
+  if (level >= 8) return '1';
+  if (level >= 5) return '1/2';
+  return undefined;
+}
+
+/** Lines worked out from the character for a Cleric feature (`divine.lines.<key>`). */
+export function clericLines(c: Character, f: Feature): DivineLine[] {
+  if (!isCleric(f)) return [];
+  const lvl = divineLevel(c, /^cleric/) || c.level;
+  switch (divineKey(f.name)) {
+    case 'improved-blessed-strikes':
+      return [{ key: 'blessedStrikes', params: { dice: '2d8', temp: 2 * Math.max(0, abilityModifier(c.abilities.wis)) } }];
+    case 'atonement':
+      return [{ key: 'atonement' }];
+    case 'vampiric-embrace':
+      return [{ key: 'vampiricEmbrace' }];
+    case 'destroy-undead':
+      return [{ key: 'destroyUndead', params: { cr: destroyUndeadCr(lvl) ?? '—' } }];
+    case 'divine-intervention':
+      return /\bd100\b/i.test(f.description ?? '') ? [{ key: lvl >= 20 ? 'interventionSure' : 'interventionChance', params: { level: lvl } }] : [];
+    case 'inescapable-destruction':
+      return [{ key: 'inescapable' }];
+    case 'block-watch':
+      return [{ key: 'blockWatch', params: { bonus: 2 * pbOf(c) } }];
+    case 'midnight-shroud':
+      return [{ key: 'midnightShroud', params: { count: wis1(c) } }];
+    case 'expansive-bond':
+      return [{ key: 'expansiveBond', params: { feet: 60 } }];
+    case 'improved-duplicity':
+      return [{ key: 'improvedDuplicity', params: { count: 4 } }];
+    default:
+      return [];
+  }
+}
+
+/** Reactions and triggers a Cleric feature's buttons report or roll (nothing to spend). */
+export function clericButtons(c: Character, f: Feature): DivineButton[] {
+  if (f.uses || f.cost || !isCleric(f)) return [];
+  const lvl = divineLevel(c, /^cleric/) || c.level;
+  const key = divineKey(f.name);
+  switch (key) {
+    case 'divine-intervention':
+      return /\bd100\b/i.test(f.description ?? '') && lvl < 20 ? [{ kind: 'roll', dice: '1d100', label: 'intervention' }] : [];
+    case 'orders-wrath':
+      return [{ kind: 'announce', line: { key: 'ordersWrath' } }, { kind: 'roll', dice: '2d8', label: 'ordersWrath' }];
+    case 'thunderbolt-strike':
+    case 'resounding-strike':
+      return [{ kind: 'announce', line: { key: 'push', params: { feet: 10 } } }];
+    case 'keeper-of-souls':
+      return [{ kind: 'announce', line: { key: 'keeperOfSouls' } }];
+    case 'tricksters-transposition':
+    case 'improved-flare':
+    case 'dampen-elements':
+    case 'master-of-nature':
+    case 'improved-reaper':
+    case 'protective-bond':
+    case 'voice-of-authority':
+    case 'shield-of-the-faithful':
+    case 'spell-breaker':
+    case 'vigilant-blessing':
+      return [{ kind: 'announce', line: { key: key.replace(/-([a-z])/g, (_, x: string) => x.toUpperCase()) } }];
+    default:
+      return [];
+  }
+}
+
+const ALL_DAMAGE: NonNullable<EffectBody['resistances']> = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
+
+/** Cleric features you switch on (by effect key). */
+export const CLERIC_EFFECTS: Record<string, (x: { legacy: boolean; c: Character }) => EffectBody | undefined> = {
+  // Half Cover for you and your allies in Twilight Sanctuary.
+  'twilight-shroud': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'save', value: 2, ability: 'dex' }], notes: ['halfCover'] }),
+  // Fly Speed equal to your Speed in dim light or darkness, until the end of your next turn.
+  'steps-of-the-brave': () => ({ notes: ['flyEqualSpeed'] }),
+  // While your bonded partner is at 0 HP.
+  'enduring-unity': () => ({ mods: [{ target: 'attack', value: 0, advantage: true }, { target: 'check', value: 0, advantage: true }, { target: 'save', value: 0, advantage: true }], resistances: ALL_DAMAGE, notes: ['enduringUnity'] }),
+  // One of the five types, picked again after each rest (the second pick is in the note).
+  'indomitable-defense': () => ({ pickResistance: ['bludgeoning', 'necrotic', 'piercing', 'radiant', 'slashing'], notes: ['indomitableShare'], lasts: 'short' }),
+  // Nonmagical Bludgeoning, Piercing and Slashing only.
+  'avatar-of-battle': () => ({ resistances: ['bludgeoning', 'piercing', 'slashing'], notes: ['nonmagicalOnly'], lasts: 'untilEnded' }),
+  // Switched on when a level 1+ spell of yours heals someone: they are blessed until the end of your next turn.
+  atonement: () => ({ notes: ['atonementBlessed'] }),
+};
+
+/** Atonement: someone is blessed right now (its effect is on). */
+export const hasBlessed = (c: Pick<Character, 'effects'>): boolean => (c.effects ?? []).some((e) => /^atonement$/i.test(e.name));

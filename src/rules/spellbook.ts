@@ -13,6 +13,7 @@ import { naturalD20, rollD20 } from './dice';
 import { skillCheck } from './proficiency';
 import { scrollLevel } from './scrolls';
 import type { Character } from './types';
+import { halfCopyCost } from './wizard';
 
 export const COPY_GP_PER_LEVEL = 50;
 export const COPY_HOURS_PER_LEVEL = 2;
@@ -42,8 +43,10 @@ export interface CopyPlan {
 export function copyPlan(c: Character, lib: Library, spellId: string, slotLevel: number, opts: { free?: boolean } = {}): CopyPlan {
   const def = lib.spells[spellId];
   const level = def?.level ?? 0;
-  const gp = COPY_GP_PER_LEVEL * level;
-  const hours = COPY_HOURS_PER_LEVEL * level;
+  // Half the gold and time: a 2014 School Savant for its school, Wizardly Quill (UA), Technological Savant.
+  const half = halfCopyCost(c, def?.school);
+  const gp = (COPY_GP_PER_LEVEL * level) / (half ? 2 : 1);
+  const hours = (COPY_HOURS_PER_LEVEL * level) / (half ? 2 : 1);
   const problems: CopyProblem[] = [];
   const classId = spellbookClass(c, lib);
   if (!classId) problems.push('noBook');

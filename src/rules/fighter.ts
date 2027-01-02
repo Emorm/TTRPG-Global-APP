@@ -152,4 +152,13 @@ export const FIGHTER_EFFECTS: Record<string, (x: { legacy: boolean; c: Character
   ...runeEffects('hill-rune', () => ({ resistances: ['bludgeoning', 'piercing', 'slashing'] })),
   // Psi Warrior: Half Cover for 1 minute.
   'bulwark-of-force': () => HALF_COVER,
+  // Hell Knight: after each rest pick Cold, Fire or Necrotic to resist (switch it on in Heavy armor or with a Shield).
+  'infernal-equipment': () => ({ pickResistance: ['cold', 'fire', 'necrotic'] }),
+  // Knight (playtest): +1 AC in heavy armor (switch it on while wearing it).
+  'defenders-blade': () => ({ mods: [{ target: 'ac', value: 1, when: 'armor' }], lasts: 'untilEnded' }),
+  // Arcane Archer (second playtest): the magic arrow has +1 to attack and damage. The 2014 one only counts as magical.
+  'magic-arrow': ({ c }) =>
+    c.features.some((f) => f.name === 'Magic Arrow' && /\+1 to attack/.test(f.description ?? ''))
+      ? { mods: [{ target: 'attack', value: 1, weapon: 'ranged' }, { target: 'damage', value: 1, weapon: 'ranged' }], endsOnAttack: true }
+      : undefined,
 };

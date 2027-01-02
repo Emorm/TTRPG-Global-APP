@@ -259,7 +259,7 @@ export const UA_SPECIES_2014: SpeciesDef[] = [
     sizes: ['medium'],
     speed: 30,
     features: [
-      trait('bite', 'Bite', 'Your bite is a natural weapon for Unarmed Strikes: 1d4 + STR modifier Piercing damage.'),
+      trait('bite', 'Bite', 'Your bite is a natural weapon for Unarmed Strikes: 1d4 + STR modifier Piercing damage.', { grants: { unarmed: { die: '1d4' } } }),
       trait('lashing-tail', 'Lashing Tail', 'Right after a creature within 5 ft damages you with a melee attack, use your Reaction to make an Unarmed Strike with your bladed tail against it: 1d4 + STR modifier Slashing damage.', { activation: 'reaction' }),
       trait('wiry-frame', 'Wiry Frame', 'Proficiency in Acrobatics or Stealth.', { choices: [{ id: 'skill', kind: 'skill', count: 1, from: ['acrobatics', 'stealth'] }] }),
     ],
@@ -337,7 +337,7 @@ export const UA_SPECIES_2014: SpeciesDef[] = [
                   { id: 'tool', kind: 'tool', count: 1 },
                 ],
               },
-              { id: 'juggernaut', name: 'Juggernaut', text: 'Iron Fists: your Unarmed Strikes can deal 1d4 + STR modifier Bludgeoning. Powerful Build: you count as one size larger for carrying, pushing, dragging and lifting.' },
+              { id: 'juggernaut', name: 'Juggernaut', text: 'Iron Fists: your Unarmed Strikes can deal 1d4 + STR modifier Bludgeoning. Powerful Build: you count as one size larger for carrying, pushing, dragging and lifting.', grants: { unarmed: { die: '1d4' } } },
               { id: 'skirmisher', name: 'Skirmisher', text: 'Swift: +5 feet walking Speed. Light Step: traveling alone for an hour or more, you can move stealthily at a normal pace.', grants: { speed: 5 } },
             ],
           },
@@ -441,7 +441,7 @@ export const UA_SPECIES_2014: SpeciesDef[] = [
             options: [
               { id: 'fearless', name: 'Steadfast', text: 'Advantage on saves to avoid or end the Frightened condition.' },
               { id: 'cantrip', name: 'Draconic Magic', text: 'You learn one Sorcerer cantrip (INT, WIS or CHA is its ability).', choices: [{ id: 'cantrip', kind: 'cantrip', count: 1, spellList: 'sorcerer' }, SPELL_ABILITY] },
-              { id: 'tail', name: 'Tail', text: 'Your tail is a natural weapon for Unarmed Strikes: 1d6 + STR modifier Bludgeoning.' },
+              { id: 'tail', name: 'Tail', text: 'Your tail is a natural weapon for Unarmed Strikes: 1d6 + STR modifier Bludgeoning.', grants: { unarmed: { die: '1d6' } } },
             ],
           },
         ],
@@ -576,7 +576,7 @@ export const UA_SPECIES_2014: SpeciesDef[] = [
       darkvision(60),
       trait('hellish-resistance', 'Hellish Resistance', 'You have Resistance to Fire damage (2014 tiefling trait).', { grants: { resistances: ['fire'] } }),
       trait('abyssal-arcana', 'Abyssal Arcana', 'After each Long Rest, roll a d6 for a cantrip (at will): 1 Dancing Lights, 2 True Strike, 3 Light, 4 Message, 5 Spare the Dying, 6 Prestidigitation. From level 3 also roll for a level 1 spell: 1 Burning Hands, 2 Charm Person, 3 Magic Missile, 4 Cure Wounds, 5 Hideous Laughter, 6 Thunderwave. From level 5 also roll for a level 2 spell: 1 Alter Self, 2 Darkness, 3 Invisibility, 4 Levitate, 5 Mirror Image, 6 Spider Climb. Each spell works once until your next Long Rest and is cast as if with a level 2 slot; reroll a result you had last time. Note the rolls on your sheet.'),
-      trait('abyssal-fortitude', 'Abyssal Fortitude', 'Your Hit Point maximum increases by half your level (minimum 1); add it by hand.'),
+      trait('abyssal-fortitude', 'Abyssal Fortitude', 'Your Hit Point maximum increases by half your level (minimum 1).', { grants: { hp: 1, atLevel: [4, 6, 8, 10, 12, 14, 16, 18, 20].map((level) => ({ level, grants: { hp: 1 } })) } }),
     ],
   },
 ];
@@ -730,10 +730,10 @@ export const UA_FEATS_2014: FeatDef[] = [
   toolFeat('burglar', 'Burglar', 'dex', "Thieves' Tools", ''),
   toolFeat('gourmand', 'Gourmand', 'con', "Cook's Utensils", "As an action, tell whether food or drink within 5 ft that you can see and smell is poisoned. During a Long Rest with supplies, cook a meal for up to six: each eater regains 2 extra Hit Dice at the end of the rest and has Advantage on CON saves against disease for 24 hours."),
   toolFeat('master-of-disguise', 'Master of Disguise', 'cha', 'Disguise Kit', 'After observing a creature for 1 hour, spend 8 hours with a disguise kit to craft a disguise of it that you can put on as an action (checks still apply).'),
-  ua('blade-mastery', 'Blade Mastery', 'Feats', 'With a shortsword, longsword, scimitar, rapier or greatsword: +1 to attack rolls; on your turn you can use your Reaction to take a parrying stance (+1 AC until the start of your next turn while holding it); Advantage on Opportunity Attacks with it.'),
-  ua('flail-mastery', 'Flail Mastery', 'Feats', 'With a flail: +1 to attack rolls; as a Bonus Action, gain +2 to hit shield-bearing targets this turn; when you hit with an Opportunity Attack, the target passes a STR save (DC 8 + PB + STR modifier) or falls Prone.'),
-  ua('spear-mastery', 'Spear Mastery', 'Feats', "With a spear: +1 to attack rolls; its damage die becomes d8 (d10 two-handed) unless already improved; as a Bonus Action, pick a creature at least 20 ft away: if it moves into your reach on its next turn (without Disengaging), attack it with your Reaction for +1d8 Piercing (+1d10 two-handed) on a hit; as a Bonus Action, add 5 ft of reach this turn."),
-  ua('fell-handed', 'Fell Handed', 'Feats', "With a handaxe, battleaxe, greataxe, warhammer or maul: +1 to attack rolls; with Advantage on a melee hit, also knock the target Prone if the lower die would have hit; with Disadvantage on a miss, deal STR modifier Bludgeoning if the higher die would have hit; when you Help an ally's melee attack, it gains +2 more against a shield-user."),
+  ua('blade-mastery', 'Blade Mastery', 'Feats', 'With a shortsword, longsword, scimitar, rapier or greatsword: +1 to attack rolls; on your turn you can use your Reaction to take a parrying stance (+1 AC until the start of your next turn while holding it); Advantage on Opportunity Attacks with it.', { grants: { mods: [{ target: 'attack', value: 1, weapons: ['Shortsword', 'Longsword', 'Scimitar', 'Rapier', 'Greatsword'] }] } }),
+  ua('flail-mastery', 'Flail Mastery', 'Feats', 'With a flail: +1 to attack rolls; as a Bonus Action, gain +2 to hit shield-bearing targets this turn; when you hit with an Opportunity Attack, the target passes a STR save (DC 8 + PB + STR modifier) or falls Prone.', { grants: { mods: [{ target: 'attack', value: 1, weapons: ['Flail'] }] } }),
+  ua('spear-mastery', 'Spear Mastery', 'Feats', "With a spear: +1 to attack rolls; its damage die becomes d8 (d10 two-handed) unless already improved; as a Bonus Action, pick a creature at least 20 ft away: if it moves into your reach on its next turn (without Disengaging), attack it with your Reaction for +1d8 Piercing (+1d10 two-handed) on a hit; as a Bonus Action, add 5 ft of reach this turn.", { grants: { mods: [{ target: 'attack', value: 1, weapons: ['Spear'] }] } }),
+  ua('fell-handed', 'Fell Handed', 'Feats', "With a handaxe, battleaxe, greataxe, warhammer or maul: +1 to attack rolls; with Advantage on a melee hit, also knock the target Prone if the lower die would have hit; with Disadvantage on a miss, deal STR modifier Bludgeoning if the higher die would have hit; when you Help an ally's melee attack, it gains +2 more against a shield-user.", { grants: { mods: [{ target: 'attack', value: 1, weapons: ['Handaxe', 'Battleaxe', 'Greataxe', 'Warhammer', 'Maul'] }] } }),
 
   // ── Feats for Races (2017) ──
   half('barbed-hide', 'Barbed Hide', RACES, ['con', 'cha'], 'You gain proficiency in Intimidation (or Expertise if proficient). As a Bonus Action, extend or retract barbs; while out, at the start of each of your turns, creatures you grapple or that grapple you take 1d6 Piercing.', { activation: 'bonus', grants: { skills: ['intimidation'] } }, { species: TIEFLING }),

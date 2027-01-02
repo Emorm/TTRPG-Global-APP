@@ -61,6 +61,19 @@ export function wardAbsorb(c: Character, damage: number): { character: Character
   return { character: { ...setWardUsed(c, f.uses!.used + absorbed), updatedAt: Date.now() }, absorbed, rest: damage - absorbed };
 }
 
+/**
+ * Damage can't break Concentration on this spell: a Conjuration spell with Focused Conjuration
+ * (Conjurer, 2014 School of Conjuration), Faerie Fire with Guided Precision (Cartographer).
+ */
+export function keepsConcentrationBySchool(c: Pick<Character, 'concentration' | 'features' | 'spells'>): boolean {
+  const id = c.concentration?.spellId;
+  if (!id) return false;
+  const s = c.spells.find((x) => x.id === id || x.spellId === id);
+  if (!s) return false;
+  if ((s.school ?? '').toLowerCase() === 'conjuration' && c.features.some((f) => f.name === 'Focused Conjuration')) return true;
+  return /^faerie-fire/.test(s.spellId ?? '') && c.features.some((f) => f.name === 'Guided Precision' && /Faerie Fire/.test(f.description ?? ''));
+}
+
 // ---- Casting hooks ----
 
 export type SchoolCastEvent = { type: 'wardRaised'; hp: number } | { type: 'wardRestored'; amount: number; hp: number } | { type: 'slotRegained'; level: number };

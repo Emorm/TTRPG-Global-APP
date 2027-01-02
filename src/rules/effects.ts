@@ -13,6 +13,10 @@ import { markNotes, RANGER_EFFECTS } from './ranger';
 import { ROGUE_EFFECT_NOTES, ROGUE_EFFECTS } from './rogue';
 import { SORCERER_EFFECTS } from './sorcerer';
 import { BARD_EFFECTS } from './bard';
+import { DIVINE_EFFECT_NOTES, PALADIN_EFFECTS } from './paladin';
+import { CLERIC_EFFECTS } from './cleric';
+import { SPECIES_EFFECT_NOTES, speciesEffect } from './species';
+import { featEffect } from './featHooks';
 import type { ActiveEffect, Character, DamageType, Feature, Spell } from './types';
 
 /** What an effect does, without who started it. */
@@ -114,6 +118,7 @@ export const EFFECT_NOTES = [
   'skulkersMark',
   'tormentMark',
   'rimeMark',
+  'preciseHunter',
   'multiattackDefense',
   'hoverFly10',
   'gatheredSwarm',
@@ -152,8 +157,14 @@ export const EFFECT_NOTES = [
   'lunarEmpowerment',
   'stoneSkin',
   'telepathicLink',
+  'tempestuousFlight',
+  'stormGuide',
   // Rogue (see rogue.ts).
   ...ROGUE_EFFECT_NOTES,
+  // Paladin and Cleric (see paladin.ts).
+  ...DIVINE_EFFECT_NOTES,
+  // Species (see species.ts).
+  ...SPECIES_EFFECT_NOTES,
 ] as const;
 export type EffectNote = (typeof EFFECT_NOTES)[number];
 
@@ -215,13 +226,15 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   // Noble Genies: Resistance for you and allies in your aura, the type switchable each turn.
   'aura-of-elemental-shielding': () => ({ pickResistance: ['acid', 'cold', 'fire', 'lightning', 'thunder'] }),
   // INT for weapon attack and damage rolls while it lasts (Heroes of Faerûn, and 2014).
-  bladesong: () => ({
+  // 2014 Song of Victory (Bladesinging 14): INT to melee weapon damage while it is on.
+  bladesong: ({ c }) => ({
     attackAbility: 'int',
     mods: [
       { target: 'ac', value: 'mod:int', min: 1 },
       { target: 'speed', value: 10 },
       { target: 'check', value: 0, skill: 'acrobatics', advantage: true },
       { target: 'concentration', value: 'mod:int', min: 1 },
+      ...(c.features.some((f) => f.name === 'Song of Victory' && /Bladesong/.test(f.description ?? '')) ? [{ target: 'damage' as const, value: 'mod:int' as const, min: 1, weapon: 'melee' as const, label: 'Song of Victory' }] : []),
     ],
     notes: ['bladesongAdvantage'],
   }),
@@ -269,6 +282,8 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   'wrath-of-the-sea': ({ c }) => (has(c, 'Stormborn') ? { resistances: ['cold', 'lightning', 'thunder'], notes: ['flySpeed'] } : {}),
   // Starry Form (Full of Stars) and its Dragon constellation ('Starry Form: Dragon') are in druidCircles.ts.
   // Nature's Sanctuary: Half Cover inside the Cube (+2 AC and DEX saves).
+  // Fortified Position (Artillerist 15): Half Cover within 10 ft of a cannon.
+  'fortified-position': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'save', value: 2, ability: 'dex' }], notes: ['halfCover'] }),
   'natures-sanctuary': () => ({ mods: [{ target: 'ac', value: 2 }, { target: 'save', value: 2, ability: 'dex' }], notes: ['halfCover'] }),
   // Ocean Abyss Naga.
   gorging: () => gorgingBody(1),
@@ -291,6 +306,9 @@ const FEATURE_EFFECTS: Record<string, (x: Ctx) => EffectBody | undefined> = {
   ...BARD_EFFECTS,
   // Sorcerer (Innate Sorcery with its subclass additions, Trance of Order, wings and forms); see sorcerer.ts.
   ...SORCERER_EFFECTS,
+  // Paladin and Cleric features (Purity of Spirit, Twilight Shroud…); see paladin.ts and cleric.ts.
+  ...PALADIN_EFFECTS,
+  ...CLERIC_EFFECTS,
 };
 
 /** "Hunter's Mark (2014)" → 'hunters-mark'. */
@@ -320,6 +338,13 @@ export function spellEffect(c: Character, s: Spell, slot?: number): ActiveEffect
 export function featureEffect(c: Character, f: Pick<Feature, 'id' | 'name'>): ActiveEffect | undefined {
   // A 2014 subclass's feature keeps its plain name; its source says 2014 ("Oath of Devotion (2014) 3").
   const source = (f as Partial<Feature>).source ?? c.features.find((x) => x.id === f.id)?.source ?? '';
+  // Species traits (Large Form, Stonecunning, Shell Defense…); see species.ts.
+  const trait = (f as Partial<Feature>).origin ? (f as Feature) : c.features.find((x) => x.id === f.id);
+  const sp = trait && speciesEffect(c, trait);
+  if (sp) return { id: `feature:${f.id}`, name: f.name, source: f.name, ...sp };
+  // Feats (Defensive Duelist, Boon of the Night Spirit, Grappler…); see featHooks.ts.
+  const ft = trait && featEffect(c, trait);
+  if (ft) return { id: `feature:${f.id}`, name: f.name, source: f.name, ...ft };
   const body = FEATURE_EFFECTS[effectKey(f.name)]?.({ legacy: /\(2014\)\s*$/.test(f.name) || /\(2014\)/.test(source), c });
   if (!body) return undefined;
   return { id: `feature:${f.id}`, name: f.name, source: f.name, ...body };

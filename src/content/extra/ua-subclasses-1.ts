@@ -351,7 +351,7 @@ export const circleOfTheTitan: SubclassDef = {
       activation: 'bonus',
       cost: { feature: 'wild-shape' },
       roll: { dice: '{at:3=1d8,6=2d8,12=3d8}+{mod:wis}', kind: 'damage', label: 'Rend' },
-      text: "When you Wild Shape (spending a Wild Shape use) you can take a Large Titan Form for up to 10 minutes instead: AC 13 + WIS mod, Temporary HP 4 × Druid level, STR and DEX equal your WIS, Darkvision 60 ft, double damage to objects, Speed 40 ft. Turning it on here sets your AC, STR, DEX, size and Temporary HP. Rend: melee spell attack (your spell attack bonus), reach 10 ft, 1d8 + WIS mod (2d8 at Druid 6, 3d8 at 12); two Rends with Multiattack from Druid 5. Pick a shape: Behemoth (Slashing, Climb 40 ft, Incandescent Breath), Leviathan (Bludgeoning, Swim 40 ft, amphibious) or Insectoid (Piercing, Energizing Pollen).",
+      text: "When you Wild Shape (spending a Wild Shape use) you can take a Large Titan Form for up to 10 minutes instead: AC 13 + WIS mod, Temporary HP 4 × Druid level, STR and DEX equal your WIS, Darkvision 60 ft, double damage to objects, Speed 40 ft. Turning it on here sets your AC, STR, DEX, size and Temporary HP. Rend: melee attack roll using your spell attack bonus, reach 10 ft, 1d8 + WIS mod (2d8 at Druid 6, 3d8 at 12); two Rends with Multiattack from Druid 5. Pick a shape: Behemoth (Slashing, Climb 40 ft, Incandescent Breath), Leviathan (Bludgeoning, Swim 40 ft, amphibious) or Insectoid (Piercing, Energizing Pollen).",
     },
     {
       id: 'incandescent-breath',
@@ -982,7 +982,7 @@ export const warriorOfVenom: SubclassDef = {
       name: 'Toxic Touch',
       level: 6,
       activation: 'action',
-      text: 'Magic action, 1 Focus Point: a creature you touch makes a CON save or is Poisoned for 1 minute with one effect: Intoxicant (Charmed until you or allies damage it), Sedative (Unconscious until shaken awake with an action) or Truth Serum (it cannot knowingly lie).',
+      text: 'As a Magic action, spend 1 Focus Point: a creature you touch makes a CON save or is Poisoned for 1 minute with one effect: Intoxicant (Charmed until you or allies damage it), Sedative (Unconscious until shaken awake with an action) or Truth Serum (it cannot knowingly lie).',
     },
     {
       id: 'toxic-refiner',

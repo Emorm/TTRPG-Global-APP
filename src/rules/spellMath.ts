@@ -12,6 +12,7 @@ import { abilityModifier, pbOf, spellcastingAbility } from './abilities';
 import { roll, type Rng } from './dice';
 import { arcaneFirearmActive } from './replicate';
 import { fiendishVigorMax } from './warlock';
+import { featSpellMinDie } from './featHooks';
 import type { Ability, Character, DamageType, Spell, SpellBonus } from './types';
 import { DAMAGE_TYPES } from './types';
 
@@ -322,8 +323,12 @@ export function spellNumbers(c: Character, spell: Spell, slotLevel = spell.level
       if (withSlot && spell.level > 0 && c.features.some((f) => /^atonement$/i.test(f.name) && /blessed/i.test(f.description ?? ''))) allyHeal = { amount: slot, label: 'Atonement' };
     }
     // Ashen Bands: low dice count as more (a 1 counts as 2).
-    const md = c.itemEffects?.spellMinDie;
-    const minDie = (base.kind === 'damage' ? md?.damage : md?.heal) || undefined;
+    // Elemental Adept (the picked type) and Clearcasting (Force): 1s on the damage dice count as 2s.
+    const adept = base.kind === 'damage' ? featSpellMinDie(c, base.type) : undefined;
+    const item = c.itemEffects?.spellMinDie;
+    const itemMin = (base.kind === 'damage' ? item?.damage : item?.heal) || undefined;
+    const md = adept && adept.min > (itemMin ?? 0) ? { label: adept.label } : item;
+    const minDie = Math.max(itemMin ?? 0, adept?.min ?? 0) || undefined;
     const all = [{ count, sides }, ...extraDice].filter((x) => x.count);
     const diceMin = all.reduce((n, x) => n + x.count * Math.min(x.sides, minDie ?? 1), 0);
     const diceMax = all.reduce((n, x) => n + x.count * x.sides, 0);

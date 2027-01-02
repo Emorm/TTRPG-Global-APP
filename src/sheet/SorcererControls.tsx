@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
+import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 
 import {
   afterCastHooks,
+  announceLine,
   announcesUse,
   apotheosisReady,
   canIncarnate,
@@ -39,6 +41,9 @@ import {
   sorcererDice,
   sorcererInfo,
   sorcererSpellNumbers,
+  surgeRowDice,
+  TAMED_SURGE_ROWS,
+  spendTamedSurge,
   sorceryPoints,
   talentDie,
   spendHitDiceForDamage,
@@ -89,6 +94,7 @@ export function SorcererControls({ ctx, feature }: { ctx: SheetContext; feature:
   const { ch, t, save, report, apply } = ctx;
   const [damage, setDamage] = useState(10);
   const [count, setCount] = useState(1);
+  const [row, setRow] = useState(1);
   const parts: ReactNode[] = [];
   const name = feature.name;
 
@@ -174,7 +180,36 @@ export function SorcererControls({ ctx, feature }: { ctx: SheetContext; feature:
     );
   }
   // Actions with nothing to spend: the button says it was used.
-  if (announcesUse(ch, feature)) buttons.push(<Button key="announce" label={t('turn.use')} onPress={() => report([t('featureUse.usedFree', { name })])} />);
+  if (announcesUse(ch, feature)) {
+    const extra = announceLine(ch, feature);
+    buttons.push(<Button key="announce" label={t('turn.use')} onPress={() => report([t('featureUse.usedFree', { name }), ...(extra ? [t(`sorcerer.used.${extra.key as 'shadowWalk'}`, extra.params)] : [])])} />);
+  }
+
+  // Tamed Surge: pick a row of the surge table (not the last) instead of rolling; its dice are rolled.
+  if (/^tamed surge$/i.test(name) && feature.uses) {
+    const pick = TAMED_SURGE_ROWS[Math.min(row, TAMED_SURGE_ROWS.length) - 1];
+    parts.push(<Stepper key="tamed-row" label={t('sorcerer.tamedRow')} value={row} min={1} max={TAMED_SURGE_ROWS.length} onChange={setRow} />);
+    parts.push(<T key="tamed-text" kind="muted">{t('sorcerer.surgeRowRange', { from: pick.from, to: pick.to, text: pick.text })}</T>);
+    buttons.push(
+      <Button
+        key="tamed"
+        label={t('sorcerer.tamedUse')}
+        disabled={usesLeft(feature) <= 0}
+        onPress={() => {
+          const next = spendTamedSurge(ch, feature, pick.index);
+          if (!next) return report([t('featureUse.noneLeft', { name })]);
+          save(next);
+          const dice = surgeRowDice(pick.text);
+          report([t('sorcerer.surgeRowRange', { from: pick.from, to: pick.to, text: pick.text }), ...(dice ? [t('sorcerer.rolled', { name, dice, total: roll(dice).total })] : [])]);
+        }}
+      />,
+    );
+  }
+
+  // Sorcerous Versatility: the swap is made in the builder (Metamagic option or Sorcerer cantrip).
+  if (/^sorcerous versatility$/i.test(name)) {
+    buttons.push(<Button key="versatility" kind="secondary" label={t('sorcerer.versatilityButton')} onPress={() => router.push(`/character/build/${ch.id}?step=class` as Href)} />);
+  }
 
   // Strength of the Grave: the save against 5 + the damage.
   if (/^strength of the grave$/i.test(name)) {
@@ -341,8 +376,15 @@ export function SorcererCastPanel({ ctx, spell, sorc, numbers, withSlot }: { ctx
           <T kind="label">{t('sorcerer.metamagic', { limit: metamagicLimit(ch), left: (() => { const p = sorceryPoints(ch); return p ? usesLeft(p) : 0; })() })}</T>
           <Row style={{ flexWrap: 'wrap' }}>
             {known.map((m) => {
-              const problem = metamagicProblem(m.id, spell, damageType);
-              return <Chip key={m.id} label={t('sorcerer.metaChip', { name: t(`sorcerer.meta.${m.id}`), cost: metamagicCost(m, sorc.level) })} selected={sorc.picks.includes(m.id)} onPress={() => (problem && !sorc.picks.includes(m.id) ? ctx.report([t(`sorcerer.metaProblem.${problem}`, { name: t(`sorcerer.meta.${m.id}`) })]) : toggle(m.id))} />;
+              const problem = metamagicProblem(m.id, spell, damageType, m.legacy);
+              const label = t(`sorcerer.meta.${m.id}`);
+              const press = () => {
+                if (!problem || sorc.picks.includes(m.id)) return toggle(m.id);
+                ctx.report([t(`sorcerer.metaProblem.${problem}`, { name: label })]);
+                // The 2014 target rule is read from the spell's text: a warning, the pick still goes on.
+                if (problem === 'twinned2014') toggle(m.id);
+              };
+              return <Chip key={m.id} label={t('sorcerer.metaChip', { name: label, cost: metamagicCost(m, sorc.level) })} selected={sorc.picks.includes(m.id)} onPress={press} />;
             })}
           </Row>
           {sorc.picks.includes('transmuted') && damageType ? (

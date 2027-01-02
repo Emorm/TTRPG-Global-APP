@@ -425,4 +425,6 @@ export const WARLOCK_EFFECTS: Record<string, (x: { legacy: boolean; c: Character
   'fiendish-resilience': () => ({ pickResistance: ALL_BUT_FORCE, lasts: 'untilEnded' }),
   // The linked creature has Disadvantage on attacks against you; you have Advantage on attacks against it.
   'clairvoyant-combatant': () => ({ mods: [{ target: 'attack', value: 0, advantage: true, vs: 'marked' }], notes: ['attackersDisadvantage'] }),
+  // Vestige Power: within 30 feet of your vestige, Resistance to its damage type (Radiant, Fire or Necrotic).
+  'vestige-power': ({ c }) => ({ resistances: [VESTIGE_DAMAGE[vestigeType(c)]], lasts: 'untilEnded' }),
 };

@@ -13,7 +13,10 @@ import { restItemSpells } from './attacks';
 import { endEffectsOnRest } from './effects';
 import { rogueAfterLongRest } from './rogue';
 import { steadyConcentration } from './sorcerer';
+import { keepsConcentrationBySchool } from './wizardSchools';
 import { wildShapeAfterLongRest } from './wildShape';
+import { speciesHitDie } from './species';
+import { featHitDie, featKeepsConcentration, featTempHpBonus } from './featHooks';
 import type { LongRestPlace, RuleSet } from './modules';
 import type { Character, DamageType, Defenses, Feature, HitDicePool, HitDie, Recharge } from './types';
 
@@ -89,7 +92,9 @@ export function otherSpeeds(c: Character): { kind: SpeedKind; feet: number; hove
   }
   for (const e of c.effects ?? []) {
     if (e.notes?.includes('flySpeed')) add('fly', walk === 0 ? 0 : Math.max(0, 60 + exhaustionSpeedPenalty(c.exhaustion)));
-    if (e.notes?.includes('climbSpeed')) add('climb', walk);
+    if (e.notes?.includes('climbSpeed') || e.notes?.includes('cliffwalk')) add('climb', e.notes.includes('cliffwalk') ? Math.min(walk, 30) : walk);
+    // Species wings (Draconic Flight, Gem Flight, Heavenly Wings): a Fly Speed equal to your Speed.
+    if (e.notes?.includes('flyWalk') || e.notes?.includes('flyWalkHover')) add('fly', walk, e.notes.includes('flyWalkHover'));
   }
   return (['fly', 'swim', 'climb', 'burrow'] as const).filter((k) => found.has(k)).map((k) => ({ kind: k, ...found.get(k)! }));
 }
@@ -147,7 +152,7 @@ export function takeDamage(c: Character, amount: number, critical = false): Vita
     if (current === 0) {
       next = { ...next, concentration: undefined };
       events.push({ type: 'concentrationLost', spell: c.concentration.name });
-    } else if (!keepsConcentrationOnDamage(c) && !steadyConcentration(c)) {
+    } else if (!keepsConcentrationOnDamage(c) && !featKeepsConcentration(c) && !steadyConcentration(c) && !keepsConcentrationBySchool(c)) {
       // Relentless Hunter: no save for Hunter's Mark. Steady Spellcaster: none for Sorcerer spells.
       const dc = concentrationDC(dmg);
       next = { ...next, concentration: { ...c.concentration, checkDC: Math.max(c.concentration.checkDC ?? 0, dc) } };
@@ -212,7 +217,9 @@ export function clearTempHp(c: Character): VitalsResult {
 
 /** Temporary HP don't stack: keep the higher value. */
 export function setTempHp(c: Character, amount: number): VitalsResult {
-  const temp = Math.max(c.hp.temp, Math.max(0, Math.floor(amount)));
+  // Boon of Bountiful Health: 5 more whenever you gain some.
+  const gained = Math.max(0, Math.floor(amount));
+  const temp = Math.max(c.hp.temp, gained > 0 ? gained + featTempHpBonus(c) : 0);
   return { character: touch({ ...c, hp: { ...c.hp, temp } }), events: [] };
 }
 
@@ -265,7 +272,11 @@ export function spendHitDie(c: Character, dieRoll: number, rules: RuleSet, die?:
   // Ashen Band of Wisdom: a low die rolled to restore Hit Points counts as more (a 1 counts as 2).
   // Periapt of Wound Closure: Hit Dice heal twice as much.
   const healMin = c.itemEffects?.spellMinDie?.heal ?? 0;
-  const amount = Math.max(1, Math.max(dieRoll, healMin) + abilityModifier(c.abilities.con)) * (c.itemEffects?.hitDiceDouble ? 2 : 1);
+  // Troll Healing, Black Blood Healing, Inner Peace (species.ts).
+  const sp = speciesHitDie(c, dieRoll, pool.die);
+  // Boon of Bountiful Health (the die's maximum), the 2014 Durable (at least twice the CON modifier).
+  const ft = featHitDie(c, sp.roll, pool.die);
+  const amount = (Math.max(1, ft.min, Math.max(ft.roll, healMin) + abilityModifier(c.abilities.con)) + sp.plus) * (c.itemEffects?.hitDiceDouble ? 2 : 1);
   const nextPools = c.hitDice.pools?.length ? pools.map((p) => (p === pool ? { ...p, spent: p.spent + 1 } : p)) : undefined;
   const spent = { ...c, hitDice: { ...c.hitDice, spent: c.hitDice.spent + 1, pools: nextPools } };
   return heal(spent, amount, rules);

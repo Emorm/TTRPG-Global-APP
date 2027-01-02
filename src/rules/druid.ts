@@ -4,6 +4,8 @@
  * (Archdruid: Wild Shape uses into one slot, 2 levels per use, once per Long Rest), Natural Recovery's
  * free Circle of the Land spell, and the Wild Companion familiar. Pure functions.
  */
+import { abilityModifier, spellSaveDC } from './abilities';
+import { divineKey, divineLevel, type DivineButton, type DivineLine } from './paladin';
 import { spendUses, usesLeft } from './resources';
 import { castOptions, spellSlots, spendSlot, type CastOption } from './spellcasting';
 import type { Character, Feature, Spell } from './types';
@@ -134,4 +136,66 @@ export function potentRange(c: Pick<Character, 'features'>, spell: Pick<Spell, '
 export function cosmicOmen(f: Pick<Feature, 'id' | 'name'>, d6: number): { omen: 'weal' | 'woe'; key?: string } | undefined {
   if (!/^cosmic omen$/i.test(f.name)) return undefined;
   return { omen: d6 % 2 === 0 ? 'weal' : 'woe', ...(f.id.startsWith('b:') ? { key: `${f.id.slice(2)}/omen` } : {}) };
+}
+
+const isDruid = (f: Pick<Feature, 'source'>): boolean => /\b(?:druid|circle)\b/i.test(f.source ?? '');
+
+/** Lines worked out from the character for a Druid feature (`divine.lines.<key>`). */
+export function druidLines(c: Character, f: Feature): DivineLine[] {
+  if (!isDruid(f)) return [];
+  const lvl = divineLevel(c, /^druid/) || c.level;
+  const wis = abilityModifier(c.abilities.wis);
+  switch (divineKey(f.name)) {
+    case 'improved-elemental-fury':
+      return [{ key: 'elementalFury', params: { range: 300, dice: '2d8' } }];
+    case 'archdruid':
+      return [{ key: /unlimited/i.test(f.description ?? '') ? 'archdruid2014' : 'archdruid' }];
+    case 'timeless-body':
+      return [{ key: 'timelessBody' }];
+    case 'circle-forms':
+      return /13 \+ your WIS/i.test(f.description ?? '')
+        ? [{ key: 'circleForms', params: { cr: Math.max(1, Math.floor(lvl / 3)), ac: 13 + wis, temp: 3 * lvl } }]
+        : [{ key: 'circleFormsCr', params: { cr: lvl < 6 ? 1 : Math.floor(lvl / 3) } }];
+    case 'stormborn':
+      return [{ key: 'stormborn' }];
+    case 'twinkling-constellations':
+      return [{ key: 'twinkling', params: { dice: '2d8' } }];
+    case 'full-of-stars':
+      return [{ key: 'fullOfStars' }];
+    case 'vermin-companions':
+      return [{ key: 'verminSwarm', params: { dice: '1d10' } }];
+    case 'strengthened-swarm':
+      return [{ key: 'strengthenedSwarm', params: { hp: 3 * lvl, ac: Math.max(0, wis) } }];
+    case 'vermin-dominion':
+      return [{ key: 'verminDominion', params: { dc: spellSaveDC(c) ?? 8 } }];
+    case 'primal-havoc':
+      return [{ key: 'primalHavoc' }];
+    case 'sacrosanct-land':
+      return [{ key: 'sacrosanctLand', params: { feet: 30 } }];
+    case 'improved-halo-of-spores':
+      return [{ key: 'improvedHalo', params: { feet: 20 } }];
+    case 'lands-stride':
+      return [{ key: 'landsStride' }];
+    case 'primal-strike':
+      return [{ key: 'primalStrike' }];
+    case 'mighty-summoner':
+      return [{ key: 'mightySummoner', params: { hp: 2 } }];
+    case 'prehistoric-conduit':
+      return [{ key: 'prehistoricConduit' }];
+    case 'enhanced-bond':
+      return [{ key: 'enhancedBond', params: { dice: '1d8' } }];
+    default:
+      return [];
+  }
+}
+
+/** Reactions a Druid feature's Use button reports (nothing to spend). */
+export function druidButtons(c: Character, f: Feature): DivineButton[] {
+  if (f.uses || f.cost || !isDruid(f)) return [];
+  switch (divineKey(f.name)) {
+    case 'sacrosanct-land':
+      return [{ kind: 'announce', line: { key: 'sacrosanctLand' } }];
+    default:
+      return [];
+  }
 }
