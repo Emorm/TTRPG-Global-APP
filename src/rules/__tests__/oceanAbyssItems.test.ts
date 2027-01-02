@@ -279,7 +279,7 @@ describe('elemental arrows with any bow', () => {
     c = chooseAmmo(c, 'bow', stack.id);
     const s = shotChoices(c, lib, BOW);
     expect(s.shots.map((x) => x.id)).toEqual(['acid', 'fire', 'frost', 'lightning', 'poison']);
-    expect(s.shots.find((x) => x.id === 'frost')?.name).toBe('Cold arrow');
+    expect(s.shots.find((x) => x.id === 'frost')?.name).toBe('Frost arrow');
     c = chooseShot(c, 'bow', 'fire');
     const fire = shotChoices(c, lib, BOW).selected!;
     expect(fire.id).toBe('fire');
@@ -289,6 +289,26 @@ describe('elemental arrows with any bow', () => {
     expect(shotResult(fire, false)).toEqual({ noWeaponDamage: false });
     expect(shotResult(fire, true)).toMatchObject({ extraDamage: { dice: '1d6', type: 'Fire' }, ongoing: { dice: '1d4', type: 'Fire' } });
     expect(withShot(base, fire).extra).toEqual([{ dice: '1d6', type: 'Fire' }]);
+  });
+
+  it('every element fires: one arrow each, its own damage type; the Frost arrow deals Cold and slows', () => {
+    let c = dawn(hertta(), fixed(0.999)).character; // 10 arrows
+    c = chooseAmmo(c, 'bow', arrowsIn(c)[0].id);
+    const types: Record<string, string> = { acid: 'Acid', fire: 'Fire', frost: 'Cold', lightning: 'Lightning', poison: 'Poison' };
+    let left = arrowsIn(c)[0].quantity;
+    for (const [id, type] of Object.entries(types)) {
+      c = chooseShot(c, 'bow', id);
+      const shot = shotChoices(c, lib, BOW).selected!;
+      expect(shot.id).toBe(id);
+      expect(withShot(base, shot)).toMatchObject({ damage: '1d8+5 Force', extra: [{ dice: '1d6', type }] });
+      expect(shotResult(shot, true)).toMatchObject({ extraDamage: { dice: '1d6', type } });
+      c = spendAmmo(c, lib, BOW)!.character;
+      expect(arrowsIn(c)[0].quantity).toBe(--left);
+    }
+    const frost = shotChoices(c, lib, BOW).shots.find((x) => x.id === 'frost')!;
+    expect(frost.name).toBe('Frost arrow');
+    expect(frost.effect?.text).toMatch(/Speed drops by 20 feet/);
+    expect(customItem('quiver-of-elements')!.appearance).toContain('white for Frost');
   });
 
   it('with ordinary arrows too, an elemental arrow is only fired when picked', () => {
